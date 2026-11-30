@@ -1,4 +1,9 @@
 import { createUpdates } from './updates.mjs';
+import {
+  createSharedProjects,
+  isSharePath,
+  sharedProjectsRoot,
+} from './shared-projects.mjs';
 import http from 'node:http';
 import { readFileSync } from 'node:fs';
 import { Readable } from 'node:stream';
@@ -103,7 +108,13 @@ export function createGateway({
   buildCommit = process.env.VERGE_BUILD_COMMIT || 'unknown',
   // Aggregate /mcp usage counts (mcp/stats.mjs), or null when VERGE_MCP_STATS=0.
   mcpStats = null,
+  // Read-only project pages by private link (shared-projects.mjs). Dormant until the folder exists.
+  sharedProjectsDir = sharedProjectsRoot(dataDir),
 }) {
+  const sharedProjects = createSharedProjects({
+    root: sharedProjectsDir,
+    origin,
+  });
   const updates = createUpdates({
     env: updatesEnv,
     origin,
@@ -321,6 +332,9 @@ export function createGateway({
         STATIC_ASSET_PATH.test(url.pathname);
       if (!staticAsset && !auth.rateLimit(`request:${client}`, 1200, 60000))
         return json(429, { error: 'Too many requests. Try again shortly.' });
+      // Shared project pages need no account: answered here, never forwarded, no cookies.
+      if (isSharePath(req.url, url.pathname))
+        return await sharedProjects.handle(req, res);
       const principal = auth.authenticate(req.headers);
       if (req.headers.authorization && !principal)
         return json(401, { error: 'Token expired, revoked or invalid.' });
