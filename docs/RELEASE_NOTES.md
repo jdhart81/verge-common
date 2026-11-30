@@ -1,5 +1,11 @@
 # Release notes
 
+## v0.11.0 — shared projects (deployed 30 November 2026, 23:38 UTC, commit `3fab586`)
+
+See the [receipt](history/RELEASE_SHARED_PROJECTS_2026-11-30.md) and [how shared projects work](SHARED_PROJECTS.md).
+
+- A read-only page for one project that anyone opens from a private link, with no account: map images, summary, key figures, findings and a PDF download, built for a phone or tablet. Each page ends with "Map your own land free with VergeCommon", a share link and a link to the open-source code. Projects are added, shared and revoked on the server only; nothing is listed or indexed.
+
 ## v0.11.0 — Google ownership file (deployed 23 November 2026, 01:52 UTC, commit `16d1450`)
 
 See the [receipt](history/RELEASE_SITE_OWNERSHIP_2026-11-23.md).

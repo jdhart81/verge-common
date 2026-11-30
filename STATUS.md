@@ -1,8 +1,12 @@
 # VergeCommon — current status
 
+## Shared projects — deployed 30 November 2026
+
+**Production runs v0.11.0, commit `3fab586bc6ff66d030044659917ff90023f64085` on `main`, since 30 November 2026 at 23:38:54 UTC.** Read-only project pages open from a private link at `/share/<token>/` with no account; they are added, shared and revoked on the server with `self-hosted/share-project.mjs` ([how it works](docs/SHARED_PROJECTS.md)). Project files live in the data volume outside the nightly backup. Receipt and rollback: [shared projects release](docs/history/RELEASE_SHARED_PROJECTS_2026-11-30.md).
+
 ## Google ownership file — deployed 23 November 2026
 
-**Production runs v0.11.0, commit `16d1450a169cbf5bad38ea0afc32c0b14580423b` on `main`, since 23 November 2026 at 01:52:38 UTC.** The site serves Google's ownership file and Google has verified ownership of `https://vergecommon.com/`. Google's sign-in screen still shows a `supabase.co` address until the branding check is requested again after Google's 24-hour wait. Receipt and rollback: [ownership file release](docs/history/RELEASE_SITE_OWNERSHIP_2026-11-23.md).
+**Deployed as commit `16d1450a169cbf5bad38ea0afc32c0b14580423b` on `main` on 23 November 2026 at 01:52:38 UTC (since superseded by `3fab586`, above).** The site serves Google's ownership file and Google has verified ownership of `https://vergecommon.com/`. Google's sign-in screen still shows a `supabase.co` address until the branding check is requested again after Google's 24-hour wait. Receipt and rollback: [ownership file release](docs/history/RELEASE_SITE_OWNERSHIP_2026-11-23.md).
 
 ## Patched library; Google sign-in and revocation verified — deployed 23 November 2026
 
