@@ -107,7 +107,7 @@ export type Preview = {
 };
 export const LAYER_LABELS: Record<string, string> = {
   coreAreas: 'Core areas · solid',
-  retained: 'No-cut corridors (retained) · long dash',
+  retained: 'Old-growth corridors (retained) · long dash',
   roads: 'Roads · short dash',
   water: 'Open water · dash-dot',
   crossings: 'Crossings · ring',
@@ -1005,8 +1005,13 @@ export function WoodlandMapEditor({
                             );
                         }}
                       />{' '}
-                      Corridor permitted (care that fells no trees)
+                      Corridor permitted (no crown trees cut)
                     </label>
+                    <p className="small">
+                      Inside the corridor, light thinning means work beneath
+                      the canopy and light removal of blowdown. Crown trees
+                      stay.
+                    </p>
                     {label('reason', 'Reason for corridor permission')}
                     <Input
                       id={`${prefix}-reason`}

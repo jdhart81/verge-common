@@ -90,7 +90,7 @@ await test('W2 a plan that cuts the only corridor is stored as blocked with its 
   assert.equal(p.check.status, 'fail');
   assert.deepEqual(p.check.lostLinks[0].causes, ['harvest-3']);
   assert.match(p.check.inputChecksum, /^sha256:[0-9a-f]{64}$/);
-  assert.throws(() => f.run('review_treatment_plan', {id, decision: 'approve', note: 'x'}, reviewer), /Trees in the corridor are not cut and there is no override/);
+  assert.throws(() => f.run('review_treatment_plan', {id, decision: 'approve', note: 'x'}, reviewer), /Crown trees in the corridor are never cut and there is no override/);
 });
 
 await test('W3 a blocked plan stays blocked: no override vote can be opened (NC1)', () => {

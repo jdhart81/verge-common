@@ -1,4 +1,4 @@
-// The no-cut corridor (lib/woodland-no-cut.mjs, NC1-NC5). Synthetic fixtures only.
+// Crown trees in the corridor are never cut (lib/woodland-no-cut.mjs, NC1-NC5). Synthetic fixtures only.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
@@ -8,7 +8,7 @@ import { previewTreatmentCheck } from '../lib/woodland.mjs';
 import { featureProblems } from '../lib/woodland-editor.mjs';
 import {
   NO_CUT_BASIS,
-  NO_CUT_INTENSITIES,
+  CROWN_CUT_INTENSITIES,
   NO_CUT_RULE,
   corridorCareIntensities,
   noCutProblems,
@@ -278,12 +278,9 @@ await test('NC3 a failed plan an old override returned to review cannot be appro
   assert.equal(f.get(id).status, 'submitted');
 });
 
-await test('NC4 no unit may carry a corridor permission to fell trees; care that fells none still may', () => {
-  assert.deepEqual(
-    [...NO_CUT_INTENSITIES],
-    ['single-tree-selection', 'light-thinning'],
-  );
-  for (const v of NO_CUT_INTENSITIES)
+await test('NC4 crown trees are never cut: single-tree selection cannot be permitted; light thinning and blowdown removal can', () => {
+  assert.deepEqual([...CROWN_CUT_INTENSITIES], ['single-tree-selection']);
+  for (const v of CROWN_CUT_INTENSITIES)
     assert.ok(
       LIGHT_INTENSITIES.includes(v),
       `${v} is an engine light treatment`,
@@ -291,54 +288,99 @@ await test('NC4 no unit may carry a corridor permission to fell trees; care that
   const care = corridorCareIntensities([...LIGHT_INTENSITIES]);
   assert.deepEqual(
     care,
-    LIGHT_INTENSITIES.filter((v) => !NO_CUT_INTENSITIES.includes(v)),
+    LIGHT_INTENSITIES.filter((v) => v !== 'single-tree-selection'),
   );
-  assert.ok(
-    care.includes('invasive-removal') && care.includes('restoration-planting'),
-  );
+  for (const v of [
+    'light-thinning',
+    'invasive-removal',
+    'restoration-planting',
+  ])
+    assert.ok(care.includes(v), v);
 
   const f = coop();
-  for (const intensity of NO_CUT_INTENSITIES) {
-    const felling = unit(across, {
-      intensity,
-      corridor_permitted: true,
-      reason: 'Forester recommendation',
-    });
-    assert.equal(noCutProblems([felling]).length, 1);
-    refuses(() => f.plan([felling]), /Inside the corridor no trees are cut/);
-    refuses(
-      () => previewTreatmentCheck(f.s, f.project, [felling]),
-      /Inside the corridor no trees are cut/,
-    );
-    assert.ok(
-      featureProblems('treatments', felling, [...LIGHT_INTENSITIES]).some((m) =>
-        /no trees are cut/.test(m),
-      ),
-      'the editor says so before submission',
-    );
-    // Without the permission the engine removes the habitat and the plan is blocked.
+  const crown = unit(across, {
+    intensity: 'single-tree-selection',
+    corridor_permitted: true,
+    reason: 'Forester recommendation',
+  });
+  assert.equal(noCutProblems([crown]).length, 1);
+  refuses(() => f.plan([crown]), /Crown trees in the corridor are never cut/);
+  refuses(
+    () => previewTreatmentCheck(f.s, f.project, [crown]),
+    /Crown trees in the corridor are never cut/,
+  );
+  assert.ok(
+    featureProblems('treatments', crown, [...LIGHT_INTENSITIES]).some((m) =>
+      /Crown trees in the corridor are never cut/.test(m),
+    ),
+    'the editor says so before submission',
+  );
+  // Without a permission, any cutting across the corridor is blocked by the engine.
+  for (const intensity of [
+    'single-tree-selection',
+    'light-thinning',
+    'salvage',
+  ]) {
     const plain = f.plan([unit(across, { intensity })]);
-    assert.equal(f.get(plain).status, 'blocked');
+    assert.equal(f.get(plain).status, 'blocked', intensity);
   }
   assert.equal(
     f.s.treatmentPlans.filter((p) => p.status !== 'blocked').length,
     0,
   );
 
-  // Invasive removal inside the corridor fells no trees and keeps every link.
-  const careUnit = unit(across, {
-    intensity: 'invasive-removal',
-    corridor_permitted: true,
-    reason: 'Buckthorn pull',
-  });
-  assert.deepEqual(noCutProblems([careUnit]), []);
-  assert.equal(
-    previewTreatmentCheck(f.s, f.project, [careUnit]).status,
-    'pass',
+  // Light work beneath the canopy, with a reason, keeps every link and can be reviewed.
+  for (const [intensity, reason] of [
+    [
+      'light-thinning',
+      'Thinning suppressed stems beneath the canopy; no crown trees',
+    ],
+    [
+      'light-thinning',
+      'Light removal of blowdown across the trail; crown trees stay',
+    ],
+    ['invasive-removal', 'Buckthorn pull'],
+  ]) {
+    const light = unit(across, { intensity, corridor_permitted: true, reason });
+    assert.deepEqual(noCutProblems([light]), []);
+    assert.deepEqual(
+      featureProblems(
+        'treatments',
+        {
+          ...light,
+          properties: {
+            ...light.properties,
+            dfm_id: '6f0c1c0e-2a55-4d0e-9d55-0d7c8a3e2b11',
+            name: 'Unit',
+          },
+        },
+        [...LIGHT_INTENSITIES],
+      ),
+      [],
+    );
+    assert.equal(previewTreatmentCheck(f.s, f.project, [light]).status, 'pass');
+    const id = f.plan([light]);
+    assert.equal(f.get(id).status, 'submitted', reason);
+    f.run(
+      'review_treatment_plan',
+      { id, decision: 'approve', note: 'Canopy kept' },
+      reviewer,
+    );
+    assert.equal(f.get(id).status, 'reviewed');
+  }
+  // A light thinning still needs its reason.
+  assert.ok(
+    featureProblems(
+      'treatments',
+      unit(across, {
+        intensity: 'light-thinning',
+        corridor_permitted: true,
+        reason: '',
+      }),
+      [...LIGHT_INTENSITIES],
+    ).length,
   );
-  const ok = f.plan([careUnit]);
-  assert.equal(f.get(ok).status, 'submitted');
-  // The same felling treatments outside the corridor are ordinary working-woods harvests.
+  // Single-tree selection outside the corridor is an ordinary working-woods harvest.
   const working = f.plan([
     unit(outside, { intensity: 'single-tree-selection' }),
   ]);
@@ -347,7 +389,14 @@ await test('NC4 no unit may carry a corridor permission to fell trees; care that
 
 await test('NC5 the rule is stated wherever the public reads about woodland projects, without overclaiming', async () => {
   const read = (path) => readFile(new URL(path, import.meta.url), 'utf8');
-  assert.match(NO_CUT_RULE, /^Inside the corridor no trees are cut\./);
+  assert.match(
+    NO_CUT_RULE,
+    /^Inside the corridor the crown trees, .* are never cut\./,
+  );
+  assert.match(
+    NO_CUT_RULE,
+    /Light thinning beneath them and light removal of blowdown are allowed\./,
+  );
   assert.match(NO_CUT_BASIS, /not a legal restriction/);
   assert.match(NO_CUT_BASIS, /conservation easement/);
   const page = await read('../app/woodland/page.tsx');
@@ -365,7 +414,7 @@ await test('NC5 the rule is stated wherever the public reads about woodland proj
     !panel.includes("'propose_plan_override'") &&
       !panel.includes("'vote_plan_override'"),
   );
-  const sentence = /no trees are cut/i;
+  const sentence = /crown trees are never cut/i;
   for (const file of [
     '../README.md',
     '../docs/WOODLAND.md',

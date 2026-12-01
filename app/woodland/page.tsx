@@ -14,7 +14,7 @@ export const dynamic = 'force-dynamic';
 export const metadata: Metadata = {
   title: 'Woodland corridors · VergeCommon',
   description:
-    'Map the corridor where no trees are cut, so it can grow back into old growth, and plan every harvest in the woods around it so the corridor stays whole, with the open-source Dendritic Forest Management engine.',
+    'Map the corridor where the crown trees are never cut, so it can grow back into old growth, and plan every harvest in the woods around it so the corridor stays whole, with the open-source Dendritic Forest Management engine.',
 };
 
 const dfm = (path = '') => new URL(path, DFM_SITE_URL).href;
@@ -25,7 +25,7 @@ export default function WoodlandPage() {
   return (
     <InformationPage
       title="Old growth along the streams. Working woods around it."
-      intro="Map the corridor where no trees are cut, so it can grow back into old growth, and plan every harvest in the woods around it so the corridor stays whole."
+      intro="Map the corridor where the crown trees are never cut, so it can grow back into old growth, and plan every harvest in the woods around it so the corridor stays whole."
     >
       <aside className="notice" data-woodland-open={open ? 'yes' : 'no'}>
         {open
@@ -33,7 +33,7 @@ export default function WoodlandPage() {
           : 'Woodland projects are being tested and are not yet open on this service. You can read the method now and tell us about a woodlot that could be first.'}
       </aside>
       <section id="no-cut">
-        <h2>The corridor is not cut</h2>
+        <h2>The crown trees are never cut</h2>
         <p>{NO_CUT_RULE}</p>
         <ul>
           <li>
@@ -42,14 +42,19 @@ export default function WoodlandPage() {
             that are left. Around it the woods stay working woods.
           </li>
           <li>
-            A harvest plan that reaches into the corridor, or breaks a link
-            between core areas, is blocked. No vote can let it through: the
-            units are drawn again outside the corridor.
+            A harvest plan that would take crown trees in the corridor, or
+            break a link between core areas, is blocked. No vote can let it
+            through: the units are drawn again outside the corridor.
           </li>
           <li>
-            Care that fells no trees is still allowed inside it: removing
-            invasive plants and planting native species. Fallen trees stay
-            where they fall.
+            Light work is allowed inside it: thinning beneath the canopy,
+            light removal of blowdown, removing invasive plants and planting
+            native species.
+          </li>
+          <li>
+            It works on any landscape. Where streams are few, the corridor
+            follows ridges, swales, shorelines or hedgerows, and never-plowed
+            prairie counts as old growth too.
           </li>
           <li>
             Each owner joins one woodlot at a time. A stretch counts as
@@ -91,9 +96,10 @@ export default function WoodlandPage() {
           </li>
           <li>
             Every member’s harvest or treatment plan is checked against the
-            reviewed corridors before anyone starts a saw. A plan that cuts
-            into the corridor or breaks a link is blocked, with no override. A
-            plan that passes still needs a second steward’s review.
+            reviewed corridors before anyone starts a saw. A plan that takes
+            crown trees in the corridor or breaks a link is blocked, with no
+            override. A plan that passes still needs a second steward’s
+            review.
           </li>
         </ul>
       </section>

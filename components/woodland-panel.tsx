@@ -1,5 +1,5 @@
 'use client';
-// Woodland (DFM) panel: corridor layers and treatment plans. The corridor is not cut
+// Woodland (DFM) panel: corridor layers and treatment plans. Crown trees are never cut
 // (lib/woodland-no-cut.mjs); override votes from before that rule are shown as history.
 // The server checks every submitted plan; local previews are advisory.
 import { lazy, Suspense, useId, useState } from 'react';
@@ -225,7 +225,7 @@ export function WoodlandPanel({
         <h2>Woodland corridors</h2>
         <p>
           Create a project with the type “Woodland (DFM corridors)” to map
-          the no-cut corridor and check every harvest plan around it.
+          the old-growth corridor and check every harvest plan around it.
         </p>
         <p className="woodland-credit">
           Corridor check by{' '}
@@ -253,9 +253,8 @@ export function WoodlandPanel({
     <section className="woodland-panel">
       <h2>Woodland corridors</h2>
       <p>
-        {NO_CUT_RULE} A plan that cuts into the corridor or breaks a link
-        between core areas is blocked, with no override: redraw it outside the
-        corridor. The check is structural: it does not establish species
+        {NO_CUT_RULE} A plan that takes crown trees in the corridor or
+        breaks a link between core areas is blocked, with no override. The check is structural: it does not establish species
         movement, genetics or old-growth condition.
       </p>
       <p className="small">
@@ -610,8 +609,8 @@ export function WoodlandPanel({
             {o?.status === 'open' && !p.erasureRedacted && (
               <div className="actions">
                 <p className="small">
-                  Override votes have ended: trees in the corridor are not
-                  cut. The plan stays blocked.
+                  Override votes have ended: crown trees in the corridor are
+                  never cut. The plan stays blocked.
                 </p>
                 {steward && (
                   <Button
@@ -629,7 +628,7 @@ export function WoodlandPanel({
             {!p.erasureRedacted && p.status === 'blocked' && (
               <p className="small">
                 {p.check.status === 'fail'
-                  ? 'Trees in the corridor are not cut. Redraw the units outside the corridor and submit the plan again.'
+                  ? 'Crown trees in the corridor are never cut. Redraw the units outside the corridor, or record light work beneath the canopy as a permitted light thinning, and submit the plan again.'
                   : 'The check could not finish. Fix the inputs and submit the plan again.'}
               </p>
             )}
