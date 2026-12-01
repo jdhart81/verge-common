@@ -1,5 +1,12 @@
 # Release notes
 
+## v0.11.0 — crown trees never cut, and old-growth care (deployed 1 December 2026, 02:05 UTC, commit `2a41735`)
+
+See the [receipt](history/RELEASE_CROWN_TREES_CARE_2026-12-01.md).
+
+- **The corridor's crown trees are never cut.** A harvest plan that would take them, or break a link, is blocked with no override vote. Light thinning beneath the canopy, light removal of blowdown, invasive removal and native planting are still allowed inside the corridor. This is the co-op's own rule, not a legal restriction on the land.
+- **Old-growth care.** Each woodlot has one ladder: owner joined, care agreed from seven questions, forester confirmed, checked on the ground, protected for good. The questions are a draft that a forester has not yet reviewed, and everything is recorded as stated.
+
 ## v0.11.0 — shared projects (deployed 30 November 2026, 23:38 UTC, commit `3fab586`)
 
 See the [receipt](history/RELEASE_SHARED_PROJECTS_2026-11-30.md) and [how shared projects work](SHARED_PROJECTS.md).

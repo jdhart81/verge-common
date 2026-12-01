@@ -1,8 +1,12 @@
 # VergeCommon — current status
 
+## Crown trees never cut, and old-growth care — deployed 1 December 2026
+
+**Production runs v0.11.0, commit `2a41735e9db3117eb782790693d7ff7fbee55bf1` on `main`, since 1 December 2026 at 02:05:34 UTC.** Inside a woodland corridor the crown trees are never cut and a blocked plan has no override; each woodlot has an old-growth care ladder (care agreed, forester confirmed, field checked, protected). The care questions are a draft awaiting a forester's review. How the product maps to the research: [system alignment](docs/SYSTEM_ALIGNMENT.md). Receipt and rollback: [1 December release](docs/history/RELEASE_CROWN_TREES_CARE_2026-12-01.md).
+
 ## Shared projects — deployed 30 November 2026
 
-**Production runs v0.11.0, commit `3fab586bc6ff66d030044659917ff90023f64085` on `main`, since 30 November 2026 at 23:38:54 UTC.** Read-only project pages open from a private link at `/share/<token>/` with no account; they are added, shared and revoked on the server with `self-hosted/share-project.mjs` ([how it works](docs/SHARED_PROJECTS.md)). Project files live in the data volume outside the nightly backup. Receipt and rollback: [shared projects release](docs/history/RELEASE_SHARED_PROJECTS_2026-11-30.md).
+**Deployed as commit `3fab586bc6ff66d030044659917ff90023f64085` on `main` on 30 November 2026 at 23:38:54 UTC (since superseded by `2a41735`, above).** Read-only project pages open from a private link at `/share/<token>/` with no account; they are added, shared and revoked on the server with `self-hosted/share-project.mjs` ([how it works](docs/SHARED_PROJECTS.md)). Project files live in the data volume outside the nightly backup. Receipt and rollback: [shared projects release](docs/history/RELEASE_SHARED_PROJECTS_2026-11-30.md).
 
 ## Google ownership file — deployed 23 November 2026
 
