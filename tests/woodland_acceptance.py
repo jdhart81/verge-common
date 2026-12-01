@@ -123,6 +123,52 @@ assert plan['status'] == 'submitted' and plan['check']['inputChecksum'] == quiet
 code, body = command(c, 'submit_treatment_plan', {'projectId': project, 'name': '', 'period': str(year + 1), 'treatments': [cut]})
 assert code == 400 and 'plan name' in body.get('error', '').lower(), (code, body)
 checks.append('plan previews and submitted plans checked in the analysis worker, with matching checksums; refused submissions answered before any check')
+# The corridor's crown trees are never cut (NC1-NC4 in lib/woodland-no-cut.mjs): the blocked plan
+# cannot be overridden or reviewed, single-tree selection cannot be corridor permitted, and
+# light thinning beneath the canopy with a reason passes.
+blocked = next(p for p in state(a)['state']['treatmentPlans'] if p['name'] == 'Synthetic cut plan')
+code, body = command(a, 'propose_plan_override', {'id': blocked['id'], 'reason': 'Synthetic exception', 'days': 14})
+assert code == 409 and 'no longer be put to an override vote' in body.get('error', ''), (code, body)
+code, body = command(b, 'review_treatment_plan', {'id': blocked['id'], 'decision': 'approve', 'note': 'Synthetic'})
+assert code == 409 and 'Crown trees in the corridor are never cut' in body.get('error', ''), (code, body)
+def permitted(dfm_id, intensity):
+    f = unit(dfm_id, 0.0075, 0.0039, 0.0080, 0.0051, intensity)
+    f['properties'].update({'corridor_permitted': True, 'reason': 'Synthetic work beneath the canopy; crown trees stay'})
+    return f
+code, body = command(c, 'submit_treatment_plan', {'projectId': project, 'name': 'Synthetic selection', 'period': str(year + 1), 'treatments': [permitted('selection-brook', 'single-tree-selection')]})
+assert code == 400 and 'Crown trees in the corridor are never cut' in body.get('error', ''), (code, body)
+code, body = c.call('/api/woodland-preview', {'id': coop, 'projectId': project, 'treatments': [permitted('selection-brook', 'single-tree-selection')]})
+assert code == 400 and 'Crown trees in the corridor are never cut' in json.dumps(body), (code, body)
+assert preview(c, [permitted('thin-brook', 'light-thinning')])['status'] == 'pass'
+s = ok(c, 'submit_treatment_plan', {'projectId': project, 'name': 'Synthetic light thinning', 'period': str(year + 1), 'treatments': [permitted('thin-brook', 'light-thinning')]})
+assert next(p for p in s['state']['treatmentPlans'] if p['name'] == 'Synthetic light thinning')['status'] == 'submitted'
+checks.append('no override and no review for a blocked plan; single-tree selection refused in the corridor; light thinning beneath the canopy passes')
+# Old-growth care on a woodlot (OG1-OG6 in lib/woodland-care.mjs): the member agrees the care for
+# their own woodlot, a steward who is not its recorder records the forester's confirmation, the
+# member records a field check and what protects the land; nobody else sees any of it.
+answers = {'canopy': 'closed', 'origin': 'natural', 'invasives': 'some', 'bigwood': 'present', 'blowdown': 'light', 'access': 'clear', 'seedlings': 'present'}
+today = time.strftime('%Y-%m-%d', time.gmtime())
+wb, wa = parcels['Woodlot B'], parcels['Woodlot A']
+assert command(c, 'record_woodlot_care', {'parcelId': wa, 'answers': answers})[0] == 403
+assert command(c, 'record_woodlot_care', {'parcelId': wb, 'answers': {**answers, 'canopy': 'thick'}})[0] == 400
+s = ok(c, 'record_woodlot_care', {'parcelId': wb, 'answers': answers, 'note': 'Synthetic care note'})
+mine_b = next(p for p in s['state']['parcels'] if p['id'] == wb)
+assert mine_b['care']['path'] == 'light-work' and mine_b['care']['treeVersion'] == 'draft-1' and mine_b['mine'] is True, mine_b
+forester = {'parcelId': wb, 'name': 'Synthetic Forester', 'visitDate': today, 'decision': 'confirmed', 'source': 'Synthetic visit letter'}
+assert command(c, 'confirm_woodlot_care', forester)[0] == 403
+ok(a, 'record_woodlot_care', {'parcelId': wa, 'answers': answers})
+assert command(a, 'confirm_woodlot_care', {**forester, 'parcelId': wa})[0] == 403, 'a steward never confirms their own woodlot'
+ok(b, 'confirm_woodlot_care', forester)
+ok(c, 'record_woodlot_check', {'parcelId': wb, 'date': today, 'crownTreesStanding': True, 'note': 'Synthetic check'})
+assert command(c, 'record_woodlot_check', {'parcelId': wb, 'date': '2999-01-01', 'crownTreesStanding': True})[0] == 400
+s = ok(c, 'set_woodlot_protection', {'parcelId': wb, 'kind': 'easement', 'holder': 'Synthetic Land Trust', 'source': 'Synthetic easement'})
+mine_b = next(p for p in s['state']['parcels'] if p['id'] == wb)
+assert mine_b['care']['forester']['decision'] == 'confirmed' and len(mine_b['care']['checks']) == 1 and mine_b['protection']['kind'] == 'easement', mine_b
+assert next(p for p in state(b)['state']['parcels'] if p['id'] == wb)['care']['forester']['name'] == 'Synthetic Forester', 'stewards see it'
+seen_by_c = json.dumps(state(c)['state'])
+assert wa not in [p['id'] for p in state(c)['state']['parcels']] and 'Synthetic care note' in seen_by_c
+assert results['network']['result']['inputChecksum'] == analyze(b, 'network')['result']['inputChecksum'], 'care records change no analysis'
+checks.append('old-growth care: agreed, forester confirmed by another steward, field checked and protected; private to the woodlot')
 # Member privacy: C sees only C's woodlots and the build-out total; outsiders and unknown kinds
 # are refused.
 mine = analyze(c, 'frontier')

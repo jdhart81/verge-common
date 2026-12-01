@@ -47,7 +47,7 @@ Limits: without a token you get only the five public tools, rate limited to 60 r
 
 ## Woodland corridors
 
-- [Woodland projects](https://github.com/jdhart81/verge-common/blob/main/docs/WOODLAND.md): every harvest plan is checked against the co-op's reviewed corridor layers by the open Dendritic Forest Management engine; structural connectivity only. https://vergecommon.com/woodland/ says whether woodland projects are open
+- [Woodland projects](https://github.com/jdhart81/verge-common/blob/main/docs/WOODLAND.md): inside the mapped corridor the crown trees are never cut (light thinning beneath them and light blowdown removal are allowed), so it can grow back into old growth, and every harvest plan in the woods around it is checked against the co-op's reviewed corridor layers by the open Dendritic Forest Management engine. A plan that would take crown trees in the corridor or break a link is blocked with no override. This is the co-op's own rule, not a legal restriction on the land; structural connectivity only. https://vergecommon.com/woodland/ says whether woodland projects are open
 - [Dendritic Forest Management](https://dendriticforest.com/): the corridor method and the open engine behind the check
 
 ## Reproduce and check

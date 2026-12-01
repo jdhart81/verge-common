@@ -1,5 +1,6 @@
 'use client';
-// Woodland (DFM) panel: corridor layers, treatment plans and override votes.
+// Woodland (DFM) panel: corridor layers and treatment plans. Crown trees are never cut
+// (lib/woodland-no-cut.mjs); override votes from before that rule are shown as history.
 // The server checks every submitted plan; local previews are advisory.
 import { lazy, Suspense, useId, useState } from 'react';
 import { Button } from '@/components/ui/button';
@@ -16,6 +17,8 @@ import {
 import { consentParcels, planCheckInput } from '@/lib/woodland-input.mjs';
 import { emptyLayers } from '@/lib/woodland-editor.mjs';
 import { DFM_SITE_URL } from '@/lib/dfm-site.mjs';
+import { WoodlandCarePanel, type CareParcel } from './woodland-care-panel';
+import { NO_CUT_BASIS, NO_CUT_RULE } from '@/lib/woodland-no-cut.mjs';
 import { Textarea } from '@/components/ui/textarea';
 import { ControlLabel } from '@/components/ui/label';
 import {
@@ -212,7 +215,6 @@ export function WoodlandPanel({
   const [error, setError] = useState('');
   const [notes, setNotes] = useState('');
   // Per-record text, so typing in one card never fills another.
-  const [reasons, setReasons] = useState<Record<string, string>>({});
   const [reviewNotes, setReviewNotes] = useState<Record<string, string>>({});
   const reviewNote = (id: string, fallback: string) =>
     reviewNotes[id]?.trim() || fallback;
@@ -223,8 +225,8 @@ export function WoodlandPanel({
       <section>
         <h2>Woodland corridors</h2>
         <p>
-          Create a project with the type “Woodland (DFM corridors)” to plan
-          retained corridors and check harvest plans.
+          Create a project with the type “Woodland (DFM corridors)” to map
+          the old-growth corridor and check every harvest plan around it.
         </p>
         <p className="woodland-credit">
           Corridor check by{' '}
@@ -252,11 +254,12 @@ export function WoodlandPanel({
     <section className="woodland-panel">
       <h2>Woodland corridors</h2>
       <p>
-        Each harvest or treatment plan is checked against the reviewed corridor
-        layers before it can be reviewed. A plan that breaks a link between core
-        areas is blocked; members can override it only by a recorded vote. The
-        check is structural: it does not establish species movement, genetics or
-        old-growth condition.
+        {NO_CUT_RULE} A plan that takes crown trees in the corridor or
+        breaks a link between core areas is blocked, with no override. The check is structural: it does not establish species
+        movement, genetics or old-growth condition.
+      </p>
+      <p className="small">
+        {NO_CUT_BASIS}
       </p>
       <p className="woodland-credit">
         Corridor check by <a href={DFM_SITE_URL}>Dendritic Forest Management</a>
@@ -288,6 +291,24 @@ export function WoodlandPanel({
           onOpenTab={onOpenTab}
         />
       )}
+      <WoodlandCarePanel
+        parcels={
+          (state.parcels ?? []).filter(
+            (p) => p.projectId === projectId && p.status !== 'withdrawn',
+          ) as CareParcel[]
+        }
+        joinedIds={
+          new Set(
+            (state.corridorProgress?.[projectId]?.rows ?? [])
+              .filter((row) => row.joined)
+              .map((row) => row.parcelId),
+          )
+        }
+        steward={steward}
+        disabled={disabled}
+        run={run}
+        mutate={mutate}
+      />
 
       <h3 className="mt-6">Corridor layers</h3>
       {current ? (
@@ -465,7 +486,6 @@ export function WoodlandPanel({
       )}
       {plans.map((p) => {
         const o = p.override;
-        const voted = o?.votes.find((v) => v.memberId === memberId)?.choice;
         return (
           <article key={p.id} className="network-card mt-4">
             <h4>
@@ -607,20 +627,10 @@ export function WoodlandPanel({
             )}
             {o?.status === 'open' && !p.erasureRedacted && (
               <div className="actions">
-                {(['approve', 'oppose', 'abstain'] as const).map((choice) => (
-                  <Button
-                    key={choice}
-                    variant={voted === choice ? 'default' : 'outline'}
-                    disabled={disabled}
-                    onClick={() =>
-                      run(() =>
-                        mutate('vote_plan_override', { id: p.id, choice }),
-                      )
-                    }
-                  >
-                    {choice}
-                  </Button>
-                ))}
+                <p className="small">
+                  Override votes have ended: crown trees in the corridor are
+                  never cut. The plan stays blocked.
+                </p>
                 {steward && (
                   <Button
                     variant="outline"
@@ -634,39 +644,13 @@ export function WoodlandPanel({
                 )}
               </div>
             )}
-            {steward &&
-              !p.erasureRedacted &&
-              p.status === 'blocked' &&
-              p.check.status === 'fail' &&
-              o?.status !== 'open' && (
-                <form
-                  className="action-form mt-4"
-                  onSubmit={(e) => {
-                    e.preventDefault();
-                    void run(() =>
-                      mutate('propose_plan_override', {
-                        id: p.id,
-                        reason: reasons[p.id] ?? '',
-                        days: 14,
-                      }),
-                    );
-                  }}
-                >
-                  <Textarea
-                    aria-label="Override reason"
-                    placeholder="Why this plan should proceed despite the lost link"
-                    value={reasons[p.id] ?? ''}
-                    maxLength={2000}
-                    onChange={(e) =>
-                      setReasons((r) => ({ ...r, [p.id]: e.target.value }))
-                    }
-                    required
-                  />
-                  <Button type="submit" variant="outline" disabled={disabled}>
-                    Open a 14-day override vote
-                  </Button>
-                </form>
-              )}
+            {!p.erasureRedacted && p.status === 'blocked' && (
+              <p className="small">
+                {p.check.status === 'fail'
+                  ? 'Crown trees in the corridor are never cut. Redraw the units outside the corridor, or record light work beneath the canopy as a permitted light thinning, and submit the plan again.'
+                  : 'The check could not finish. Fix the inputs and submit the plan again.'}
+              </p>
+            )}
           </article>
         );
       })}

@@ -2,7 +2,7 @@
 
 Off by default. Set `VERGE_WOODLAND_DFM=1` on the server to enable it. With the flag off, woodland commands and analyses return 404, the project type is hidden, the analysis worker is not started, and the MCP tools are not registered.
 
-Map the old-growth corridor that runs through your woods, then plan harvests that keep it connected while it ages toward old growth. That corridor is the [old-growth spine](#the-old-growth-spine), and it is the core of a woodland project: every harvest plan is checked against it. Structural connectivity only; not a claim about species movement, genetics, regulatory compliance or old-growth condition. Age is reported, never condition.
+Map the corridor where the crown trees are never cut, so it can grow back into old growth, and plan every harvest in the woods around it so the corridor stays whole. That corridor is the [old-growth spine](#the-old-growth-spine), and it is the core of a woodland project: every harvest plan is checked against it. Structural connectivity only; not a claim about species movement, genetics, regulatory compliance or old-growth condition. Age is reported, never condition.
 
 Agents with an `mcp:read` token can use `check_woodland_plan` (the corridor check on proposed units) and `analyze_woodland_spine` (one spine analysis); both are read-only and follow the same membership and privacy rules as the website.
 
@@ -17,10 +17,46 @@ The public page [/woodland/](https://vergecommon.com/woodland/) explains woodlan
 3. Any member submits a treatment plan: GeoJSON polygons with `dfm_id` and `intensity`. The server runs the corridor check against the current reviewed layers and the co-op's parcel consents.
    - **pass**: the plan is `submitted` and waits for review by a steward other than its author.
    - **fail** or **incomplete**: the plan is stored as `blocked` with the reasons. It cannot be reviewed.
-4. A failed (not incomplete) plan can proceed only through a recorded override vote. A steward opens the vote with a reason. The electorate is frozen to active members, the quorum is two thirds, and the plan needs approval from a majority of the electorate. An adopted override returns the plan to `submitted`, and it still needs two-person review.
+4. A failed plan stays blocked. There is no override vote: the units are drawn again outside the corridor and the plan is submitted again. See [The no-cut corridor](#the-no-cut-corridor).
 5. If the layers change after a plan was checked, that plan must be submitted again before review.
 
 Corridor sections count as **committed** only on parcels whose current consent has been reviewed and matches the reviewed boundary. Elsewhere they are **proposed**.
+
+## The no-cut corridor
+
+Inside the corridor the crown trees, the tall trees that make the canopy, are never cut. Light thinning beneath them and light removal of blowdown are allowed. The corridor is left to grow back into old growth, and every harvest in the woods around it is checked so the corridor stays whole. The rules are NC1 to NC5 in `lib/woodland-no-cut.mjs`, tested in `tests/woodland-no-cut.test.mjs`.
+
+- **Blocked means blocked (NC1).** A plan that overlaps retained corridor or a core area without a permitted light treatment, or breaks a link between core areas, is stored as `blocked`. No vote, steward or agent can let it proceed.
+- **Old override votes are history (NC2, NC3).** Before this rule a co-op could vote to let a failed plan proceed. Those records are kept. None can be opened or voted on, an open one can only be closed (as `ended`), and a plan is reviewable only when its own check passed.
+- **Crown trees stay (NC4).** The engine lets a unit inside the corridor carry a "corridor permitted" light treatment with a reason. VergeCommon accepts that for `light-thinning`, which here means work beneath the canopy and light removal of blowdown, and for care that fells nothing: `invasive-removal`, `restoration-planting` (native species) and the grassland upkeep treatments. `single-tree-selection` takes crown trees and cannot be corridor permitted; a plan that asks for it is refused before the check runs. This is stricter than the engine, never looser.
+- **Blowdown.** Fallen trees are part of an old-growth corridor and leaving them is the default. Light removal is a permitted light thinning. Salvage that clears a stand is a harvest and is blocked like any other.
+- **Recorded as stated.** The software sees no trees. What a light thinning takes is what the member records and a second steward reviews.
+- **What makes it binding (NC5).** This is the co-op's own rule: each owner agrees to it for their stretch, and the plan check enforces it inside VergeCommon. It is not a legal restriction on the land. A conservation easement, a deed covenant or ownership by a land trust is what makes it permanent, and VergeCommon records none of those.
+
+A recreation use the co-op adopts (below) is the one way ground inside the corridor is cleared, and only where every link still holds.
+
+## Old-growth care
+
+The map says where the corridor runs. Old-growth care says what each owner will do with their stretch, who has confirmed it on the ground, and what makes it last. Each woodlot has one ladder, shown on the Woodland tab under **Old-growth care**:
+
+1. **Owner joined.** The owner's consent is reviewed (as in Corridor progress).
+2. **Care agreed.** The woodlot's recorder, or a steward, answers seven questions about the stretch: canopy, how the woods started, invasive plants, large dead wood, blowdown, blocked access, and native seedlings. The answers give one of three paths:
+   - **Leave it alone.** A closed native canopy with dead wood and young trees needs time, not work.
+   - **Light work beneath the canopy.** Pull scattered invasive plants, protect or plant native seedlings, clear only what blocks a trail or right-of-way.
+   - **Restore first, with a forester.** A plantation, open ground or heavy invasive plants.
+   Every path keeps the crown trees and leaves dead and fallen wood. Each action names the treatment a plan would record for it (`invasive-removal`, `restoration-planting`, `light-thinning`), so the care and the plan check use the same words.
+3. **Forester confirmed.** A forester walks the stretch and confirms the care fits the ground, or asks for changes. A steward who is not the woodlot's recorder records it: the forester's name, the visit date and a source such as a letter or plan. New answers remove a confirmation of the old ones.
+4. **Checked on the ground.** A dated check that says whether the crown trees are still standing. It is due again after 5 years.
+5. **Protected for good.** What holds the land: a conservation easement, a deed covenant, ownership by a land trust, or Reserve Forestland enrollment in Vermont's Current Use program, with who holds it and a source.
+
+**What it is and is not.**
+
+- The questions are version `draft-1`: a screening aid drafted from D'Amato and Catanzaro, *Restoring Old-Growth Characteristics to New England's and New York's Forests* (2022), and Vermont's Reserve Forestland standards. A forester has not yet reviewed them, and the page says so. They are no substitute for a forester on the ground.
+- Everything is recorded as stated. VergeCommon verifies no licence, visit, deed or enrollment, and gives no legal advice. Reserve Forestland has its own eligibility rules; ask the county forester.
+- These records change no corridor check, spine analysis or consent. A woodlot without them behaves exactly as before.
+- They live on the woodlot record, so only its recorder and stewards see them. When a member deletes their account their woodlots go, with everything recorded on them.
+
+The rules are OG1 to OG6 in `lib/woodland-care.mjs`, tested in `tests/woodland-care.test.mjs`. Commands: `record_woodlot_care`, `confirm_woodlot_care`, `record_woodlot_check`, `set_woodlot_protection`.
 
 ## Corridor progress
 
@@ -122,7 +158,7 @@ A corridor is shaped by three kinds of record: **treatments** a member plans (ab
 - **Recorded, not decided (CF1).** A steward records a right-of-way that exists on the land (a power line, a road or access easement) or a blowdown that has happened, with its source: a deed, a utility map, a field visit. It takes effect only after another steward reviews it. Nobody votes on a fact, and no holder is asked to agree to it.
 - **Never blocked (CF2).** A right-of-way is checked against the corridor so the co-op sees which links it breaks or pinches, and it is recorded either way, because the map must show the ground as it is. Where a line breaks a link, a new loop such as a saddle or ridge link gives those core areas another route. On the test watershed a 20 m clearing straight across the main corridor breaks no link, because a saddle link already goes around it; the same clearing down the corridor's middle breaks four.
 - **Cleared ground stops counting (CF3).** A reviewed right-of-way's cleared ground, at the width kept clear, is excluded from habitat in every later plan check and spine analysis, exactly like an adopted use.
-- **Blowdown stays corridor (CF4).** Fallen trees are part of an old-growth corridor, and leaving them is the default. Recording a blowdown changes no check and no projection. Salvage is a treatment plan and meets the corridor check like any harvest, with the same override vote. A stand-replacing blowdown does reset the stand's age, which the software cannot map for the co-op: every spine analysis carries a warning until a steward saves layers whose stand ages were recorded in or after the year of the blowdown. Gaps under a standing canopy do not warn.
+- **Blowdown stays corridor (CF4).** Fallen trees are part of an old-growth corridor, and leaving them is the default. Recording a blowdown changes no check and no projection. Light removal inside the corridor is a permitted light thinning; salvage that clears a stand is a harvest and is blocked there (NC4). A stand-replacing blowdown does reset the stand's age, which the software cannot map for the co-op: every spine analysis carries a warning until a steward saves layers whose stand ages were recorded in or after the year of the blowdown. Gaps under a standing canopy do not warn.
 - **Ending (CF5).** A steward ends a fact when it no longer holds, such as a line removed or an easement released. A woodlot leaving the co-op does not end a fact.
 - **Privacy and limits (CF6).** As for a use: every member sees the fact, its source and what it does to the corridor; which woodlots it crosses is shown to stewards and their holders. Facts share the 20-record limit per project. A project with no reviewed fact and no adopted use is unchanged.
 

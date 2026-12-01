@@ -545,6 +545,9 @@ export function eraseWorkspaceState(
       }
       if (Object.hasOwn(result, 'note')) delete result.note;
     }
+    // Old-growth care on another member's woodlot (lib/woodland-care.mjs): the record stays,
+    // the erased person's own words go.
+    if (result.recordedBy === userId) delete result.note;
     if (result.revokedBy === userId) delete result.revocationReason;
     if (result.withdrawnBy === userId) delete result.withdrawalReason;
     if (result.cancelledBy === userId) delete result.cancelReason;

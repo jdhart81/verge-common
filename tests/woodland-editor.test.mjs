@@ -133,10 +133,17 @@ await test('M3 treatment intensity, light choices from engine, and required perm
   assert.deepEqual(featureProblems('treatments', f, LIGHT_INTENSITIES), []);
   f.properties.corridor_permitted = true;
   assert.ok(featureProblems('treatments', f, LIGHT_INTENSITIES).length);
+  // NC4 (lib/woodland-no-cut.mjs): a treatment that takes crown trees cannot be permitted.
+  const felling = ['single-tree-selection'];
   for (const intensity of LIGHT_INTENSITIES) {
     f.properties.intensity = intensity;
     f.properties.reason = 'Field prescription';
-    assert.deepEqual(featureProblems('treatments', f, LIGHT_INTENSITIES), []);
+    const problems = featureProblems('treatments', f, LIGHT_INTENSITIES);
+    if (felling.includes(intensity))
+      assert.deepEqual(problems, [
+        'Crown trees in the corridor are never cut: single-tree selection cannot be corridor permitted. Use light-thinning for work beneath the canopy.',
+      ]);
+    else assert.deepEqual(problems, []);
   }
   f.properties.reason = ' ';
   assert.ok(featureProblems('treatments', f, LIGHT_INTENSITIES).length);
