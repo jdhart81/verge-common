@@ -90,39 +90,19 @@ await test('W2 a plan that cuts the only corridor is stored as blocked with its 
   assert.equal(p.check.status, 'fail');
   assert.deepEqual(p.check.lostLinks[0].causes, ['harvest-3']);
   assert.match(p.check.inputChecksum, /^sha256:[0-9a-f]{64}$/);
-  assert.throws(() => f.run('review_treatment_plan', {id, decision: 'approve', note: 'x'}, reviewer), /override vote/);
+  assert.throws(() => f.run('review_treatment_plan', {id, decision: 'approve', note: 'x'}, reviewer), /Trees in the corridor are not cut and there is no override/);
 });
 
-await test('W3 an adopted override vote returns a failed plan to review; it still needs a second steward', () => {
+await test('W3 a blocked plan stays blocked: no override vote can be opened (NC1)', () => {
   const f = setup(); reviewedLayers(f);
   const id = plan(f, [cut]);
   assert.throws(() => f.run('propose_plan_override', {id, reason: 'x'}, member), /steward/i);
-  f.run('propose_plan_override', {id, reason: 'Salvage after windthrow; corridor replanted elsewhere.', days: 7});
-  const o = byId(f, id).override;
-  assert.equal(o.electorate.length, 3);
-  assert.equal(o.quorum, 2);
-  assert.throws(() => f.run('close_plan_override', {id}, owner, 200), /Wait for the deadline/);
-  f.run('vote_plan_override', {id, choice: 'approve'}, owner);
-  f.run('vote_plan_override', {id, choice: 'approve'}, reviewer);
-  f.run('vote_plan_override', {id, choice: 'oppose'}, member);
-  f.run('close_plan_override', {id});
-  assert.equal(byId(f, id).override.status, 'adopted');
-  assert.equal(byId(f, id).status, 'submitted');
-  f.run('review_treatment_plan', {id, decision: 'approve', note: 'Override recorded'}, reviewer);
-  assert.equal(byId(f, id).status, 'reviewed');
-});
-
-await test('W3 a rejected override keeps the plan blocked; incomplete checks cannot be overridden', () => {
-  const f = setup(); reviewedLayers(f);
-  const id = plan(f, [cut]);
-  f.run('propose_plan_override', {id, reason: 'Proposed exception', days: 1});
-  f.run('vote_plan_override', {id, choice: 'oppose'}, member);
-  f.run('close_plan_override', {id}, owner, 100 + 2 * 86_400_000);
-  assert.equal(byId(f, id).override.status, 'not_adopted');
+  assert.throws(() => f.run('propose_plan_override', {id, reason: 'Salvage after windthrow.', days: 7}), /no longer be put to an override vote/);
+  assert.equal(byId(f, id).override, undefined);
   assert.equal(byId(f, id).status, 'blocked');
   const bad = plan(f, [F({type: 'Point', coordinates: pt(1, 1)}, {dfm_id: 'not-a-unit'})]);
   assert.equal(byId(f, bad).check.status, 'incomplete');
-  assert.throws(() => f.run('propose_plan_override', {id: bad, reason: 'x'}), /incomplete/);
+  assert.throws(() => f.run('review_treatment_plan', {id: bad, decision: 'approve', note: 'x'}, reviewer), /did not pass the corridor check/);
 });
 
 await test('W4 changed layers invalidate a pending plan review', () => {

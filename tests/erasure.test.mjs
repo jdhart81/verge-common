@@ -888,10 +888,18 @@ await test('woodland erasure: own plans go, a plan others voted on keeps only it
     { projectId: f.project, name: 'Steward cut', period: '2028', treatments: [UNITS['cut-main']] },
     owner,
   );
-  f.run('propose_plan_override', { id: blocked, reason: 'Member wants it', days: 14 }, owner);
-  f.run('vote_plan_override', { id: blocked, choice: 'oppose' }, reviewer);
-  f.run('propose_plan_override', { id: stewardPlan, reason: 'Reviewer text', days: 14 }, reviewer);
-  f.run('vote_plan_override', { id: stewardPlan, choice: 'approve' }, member);
+  // Override votes can no longer be opened (lib/woodland-no-cut.mjs), but records from before
+  // that rule exist and erasure must still handle them, so they are written as stored.
+  const memberOf = (u) => f.s.members.find((m) => m.userId === u.id).id;
+  const legacyOverride = (id, reason, by, votes) => {
+    const electorate = f.s.members.filter((m) => m.status === 'active').map((m) => m.id);
+    f.s.treatmentPlans.find((p) => p.id === id).override = {
+      id: `legacy-${id}`, reason, electorate, quorum: Math.ceil((electorate.length * 2) / 3),
+      closesAt: now + 14 * 86_400_000, votes, status: 'open', createdBy: by.id, createdAt: 100,
+    };
+  };
+  legacyOverride(blocked, 'Member wants it', owner, [{ memberId: memberOf(reviewer), choice: 'oppose', at: 100 }]);
+  legacyOverride(stewardPlan, 'Reviewer text', reviewer, [{ memberId: memberOf(member), choice: 'approve', at: 100 }]);
   const memberId = f.s.members.find((m) => m.userId === member.id).id;
   const { state } = eraseWorkspaceState(f.s, member.id, now);
   const plans = new Map(state.treatmentPlans.map((p) => [p.id, p]));
@@ -944,10 +952,17 @@ await test('woodland erasure: a plan a steward reviewed keeps its decision, and 
     { projectId: f.project, name: 'PRIVATE blocked name', period: '2028', treatments: [UNITS['cut-main']] },
     member,
   );
-  f.run('propose_plan_override', { id: adopted, reason: 'Salvage after storm damage', days: 14 }, owner);
-  for (const voter of [owner, reviewer, member])
-    f.run('vote_plan_override', { id: adopted, choice: 'approve' }, voter);
-  f.run('close_plan_override', { id: adopted }, owner);
+  // Written as stored: such a record can only predate the no-cut rule (lib/woodland-no-cut.mjs).
+  {
+    const electorate = f.s.members.filter((m) => m.status === 'active').map((m) => m.id);
+    const record = f.s.treatmentPlans.find((p) => p.id === adopted);
+    record.override = {
+      id: 'legacy-adopted', reason: 'Salvage after storm damage', electorate, quorum: 2,
+      closesAt: 100 + 14 * 86_400_000, status: 'adopted', closedAt: 100, createdBy: owner.id, createdAt: 100,
+      votes: electorate.map((memberId) => ({ memberId, choice: 'approve', at: 100 })),
+    };
+    record.status = 'submitted';
+  }
   assert.equal(f.s.treatmentPlans.find((p) => p.id === adopted).status, 'submitted');
   const { state } = eraseWorkspaceState(f.s, member.id, now);
   assert.doesNotMatch(JSON.stringify(state), /PRIVATE/);

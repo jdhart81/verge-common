@@ -12,7 +12,7 @@ VergeCommon is open-source software that lets anyone start and run a local conse
 2. They add a first project and work through its **Start** checklist. Projects can be member-only or public; parcel records always stay private.
 3. They generate single-use invitations and share them personally. Invitations expire in seven days and can be revoked. A steward approves each person before they see private records.
 4. Members record parcels in hectares, acres or square metres, and the co-op adopts a sharing policy by member vote.
-5. Woodland owners can use woodland projects, which check each harvest plan against the co-op's corridor layers ([docs/WOODLAND.md](docs/WOODLAND.md)). https://vergecommon.com/woodland/ says whether they are open on the hosted service.
+5. Woodland owners can use woodland projects: inside the mapped corridor no trees are cut, so it can grow back into old growth, and each harvest plan in the woods around it is checked against the co-op's corridor layers and blocked, with no override, if it cuts into the corridor ([docs/WOODLAND.md](docs/WOODLAND.md)). https://vergecommon.com/woodland/ says whether they are open on the hosted service.
 
 **Rules for agents.**
 

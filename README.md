@@ -35,7 +35,7 @@ The original Cloudflare/Sites development path remains available through `npm ru
 
 ## Woodland projects: the old-growth corridor
 
-Map the old-growth corridor that runs through your woods, then plan harvests that keep it connected while it ages toward old growth. The corridor is the old-growth spine: retained forest along streams, valleys and ridges, mapped whole and built woodlot by woodlot as owners consent. A plantation or a stand of introduced species is never projected as old growth, and a corridor is never replanted with introduced species. Structural connectivity only; not a claim about species movement, genetics, regulatory compliance or old-growth condition. Age is reported, never condition. See the [woodland guide](docs/WOODLAND.md) and [vergecommon.com/woodland](https://vergecommon.com/woodland/).
+Map the corridor where no trees are cut, so it can grow back into old growth, and plan every harvest in the woods around it so the corridor stays whole. The corridor is the old-growth spine: retained forest along streams, valleys and ridges, mapped whole and built woodlot by woodlot as owners consent. A plantation or a stand of introduced species is never projected as old growth, and a corridor is never replanted with introduced species. Structural connectivity only; not a claim about species movement, genetics, regulatory compliance or old-growth condition. Age is reported, never condition. See the [woodland guide](docs/WOODLAND.md) and [vergecommon.com/woodland](https://vergecommon.com/woodland/).
 
 ## Part of the Viridis open commons
 

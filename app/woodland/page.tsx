@@ -7,13 +7,14 @@ import {
 import { projectSupport } from '@/lib/project-support';
 import { woodlandEnabled } from '@/lib/woodland-config.mjs';
 import { DFM_SITE_URL } from '@/lib/dfm-site.mjs';
+import { NO_CUT_BASIS, NO_CUT_RULE } from '@/lib/woodland-no-cut.mjs';
 
 // The page says what this service offers right now, so it reads the woodland flag per request.
 export const dynamic = 'force-dynamic';
 export const metadata: Metadata = {
   title: 'Woodland corridors · VergeCommon',
   description:
-    'Map the old-growth corridor that runs through your woods, then plan harvests that keep it connected while it ages toward old growth, with the open-source Dendritic Forest Management engine.',
+    'Map the corridor where no trees are cut, so it can grow back into old growth, and plan every harvest in the woods around it so the corridor stays whole, with the open-source Dendritic Forest Management engine.',
 };
 
 const dfm = (path = '') => new URL(path, DFM_SITE_URL).href;
@@ -23,14 +24,41 @@ export default function WoodlandPage() {
   const contact = projectSupport.contactEmail;
   return (
     <InformationPage
-      title="Work the woods. Keep them connected."
-      intro="Map the old-growth corridor that runs through your woods, then plan harvests that keep it connected while it ages toward old growth."
+      title="Old growth along the streams. Working woods around it."
+      intro="Map the corridor where no trees are cut, so it can grow back into old growth, and plan every harvest in the woods around it so the corridor stays whole."
     >
       <aside className="notice" data-woodland-open={open ? 'yes' : 'no'}>
         {open
           ? 'Woodland projects are open on this service as part of the public beta. Start with one woodlot and nonsensitive records while your group checks its corridor layers.'
           : 'Woodland projects are being tested and are not yet open on this service. You can read the method now and tell us about a woodlot that could be first.'}
       </aside>
+      <section id="no-cut">
+        <h2>The corridor is not cut</h2>
+        <p>{NO_CUT_RULE}</p>
+        <ul>
+          <li>
+            The corridor follows the streams, valleys and ridges in a branching
+            pattern, like the veins of a leaf, and links the oldest woods
+            that are left. Around it the woods stay working woods.
+          </li>
+          <li>
+            A harvest plan that reaches into the corridor, or breaks a link
+            between core areas, is blocked. No vote can let it through: the
+            units are drawn again outside the corridor.
+          </li>
+          <li>
+            Care that fells no trees is still allowed inside it: removing
+            invasive plants and planting native species. Fallen trees stay
+            where they fall.
+          </li>
+          <li>
+            Each owner joins one woodlot at a time. A stretch counts as
+            committed only after the owner’s consent is recorded and a second
+            steward reviews it.
+          </li>
+        </ul>
+        <p>{NO_CUT_BASIS}</p>
+      </section>
       <section>
         <h2>What a woodland project does</h2>
         <ul>
@@ -63,9 +91,9 @@ export default function WoodlandPage() {
           </li>
           <li>
             Every member’s harvest or treatment plan is checked against the
-            reviewed corridors before anyone starts a saw. A plan that breaks a
-            link is blocked; members can let it proceed only by a recorded vote,
-            and another steward still reviews it.
+            reviewed corridors before anyone starts a saw. A plan that cuts
+            into the corridor or breaks a link is blocked, with no override. A
+            plan that passes still needs a second steward’s review.
           </li>
         </ul>
       </section>

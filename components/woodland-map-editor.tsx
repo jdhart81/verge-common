@@ -25,6 +25,7 @@ import {
   mergeSpineDraft,
   sizeReport,
 } from '@/lib/woodland-editor.mjs';
+import { corridorCareIntensities } from '@/lib/woodland-no-cut.mjs';
 import { woodlandCheckInput } from '@/lib/woodland-input.mjs';
 import {
   spineParams,
@@ -106,7 +107,7 @@ export type Preview = {
 };
 export const LAYER_LABELS: Record<string, string> = {
   coreAreas: 'Core areas · solid',
-  retained: 'Retained corridors · long dash',
+  retained: 'No-cut corridors (retained) · long dash',
   roads: 'Roads · short dash',
   water: 'Open water · dash-dot',
   crossings: 'Crossings · ring',
@@ -318,7 +319,7 @@ export function WoodlandMapEditor({
       setChecking(true);
       try {
         const core = await import('@viridis/dfm-core');
-        setLight([...core.LIGHT_INTENSITIES]);
+        setLight(corridorCareIntensities([...core.LIGHT_INTENSITIES]));
         const issues = draftProblems(
           mode === 'plan' ? {} : draft.layers,
           draft.treatments,
@@ -995,14 +996,16 @@ export function WoodlandMapEditor({
                           property('corridor_permitted', checked);
                           if (checked)
                             void attempt(async () =>
-                              setLight([
-                                ...(await import('@viridis/dfm-core'))
-                                  .LIGHT_INTENSITIES,
-                              ]),
+                              setLight(
+                                corridorCareIntensities([
+                                  ...(await import('@viridis/dfm-core'))
+                                    .LIGHT_INTENSITIES,
+                                ]),
+                              ),
                             );
                         }}
                       />{' '}
-                      Corridor permitted
+                      Corridor permitted (care that fells no trees)
                     </label>
                     {label('reason', 'Reason for corridor permission')}
                     <Input
