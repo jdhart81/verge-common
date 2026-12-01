@@ -61,6 +61,12 @@ export default function WoodlandPage() {
             committed only after the owner’s consent is recorded and a second
             steward reviews it.
           </li>
+          <li>
+            Each woodlot then climbs one ladder: its care is agreed from a
+            short set of questions, a forester confirms it on the ground, it is
+            checked every few years, and the owner records what protects it
+            for good.
+          </li>
         </ul>
         <p>{NO_CUT_BASIS}</p>
       </section>

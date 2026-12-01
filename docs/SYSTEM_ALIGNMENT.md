@@ -22,6 +22,10 @@ Three layers:
 
 Every result is **structural connectivity only**: not a claim about species movement, genetics, regulatory compliance or old-growth condition.
 
+## One ladder per woodlot
+
+The product ties the points together as a ladder each woodlot climbs: **mapped → owner joined → care agreed → forester confirmed → checked on the ground → protected for good.** The first two come from the corridor map and consent; the rest from [Old-growth care](WOODLAND.md#old-growth-care).
+
 ## Terms, one to one
 
 | Research (HDFM) | Engine (DFM) | VergeCommon wording |
@@ -39,13 +43,14 @@ Every result is **structural connectivity only**: not a claim about species move
 
 These are open, in order of how much they matter to a buyer.
 
-1. **Binding protection.** The research assumes the corridor stays. The product can only block plans inside its own records. A link to a real easement or land-trust agreement per woodlot is not recorded yet.
-2. **Monitoring.** The manuscript proposes GPS geofencing and satellite monitoring to watch the corridor. Neither is built. Today nothing checks that an approved plan was the one carried out on the ground.
-3. **Widths.** The manuscript calibrates 150 m (small mammals) to 300 m (wide-ranging carnivores). The engine takes whatever width the co-op records with its source and does not compare it with those figures.
-4. **Entropy optimisation.** The manuscript's claim that minimum spanning trees are entropy-optimal has a published [erratum](https://github.com/jdhart81/hdfm-framework/blob/main/docs/HDFM_MANUSCRIPT_ERRATUM.md) and is not peer reviewed. The product does not use it and no sales material should cite it.
-5. **Genetics.** Reconnecting old-growth genetics is the aim. Whether genes flow along a spine is an open field question with a proposed test that has not started.
-6. **Crown trees.** The engine permits single-tree selection inside a corridor when recorded as permitted. VergeCommon refuses it, because it takes crown trees, and keeps light thinning (NC4). The engine has no way to record which trees a thinning takes, so "beneath the canopy" is a recorded statement, not a measurement.
-7. **Wording of "cut".** Engine results call a break in the network a "cut" ("one cut splits linked cores"). On client pages that can read as logging. Prefer "break" or "disturbance" in anything a client reads.
+1. **Binding protection.** The research assumes the corridor stays. Each woodlot can now record what protects it (easement, covenant, land trust, Reserve Forestland), as the owner states it. The product verifies none of it.
+2. **Monitoring.** The manuscript proposes GPS geofencing and satellite monitoring to watch the corridor. Neither is built. A dated field check per woodlot and a recorded forester confirmation stand in for them ([Old-growth care](WOODLAND.md#old-growth-care)); both are recorded as stated.
+3. **The care questions are a draft.** The decision tree behind "care agreed" has not been reviewed by a forester.
+4. **Widths.** The manuscript calibrates 150 m (small mammals) to 300 m (wide-ranging carnivores). The engine takes whatever width the co-op records with its source and does not compare it with those figures.
+5. **Entropy optimisation.** The manuscript's claim that minimum spanning trees are entropy-optimal has a published [erratum](https://github.com/jdhart81/hdfm-framework/blob/main/docs/HDFM_MANUSCRIPT_ERRATUM.md) and is not peer reviewed. The product does not use it and no sales material should cite it.
+6. **Genetics.** Reconnecting old-growth genetics is the aim. Whether genes flow along a spine is an open field question with a proposed test that has not started.
+7. **Crown trees.** The engine permits single-tree selection inside a corridor when recorded as permitted. VergeCommon refuses it, because it takes crown trees, and keeps light thinning (NC4). The engine has no way to record which trees a thinning takes, so "beneath the canopy" is a recorded statement, not a measurement.
+8. **Wording of "cut".** Engine results call a break in the network a "cut" ("one cut splits linked cores"). On client pages that can read as logging. Prefer "break" or "disturbance" in anything a client reads.
 
 ## Rule for new work
 

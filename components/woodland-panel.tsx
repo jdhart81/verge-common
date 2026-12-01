@@ -17,6 +17,7 @@ import {
 import { consentParcels, planCheckInput } from '@/lib/woodland-input.mjs';
 import { emptyLayers } from '@/lib/woodland-editor.mjs';
 import { DFM_SITE_URL } from '@/lib/dfm-site.mjs';
+import { WoodlandCarePanel, type CareParcel } from './woodland-care-panel';
 import { NO_CUT_BASIS, NO_CUT_RULE } from '@/lib/woodland-no-cut.mjs';
 import { Textarea } from '@/components/ui/textarea';
 import { ControlLabel } from '@/components/ui/label';
@@ -290,6 +291,24 @@ export function WoodlandPanel({
           onOpenTab={onOpenTab}
         />
       )}
+      <WoodlandCarePanel
+        parcels={
+          (state.parcels ?? []).filter(
+            (p) => p.projectId === projectId && p.status !== 'withdrawn',
+          ) as CareParcel[]
+        }
+        joinedIds={
+          new Set(
+            (state.corridorProgress?.[projectId]?.rows ?? [])
+              .filter((row) => row.joined)
+              .map((row) => row.parcelId),
+          )
+        }
+        steward={steward}
+        disabled={disabled}
+        run={run}
+        mutate={mutate}
+      />
 
       <h3 className="mt-6">Corridor layers</h3>
       {current ? (

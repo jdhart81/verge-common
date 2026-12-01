@@ -35,6 +35,29 @@ Inside the corridor the crown trees, the tall trees that make the canopy, are ne
 
 A recreation use the co-op adopts (below) is the one way ground inside the corridor is cleared, and only where every link still holds.
 
+## Old-growth care
+
+The map says where the corridor runs. Old-growth care says what each owner will do with their stretch, who has confirmed it on the ground, and what makes it last. Each woodlot has one ladder, shown on the Woodland tab under **Old-growth care**:
+
+1. **Owner joined.** The owner's consent is reviewed (as in Corridor progress).
+2. **Care agreed.** The woodlot's recorder, or a steward, answers seven questions about the stretch: canopy, how the woods started, invasive plants, large dead wood, blowdown, blocked access, and native seedlings. The answers give one of three paths:
+   - **Leave it alone.** A closed native canopy with dead wood and young trees needs time, not work.
+   - **Light work beneath the canopy.** Pull scattered invasive plants, protect or plant native seedlings, clear only what blocks a trail or right-of-way.
+   - **Restore first, with a forester.** A plantation, open ground or heavy invasive plants.
+   Every path keeps the crown trees and leaves dead and fallen wood. Each action names the treatment a plan would record for it (`invasive-removal`, `restoration-planting`, `light-thinning`), so the care and the plan check use the same words.
+3. **Forester confirmed.** A forester walks the stretch and confirms the care fits the ground, or asks for changes. A steward who is not the woodlot's recorder records it: the forester's name, the visit date and a source such as a letter or plan. New answers remove a confirmation of the old ones.
+4. **Checked on the ground.** A dated check that says whether the crown trees are still standing. It is due again after 5 years.
+5. **Protected for good.** What holds the land: a conservation easement, a deed covenant, ownership by a land trust, or Reserve Forestland enrollment in Vermont's Current Use program, with who holds it and a source.
+
+**What it is and is not.**
+
+- The questions are version `draft-1`: a screening aid drafted from D'Amato and Catanzaro, *Restoring Old-Growth Characteristics to New England's and New York's Forests* (2022), and Vermont's Reserve Forestland standards. A forester has not yet reviewed them, and the page says so. They are no substitute for a forester on the ground.
+- Everything is recorded as stated. VergeCommon verifies no licence, visit, deed or enrollment, and gives no legal advice. Reserve Forestland has its own eligibility rules; ask the county forester.
+- These records change no corridor check, spine analysis or consent. A woodlot without them behaves exactly as before.
+- They live on the woodlot record, so only its recorder and stewards see them. When a member deletes their account their woodlots go, with everything recorded on them.
+
+The rules are OG1 to OG6 in `lib/woodland-care.mjs`, tested in `tests/woodland-care.test.mjs`. Commands: `record_woodlot_care`, `confirm_woodlot_care`, `record_woodlot_check`, `set_woodlot_protection`.
+
 ## Corridor progress
 
 The Woodland tab opens on corridor progress. The aim is one old-growth corridor that branches along the streams, valleys and ridges and is joined one woodlot at a time; each woodlot is a node that connects when its owner agrees. The view shows five ordered steps with the next one marked:
