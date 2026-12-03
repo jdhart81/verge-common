@@ -43,7 +43,7 @@ VergeCommon is one of five open projects that build on each other. Each one is u
 
 | Project | What it does | Where |
 | --- | --- | --- |
-| Dendritic Forest Management (DFM) | Starts from existing roads and waterways and checks whether retained forest stays connected as harvests are planned. MIT. | [hdfm-framework](https://github.com/jdhart81/hdfm-framework) · [dendriticforest.com](https://dendriticforest.com) |
+| Dendritic Forest Management (DFM) | Lays out a connected, branching backbone of no-cut forest through a working landscape, and checks that it stays connected as harvests are planned. Streams are one source of a branch, not the rule ([what DFM is](https://github.com/jdhart81/hdfm-framework/blob/main/docs/DFM_DEFINITION.md)). MIT. | [hdfm-framework](https://github.com/jdhart81/hdfm-framework) · [dendriticforest.com](https://dendriticforest.com) |
 | VergeCommon | Lets neighbours run a local conservation co-op: private mapping, parcel-by-parcel consent, evidence and shared decisions. Runs DFM inside its woodland projects. AGPL-3.0. | [verge-common](https://github.com/jdhart81/verge-common) · [vergecommon.com](https://vergecommon.com) |
 | Global Soil Intelligence Project (GSIP) | Builds an open soil spectral reference library, with phone and web capture. MIT code, ODbL data. | [gsip](https://github.com/global-soil-intelligence/gsip) |
 | ViridisOS | Turns verified results into recomputable conservation modules and certificates anyone can check. Apache-2.0. | [viridisos](https://github.com/jdhart81/viridisos) |
@@ -219,14 +219,14 @@ The repository contains the clean public system. Separate private research, proo
 
 ## Part of the Viridis open-source commons
 
-Planning stewardship near roads or streams? [DFM](https://github.com/jdhart81/hdfm-framework) produces retention options a co-op can review together, and [GSIP](https://github.com/global-soil-intelligence/gsip) adds soil observations. The handoff between them is manual today.
+Planning where forest stays, along streams, ridges or hedgerows? [DFM](https://github.com/jdhart81/hdfm-framework) produces retention options a co-op can review together, and [GSIP](https://github.com/global-soil-intelligence/gsip) adds soil observations. The handoff between them is manual today.
 
 This project is one of a connected set of open tools from Viridis. Each stands on its own; together they run from field evidence to checked decisions.
 
 **Conservation commons**
 
 - **VergeCommon** (this repository): community conservation co-ops with consent-based land mapping, field evidence and group decisions
-- [Dendritic Forest Management (DFM)](https://github.com/jdhart81/hdfm-framework): compare forest-retention options around roads and waterways, with traceable inputs and portable reports
+- [Dendritic Forest Management (DFM)](https://github.com/jdhart81/hdfm-framework): lay out and test a branching backbone of retained forest, with traceable inputs and portable reports
 - [Global Soil Intelligence Project (GSIP)](https://github.com/global-soil-intelligence/gsip): contribute soil observations and explore open soil maps with explicit uncertainty
 
 **Verifiable science**

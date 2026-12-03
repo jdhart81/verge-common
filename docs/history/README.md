@@ -4,6 +4,7 @@ Point-in-time receipts and reviews, preserved unchanged as the audit record. The
 
 | Date | Record |
 | --- | --- |
+| 2026-12-02 | [dendriticforest.com: crown-tree wording](DEPLOYMENT_DFM_SITE_2026-12-02.md) |
 | 2026-12-01 | [Crown trees never cut, and old-growth care per woodlot](RELEASE_CROWN_TREES_CARE_2026-12-01.md) |
 | 2026-11-30 | [Shared projects: read-only client project pages by private link](RELEASE_SHARED_PROJECTS_2026-11-30.md) |
 | 2026-11-23 | [Google ownership file](RELEASE_SITE_OWNERSHIP_2026-11-23.md) |

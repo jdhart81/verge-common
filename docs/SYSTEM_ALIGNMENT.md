@@ -2,6 +2,8 @@
 
 VergeCommon is the public end of one research programme: **build connected old-growth nodes across any landscape, by bringing key corridors back to old growth in the branching (dendritic) pattern the land already has and never cutting their crown trees.** This page traces each idea from the research to the engine to what a co-op sees, and lists where they do not yet match.
 
+The governing definition of the method is [What Dendritic Forest Management is](https://github.com/jdhart81/hdfm-framework/blob/main/docs/DFM_DEFINITION.md). Where this page and that one differ, that one is right and this page needs fixing.
+
 Three layers:
 
 | Layer | What it is | Where |
@@ -21,6 +23,17 @@ Three layers:
 | **5. Any landscape** | Corridor networks over varying terrain | No rule reads a biome: links follow ridges, swales, escarpments, shorelines, hedgerows; never-plowed prairie and savanna count as old growth | The same woodland project works in forest, farm and prairie country | Sample widths and gap distances must come from the place, with a source |
 
 Every result is **structural connectivity only**: not a claim about species movement, genetics, regulatory compliance or old-growth condition.
+
+## What the definition adds, and where VergeCommon stands
+
+| In the definition | In VergeCommon today |
+| --- | --- |
+| The dendritic pattern is the design philosophy; streams are one of six sources of a branch | The corridor is drafted from streams by order. The engine also accepts ridge, valley, saddle, hedgerow and other links. No route is suggested |
+| A tree-shaped backbone does not divide the land around it; each loop encloses one piece ([*Trees Cannot Cut*](https://doi.org/10.5281/zenodo.21708530), a preprint) | "Test the network" reports loops and weak points. The pieces of land a layout encloses are not counted |
+| 20 to 30 percent of the forest in no-cut backbone | Not reported. A woodland project shows corridor area, not its share of the forest |
+| Never routed through buildings, yards, road surfaces or open water; avoid ground near homes and prime farmland | Roads and open water are removed by the engine. Buildings, yards and farmland are not inputs |
+| An owner's "no" re-routes the backbone | Consent is recorded parcel by parcel and progress is shown. Nothing is re-routed; a steward redraws by hand |
+| Hedges, alley crops and trail corridors carry the connection near settlement | Hedge and windbreak projects exist. They are not yet joined to a woodland project's network |
 
 ## One ladder per woodlot
 
@@ -49,8 +62,10 @@ These are open, in order of how much they matter to a buyer.
 4. **Widths.** The manuscript calibrates 150 m (small mammals) to 300 m (wide-ranging carnivores). The engine takes whatever width the co-op records with its source and does not compare it with those figures.
 5. **Entropy optimisation.** The manuscript's claim that minimum spanning trees are entropy-optimal has a published [erratum](https://github.com/jdhart81/hdfm-framework/blob/main/docs/HDFM_MANUSCRIPT_ERRATUM.md) and is not peer reviewed. The product does not use it and no sales material should cite it.
 6. **Genetics.** Reconnecting old-growth genetics is the aim. Whether genes flow along a spine is an open field question with a proposed test that has not started.
-7. **Crown trees.** The engine permits single-tree selection inside a corridor when recorded as permitted. VergeCommon refuses it, because it takes crown trees, and keeps light thinning (NC4). The engine has no way to record which trees a thinning takes, so "beneath the canopy" is a recorded statement, not a measurement.
-8. **Wording of "cut".** Engine results call a break in the network a "cut" ("one cut splits linked cores"). On client pages that can read as logging. Prefer "break" or "disturbance" in anything a client reads.
+7. **Crown trees.** From dfm-core 0.4.0 the engine refuses single-tree selection inside a corridor, as VergeCommon already does (NC4). The copy vendored here is still 0.3.0, which permits it when recorded as permitted; VergeCommon's own rule is what holds until 0.4.0 is vendored. The engine has no way to record which trees a thinning takes, so "beneath the canopy" is a recorded statement, not a measurement.
+8. **Suggested routes.** The definition routes the backbone where habitat value is highest and cost to people is lowest. Nothing here or in the engine chooses a route. The research has a least-cost prototype on synthetic data only.
+9. **Scale.** The engine has been run on one town at a time. Across several towns the connection test and the weak-point search do not yet finish with every stream included.
+10. **Wording of "cut".** Engine results call a break in the network a "cut" ("one cut splits linked cores"). On client pages that can read as logging. Prefer "break" or "disturbance" in anything a client reads.
 
 ## Rule for new work
 
