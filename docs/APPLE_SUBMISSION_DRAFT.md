@@ -14,7 +14,7 @@ The coordinator verified access to an **individual** App Store Connect account, 
 | Secondary category | Lifestyle, if appropriate to the final listing |
 | Language | English (U.S.) |
 | Bundle identifier | `org.vergecommon.app`, registered September 20 under owner-approved team `ST9K746229` for web sign-in; no App Store app record created |
-| Version / build | `0.8.0` / `1` |
+| Version / build | `1.0.0` / `1` (set 5 December 2026 for the first store submission; was `0.8.0`) |
 | Compatibility | iPhone and iPad; iOS 17 or later |
 | Marketing URL | `https://vergecommon.com/` |
 | Support URL | `https://vergecommon.com/support/` |
