@@ -66,6 +66,9 @@ export function designHost({ address, token, fetch: fetcher = globalThis.fetch }
     submit: (request) => call('POST', '/v1/jobs', request),
     status: async (jobId) => call('GET', `/v1/jobs/${id(jobId, JOB)}`),
     receipt: async (jobId) => call('GET', `/v1/jobs/${id(jobId, JOB)}/receipt`),
+    options: async (siteId) => call('GET', `/v1/sites/${id(siteId, /^site-[0-9a-f]{24}$/)}/options`),
+    startSiteBuild: (request) => call('POST', '/v1/site-builds', request),
+    siteBuild: async (buildId) => call('GET', `/v1/site-builds/${id(buildId, /^build-[0-9a-f]{24}$/)}`),
     report: async (jobId, layoutId) => call('GET', `/v1/jobs/${id(jobId, JOB)}/layouts/${id(layoutId, /^[a-z0-9][a-z0-9._-]{0,63}$/)}/report`),
   };
 }

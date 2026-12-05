@@ -1,6 +1,6 @@
 # Field designs
 
-A member with a field can ask for an agroforestry layout: tree rows on the contour, a hedge around the field, or both. The layouts come from [Contour Alley Designer](https://github.com/viridisconservation/contour-alley-designer), the open design engine. This page describes how VergeCommon talks to it. **Status: the libraries below are built and tested. No screen uses them yet and no design service is deployed.**
+A member with a field can ask for an agroforestry layout: tree rows on the contour, a hedge around the field, or both. The layouts come from [Contour Alley Designer](https://github.com/viridisconservation/contour-alley-designer), the open design engine. This page describes how VergeCommon talks to it. **Status: the server side is built and tested, and off by default. No screen uses it yet and no design or site service is deployed.**
 
 ## How it fits together
 
@@ -16,8 +16,38 @@ The designer is Python, so it runs as a separate **design service** (one contain
 | File | What it does |
 |---|---|
 | `lib/field-design.mjs` | Pure. Builds the bundle and job request, reads a preview and a status, checks and imports a receipt. Invariants FD1 to FD8 at the top of the file. |
-| `server/design-host.mjs` | The client for the design service. Server side only. Invariants DH1 to DH4. |
-| `tests/field-design.test.mjs` | One test per invariant, against a receipt the design service produced for a synthetic hillside. |
+| `server/design-host.mjs` | The client for the design service and the site service. Server side only. Invariants DH1 to DH4. |
+| `server/field-design.mjs` | The steps for one parcel: who may design it, consent before the outline leaves, what each service is sent, what comes back. Invariants FS1 to FS6. Read-only: no workspace state changes. |
+| `app/api/field-design/route.ts` | `POST` with `action`: `start`, `site`, `preview`, `plan`, `status`, `result`. |
+| `tests/field-design.test.mjs`, `tests/field-design-server.test.mjs` | One test per invariant, against a receipt the design service produced for a synthetic hillside, with both services faked. |
+
+## Turning it on
+
+Field designs are off unless all four settings are present on the server:
+
+| Setting | Value |
+|---|---|
+| `VERGE_DESIGN_HOST_URL` | the design service's address (HTTPS) |
+| `VERGE_SITE_HOST_URL` | the site service's address (HTTPS) |
+| `VERGE_DESIGN_HOST_TOKEN` | the bearer token both services were started with |
+| `VERGE_DESIGN_ENGINE_VERSION` | the designer version the services run; jobs are pinned to it |
+
+Both services are the designer's container image with two different commands. Deploying them is an owner decision.
+
+## The six calls
+
+Every call sends the workspace `id` and the `parcelId`. Only the member who drew the parcel, or a steward, gets an answer.
+
+| `action` | Sends | Returns |
+|---|---|---|
+| `start` | `landCover`, `region`, `machineryM` | `buildId`. Needs the boundary's consent to external services, because elevation, climate and soil come from public agencies |
+| `site` | `buildId` | `running`, `failed` with the source at fault, or `done` with `siteId`, the grid's `placement`, ready `options` with previews, and `jobLayouts` |
+| `preview` | `siteId`, `layout` | one layout's geometry and figures |
+| `plan` | `siteId`, `layouts` | `jobId`, `layoutIds` |
+| `status` | `jobId` | progress per layout |
+| `result` | `jobId`, `layoutIds` | the imported plan: each layout's verdict, labelled figures, hedgerow link and Land Package |
+
+The services are sent a neutral name for the field, never the parcel's name, land reference or notes.
 
 ## Rules a screen inherits
 
@@ -29,6 +59,6 @@ The designer is Python, so it runs as a separate **design service** (one contain
 
 ## What remains
 
-- **Site builder.** Turning a drawn field into the elevation grid, climate normals, wind and soil the bundle needs. The designer ships this as a command-line tool; the server needs its own.
-- **Storage and screens.** A workspace record for a design job and its imported layouts, the member screens, and the notice when a job is ready.
+- **Storage.** A workspace record for a design and its imported layouts, so a plan is kept with the parcel and other members can be shown what the owner chooses to share. Today the result goes back to the person who asked and is not saved.
+- **Screens.** The member screens and the notice when a plan is ready.
 - **Deployment.** Running a design service is an owner decision, recorded in STATUS.md when it happens.
