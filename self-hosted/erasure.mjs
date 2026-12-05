@@ -518,7 +518,7 @@ export function eraseWorkspaceState(
     );
     allocation.disbursements = rows(a, 'disbursements').map((receipt) =>
       authored(receipt, userId) || deletedEvidenceIds.has(receipt.evidenceId)
-        ? redactFinancial(receipt, ['budget', 'cents', 'status'], {
+        ? redactFinancial(receipt, ['budget', 'cents', 'status', 'planMonth'], {
             recipientLabel: deletedLabel,
             purpose: '',
             reference: '',
