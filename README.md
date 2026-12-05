@@ -213,7 +213,7 @@ The self-hosted runtime supports one application process and one local SQLite da
 
 ## Mission and sustainability
 
-The platform takes no percentage of credit sales. Co-op-approved stewardship and treasury allocations remain co-op funds. Optional hosted operation/support may fund maintenance; no paid service or financial outcome is promised by this release.
+The platform takes no percentage of a co-op's payments unless that co-op's members vote for one in their charter. A voted service share is never more than 2%, is shown in every allocation, and is an alternative to a hosted-service subscription, never an addition to one. A co-op that has not voted for it pays nothing from its payments, and a charter adopted before this option existed has no service share. Co-op-approved stewardship and treasury allocations remain co-op funds. The software records and computes an allocation; it does not hold or move money. Optional hosted operation/support may fund maintenance; no paid service or financial outcome is promised by this release.
 
 The repository contains the clean public system. Separate private research, proof candidates, production records, and private pilot source were not published as a bulk release. No formal or ecological certification is claimed.
 
