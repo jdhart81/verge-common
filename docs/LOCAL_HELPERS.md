@@ -40,3 +40,22 @@ Helpers are not shown on a co-op's public page. When a member's data is erased, 
 - Inviting a helper to join the co-op, using the existing invitation flow, and showing which helpers are members.
 - Sending a land packet (boundary, plan, records) to a helper the landowner chose.
 - A starting list of helpers for the first co-ops; each co-op's members add their own.
+
+## Business profiles
+
+A helper may also list itself for the places it serves, for a flat monthly fee. This is **off** in
+this release: no price is set, nothing is charged, nothing is stored and no screen shows it. The
+rules are in `lib/helper-profile.mjs`.
+
+| | Rule |
+|---|---|
+| HS1 | A profile carries the public facts every listing needs (LH1) and the places it serves. |
+| HS2 | Paying buys no position and no endorsement. Offers are ordered by name alone, each says it was listed by the business, and a profile has no rating, rank or badge. |
+| HS3 | A profile reaches a co-op's members only through the co-op's own review. It is offered to stewards for their place; from there it is an ordinary suggestion that a second steward reviews (LH2). |
+| HS4 | Only a profile whose fee is paid up is offered. A listing a co-op has already reviewed is the co-op's record and stays when a profile lapses. |
+| HS5 | A business learns nothing about members. A profile and an offer hold no member, parcel, request or co-op. |
+| HS6 | The fee is one flat amount for every kind of helper. It is never a share of a job, and a profile has no field for a job's value. |
+
+Not built yet: storing profiles, a sign-up for businesses, collecting the fee, and the steward's
+screen. The fee turns on only when the operator sets `VERGE_HELPER_LISTING_MONTHLY_CENTS` and
+`VERGE_HELPER_LISTING_CURRENCY`.
