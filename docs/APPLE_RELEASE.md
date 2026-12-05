@@ -10,7 +10,7 @@ This source review now includes the [beta readiness candidate](history/BETA_READ
 | --- | --- |
 | Xcode project / scheme | `ios/VergeCommon.xcodeproj` / `VergeCommon` |
 | Bundle identifier | `org.vergecommon.app`; registered September 20 under owner-approved team `ST9K746229` for Sign in with Apple web authentication |
-| Version / build | `0.8.0` / `1` |
+| Version / build | `1.0.0` / `1` (set 5 December 2026 for the first store submission; `0.8.0` at the time of this review) |
 | Platforms | iPhone and iPad; iOS 17 or later |
 | Backend | `https://vergecommon.com` |
 | Native features | Native registration/sign-in/recovery, one-time recovery-code acknowledgement, account deletion, public co-op search/additional pages and direct operator reporting with saved private status receipts, device-only co-op hiding, member workspaces/posts/reports/blocking, explicit field submission, offline journal and separate local-draft deletion/export; selected photo/PDF/text evidence with a protected manual upload queue, durable retry receipts and local evidence-copy deletion |
