@@ -307,11 +307,24 @@ export function eraseWorkspaceState(
     'observations',
     'analysisJobs',
     'analysisResults',
+    'fieldDesigns',
+    'helpRequests',
   ]) {
     s[key] = rows(s, key).filter(
       (r) => !authored(r, userId) && !affectedLand(r),
     );
   }
+  // A reviewed helper is a public listing the co-op relies on: it stays, without the departing
+  // member's name on it. One still awaiting review goes, with any request that pointed at it.
+  s.helpers = rows(s, 'helpers')
+    .filter((h) => !(authored(h, userId) && h.status !== 'reviewed'))
+    .map((h) => ({
+      ...h,
+      createdBy: h.createdBy === userId ? null : h.createdBy,
+      reviewedBy: h.reviewedBy === userId ? null : h.reviewedBy,
+    }));
+  const helperIds = new Set(s.helpers.map((h) => h.id));
+  s.helpRequests = s.helpRequests.filter((r) => helperIds.has(r.helperId));
   const jobIds = new Set(s.analysisJobs.map((j) => j.id));
   s.analysisResults = s.analysisResults.filter((r) => jobIds.has(r.jobId));
   s.evidence = rows(s, 'evidence').filter((e) => !deletedEvidenceIds.has(e.id));
