@@ -54,7 +54,11 @@ The services are sent a neutral name for the field, never the parcel's name, lan
 
 `save` is the only call that changes the workspace. The server fetches the receipt again, checks it, and builds the record itself; the request only says which layout. A `save_field_design` command sent any other way is refused, so a saved design always matches what the engine produced. The record holds the verdict, the labelled figures, the hedgerow link and the layout's Land Package. It holds no position.
 
-A parcel keeps up to five designs. A design is seen by whoever can see its parcel: the member who drew it and the stewards. The owner can share one (`share_field_design`), and then other members see its figures and labels but not which parcel it belongs to. `remove_field_design` deletes it.
+A parcel keeps up to five designs. A design is seen by whoever can see its parcel: the member who recorded it and the stewards.
+
+**It is the landowner's land.** A design the member who recorded the parcel saves is accepted at once. A design a steward saves for someone else's parcel is a proposal: it stays a proposal until that member accepts it (`accept_field_design`), and only that member can share it (`share_field_design`). A shared, accepted design shows other members its figures and labels but not which parcel it belongs to. The member or a steward can remove a design (`remove_field_design`).
+
+The same holds one step earlier: the outline leaves the server only with the consent recorded on that boundary, and no steward review is needed on top of it.
 
 ## Rules a screen inherits
 
