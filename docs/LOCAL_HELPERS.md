@@ -1,0 +1,41 @@
+# Local helpers
+
+Making conservation last takes local people: a land trust to hold an easement, an attorney to record it, a forester, a surveyor, a nursery. VergeCommon's part is to make them easy to find and to keep track of who a landowner asked. **VergeCommon is not a law service. It writes no easement and gives no legal advice; the landowner hires a helper directly.**
+
+**Status: the records and rules below are built and tested. No screen uses them yet.**
+
+## What a co-op keeps
+
+- **Helpers.** A directory of local organisations and offices: name, kind, what they do, where they serve, public contact details, and the public web page the listing came from. Any member can suggest one. Members see it once a steward other than the one who suggested it has reviewed it.
+- **Help requests.** A landowner's private note that they asked a helper about their land, and how it is going: asked, in touch, hired, closed. Only the member who made a request sees it. Stewards do not.
+
+Asking sends nothing. A plan, a boundary or a land packet reaches a helper only when the landowner sends it.
+
+## Commands
+
+| Command | Who | What it does |
+|---|---|---|
+| `suggest_helper` | any active member | adds a listing awaiting review |
+| `review_helper` | a steward who did not suggest it | approves or rejects |
+| `remove_helper` | a steward | removes a listing |
+| `ask_helper` | any member; for a parcel, only the member who recorded it | records a request |
+| `update_help_request`, `remove_help_request` | the member who asked | changes its status or deletes it |
+
+## Invariants (`lib/local-helpers.mjs`)
+
+| ID | Rule |
+|---|---|
+| LH1 | A helper is a business or public office with public contact details and the public page the listing came from. Nothing is listed without that page. |
+| LH2 | Any active member may suggest a helper; members see it only after another steward reviews it. |
+| LH3 | A listing is not an endorsement: no ratings, no ranking, and the notice says the landowner hires the helper directly. |
+| LH4 | Asking about a parcel is the landowner's act: only the member who recorded the parcel may ask about it, and only that member sees the request. |
+| LH5 | Asking sends nothing; a request holds no plan or boundary. |
+
+Helpers are not shown on a co-op's public page. When a member's data is erased, their help requests and unreviewed suggestions go; a reviewed listing stays without their name on it.
+
+## What remains
+
+- The screens: a "Make it last" page with the directory, the notice, and "I asked" tracking.
+- Inviting a helper to join the co-op, using the existing invitation flow, and showing which helpers are members.
+- Sending a land packet (boundary, plan, records) to a helper the landowner chose.
+- A starting list of helpers for the first co-ops; each co-op's members add their own.
