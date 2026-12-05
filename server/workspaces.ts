@@ -133,7 +133,7 @@ export function command(
   input: { op: string; payload: Record<string, unknown>; requestId: string },
   expectedVersion: number,
   // Server-computed inputs only (never the request body); see applyCommand.
-  context: { woodlandCheck?: unknown } = {},
+  context: { woodlandCheck?: unknown; fieldDesign?: unknown } = {},
 ) {
   return inTurn(id, () =>
     commandInTurn(id, user, input, expectedVersion, context),
@@ -144,7 +144,7 @@ async function commandInTurn(
   user: { id: string },
   input: { op: string; payload: Record<string, unknown>; requestId: string },
   expectedVersion: number,
-  context: { woodlandCheck?: unknown } = {},
+  context: { woodlandCheck?: unknown; fieldDesign?: unknown } = {},
 ) {
   if (!STALE_VIEW_SAFE_OPS.has(input.op))
     return commandOnce(id, user, input, expectedVersion, context);
@@ -169,7 +169,7 @@ async function commandOnce(
   input: { op: string; payload: Record<string, unknown>; requestId: string },
   // null: apply to the co-op as it stands (STALE_VIEW_SAFE_OPS only).
   expectedVersion: number | null,
-  context: { woodlandCheck?: unknown } = {},
+  context: { woodlandCheck?: unknown; fieldDesign?: unknown } = {},
 ) {
   const { row, state } = await load(id);
   if (!/^[0-9a-f-]{36}$/.test(input.requestId ?? ''))

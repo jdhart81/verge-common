@@ -140,3 +140,78 @@ await test('field designs are off unless every setting is present', () => {
   for (const key of Object.keys(full)) assert.equal(fieldDesignConfig({ ...full, [key]: '' }), null, key);
   assert.deepEqual(fieldDesignConfig(full), { designAddress: full.VERGE_DESIGN_HOST_URL, siteAddress: full.VERGE_SITE_HOST_URL, token: full.VERGE_DESIGN_HOST_TOKEN, engineVersion: '0.8.0' });
 });
+
+// Saving a design with its parcel: FD9, FD10 and the workspace commands.
+import { applyCommand, memberView, newWorkspace } from '../lib/network.mjs';
+import { designToSave } from '../server/field-design.mjs';
+import { savedDesign } from '../lib/field-design.mjs';
+
+function coop() {
+  let s = newWorkspace({ name: 'Test conservation co-op', region: 'Test region', summary: 'Synthetic test only', displayName: 'Founding steward' }, { id: 'owner' }, 1, 'coop');
+  let n = 1;
+  const run = (op, payload = {}, actor = { id: 'owner' }, context = {}) => { s = applyCommand(s, actor, { op, payload }, 100 + n, `id-${n++}`, context); return s.audit.at(-1).id; };
+  run('update_coop', { name: s.name, region: s.region, summary: s.summary, visibility: 'public' });
+  return { get s() { return s; }, run };
+}
+const imported = await importedResult();
+async function importedResult() {
+  const h = hosts();
+  return planResult(world(), 'owner', { ...input, jobId: receipt.job_id, layoutIds: ['hedge-5', 'contour-30'] }, h);
+}
+
+await test('FD9 a saved design is built from the checked receipt and holds no position', async () => {
+  const record = savedDesign(imported, 'hedge-5', { mode: 'perimeter_hedge', hedge_width_m: 5, planting: 'native' });
+  assert.deepEqual([record.jobId, record.layoutId, record.claimClass, record.engine.version], [receipt.job_id, 'hedge-5', 'simulated', receipt.engine.version]);
+  assert.equal(record.landPackageSha256, receipt.layouts[0].land_package.integrity.content_sha256);
+  assert.equal(record.landPackage.integrity.content_sha256, record.landPackageSha256);
+  assert.ok(record.figures.every((figure) => figure.label));
+  assert.ok(!/lon0|lat0|origin_m/.test(JSON.stringify(record)));
+  assert.throws(() => savedDesign(imported, 'nope'), /imported/);
+  const failed = { ...imported, layouts: [{ id: 'hedge-5', state: 'failed', reason: 'x' }] };
+  assert.throws(() => savedDesign(failed, 'hedge-5'), /imported/);
+  assert.throws(() => savedDesign(imported, 'hedge-5', { mode: 'straight', coordinates: [[1, 2]] }), /position/);
+  const viaServer = await designToSave(world(), 'owner', { ...input, jobId: receipt.job_id, layoutIds: ['hedge-5', 'contour-30'], layoutId: 'contour-30' }, hosts());
+  assert.equal(viaServer.layoutId, 'contour-30');
+  await assert.rejects(() => designToSave(world(), 'other', { ...input, jobId: receipt.job_id, layoutIds: ['hedge-5', 'contour-30'], layoutId: 'hedge-5' }, hosts()), denied(403));
+  await assert.rejects(() => designToSave(world(), 'owner', { ...input, jobId: receipt.job_id, layoutIds: ['hedge-5', 'contour-30'], layoutId: 'missing' }, hosts()), denied(422));
+});
+
+await test('FD9 the workspace keeps a design only from the server, for the parcel owner or a steward', () => {
+  const f = coop();
+  const projectId = f.run('create_project', { name: 'Hedges', summary: 'Synthetic', region: 'Synthetic region', kind: 'ecohedge' });
+  f.run('member_status', { id: f.run('request_membership', { name: 'Neighbour' }, { id: 'neighbour' }), status: 'active' });
+  const parcelId = f.run('record_parcel', { projectId, name: 'North field', landReference: 'Synthetic lot', areaSquareMetres: 30000, consentReference: 'Owner consent on file' });
+  const fieldDesign = savedDesign(imported, 'hedge-5');
+  const payload = { parcelId, jobId: receipt.job_id, layoutId: 'hedge-5' };
+  assert.throws(() => f.run('save_field_design', payload), /finished plan/);                         // no server context
+  assert.throws(() => f.run('save_field_design', { ...payload, design: fieldDesign }), /finished plan/);   // a body cannot supply it
+  assert.throws(() => f.run('save_field_design', { ...payload, layoutId: 'contour-30' }, { id: 'owner' }, { fieldDesign }), /finished plan/);
+  assert.throws(() => f.run('save_field_design', payload, { id: 'neighbour' }, { fieldDesign }), /steward/);
+  const id = f.run('save_field_design', payload, { id: 'owner' }, { fieldDesign });
+  const kept = f.s.fieldDesigns[0];
+  assert.deepEqual([kept.id, kept.parcelId, kept.shared, kept.createdBy, kept.verdict], [id, parcelId, false, 'owner', fieldDesign.verdict]);
+  assert.throws(() => f.run('save_field_design', payload, { id: 'owner' }, { fieldDesign }), /already saved/);
+  assert.equal(f.s.audit.at(-1).action, 'save_field_design');
+});
+
+await test('FD10 a design stays with its parcel until the owner shares it, and a shared one hides the parcel', () => {
+  const f = coop();
+  const projectId = f.run('create_project', { name: 'Hedges', summary: 'Synthetic', region: 'Synthetic region', kind: 'ecohedge' });
+  f.run('member_status', { id: f.run('request_membership', { name: 'Neighbour' }, { id: 'neighbour' }), status: 'active' });
+  f.run('member_status', { id: f.run('request_membership', { name: 'Landowner' }, { id: 'landowner' }), status: 'active' });
+  const parcelId = f.run('record_parcel', { projectId, name: 'North field', landReference: 'Synthetic lot', areaSquareMetres: 30000, consentReference: 'Owner consent on file' }, { id: 'landowner' });
+  const id = f.run('save_field_design', { parcelId, jobId: receipt.job_id, layoutId: 'hedge-5' }, { id: 'landowner' }, { fieldDesign: savedDesign(imported, 'hedge-5') });
+  assert.equal(memberView(f.s, 'landowner').state.fieldDesigns.length, 1);
+  assert.equal(memberView(f.s, 'owner').state.fieldDesigns[0].parcelId, parcelId);                          // the founding steward
+  assert.deepEqual(memberView(f.s, 'neighbour').state.fieldDesigns, []);
+  assert.throws(() => f.run('share_field_design', { id, shared: true }, { id: 'neighbour' }), /steward/);
+  f.run('share_field_design', { id, shared: true }, { id: 'landowner' });
+  const [seen] = memberView(f.s, 'neighbour').state.fieldDesigns;
+  assert.deepEqual([seen.id, seen.shared, seen.claimClass], [id, true, 'simulated']);
+  for (const hidden of ['parcelId', 'boundaryId', 'landPackage', 'createdBy', 'jobId', 'layout']) assert.equal(seen[hidden], undefined, hidden);
+  assert.ok(seen.figures.length && seen.figures.every((figure) => figure.label));
+  f.run('share_field_design', { id, shared: false }, { id: 'landowner' });
+  assert.deepEqual(memberView(f.s, 'neighbour').state.fieldDesigns, []);
+  f.run('remove_field_design', { id }, { id: 'landowner' });
+  assert.deepEqual(f.s.fieldDesigns, []);
+});
