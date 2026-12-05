@@ -78,3 +78,22 @@ await test('LH4 LH5 only the landowner asks about their land, and only they see 
   f.run('remove_help_request', { id }, 'landowner');
   assert.deepEqual(f.view('landowner').helpRequests, []);
 });
+
+import { eraseWorkspaceState } from '../self-hosted/erasure.mjs';
+
+await test('erasing a member removes their requests and unreviewed suggestions; a reviewed listing stays without their name', () => {
+  const f = coop();
+  const reviewed = f.run('suggest_helper', trust, 'landowner');
+  f.run('review_helper', { id: reviewed, decision: 'approve' }, 'second');
+  const pending = f.run('suggest_helper', { ...trust, kind: 'forester', sourceUrl: 'https://forester.example.org/' }, 'landowner');
+  const theirs = f.run('ask_helper', { helperId: reviewed }, 'landowner');
+  const others = f.run('ask_helper', { helperId: reviewed }, 'neighbour');
+  const erased = eraseWorkspaceState(f.s, 'landowner', 2000).state;
+  assert.deepEqual(erased.helpers.map((h) => [h.id, h.createdBy]), [[reviewed, null]]);
+  assert.ok(!erased.helpers.some((h) => h.id === pending));
+  assert.deepEqual(erased.helpRequests.map((r) => r.id), [others]);
+  assert.ok(!erased.helpRequests.some((r) => r.id === theirs));
+  assert.equal(JSON.stringify([erased.helpers, erased.helpRequests]).includes('landowner'), false);
+  const reviewerGone = eraseWorkspaceState(f.s, 'second', 2000).state;
+  assert.equal(reviewerGone.helpers.find((h) => h.id === reviewed).reviewedBy, null);
+});
