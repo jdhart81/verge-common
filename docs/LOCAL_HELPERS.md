@@ -41,6 +41,22 @@ Helpers are not shown on a co-op's public page. When a member's data is erased, 
 - Sending a land packet (boundary, plan, records) to a helper the landowner chose.
 - A starting list of helpers for the first co-ops; each co-op's members add their own.
 
+## The screen
+
+Inside a co-op, the **Make it last** tab shows the directory (`components/local-helpers-panel.tsx`).
+What it shows is worked out in `lib/local-helpers-view.mjs`:
+
+| | Rule |
+|---|---|
+| MS1 | The screen always carries the notice that the member hires a helper directly. Helpers are ordered by kind, then name, and by nothing else. |
+| MS2 | Members see reviewed helpers. A suggestion waiting for review is shown apart, and a steward is offered the review only for one another member suggested. |
+| MS3 | "I asked them" offers only the land the viewer recorded. |
+| MS4 | A contact link is built only from the listing's public details and carries nothing else: no plan, no parcel, no member. |
+| MS5 | An empty directory names the kinds of helper a co-op usually needs first. It names kinds, never a business. |
+
+A listing that is waiting for review tells the viewer whether they suggested it. A reviewed
+listing carries no author.
+
 ## Business profiles
 
 A helper may also list itself for the places it serves, for a flat monthly fee. This is **off** in
