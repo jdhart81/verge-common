@@ -1,0 +1,398 @@
+{
+ "claim_class": "simulated",
+ "date": "2026-12-04",
+ "engine": {
+  "name": "contour-alley-designer",
+  "version": "0.7.0"
+ },
+ "inputs_sha256": {
+  "climate_normals": "a9569352467aa10649d9c609741b69095672ca0268d8af443254ce0ba49f1723",
+  "field": "4f62db1e4845dfad54b94adc8ac4daef5809c8b330d88aadc4a8e8bbc572ba27",
+  "site": "1123d462dd5b744cf77dd9db7fa13d29c742034ef0d421648b7d445b854a1984",
+  "species_file": "606b2690f274fe0e54c0f2e1ccfaec63f0106c105cc18f0b01842c64d10e1317",
+  "wind": "66d2df9ff7abee86a595506a88b56bb625c12533646e6db89ed8aa97557784c9"
+ },
+ "job_id": "job-d96f9d6c912f7070b5aab5f0",
+ "layouts": [
+  {
+   "alley_m": null,
+   "alley_row_area_ha": 0.0,
+   "bearing_deg": null,
+   "error": null,
+   "exceptions": [
+    "layout perimeter_hedge is outside the searched layouts for this landscape (parallel_contour, true_contour)",
+    "tree cover 0.286 is above the search cap 0.25"
+   ],
+   "failing": [
+    "S2_breakeven_central"
+   ],
+   "field_area_ha": 0.42,
+   "files": {
+    "land_package.json": "04322e8041fca577c5e3ded9c04381e1a3906572b9f792f9dc82c2cec4941bcc",
+    "report.html": "8f39869598568b9d2d4454e85cf5794d8e9c38b1a1ccc86b36f9bc5a1c044529",
+    "report.md": "1842db07604a1c3cbc741888fe55a1dbf4bbf4689ec7989d3e6c999537455bda"
+   },
+   "fixers": [
+    "buffaloberry"
+   ],
+   "habitat": "none",
+   "hedge_area_ha": 0.12,
+   "hedge_share": 0.2857142857142857,
+   "hedge_width_m": 5.0,
+   "id": "hedge-5",
+   "label": "Hedge, 5 m",
+   "land_package": {
+    "claims": [
+     {
+      "id": "field-area",
+      "kind": "derived",
+      "method": "Cell count times cell area",
+      "sources": [
+       "field-elevation-grid"
+      ],
+      "statement": "Field area on the supplied elevation grid",
+      "unit": "m2",
+      "value": 4200.0
+     },
+     {
+      "id": "tree-row-area",
+      "kind": "modelled",
+      "sources": [
+       "contour-alley-designer"
+      ],
+      "statement": "Area planted to tree rows in the best design",
+      "unit": "m2",
+      "value": 1200.0
+     },
+     {
+      "id": "plants-total",
+      "kind": "modelled",
+      "sources": [
+       "contour-alley-designer"
+      ],
+      "statement": "Plants needed for the tree rows (central draw)",
+      "unit": "plants",
+      "value": 197
+     },
+     {
+      "id": "hedge-area",
+      "kind": "modelled",
+      "method": "Hedge cell count times cell area",
+      "sources": [
+       "contour-alley-designer"
+      ],
+      "statement": "Area of the permanent perimeter hedge on the outer field edge",
+      "unit": "m2",
+      "value": 1200.0
+     },
+     {
+      "id": "hedge-width",
+      "kind": "modelled",
+      "sources": [
+       "contour-alley-designer"
+      ],
+      "statement": "Width of the perimeter hedge, set by the owner",
+      "unit": "m",
+      "value": 5.0
+     },
+     {
+      "id": "upfront-support-year25",
+      "kind": "modelled",
+      "sources": [
+       "contour-alley-designer"
+      ],
+      "statement": "Upfront support that would bring breakeven to year 25 (central draw)",
+      "unit": "USD",
+      "value": 839.55
+     }
+    ],
+    "created": "2026-12-04",
+    "crs": "EPSG:4326",
+    "extensions": {
+     "contour": {
+      "bearing_deg": null,
+      "classification": {
+       "design_family": "silvopasture_contour",
+       "land_cover": "hay_pasture",
+       "region": "northern_rockies_valleys",
+       "slope_class": "hill"
+      },
+      "design": {
+       "alley_m": null,
+       "fixers": [
+        "buffaloberry"
+       ],
+       "habitat": "none",
+       "layout_source": "owner_set",
+       "mode": "perimeter_hedge",
+       "name": "X00",
+       "strip_fraction": 0.0
+      },
+      "failing": [
+       "S2_breakeven_central"
+      ],
+      "limitations": [
+       "monthly bucket hydrology; no irrigation, groundwater or event hydraulics",
+       "illustrative shelter, competition and snow-trap effects (zero-effect runs are the control)",
+       "species yields, prices, bearing ages, hardiness and invasive statuses are REVIEW REQUIRED",
+       "hardiness from a monthly-normal proxy, not the USDA map",
+       "wind rose from modal hourly directions, a coarse proxy",
+       "no calibration against field measurements"
+      ],
+      "links": [
+       {
+        "area_m2": 1200.0,
+        "geometry": null,
+        "note": "No coordinates are held (LE2). Place the link on the outer edge of the field boundary.",
+        "permanent": true,
+        "placement": "outer_field_edge",
+        "planting": "native",
+        "type": "hedgerow",
+        "width_m": 5.0
+       }
+      ],
+      "row_m": null,
+      "verdict": "conditional"
+     }
+    },
+    "generator": {
+     "tool": "Contour Alley Designer",
+     "version": "0.7.0"
+    },
+    "integrity": {
+     "algorithm": "sha256",
+     "content_sha256": "b91af3a92d05348d4c662ca7488e41d7037df6316b9746a853e0510653ab1079"
+    },
+    "land_package": "1.0",
+    "layers": {},
+    "name": "test",
+    "not_retrieved": [],
+    "privacy": {
+     "consent": "holder",
+     "location": "generalized",
+     "personal_data": false
+    },
+    "receipt": {
+     "claim_class": "simulated",
+     "manifest_sha256": "ade6a9da7d71cf6694656e60cf3c061ec64e222bd83f705db2e950b512507e99",
+     "model": "contour.designer",
+     "version": "0.7.0"
+    },
+    "sources": {
+     "contour-alley-designer": {
+      "license": "Apache-2.0",
+      "notes": "Every figure is simulated. monthly bucket hydrology; no irrigation, groundwater or event hydraulics; illustrative shelter, competition and snow-trap effects (zero-effect runs are the control); species yields, prices, bearing ages, hardiness and invasive statuses are REVIEW REQUIRED; hardiness from a monthly-normal proxy, not the USDA map; wind rose from modal hourly directions, a coarse proxy; no calibration against field measurements.",
+      "title": "Contour Alley Designer 0.7.0",
+      "url": "https://github.com/viridisconservation/contour-alley-designer"
+     },
+     "field-elevation-grid": {
+      "notes": "Data kind: synthetic. A local grid with no geographic position.",
+      "title": "Field elevation grid supplied with the site"
+     }
+    },
+    "subject": {
+     "area_m2": 4200.0,
+     "kind": "field"
+    },
+    "units": {
+     "area": "m2",
+     "length": "m"
+    }
+   },
+   "layout_source": "owner_set",
+   "mode": "perimeter_hedge",
+   "output_sha256": "59f83367f5ba6fb24bc590905aed975ea5719900bfd5d7deb4b5cd94b6f93647",
+   "plants_total": 197,
+   "row_m": null,
+   "row_mix": [
+    "chokecherry",
+    "saskatoon"
+   ],
+   "tree_area_ha": 0.12,
+   "tree_share": 0.2857142857142857,
+   "verdict": "conditional",
+   "worst_case_net_tCO2e": 0.6941710311652908,
+   "worst_case_score_usd": -799.6151191516591
+  },
+  {
+   "alley_m": 30.0,
+   "alley_row_area_ha": 0.06,
+   "bearing_deg": null,
+   "error": null,
+   "exceptions": [],
+   "failing": [
+    "S2_breakeven_central"
+   ],
+   "field_area_ha": 0.42,
+   "files": {
+    "land_package.json": "e75a754fc19c59c106f56f0eff29ce3e8d67dd341b68223adce7b2b6b938ba93",
+    "report.html": "f79e0a8c7682fddc7250dddecab4c3384f71eef864ce519ec75539a9d18711a0",
+    "report.md": "914ef45b14f8e76e00d306ee006972d524620a10275c867b0022caee9c7930e9"
+   },
+   "fixers": [
+    "buffaloberry"
+   ],
+   "habitat": "none",
+   "hedge_area_ha": 0.0,
+   "hedge_share": 0.0,
+   "hedge_width_m": null,
+   "id": "contour-30",
+   "label": "Contour rows, 30 m alleys",
+   "land_package": {
+    "claims": [
+     {
+      "id": "field-area",
+      "kind": "derived",
+      "method": "Cell count times cell area",
+      "sources": [
+       "field-elevation-grid"
+      ],
+      "statement": "Field area on the supplied elevation grid",
+      "unit": "m2",
+      "value": 4200.0
+     },
+     {
+      "id": "tree-row-area",
+      "kind": "modelled",
+      "sources": [
+       "contour-alley-designer"
+      ],
+      "statement": "Area planted to tree rows in the best design",
+      "unit": "m2",
+      "value": 600.0
+     },
+     {
+      "id": "alley-width",
+      "kind": "modelled",
+      "sources": [
+       "contour-alley-designer"
+      ],
+      "statement": "Alley width between tree rows in the best design",
+      "unit": "m",
+      "value": 30.0
+     },
+     {
+      "id": "plants-total",
+      "kind": "modelled",
+      "sources": [
+       "contour-alley-designer"
+      ],
+      "statement": "Plants needed for the tree rows (central draw)",
+      "unit": "plants",
+      "value": 60
+     },
+     {
+      "id": "upfront-support-year25",
+      "kind": "modelled",
+      "sources": [
+       "contour-alley-designer"
+      ],
+      "statement": "Upfront support that would bring breakeven to year 25 (central draw)",
+      "unit": "USD",
+      "value": 421.08
+     }
+    ],
+    "created": "2026-12-04",
+    "crs": "EPSG:4326",
+    "extensions": {
+     "contour": {
+      "bearing_deg": null,
+      "classification": {
+       "design_family": "silvopasture_contour",
+       "land_cover": "hay_pasture",
+       "region": "northern_rockies_valleys",
+       "slope_class": "hill"
+      },
+      "design": {
+       "alley_m": 30.0,
+       "fixers": [
+        "buffaloberry"
+       ],
+       "habitat": "none",
+       "layout_source": "owner_set",
+       "mode": "parallel_contour",
+       "name": "X01",
+       "strip_fraction": 0.0
+      },
+      "failing": [
+       "S2_breakeven_central"
+      ],
+      "limitations": [
+       "monthly bucket hydrology; no irrigation, groundwater or event hydraulics",
+       "illustrative shelter, competition and snow-trap effects (zero-effect runs are the control)",
+       "species yields, prices, bearing ages, hardiness and invasive statuses are REVIEW REQUIRED",
+       "hardiness from a monthly-normal proxy, not the USDA map",
+       "wind rose from modal hourly directions, a coarse proxy",
+       "no calibration against field measurements"
+      ],
+      "row_m": 5.0,
+      "verdict": "conditional"
+     }
+    },
+    "generator": {
+     "tool": "Contour Alley Designer",
+     "version": "0.7.0"
+    },
+    "integrity": {
+     "algorithm": "sha256",
+     "content_sha256": "87d92d249731c7d6b4d1cf99d293856dbd7a96afa374404659c60fc112c3b671"
+    },
+    "land_package": "1.0",
+    "layers": {},
+    "name": "test",
+    "not_retrieved": [],
+    "privacy": {
+     "consent": "holder",
+     "location": "generalized",
+     "personal_data": false
+    },
+    "receipt": {
+     "claim_class": "simulated",
+     "manifest_sha256": "4b9a7e429a9a4cfe2d6086fb0f94b91d5a82b00f945553d3645637f248c1a197",
+     "model": "contour.designer",
+     "version": "0.7.0"
+    },
+    "sources": {
+     "contour-alley-designer": {
+      "license": "Apache-2.0",
+      "notes": "Every figure is simulated. monthly bucket hydrology; no irrigation, groundwater or event hydraulics; illustrative shelter, competition and snow-trap effects (zero-effect runs are the control); species yields, prices, bearing ages, hardiness and invasive statuses are REVIEW REQUIRED; hardiness from a monthly-normal proxy, not the USDA map; wind rose from modal hourly directions, a coarse proxy; no calibration against field measurements.",
+      "title": "Contour Alley Designer 0.7.0",
+      "url": "https://github.com/viridisconservation/contour-alley-designer"
+     },
+     "field-elevation-grid": {
+      "notes": "Data kind: synthetic. A local grid with no geographic position.",
+      "title": "Field elevation grid supplied with the site"
+     }
+    },
+    "subject": {
+     "area_m2": 4200.0,
+     "kind": "field"
+    },
+    "units": {
+     "area": "m2",
+     "length": "m"
+    }
+   },
+   "layout_source": "owner_set",
+   "mode": "parallel_contour",
+   "output_sha256": "49b1ac9e5d618cb33abaad9b7e92ac5a78dc0d954ba4f9ce897a2d4ffb015a24",
+   "plants_total": 60,
+   "row_m": 5.0,
+   "row_mix": [
+    "persimmon_am",
+    "pecan_northern",
+    "chokecherry"
+   ],
+   "tree_area_ha": 0.06,
+   "tree_share": 0.14285714285714285,
+   "verdict": "conditional",
+   "worst_case_net_tCO2e": 0.3465641786599308,
+   "worst_case_score_usd": -401.1888694647297
+  }
+ ],
+ "name": "Synthetic hillside: two layouts",
+ "note": "Every figure is a model result. \"confirmed (model)\" means every success criterion held in every simulated draw; it is not a field guarantee.",
+ "run_file_sha256": "9a9932142b0b2d5bd52f10624f925d06916acb78c1bb192f06319c1260745f23",
+ "schema": "ContourReceipt-1",
+ "state": "done"
+}
