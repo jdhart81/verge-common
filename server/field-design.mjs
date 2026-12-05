@@ -14,6 +14,7 @@
 import { DomainError } from '../lib/domain-error.mjs';
 import { isSteward, membership } from '../lib/network.mjs';
 import { FieldDesignError, checkLayout, importReceipt, jobRequest, positionKeys, previewView, savedDesign, statusView } from '../lib/field-design.mjs';
+import { jurisdictionNotice } from '../lib/local-helpers.mjs';
 import { DesignHostError } from './design-host.mjs';
 
 export const LAND_COVERS = Object.freeze(['cropland', 'hay_pasture', 'native_grassland']);
@@ -86,6 +87,7 @@ export async function siteStatus(state, userId, input, { siteHost, designHost })
     landscape: site.landscape ?? null,
     hedgeWidthRange: site.hedge_width_range ?? null,
     placement: kept.placement,                                             // FS4
+    jurisdiction: jurisdictionNotice(kept.jurisdiction),                   // LH6; a coarse position, so only to the person FS4 allows
     limits: Array.isArray(summary?.limits) ? summary.limits.map(String) : [],
     options: (options.options ?? []).map((option) => ({ id: option.id, title: option.title, summary: option.summary, layout: option.layout, preview: previewView(option.preview) })),
     notOffered: (options.skipped ?? []).map(({ id, reason }) => ({ id, reason: String(reason).slice(0, 300) })),

@@ -26,7 +26,7 @@ function hosts(edit = {}) {
     sent,
     siteHost: {
       startSiteBuild: async (request) => { log('site.start', request); return { build_id: BUILD, state: 'running' }; },
-      siteBuild: async (id) => { log('site.get', id); return edit.build ?? { build_id: id, state: 'done', result: { bundle, private: { placement: { lon0: -95, lat0: 41 } }, summary: { limits: ['Soil figures are map-unit values.'] } } }; },
+      siteBuild: async (id) => { log('site.get', id); return edit.build ?? { build_id: id, state: 'done', result: { bundle, private: { placement: { lon0: -95, lat0: 41 }, jurisdiction: { country: 'US', state: { name: 'Teststate', geoid: '99' }, county: { name: 'Test County', geoid: '99001' }, locality: { name: 'Testville town', geoid: '9900112345' } } }, summary: { limits: ['Soil figures are map-unit values.'] } } }; },
     },
     designHost: {
       addSite: async (value) => { log('design.addSite', value); return { site_id: SITE, field_area_ha: 3, landscape: { slope_class: 'rolling' }, hedge_width_range: { min_m: 5, default_m: 5, max_m: 10 } }; },
@@ -88,7 +88,7 @@ await test('FS3 neither service is sent the parcel name, land reference, notes, 
   const all = JSON.stringify(h.sent);
   for (const secret of ['Grandma', 'Mill Road', 'private', 'owner']) assert.ok(!all.includes(secret), `a service was sent ${secret}`);
   const toDesign = JSON.stringify(h.sent.filter(([name]) => name.startsWith('design.')));
-  for (const secret of ['-95', '41.00', 'lon0', 'placement']) assert.ok(!toDesign.includes(secret), `the design service was sent ${secret}`);
+  for (const secret of ['-95', '41.00', 'lon0', 'placement', 'Teststate', 'Test County', 'Testville']) assert.ok(!toDesign.includes(secret), `the design service was sent ${secret}`);
   const leaky = hosts({ build: { state: 'done', result: { bundle: { ...bundle, field: { origin_m: [0, 0], centroid: [-95, 41] } }, private: { placement: {} }, summary: {} } } });
   await assert.rejects(() => siteStatus(state, 'owner', { ...input, buildId: BUILD }, leaky), denied(502));
   assert.ok(!leaky.sent.some(([name]) => name === 'design.addSite'));
@@ -99,6 +99,8 @@ await test('FS4 FS5 a finished site gives the placement and ready options to the
   const done = await siteStatus(world(), 'steward', { ...input, buildId: BUILD }, h);
   assert.equal(done.state, 'done');
   assert.deepEqual(done.placement, { lon0: -95, lat0: 41 });
+  assert.equal(done.jurisdiction.place, 'Testville town, Test County, Teststate');
+  assert.match(done.jurisdiction.lines[1], /has not checked this plan/);
   assert.equal(done.siteId, SITE);
   assert.deepEqual(done.options.map(({ id, preview: p }) => [id, p.label, p.figures.treeShare]), [['rows', 'derived', 0.1]]);
   assert.deepEqual(done.notOffered, [{ id: 'hedge', reason: 'plants 0.286 of the field' }]);

@@ -2,7 +2,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { applyCommand, memberView, newWorkspace, publicWorkspace } from '../lib/network.mjs';
-import { HELPER_NOTICE, helperListing, publicUrl } from '../lib/local-helpers.mjs';
+import { HELPER_KINDS, HELPER_NOTICE, helperListing, jurisdictionNotice, publicUrl } from '../lib/local-helpers.mjs';
 
 const trust = { name: ' Synthetic  Valley Land Trust ', kind: 'land_trust', about: 'Holds conservation easements in the valley.', serves: 'Synthetic County', website: 'https://trust.example.org', email: 'office@trust.example.org', phone: '(802) 555-0100', sourceUrl: 'https://trust.example.org/contact' };
 function coop() {
@@ -96,4 +96,18 @@ await test('erasing a member removes their requests and unreviewed suggestions; 
   assert.equal(JSON.stringify([erased.helpers, erased.helpRequests]).includes('landowner'), false);
   const reviewerGone = eraseWorkspaceState(f.s, 'second', 2000).state;
   assert.equal(reviewerGone.helpers.find((h) => h.id === reviewed).reviewedBy, null);
+});
+
+await test('LH6 a plan names its place and says its rules were not checked, never that it is lawful', () => {
+  const place = { country: 'US', state: { name: 'Teststate', geoid: '99' }, county: { name: 'Test County', geoid: '99001' }, locality: { name: 'Testville town', geoid: '9900112345' } };
+  const notice = jurisdictionNotice(place);
+  assert.deepEqual([notice.place, notice.town, notice.county, notice.state], ['Testville town, Test County, Teststate', 'Testville town', 'Test County', 'Teststate']);
+  assert.match(notice.lines[1], /has not checked this plan/);
+  assert.match(notice.lines[2], /local helpers/);
+  assert.equal(/\b(is|are)\s+(legal|lawful|compliant|permitted|approved)\b/i.test(notice.lines.join(' ')), false);
+  assert.equal(jurisdictionNotice({ ...place, locality: null }).place, 'Test County, Teststate');
+  for (const missing of [null, {}, { state: place.state }, { county: place.county }]) assert.equal(jurisdictionNotice(missing), null);
+  assert.ok(HELPER_KINDS.includes('carbon_program') && HELPER_KINDS.includes('verifier'));
+  assert.equal(helperListing({ name: 'Synthetic forest carbon program', kind: 'carbon_program', sourceUrl: 'https://program.example.org/' }).kind, 'carbon_program');
+  assert.match(HELPER_NOTICE, /does not issue carbon credits/);
 });

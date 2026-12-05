@@ -1,12 +1,12 @@
 # Local helpers
 
-Making conservation last takes local people: a land trust to hold an easement, an attorney to record it, a forester, a surveyor, a nursery. VergeCommon's part is to make them easy to find and to keep track of who a landowner asked. **VergeCommon is not a law service. It writes no easement and gives no legal advice; the landowner hires a helper directly.**
+Making conservation last takes local people: a land trust to hold an easement, an attorney to record it, a forester, a surveyor, a nursery. VergeCommon's part is to make them easy to find and to keep track of who a landowner asked. **VergeCommon is not a law service and not a carbon registry. It writes no easement, gives no legal advice and issues no credit; the landowner or the co-op hires a helper directly.**
 
 **Status: the records and rules below are built and tested. No screen uses them yet.**
 
 ## What a co-op keeps
 
-- **Helpers.** A directory of local organisations and offices: name, kind, what they do, where they serve, public contact details, and the public web page the listing came from. Any member can suggest one. Members see it once a steward other than the one who suggested it has reviewed it.
+- **Helpers.** A directory of local organisations and offices, including carbon or stewardship programs and forest inventory or verification services: name, kind, what they do, where they serve, public contact details, and the public web page the listing came from. Any member can suggest one. Members see it once a steward other than the one who suggested it has reviewed it.
 - **Help requests.** A landowner's private note that they asked a helper about their land, and how it is going: asked, in touch, hired, closed. Only the member who made a request sees it. Stewards do not.
 
 Asking sends nothing. A plan, a boundary or a land packet reaches a helper only when the landowner sends it.
@@ -30,6 +30,7 @@ Asking sends nothing. A plan, a boundary or a land packet reaches a helper only 
 | LH3 | A listing is not an endorsement: no ratings, no ranking, and the notice says the landowner hires the helper directly. |
 | LH4 | Asking about a parcel is the landowner's act: only the member who recorded the parcel may ask about it, and only that member sees the request. |
 | LH5 | Asking sends nothing; a request holds no plan or boundary. |
+| LH6 | A plan names its state, county and town and says its rules were not checked. It never says a plan is lawful, and it points the landowner to the co-op's helpers. |
 
 Helpers are not shown on a co-op's public page. When a member's data is erased, their help requests and unreviewed suggestions go; a reviewed listing stays without their name on it.
 
