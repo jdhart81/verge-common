@@ -13,7 +13,7 @@
 //      or layout list is refused.
 import { DomainError } from '../lib/domain-error.mjs';
 import { isSteward, membership } from '../lib/network.mjs';
-import { FieldDesignError, checkLayout, importReceipt, jobRequest, positionKeys, previewView, statusView } from '../lib/field-design.mjs';
+import { FieldDesignError, checkLayout, importReceipt, jobRequest, positionKeys, previewView, savedDesign, statusView } from '../lib/field-design.mjs';
 import { DesignHostError } from './design-host.mjs';
 
 export const LAND_COVERS = Object.freeze(['cropland', 'hay_pasture', 'native_grassland']);
@@ -121,6 +121,19 @@ export async function planResult(state, userId, input, { designHost, engineVersi
   designableParcel(state, userId, input.parcelId);
   if (!Array.isArray(input.layoutIds)) throw new DomainError('Name the layouts that were asked for.', 422);
   return relay(async () => importReceipt(await designHost.receipt(input.jobId), { jobId: input.jobId, engineVersion, layoutIds: input.layoutIds }));
+}
+
+// FD9: the record to keep for one layout of a finished plan, rebuilt here from the receipt the
+// design service holds. The route saves it through the workspace command; nothing the client
+// sent is stored except which layout it chose.
+export async function designToSave(state, userId, input, hostsAndPins) {
+  const result = await planResult(state, userId, input, hostsAndPins);
+  try {
+    return savedDesign(result, input.layoutId, input.layout ?? null);
+  } catch (error) {
+    if (error instanceof FieldDesignError) throw new DomainError(error.message, 422);
+    throw error;
+  }
 }
 
 export const ACTIONS = Object.freeze({ start: startSite, site: siteStatus, preview, plan: startPlan, status: planStatus, result: planResult });

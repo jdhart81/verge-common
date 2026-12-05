@@ -17,7 +17,7 @@ The designer is Python, so it runs as a separate **design service** (one contain
 |---|---|
 | `lib/field-design.mjs` | Pure. Builds the bundle and job request, reads a preview and a status, checks and imports a receipt. Invariants FD1 to FD8 at the top of the file. |
 | `server/design-host.mjs` | The client for the design service and the site service. Server side only. Invariants DH1 to DH4. |
-| `server/field-design.mjs` | The steps for one parcel: who may design it, consent before the outline leaves, what each service is sent, what comes back. Invariants FS1 to FS6. Read-only: no workspace state changes. |
+| `server/field-design.mjs` | The steps for one parcel: who may design it, consent before the outline leaves, what each service is sent, what comes back. Invariants FS1 to FS6. Read-only, except that it prepares the record `save` keeps. |
 | `app/api/field-design/route.ts` | `POST` with `action`: `start`, `site`, `preview`, `plan`, `status`, `result`. |
 | `tests/field-design.test.mjs`, `tests/field-design-server.test.mjs` | One test per invariant, against a receipt the design service produced for a synthetic hillside, with both services faked. |
 
@@ -46,8 +46,15 @@ Every call sends the workspace `id` and the `parcelId`. Only the member who drew
 | `plan` | `siteId`, `layouts` | `jobId`, `layoutIds` |
 | `status` | `jobId` | progress per layout |
 | `result` | `jobId`, `layoutIds` | the imported plan: each layout's verdict, labelled figures, hedgerow link and Land Package |
+| `save` | `jobId`, `layoutIds`, `layoutId`, `requestId`, `version` | keeps one layout with the parcel and returns the updated workspace |
 
 The services are sent a neutral name for the field, never the parcel's name, land reference or notes.
+
+## Keeping a design
+
+`save` is the only call that changes the workspace. The server fetches the receipt again, checks it, and builds the record itself; the request only says which layout. A `save_field_design` command sent any other way is refused, so a saved design always matches what the engine produced. The record holds the verdict, the labelled figures, the hedgerow link and the layout's Land Package. It holds no position.
+
+A parcel keeps up to five designs. A design is seen by whoever can see its parcel: the member who drew it and the stewards. The owner can share one (`share_field_design`), and then other members see its figures and labels but not which parcel it belongs to. `remove_field_design` deletes it.
 
 ## Rules a screen inherits
 
@@ -59,6 +66,5 @@ The services are sent a neutral name for the field, never the parcel's name, lan
 
 ## What remains
 
-- **Storage.** A workspace record for a design and its imported layouts, so a plan is kept with the parcel and other members can be shown what the owner chooses to share. Today the result goes back to the person who asked and is not saved.
 - **Screens.** The member screens and the notice when a plan is ready.
 - **Deployment.** Running a design service is an owner decision, recorded in STATUS.md when it happens.
