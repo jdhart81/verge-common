@@ -145,3 +145,13 @@ Fixed alongside: a late answer about the site could replace the layouts on scree
 - WO5. It is worked out in the browser from the owner's own outline. Nothing is sent anywhere; the aerial photo is the same opt-in as for fields.
 
 Not built yet: a corridor that follows a stream; turning the corridor toward a neighbor's woods; keeping a woods sketch with the parcel and sharing it with the co-op; joining it to a co-op's reviewed woodland project.
+
+## Keeping a sketch (SK1 to SK5)
+
+A woods corridor, a yard hedge or a field layout that has not been scored can be kept with its land and shared with the co-op (`lib/land-sketch.mjs`, command `save_land_sketch`, tests in `tests/land-sketch.test.mjs`).
+
+- SK1. Only the member who recorded the land keeps a sketch for it, and never for withdrawn land.
+- SK2. A sketch holds no position and nothing free-typed: a kind, a width or spacing, a direction word and a share of the land.
+- SK3. A sketch is never a result. It says "Sketch, not scored", its figures are labelled derived, and it carries no carbon, money or verdict.
+- SK4. It is shared, shown and removed by the same rules as a saved plan: the owner shares it, and other members then see its figures without the land it belongs to. A shared hedge sketch joins the co-op's living picture.
+- SK5. The same sketch is kept once, within the limits for saved plans.

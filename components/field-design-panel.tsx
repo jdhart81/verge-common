@@ -10,6 +10,7 @@ import {
   withChangedOption,
 } from '@/lib/plan-share.mjs';
 import { WOODS_CHOICE, woodlotOptions } from '@/lib/woodlot-options.mjs';
+import { sketchFromLayout } from '@/lib/land-sketch.mjs';
 import { LandFromAbove } from '@/components/land-from-above';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Button } from '@/components/ui/button';
@@ -111,7 +112,15 @@ type WoodOption = {
 };
 
 // Woods: ready corridor sketches from the DFM engine, worked out here in the browser (WO1-WO5).
-function WoodsPlan({ ring }: { ring: unknown }) {
+function WoodsPlan({
+  ring,
+  onKeep,
+  busy,
+}: {
+  ring: unknown;
+  onKeep: (sketch: Record<string, unknown>) => void;
+  busy: boolean;
+}) {
   const made = useMemo(
     () =>
       woodlotOptions(ring) as {
@@ -184,6 +193,21 @@ function WoodsPlan({ ring }: { ring: unknown }) {
           </p>
         </div>
       )}
+      <button
+        type="button"
+        className="crew-next-button plan-go"
+        disabled={busy}
+        onClick={() =>
+          onKeep({
+            kind: 'woods-corridor',
+            direction: option.id,
+            widthM: step.widthM,
+            share: step.share,
+          })
+        }
+      >
+        Keep this sketch
+      </button>
       <p className="small" data-woods-note>
         {made.note}
       </p>
@@ -228,6 +252,7 @@ export function FieldDesignPanel({
   const [buildId, setBuildId] = useState('');
   const [site, setSite] = useState<{ siteId: string } | null>(null);
   const [picked, setPicked] = useState('');
+  const [keptNote, setKeptNote] = useState('');
   const [job, setJob] = useState<{
     jobId: string;
     layoutIds: string[];
@@ -277,6 +302,7 @@ export function FieldDesignPanel({
     setStage('land');
     setParcelId('');
     setLandCover('');
+    setKeptNote('');
     setBuildId('');
     setSite(null);
     setPicked('');
@@ -446,6 +472,21 @@ export function FieldDesignPanel({
       setBusy(false);
     }
   }
+  // SK1-SK5: keep an unscored design with the land so its owner can share it with the co-op.
+  async function keepSketch(sketch: Record<string, unknown> | null) {
+    if (!sketch) return;
+    setError('');
+    setBusy(true);
+    try {
+      const ok = await mutate('save_land_sketch', { parcelId, ...sketch });
+      if (ok && alive.current)
+        setKeptNote(
+          'Kept with your land. Find it under your saved plans, where you can share it with your co-op.',
+        );
+    } finally {
+      if (alive.current) setBusy(false);
+    }
+  }
   // PE1: ask the engine for the changed layout and show what it answers.
   async function change(optionId: string, layout: unknown) {
     if (!site) return;
@@ -570,7 +611,18 @@ export function FieldDesignPanel({
         </fieldset>
       )}
 
-      {stage === 'woods' && <WoodsPlan ring={land?.ring ?? null} />}
+      {stage === 'woods' && (
+        <WoodsPlan
+          ring={land?.ring ?? null}
+          busy={busy || disabled}
+          onKeep={(sketch) => void keepSketch(sketch)}
+        />
+      )}
+      {keptNote && (
+        <p className="notice" data-kept-sketch>
+          {keptNote}
+        </p>
+      )}
 
       {stage === 'region' && (
         <fieldset className="crew-ask">
@@ -695,6 +747,28 @@ export function FieldDesignPanel({
               Not offered here: {item.reason}
             </p>
           ))}
+          {(() => {
+            const option =
+              cards.options.find((o) => o.id === picked) ??
+              (cards.sketchOnly ? cards.options[0] : undefined);
+            const sketch = option
+              ? (sketchFromLayout(option.layout, option.share) as Record<
+                  string,
+                  unknown
+                > | null)
+              : null;
+            return sketch ? (
+              <button
+                type="button"
+                className="crew-link"
+                data-keep-sketch
+                disabled={busy || disabled}
+                onClick={() => void keepSketch(sketch)}
+              >
+                Keep this as a sketch to share with my co-op
+              </button>
+            ) : null;
+          })()}
           {cards.sketchOnly ? (
             <p data-sketch-note>{cards.note}</p>
           ) : (
