@@ -97,6 +97,7 @@ import {
   AlertDialogCancel,
 } from '@/components/ui/alert-dialog';
 import { Tabs, TabsList, TabsTrigger, TabsContent } from '@/components/ui/tabs';
+import { LocalHelpersPanel } from '@/components/local-helpers-panel';
 type NamedRecord = {
   id: string;
   name?: string;
@@ -377,6 +378,7 @@ const TAB_LABELS: Record<string, string> = {
   settlements: 'Settlements',
   allocations: 'Allocations',
   retirements: 'Retirements',
+  helpers: 'Make it last',
 };
 const tabLabel = (s: string) => TAB_LABELS[s] ?? label(s);
 // Tabs a new co-op rarely needs on its first day.
@@ -2920,6 +2922,7 @@ export function NetworkApp({
                   'monitoring',
                   'evidence',
                   'care',
+                  'helpers',
                   'members',
                   ...(showMoreTabs || MORE_TABS.includes(workspaceTab)
                     ? MORE_TABS
@@ -2958,6 +2961,14 @@ export function NetworkApp({
                   </Suspense>
                 </TabsContent>
               )}
+              <TabsContent value="helpers">
+                <LocalHelpersPanel
+                  state={state}
+                  steward={steward}
+                  disabled={busy || state.visibility === 'archived'}
+                  mutate={mutate}
+                />
+              </TabsContent>
               <TabsContent value="care">
                 <MissionTools
                   state={state}
