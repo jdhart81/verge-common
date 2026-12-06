@@ -86,6 +86,7 @@ export async function siteStatus(state, userId, input, { siteHost, designHost })
     fieldAreaHa: site.field_area_ha,
     landscape: site.landscape ?? null,
     hedgeWidthRange: site.hedge_width_range ?? null,
+    treeCoverLimit: Number.isFinite(options.tree_cover_limit) ? options.tree_cover_limit : null,   // PE3
     placement: kept.placement,                                             // FS4
     jurisdiction: jurisdictionNotice(kept.jurisdiction),                   // LH6; a coarse position, so only to the person FS4 allows
     limits: Array.isArray(summary?.limits) ? summary.limits.map(String) : [],

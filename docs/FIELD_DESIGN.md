@@ -121,3 +121,15 @@ On the layouts step the member can choose **See it on my land from above**. The 
 - AB5. Without a placement there is no map: only the person the server gave the placement to (FS4) sees their land from above.
 
 Not built yet: moving a row or changing a width on the photo, and the photo view for a finished or saved plan.
+
+## How much of my land (PE1 to PE5)
+
+Under a picked layout the owner gets one slider: how much of the land goes to trees and shrubs (`lib/plan-share.mjs`, tests in `tests/plan-share.test.mjs`).
+
+- PE1. The percentage is a request and the engine's preview is the answer. The figure shown after a change is the engine's own tree share.
+- PE2. The steps are only layouts the engine can draw: hedge widths in whole 5 m steps, alleys in whole machinery passes and never fewer than the engine's minimum.
+- PE3. No step asks for more than this land's tree-cover limit.
+- PE4. The changed layout is the one that is scored.
+- PE5. When only one step fits, as on a small yard, no slider is shown.
+
+Fixed alongside: a late answer about the site could replace the layouts on screen a few seconds after they appeared.

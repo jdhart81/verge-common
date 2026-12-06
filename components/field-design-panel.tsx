@@ -3,6 +3,12 @@
 // (lib/field-design-flow.mjs, FX1-FX6; server/field-design.mjs, FS1-FS6). The engine's drawing
 // is shown as a picture, every figure keeps its label, and nothing is kept until the member
 // saves it. The server applies every rule; this only asks.
+import {
+  canChange,
+  currentStep,
+  shareSteps,
+  withChangedOption,
+} from '@/lib/plan-share.mjs';
 import { LandFromAbove } from '@/components/land-from-above';
 import { useEffect, useRef, useState } from 'react';
 import { Button } from '@/components/ui/button';
@@ -34,6 +40,8 @@ type Option = {
   title: string;
   summary: string;
   treeShare: string | null;
+  share: number | null;
+  layout: unknown;
   frame?: unknown;
   label: string;
   image: string | null;
@@ -49,6 +57,8 @@ type Options = {
   sketchOnly: boolean;
   note: string;
   placement: unknown;
+  limit: number | null;
+  areaValue: number | null;
 };
 type PlanLayout = {
   id: string;
@@ -243,7 +253,12 @@ export function FieldDesignPanel({
   // Building the site: ask again every few seconds until it is done or has failed.
   useEffect(() => {
     if (stage !== 'building' || !buildId) return;
+    // One question at a time: an answer can take longer than the wait between questions, and a
+    // late second answer must not replace a site the owner has already started changing.
+    let asking = false;
     const timer = window.setInterval(async () => {
+      if (asking) return;
+      asking = true;
       try {
         const { fieldDesign } = await ask('site', { buildId });
         if (!alive.current || fieldDesign.state === 'running') return;
@@ -252,13 +267,15 @@ export function FieldDesignPanel({
           setError(fieldDesign.reason);
           setStage(landCover ? 'region' : 'land');
         } else {
-          setSite(fieldDesign);
+          setSite((now) => now ?? fieldDesign);
           setStage('options');
         }
       } catch (e) {
         window.clearInterval(timer);
         fail(e);
         if (alive.current) setStage(landCover ? 'region' : 'land');
+      } finally {
+        asking = false;
       }
     }, POLL_MS);
     return () => window.clearInterval(timer);
@@ -329,6 +346,26 @@ export function FieldDesignPanel({
         total: fieldDesign.total ?? 1,
       });
       setStage('scoring');
+    } catch (e) {
+      fail(e);
+    } finally {
+      setBusy(false);
+    }
+  }
+  // PE1: ask the engine for the changed layout and show what it answers.
+  async function change(optionId: string, layout: unknown) {
+    if (!site) return;
+    setError('');
+    setBusy(true);
+    try {
+      const { fieldDesign } = await ask('preview', {
+        siteId: site.siteId,
+        layout,
+      });
+      setSite(
+        (now) =>
+          withChangedOption(now, optionId, layout, fieldDesign) as typeof now,
+      );
     } catch (e) {
       fail(e);
     } finally {
@@ -513,6 +550,42 @@ export function FieldDesignPanel({
               </button>
             ))}
           </div>
+          {(() => {
+            const option = cards.options.find((o) => o.id === picked);
+            if (!option || cards.sketchOnly || cards.limit === null) return null;
+            const steps = shareSteps(option, {
+              areaHa: cards.areaValue,
+              limit: cards.limit,
+            }) as { share: number; layout: unknown; detail: string }[];
+            if (!canChange(steps)) return null;
+            const at = currentStep(steps, option) as number;
+            return (
+              <div className="plan-share" data-plan-share>
+                <label htmlFor="plan-share-range" className="crew-question">
+                  How much of this land for trees and shrubs?
+                </label>
+                <input
+                  id="plan-share-range"
+                  type="range"
+                  min={0}
+                  max={steps.length - 1}
+                  step={1}
+                  value={at}
+                  disabled={busy || disabled}
+                  aria-valuetext={steps[at].detail}
+                  onChange={(e) =>
+                    void change(option.id, steps[Number(e.target.value)].layout)
+                  }
+                />
+                <p className="small">
+                  Now: {steps[at].detail}
+                  {option.treeShare ? `, ${option.treeShare} of the land` : ''}.
+                  Slide for less or more, up to this land’s limit of{' '}
+                  {Math.round(cards.limit * 100)}%.
+                </p>
+              </div>
+            );
+          })()}
           {cards.notOffered.map((item) => (
             <p className="small" key={item.id}>
               Not offered here: {item.reason}
