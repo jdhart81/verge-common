@@ -103,7 +103,7 @@ function Wood({
   );
 }
 
-// A hedge runs between two neighbouring wood slots, whether or not a wood is drawn there.
+// A hedge runs between two neighboring wood slots, whether or not a wood is drawn there.
 function Hedge({ index }: { index: number }) {
   const a = WOOD_SLOTS[index],
     b = WOOD_SLOTS[index + 1];

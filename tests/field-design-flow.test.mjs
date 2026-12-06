@@ -21,7 +21,7 @@ await test('FX1 only my land, and only land with a boundary and my permission ca
     { id: 'rejected', mine: true, status: 'submitted', boundaries: [boundary({ status: 'rejected' })] },
     { id: 'closed', name: 'Orchard', mine: true, status: 'submitted', boundaries: [boundary({ externalSearchAllowed: false })] },
     { id: 'revoked', name: 'Paddock', mine: true, status: 'submitted', boundaries: [boundary({ consentRevokedAt: 5 })] },
-    { id: 'theirs', name: 'Neighbour wood', mine: false, status: 'submitted', boundaries: [boundary()] },
+    { id: 'theirs', name: 'Neighbor wood', mine: false, status: 'submitted', boundaries: [boundary()] },
     { id: 'gone', name: 'Sold', mine: true, status: 'withdrawn', boundaries: [boundary()] },
   ] };
   const lands = landChoices(view);
@@ -101,10 +101,10 @@ await test('FX6 accept, share and remove follow the commands', () => {
       { id: 'd1', parcelId: 'mine', label: 'Hedge', verdict: 'confirmed (model)', date: '2027-05-01', accepted: true, shared: false, figures: [] },
       { id: 'd2', parcelId: 'mine', label: 'Proposed by a steward', verdict: 'confirmed (model)', accepted: false, shared: false },
       { id: 'd3', parcelId: 'theirs', label: 'For a member', verdict: 'confirmed (model)', accepted: false, shared: false },
-      { id: 'd4', shared: true, label: 'A neighbour shared', verdict: 'confirmed (model)', figures: [] },
+      { id: 'd4', shared: true, label: 'A neighbor shared', verdict: 'confirmed (model)', figures: [] },
     ],
   };
-  assert.deepEqual(savedCards(view).map((d) => [d.id, d.canAccept, d.canShare, d.canRemove, d.proposal, d.fromNeighbour]), [
+  assert.deepEqual(savedCards(view).map((d) => [d.id, d.canAccept, d.canShare, d.canRemove, d.proposal, d.fromNeighbor]), [
     ['d1', false, true, true, false, false],
     ['d2', true, false, true, true, false],
     ['d3', false, false, true, true, false],      // a steward sees it and may remove it, but only the landowner accepts or shares

@@ -11,7 +11,7 @@ function coop() {
   const run = (op, payload = {}, actor = 'owner') => { s = applyCommand(s, { id: actor }, { op, payload }, 100 + n, `id-${n++}`); return s.audit.at(-1).id; };
   run('update_coop', { name: s.name, region: s.region, summary: s.summary, visibility: 'public' });
   const join = (id, steward = false) => { const m = run('request_membership', { name: id }, id); run('member_status', { id: m, status: 'active' }); if (steward) run('member_role', { id: m, role: 'steward' }); };
-  join('second', true); join('landowner'); join('neighbour');
+  join('second', true); join('landowner'); join('neighbor');
   return { get s() { return s; }, run, view: (id) => memberView(s, id).state };
 }
 
@@ -26,21 +26,21 @@ await test('LH1 a helper is a public listing with the page it came from', () => 
 await test('LH2 any member suggests; members see a helper only after another steward reviews it', () => {
   const f = coop();
   const id = f.run('suggest_helper', trust, 'landowner');
-  assert.deepEqual(f.view('neighbour').helpers, []);
+  assert.deepEqual(f.view('neighbor').helpers, []);
   assert.deepEqual(f.view('landowner').helpers.map((h) => [h.id, h.status]), [[id, 'submitted']]);
   assert.equal(f.view('owner').helpers.length, 1);
-  assert.throws(() => f.run('review_helper', { id, decision: 'approve' }, 'neighbour'), /steward/);
-  assert.throws(() => f.run('suggest_helper', trust, 'neighbour'), /already listed/);
+  assert.throws(() => f.run('review_helper', { id, decision: 'approve' }, 'neighbor'), /steward/);
+  assert.throws(() => f.run('suggest_helper', trust, 'neighbor'), /already listed/);
   f.run('review_helper', { id, decision: 'approve' }, 'second');
-  assert.deepEqual(f.view('neighbour').helpers.map((h) => [h.name, h.kindLabel, h.status]), [['Synthetic Valley Land Trust', 'Land trust', 'reviewed']]);
+  assert.deepEqual(f.view('neighbor').helpers.map((h) => [h.name, h.kindLabel, h.status]), [['Synthetic Valley Land Trust', 'Land trust', 'reviewed']]);
   const own = f.run('suggest_helper', { ...trust, kind: 'forester', sourceUrl: 'https://forester.example.org/' }, 'owner');
   assert.throws(() => f.run('review_helper', { id: own, decision: 'approve' }, 'owner'), /Another steward/);
-  const rejected = f.run('suggest_helper', { ...trust, kind: 'nursery', sourceUrl: 'https://nursery.example.org/' }, 'neighbour');
+  const rejected = f.run('suggest_helper', { ...trust, kind: 'nursery', sourceUrl: 'https://nursery.example.org/' }, 'neighbor');
   f.run('review_helper', { id: rejected, decision: 'reject' }, 'second');
-  assert.deepEqual(f.view('neighbour').helpers.map((h) => h.kind), ['land_trust']);
+  assert.deepEqual(f.view('neighbor').helpers.map((h) => h.kind), ['land_trust']);
   assert.throws(() => f.run('remove_helper', { id }, 'landowner'), /steward/);
   f.run('remove_helper', { id }, 'second');
-  assert.deepEqual(f.view('neighbour').helpers, []);
+  assert.deepEqual(f.view('neighbor').helpers, []);
   assert.throws(() => f.run('suggest_helper', { ...trust, name: 'x' }, 'stranger'));
 });
 
@@ -48,7 +48,7 @@ await test('LH3 a listing carries no rating or author, and the notice says who h
   const f = coop();
   const id = f.run('suggest_helper', trust, 'landowner');
   f.run('review_helper', { id, decision: 'approve' }, 'second');
-  const [seen] = f.view('neighbour').helpers;
+  const [seen] = f.view('neighbor').helpers;
   assert.deepEqual(Object.keys(seen).sort(), ['about', 'createdAt', 'email', 'id', 'kind', 'kindLabel', 'name', 'phone', 'serves', 'sourceUrl', 'status', 'website']);
   assert.match(HELPER_NOTICE, /hire them yourself/);
   assert.match(HELPER_NOTICE, /does not give legal advice, does not write easements/);
@@ -62,12 +62,12 @@ await test('LH4 LH5 only the landowner asks about their land, and only they see 
   const parcelId = f.run('record_parcel', { projectId, name: 'North field', landReference: 'Synthetic lot', areaSquareMetres: 30000, consentReference: 'Owner consent on file' }, 'landowner');
   assert.throws(() => f.run('ask_helper', { helperId, parcelId }, 'landowner'), /not listed yet/);
   f.run('review_helper', { id: helperId, decision: 'approve' }, 'second');
-  assert.throws(() => f.run('ask_helper', { helperId, parcelId }, 'neighbour'), /Only the member who recorded this land/);
+  assert.throws(() => f.run('ask_helper', { helperId, parcelId }, 'neighbor'), /Only the member who recorded this land/);
   assert.throws(() => f.run('ask_helper', { helperId, parcelId }, 'owner'), /Only the member who recorded this land/);     // not even a steward
   const id = f.run('ask_helper', { helperId, parcelId, about: 'An easement on the hedge strip' }, 'landowner');
-  const general = f.run('ask_helper', { helperId }, 'neighbour');                                          // a question with no parcel
+  const general = f.run('ask_helper', { helperId }, 'neighbor');                                          // a question with no parcel
   assert.deepEqual(f.view('landowner').helpRequests.map((r) => [r.id, r.parcelId, r.status]), [[id, parcelId, 'asked']]);
-  assert.deepEqual(f.view('neighbour').helpRequests.map((r) => r.id), [general]);
+  assert.deepEqual(f.view('neighbor').helpRequests.map((r) => r.id), [general]);
   assert.deepEqual(f.view('owner').helpRequests, []);                                                      // stewards do not see who asked whom
   assert.throws(() => f.run('update_help_request', { id, status: 'hired' }, 'owner'), /Only the member who asked/);
   assert.throws(() => f.run('update_help_request', { id, status: 'married' }, 'landowner'));
@@ -87,7 +87,7 @@ await test('erasing a member removes their requests and unreviewed suggestions; 
   f.run('review_helper', { id: reviewed, decision: 'approve' }, 'second');
   const pending = f.run('suggest_helper', { ...trust, kind: 'forester', sourceUrl: 'https://forester.example.org/' }, 'landowner');
   const theirs = f.run('ask_helper', { helperId: reviewed }, 'landowner');
-  const others = f.run('ask_helper', { helperId: reviewed }, 'neighbour');
+  const others = f.run('ask_helper', { helperId: reviewed }, 'neighbor');
   const erased = eraseWorkspaceState(f.s, 'landowner', 2000).state;
   assert.deepEqual(erased.helpers.map((h) => [h.id, h.createdBy]), [[reviewed, null]]);
   assert.ok(!erased.helpers.some((h) => h.id === pending));

@@ -1,5 +1,5 @@
 'use client';
-// "Make it last": the crew of local people and organisations that make a plan hold
+// "Make it last": the crew of local people and organizations that make a plan hold
 // (lib/local-helpers.mjs, LH1-LH6). Everything shown comes from helpersScreen
 // (lib/local-helpers-view.mjs, MS1-MS7). The server applies every rule; this only asks.
 import { useId, useState } from 'react';
