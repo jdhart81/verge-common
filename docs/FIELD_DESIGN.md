@@ -93,5 +93,15 @@ Timing on a two-processor development machine, one layout: the site was read in 
 seconds. The 40-year plan took about 12 minutes with the designer's 0.7.0 service; with the faster
 service that followed (simulations run together, on PyPy; designer `docs/DESIGN_SERVICE.md`,
 Speed) the same plan takes about two and a half minutes, and less with more processors. The screen
-asks the member to keep the page open; a plan that is still being worked out is not yet resumed
-after leaving the page.
+no longer needs the page kept open: a plan in progress is remembered on the member's device and
+picked up again (`lib/field-design-resume.mjs`):
+
+| | Rule |
+|---|---|
+| RS1 | Only a plan in progress is remembered: reading the land, or working out the plan. A note holds ids and the lines naming whose rules apply. It never holds an outline, a figure, a drawing or a credential. |
+| RS2 | A remembered plan resumes only in the same co-op, and only for land that is still the viewer's and still allowed. |
+| RS3 | A note is forgotten after 24 hours, and a note that cannot be read resumes nothing. |
+| RS4 | The note is dropped when the plan is kept or the member starts over. |
+
+The note lives in the browser's storage on that device only. A plan started on a phone does not
+resume on a laptop.

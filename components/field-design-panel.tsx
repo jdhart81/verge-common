@@ -13,6 +13,11 @@ import {
   planCards,
   savedCards,
 } from '@/lib/field-design-flow.mjs';
+import {
+  readResume,
+  resumeKey,
+  resumeNote,
+} from '@/lib/field-design-resume.mjs';
 
 type Save = (op: string, payload: Record<string, unknown>) => Promise<boolean>;
 type Land = {
@@ -124,6 +129,8 @@ export function FieldDesignPanel({
   const [savedIds, setSavedIds] = useState<string[]>([]);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
+  const [resumedPlace, setResumedPlace] = useState<string[]>([]);
+  const resumeChecked = useRef(false);
   const alive = useRef(true);
   useEffect(() => {
     alive.current = true;
@@ -147,7 +154,17 @@ export function FieldDesignPanel({
   const fail = (e: unknown) => {
     if (alive.current) setError(e instanceof Error ? e.message : String(e));
   };
+  // A plan in progress is remembered on this device (lib/field-design-resume.mjs, RS1-RS4).
+  const forget = () => {
+    try {
+      window.localStorage.removeItem(resumeKey(coopId));
+    } catch {
+      // storage can refuse; there is then nothing to forget
+    }
+  };
   const restart = () => {
+    forget();
+    setResumedPlace([]);
     setStage('land');
     setParcelId('');
     setLandCover('');
@@ -160,6 +177,64 @@ export function FieldDesignPanel({
     setError('');
   };
 
+  // On arrival, pick up a plan that was still being worked out. After that, keep the note current.
+  useEffect(() => {
+    if (!resumeChecked.current) {
+      resumeChecked.current = true;
+      let raw: string | null = null;
+      try {
+        raw = window.localStorage.getItem(resumeKey(coopId));
+      } catch {
+        raw = null;
+      }
+      const note = readResume(raw, { coopId, lands, now: Date.now() }) as {
+        parcelId: string;
+        stage: 'building' | 'scoring';
+        buildId?: string;
+        siteId?: string;
+        job?: { jobId: string; layoutIds: string[] };
+        place?: string[];
+      } | null;
+      if (!note) return;
+      setParcelId(note.parcelId);
+      if (note.stage === 'building' && note.buildId) {
+        setBuildId(note.buildId);
+        setStage('building');
+      } else if (note.job && note.siteId) {
+        setSite({ siteId: note.siteId });
+        setResumedPlace(note.place ?? []);
+        setJob({ ...note.job, done: 0, total: note.job.layoutIds.length });
+        setStage('scoring');
+      }
+      return;
+    }
+    const note = resumeNote(
+      {
+        coopId,
+        parcelId,
+        stage,
+        buildId,
+        siteId: site?.siteId,
+        job,
+        place: resumedPlace.length
+          ? resumedPlace
+          : ((site as { jurisdiction?: { lines?: string[] } } | null)
+              ?.jurisdiction?.lines ?? []),
+      },
+      Date.now(),
+    );
+    if (!note) {
+      forget();
+      return;
+    }
+    try {
+      window.localStorage.setItem(resumeKey(coopId), JSON.stringify(note));
+    } catch {
+      // storage can refuse; the plan then simply is not remembered
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [stage, buildId, job?.jobId]);
+
   // Building the site: ask again every few seconds until it is done or has failed.
   useEffect(() => {
     if (stage !== 'building' || !buildId) return;
@@ -170,7 +245,7 @@ export function FieldDesignPanel({
         window.clearInterval(timer);
         if (fieldDesign.state === 'failed') {
           setError(fieldDesign.reason);
-          setStage('region');
+          setStage(landCover ? 'region' : 'land');
         } else {
           setSite(fieldDesign);
           setStage('options');
@@ -178,7 +253,7 @@ export function FieldDesignPanel({
       } catch (e) {
         window.clearInterval(timer);
         fail(e);
-        if (alive.current) setStage('region');
+        if (alive.current) setStage(landCover ? 'region' : 'land');
       }
     }, POLL_MS);
     return () => window.clearInterval(timer);
@@ -207,7 +282,8 @@ export function FieldDesignPanel({
       } catch (e) {
         window.clearInterval(timer);
         fail(e);
-        if (alive.current) setStage('options');
+        // a plan picked up after leaving the page has no layouts to go back to
+        if (alive.current) setStage(resumedPlace.length || !picked ? 'land' : 'options');
       }
     }, POLL_MS);
     return () => window.clearInterval(timer);
@@ -267,6 +343,7 @@ export function FieldDesignPanel({
         requestId: crypto.randomUUID(),
       });
       setSavedIds([...savedIds, layoutId]);
+      forget();
       onWorkspace(workspace);
     } catch (e) {
       fail(e);
@@ -442,7 +519,7 @@ export function FieldDesignPanel({
           <h4 className="crew-question">Working out 40 years</h4>
           <p>
             The planting is being grown, season by season, in many simulated
-            runs. This takes a few minutes. Keep this page open.
+            runs. This takes a few minutes. You can leave and come back; it will be here.
           </p>
           <div className="plan-progress" data-busy="yes">
             <span />
@@ -497,7 +574,7 @@ export function FieldDesignPanel({
           <p className="small">
             {plan.engine} · {plan.date}
           </p>
-          {(cards?.place ?? []).map((line) => (
+          {(resumedPlace.length ? resumedPlace : (cards?.place ?? [])).map((line) => (
             <p className="small" key={line}>
               {line}
             </p>
