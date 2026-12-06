@@ -1721,3 +1721,21 @@ fieldset.crew-chips legend {
   gap: 0.6rem;
   margin: -0.4rem 0 1rem;
 }
+
+.above-ask {
+  display: grid;
+  gap: 0.4rem;
+  margin: 0.4rem 0 1rem;
+}
+.above {
+  margin: 0.4rem 0 1rem;
+}
+.above-map {
+  height: min(60vh, 420px);
+  border-radius: 14px;
+  overflow: hidden;
+  background: var(--land-stone, #f4f1ea);
+}
+.above figcaption {
+  margin-top: 0.4rem;
+}

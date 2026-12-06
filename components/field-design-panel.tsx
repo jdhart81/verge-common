@@ -3,6 +3,7 @@
 // (lib/field-design-flow.mjs, FX1-FX6; server/field-design.mjs, FS1-FS6). The engine's drawing
 // is shown as a picture, every figure keeps its label, and nothing is kept until the member
 // saves it. The server applies every rule; this only asks.
+import { LandFromAbove } from '@/components/land-from-above';
 import { useEffect, useRef, useState } from 'react';
 import { Button } from '@/components/ui/button';
 import {
@@ -33,6 +34,7 @@ type Option = {
   title: string;
   summary: string;
   treeShare: string | null;
+  frame?: unknown;
   label: string;
   image: string | null;
   exceptions: string[];
@@ -46,6 +48,7 @@ type Options = {
   jobLayouts: { id: string; label?: string; layout?: unknown }[];
   sketchOnly: boolean;
   note: string;
+  placement: unknown;
 };
 type PlanLayout = {
   id: string;
@@ -472,6 +475,19 @@ export function FieldDesignPanel({
               ? `${cards.areaHa} hectares. Here is where a native hedge would go.`
               : `${cards.areaHa} hectares. Here are the layouts that fit. Pick one to see what it would do over 40 years.`}
           </p>
+          {cards.options.length > 0 && (
+            <LandFromAbove
+              placement={cards.placement}
+              frame={
+                (cards.options.find((o) => o.id === picked) ?? cards.options[0])
+                  .frame
+              }
+              title={
+                (cards.options.find((o) => o.id === picked) ?? cards.options[0])
+                  .title
+              }
+            />
+          )}
           <div className="plan-options">
             {cards.options.map((option) => (
               <button
