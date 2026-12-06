@@ -1,6 +1,15 @@
 # Neighbour invitations along a corridor (proposal)
 
-Status: proposal for review. Nothing here is built yet, and nothing here sends a message.
+Status: the general invitation card below is built. The corridor-frontier flow further down is still a proposal. Nothing here sends a message.
+
+## Built: Bring in a neighbor (IV1-IV4)
+
+The Members tab opens with one card, **Bring in a neighbor** (`lib/neighbor-invite.mjs`, `components/invite-neighbor.tsx`, tests in `tests/neighbor-invite.test.mjs`).
+
+- IV1. The software sends nothing and looks nobody up. The member shares the link through their own device's share sheet or by copying the message.
+- IV2. A member is offered only what the co-op allows. A steward makes a single-use invitation (seven days, and a steward still approves the request). Any member of a public co-op can share its public page. In a private co-op, a member who is not a steward is told to ask one.
+- IV3. The message holds the co-op's name and the link, and says truthfully what the link does. It holds nothing about land, members or place. The steward's private reminder is never part of it.
+- IV4. An archived co-op invites nobody.
 
 ## Why
 

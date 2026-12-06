@@ -1,5 +1,5 @@
 // One next step (lib/next-step.mjs):
-//  NS1 one step or none, from the records, in a fixed order: land, neighbour, project, crew;
+//  NS1 one step or none, from the records, in a fixed order: land, neighbor, project, crew;
 //  NS2 a step never names a person, a business or a place;
 //  NS3 an archived co-op has no next step;
 //  NS4 a step only opens a tab.
@@ -13,15 +13,15 @@ const land = { id: 'p', name: 'PRIVATE FIELD', mine: true, status: 'submitted' }
 const helper = (kind, i) => ({ id: `h${i}`, name: `PRIVATE BUSINESS ${i}`, kind, status: 'reviewed', sourceUrl: 'https://private.example.org/' });
 const full = () => ({ visibility: 'private', region: 'PRIVATE VALLEY', members: [member(1), member(2)], parcels: [land], projects: [{ id: 'j', name: 'PRIVATE PROJECT' }], helpers: FIRST_KINDS.map(helper), helpRequests: [] });
 
-await test('NS1 the steps come in order: land, neighbour, project, crew, then none', () => {
+await test('NS1 the steps come in order: land, neighbor, project, crew, then none', () => {
   const view = { visibility: 'private', members: [member(1)], parcels: [], projects: [], helpers: [] };
   assert.deepEqual([nextStep(view).id, nextStep(view).tab], ['land', 'parcels']);
   view.parcels = [{ ...land, mine: false }, { ...land, status: 'withdrawn' }];
   assert.equal(nextStep(view).id, 'land', 'someone else\'s land and withdrawn land do not count');
   view.parcels = [land];
-  assert.deepEqual([nextStep(view).id, nextStep(view).tab], ['neighbour', 'members']);
+  assert.deepEqual([nextStep(view).id, nextStep(view).tab], ['neighbor', 'members']);
   view.members = [member(1), { id: 'x', status: 'pending' }];
-  assert.equal(nextStep(view).id, 'neighbour', 'a pending request is not yet a neighbour');
+  assert.equal(nextStep(view).id, 'neighbor', 'a pending request is not yet a neighbor');
   view.members = [member(1), member(2)];
   assert.deepEqual([nextStep(view).id, nextStep(view).tab], ['project', 'projects']);
   view.projects = [{ id: 'j' }];

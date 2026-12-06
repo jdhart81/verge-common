@@ -66,7 +66,7 @@ await test('LL4 the same records give the same picture, and a steward and a memb
   assert.deepEqual(a, b);
   assert.deepEqual(a, landScene(memberView(s, 'owner').state));
   assert.equal(a.homes, 2);
-  assert.deepEqual(a.chips, ['2 neighbours', 'No woodlots mapped yet', 'No hedge planned yet', '0 of 5 crew seats']);
+  assert.deepEqual(a.chips, ['2 neighbors', 'No woodlots mapped yet', 'No hedge planned yet', '0 of 5 crew seats']);
 });
 
 await test('LL5 LL6 a large co-op is drawn within the limits while the numbers and the text give the true totals', () => {
@@ -78,7 +78,7 @@ await test('LL5 LL6 a large co-op is drawn within the limits while the numbers a
   assert.deepEqual([scene.homes, scene.woods.length, scene.hedges], [SCENE_LIMITS.homes, SCENE_LIMITS.woods, SCENE_LIMITS.hedges]);
   assert.deepEqual(scene.woods, ['joined', 'joined', 'joined', 'joined']);
   assert.deepEqual(scene.totals, { members: 40, woodlots: 12, joined: 6, hedges: 7, crewFilled: 0, crewSeats: 5 });
-  assert.deepEqual(scene.chips, ['40 neighbours', '6 of 12 woodlots joined', '7 hedges planned', '0 of 5 crew seats']);
+  assert.deepEqual(scene.chips, ['40 neighbors', '6 of 12 woodlots joined', '7 hedges planned', '0 of 5 crew seats']);
   for (const chip of scene.chips) assert.ok(scene.label.includes(chip), chip);
   assert.match(scene.label, /^Illustration of your co-op: /);
   assert.equal(landScene(view({ corridorProgress: { a: { woodlots: 1, joined: 1 } }, fieldDesigns: [design(1)] })).chips[1], '1 of 1 woodlot joined');

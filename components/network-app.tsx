@@ -101,6 +101,7 @@ import { LocalHelpersPanel } from '@/components/local-helpers-panel';
 import { LivingLand } from '@/components/living-land';
 import { NextStepCard } from '@/components/next-step-card';
 import { FieldDesignPanel } from '@/components/field-design-panel';
+import { InviteNeighbor } from '@/components/invite-neighbor';
 type NamedRecord = {
   id: string;
   name?: string;
@@ -573,7 +574,6 @@ export function NetworkApp({
     [search, setSearch] = useState(''),
     [workspaceTab, setWorkspaceTab] = useState('community'),
     [showMoreTabs, setShowMoreTabs] = useState(false),
-    [invitationLink, setInvitationLink] = useState(''),
     [next, setNext] = useState<number | null>(null);
   const load = useCallback(
     async (
@@ -667,7 +667,6 @@ export function NetworkApp({
   }, [mode, signedIn, selected, hasWorkspace, load]);
   const chooseCoop = (id: string, afterSave = false) => {
     if (mutationInFlight.current && !afterSave) return;
-    setInvitationLink('');
     setData(null);
     setNotice('');
     setRefreshIssue(false);
@@ -1755,52 +1754,17 @@ export function NetworkApp({
       case 'members':
         return (
           <>
-            {steward && (
+            <InviteNeighbor
+              coopId={selected}
+              coopName={state.name}
+              state={state}
+              steward={steward}
+              disabled={busy}
+              onCreated={() => void load(selected, '', true)}
+            />
+            {steward && (state.invitations ?? []).length > 0 && (
               <section className="panel mb-6">
-                <ActionForm
-                  title="Invite someone to your co-op"
-                  fields={[
-                    field(
-                      'label',
-                      'Private reminder of who this is for',
-                      undefined,
-                      { max: 120 },
-                    ),
-                  ]}
-                  submit="Create a single-use invitation"
-                  onSubmit={async (v) => {
-                    const response = await fetch('/api/invitations', {
-                      method: 'POST',
-                      headers: { 'content-type': 'application/json' },
-                      body: JSON.stringify({
-                        action: 'create',
-                        id: selected,
-                        label: v.label,
-                      }),
-                    });
-                    const result: { error: string; link: string } =
-                      await response.json();
-                    if (!response.ok) throw new Error(result.error);
-                    setInvitationLink(location.origin + result.link);
-                    await load(selected, '', true);
-                    return true;
-                  }}
-                />
-                <p className="small">
-                  Expires after seven days. Whoever receives the link can submit
-                  one request; a steward must still approve membership. Share it
-                  privately. Site access restrictions still apply.
-                </p>
-                {invitationLink && (
-                  <ControlLabel>
-                    Copy this invitation before leaving
-                    <Input
-                      readOnly
-                      value={invitationLink}
-                      onFocus={(e) => e.target.select()}
-                    />
-                  </ControlLabel>
-                )}
+                <h2>Invitations made</h2>
                 {(state.invitations ?? []).map((i) => (
                   <div className="network-meta" key={i.id}>
                     <span>

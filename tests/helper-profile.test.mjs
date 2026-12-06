@@ -27,7 +27,7 @@ await test('HS1 a profile needs the public facts of any listing and at least one
   assert.deepEqual(Object.keys(profile).sort(), ['about', 'email', 'kind', 'name', 'phone', 'places', 'serves', 'sourceUrl', 'website']);
   assert.deepEqual(profile.places, [{ country: 'US', state: 'Testland', counties: ['Example County', 'Sample County'] }]);
   assert.throws(() => helperProfile(entry({ sourceUrl: '' })), /public web page/);
-  assert.throws(() => helperProfile(entry({ name: ' ' })), /Name the organisation/);
+  assert.throws(() => helperProfile(entry({ name: ' ' })), /Name the organization/);
   assert.throws(() => helperProfile(entry({ kind: 'broker' })), /what kind/);
   for (const bad of [undefined, [], 'Testland']) assert.throws(() => helperProfile(entry({ places: bad })), /at least one state/);
   assert.throws(() => helperProfile(entry({ places: [{ country: 'USA1', state: '' }] })), /state or province/);

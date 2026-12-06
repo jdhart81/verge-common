@@ -63,7 +63,7 @@ type Saved = {
   verdict: string;
   date: string;
   landName: string;
-  fromNeighbour: boolean;
+  fromNeighbor: boolean;
   proposal: boolean;
   shared: boolean;
   figures: Figure[];
@@ -594,12 +594,12 @@ export function FieldDesignPanel({
               >
                 <h5>{design.label}</h5>
                 <p className="small">
-                  {design.fromNeighbour
-                    ? 'Shared by a neighbour'
+                  {design.fromNeighbor
+                    ? 'Shared by a neighbor'
                     : design.landName}
                   {design.date && ` · ${design.date}`}
                   {design.proposal && ' · proposal, waiting for the landowner'}
-                  {design.shared && !design.fromNeighbour && ' · shared with the co-op'}
+                  {design.shared && !design.fromNeighbor && ' · shared with the co-op'}
                 </p>
                 <p className="plan-verdict">{design.verdict}</p>
                 <Figures figures={design.figures} />

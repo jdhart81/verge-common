@@ -6,7 +6,7 @@ Making conservation last takes local people: a land trust to hold an easement, a
 
 ## What a co-op keeps
 
-- **Helpers.** A directory of local organisations and offices, including carbon or stewardship programs and forest inventory or verification services: name, kind, what they do, where they serve, public contact details, and the public web page the listing came from. Any member can suggest one. Members see it once a steward other than the one who suggested it has reviewed it.
+- **Helpers.** A directory of local organizations and offices, including carbon or stewardship programs and forest inventory or verification services: name, kind, what they do, where they serve, public contact details, and the public web page the listing came from. Any member can suggest one. Members see it once a steward other than the one who suggested it has reviewed it.
 - **Help requests.** A landowner's private note that they asked a helper about their land, and how it is going: asked, in touch, hired, closed. Only the member who made a request sees it. Stewards do not.
 
 Asking sends nothing. A plan, a boundary or a land packet reaches a helper only when the landowner sends it.

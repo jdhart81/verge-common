@@ -24,7 +24,7 @@ Under the picture, one card says what to do next (`lib/next-step.mjs`,
 
 | | Rule |
 |---|---|
-| NS1 | There is one step or none, read from the co-op's records in a fixed order: your land, a second neighbour, a first project, then the crew. |
+| NS1 | There is one step or none, read from the co-op's records in a fixed order: your land, a second neighbor, a first project, then the crew. |
 | NS2 | A step names a kind of thing to do. It never names a person, a business or a place. |
 | NS3 | An archived co-op has no next step. |
 | NS4 | A step only opens a tab. Following it changes nothing by itself. |
