@@ -1204,3 +1204,286 @@ p {
   white-space: nowrap;
   overflow-wrap: normal;
 }
+
+/* The crew (components/local-helpers-panel.tsx). Natural tones: the app's greens, with
+   water for "happening now", bark for quiet labels and stone for warm ground. */
+.crew {
+  --crew-water: #2c6777;
+  --crew-water-soft: #dcebee;
+  --crew-bark: #6b4a33;
+  --crew-stone: #f4f1ea;
+  display: flex;
+  flex-direction: column;
+  gap: 1.25rem;
+  max-width: 46rem;
+}
+.crew p {
+  margin: 0;
+}
+.crew-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-end;
+  gap: 1rem;
+}
+.crew-head h3 {
+  margin: 0;
+  font-size: clamp(1.75rem, 5vw, 2.25rem);
+  line-height: 1.1;
+  font-weight: 800;
+}
+.crew-kicker {
+  font-size: 0.75rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--crew-bark);
+}
+.crew-count {
+  font-size: 0.8125rem;
+  font-weight: 700;
+  white-space: nowrap;
+  background: var(--muted);
+  border-radius: 999px;
+  padding: 0.3rem 0.75rem;
+}
+.crew-seats {
+  list-style: none;
+  margin: 0;
+  padding: 1rem;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.75rem 0.5rem;
+  background: var(--crew-stone);
+  border-radius: 1.25rem;
+}
+.crew-seats li {
+  flex: 0 1 6.75rem;
+}
+.crew-seat {
+  width: 100%;
+  min-height: 44px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.25rem;
+  padding: 0.625rem 0.25rem;
+  border: 0;
+  border-radius: 0.75rem;
+  background: none;
+  color: var(--foreground);
+  font: inherit;
+  font-size: 0.8125rem;
+  line-height: 1.25;
+  text-align: center;
+  cursor: pointer;
+}
+.crew-seat:hover .crew-token {
+  transform: scale(1.06);
+}
+.crew-token {
+  width: 4rem;
+  height: 4rem;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 1.25rem;
+  font-weight: 800;
+  margin-bottom: 0.375rem;
+  transition: transform 120ms ease;
+}
+.crew-seat[data-filled='yes'] .crew-token {
+  background: var(--primary);
+  color: var(--primary-foreground);
+}
+.crew-seat[data-filled='no'] .crew-token {
+  border: 2px dashed var(--primary);
+  color: var(--primary);
+  background: var(--card);
+}
+.crew-seat[aria-expanded='true'] .crew-token {
+  box-shadow: 0 0 0 4px var(--crew-water-soft), 0 0 0 6px var(--crew-water);
+}
+.crew-next {
+  background: var(--primary);
+  color: var(--primary-foreground);
+  border-radius: 1.25rem;
+  padding: 1.25rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+.crew-next .crew-kicker {
+  color: #cde5d6;
+}
+.crew-next h4 {
+  margin: 0;
+  font-size: 1.375rem;
+  line-height: 1.2;
+  font-weight: 800;
+}
+.crew-next-button {
+  margin-top: 0.5rem;
+  min-height: 48px;
+  border: 0;
+  border-radius: 0.875rem;
+  background: var(--card);
+  color: var(--foreground);
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+}
+.crew-open {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+.crew-open h4,
+.crew-card h5 {
+  margin: 0;
+  font-weight: 700;
+}
+.crew-open h4 {
+  font-size: 1.125rem;
+}
+.crew-cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 17rem), 1fr));
+  gap: 0.75rem;
+}
+.crew-card {
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: 1rem;
+  padding: 1rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+.crew-card h5 {
+  font-size: 1.0625rem;
+}
+.crew-contact {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+.crew-contact a {
+  min-height: 44px;
+  display: inline-flex;
+  align-items: center;
+  padding: 0 1rem;
+  border-radius: 999px;
+  background: var(--muted);
+  color: var(--foreground);
+  font-weight: 600;
+  text-decoration: none;
+}
+.crew-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+.crew-chip {
+  min-height: 44px;
+  padding: 0 1rem;
+  border: 2px solid var(--foreground);
+  border-radius: 999px;
+  background: var(--card);
+  color: var(--foreground);
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+}
+.crew-chip[aria-pressed='true'] {
+  background: var(--crew-water);
+  border-color: var(--crew-water);
+  color: #fff;
+}
+.crew-link {
+  align-self: flex-start;
+  min-height: 44px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--primary);
+  font: inherit;
+  font-weight: 600;
+  text-decoration: underline;
+  cursor: pointer;
+}
+.crew-ask {
+  background: var(--muted);
+  border-radius: 1.25rem;
+  padding: 1.25rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+.crew-ask fieldset {
+  border: 0;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+.crew-ask-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+.crew-question {
+  margin: 0;
+  padding: 0;
+  font-size: clamp(1.5rem, 5vw, 2rem);
+  line-height: 1.1;
+  font-weight: 800;
+}
+.crew-dots {
+  display: flex;
+  gap: 0.375rem;
+}
+.crew-dots span {
+  width: 1.75rem;
+  height: 0.375rem;
+  border-radius: 0.2rem;
+  background: var(--border);
+}
+.crew-dots span[data-on='yes'] {
+  background: var(--primary);
+}
+.crew-add {
+  align-self: flex-start;
+  min-height: 48px;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0 1.25rem;
+  border: 2px dashed var(--primary);
+  border-radius: 999px;
+  background: none;
+  color: var(--primary);
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+}
+.crew-notice {
+  color: var(--muted-foreground);
+}
+@media (prefers-reduced-motion: reduce) {
+  .crew-token {
+    transition: none;
+  }
+}
+fieldset.crew-chips {
+  border: 0;
+  margin: 0;
+  padding: 0;
+}
+fieldset.crew-chips legend {
+  width: 100%;
+  padding: 0 0 0.25rem;
+}

@@ -43,7 +43,7 @@ Helpers are not shown on a co-op's public page. When a member's data is erased, 
 
 ## The screen
 
-Inside a co-op, the **Make it last** tab shows the directory (`components/local-helpers-panel.tsx`).
+Inside a co-op, the **Make it last** tab shows the crew: five seats around the land, one next step, and a helper added one question at a time (`components/local-helpers-panel.tsx`).
 What it shows is worked out in `lib/local-helpers-view.mjs`:
 
 | | Rule |
@@ -53,6 +53,8 @@ What it shows is worked out in `lib/local-helpers-view.mjs`:
 | MS3 | "I asked them" offers only the land the viewer recorded. |
 | MS4 | A contact link is built only from the listing's public details and carries nothing else: no plan, no parcel, no member. |
 | MS5 | An empty directory names the kinds of helper a co-op usually needs first. It names kinds, never a business. |
+| MS6 | The crew is five seats, one per kind a co-op usually needs. Only a reviewed helper fills a seat; a waiting suggestion fills nothing. Progress counts real records. |
+| MS7 | The next step names a kind of helper, never a business. A seat with several helpers shows how many, not one of them. |
 
 A listing that is waiting for review tells the viewer whether they suggested it. A reviewed
 listing carries no author.

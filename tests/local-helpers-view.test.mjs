@@ -3,7 +3,9 @@
 //  MS2 members see reviewed helpers; a waiting suggestion is shown apart and a steward may review only another member's;
 //  MS3 "I asked" offers only the land the viewer recorded;
 //  MS4 a contact link is built only from the listing's public details and carries nothing else;
-//  MS5 an empty directory names the kinds a co-op usually needs first, never a business.
+//  MS5 an empty directory names the kinds a co-op usually needs first, never a business;
+//  MS6 the crew is five seats; only a reviewed helper fills one, and progress counts real records;
+//  MS7 the next step names a kind, never a business; a seat with several helpers shows how many.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { newWorkspace, applyCommand, memberView } from '../lib/network.mjs';
@@ -108,4 +110,47 @@ await test('MS5 an empty directory names kinds to look for first, and they drop 
   assert.deepEqual(f.screen('member').firstKinds.map((k) => k.kind), FIRST_KINDS.filter((k) => k !== 'land_trust'));
   assert.equal(f.screen('member').kinds.length, HELPER_KINDS.length);
   assert.deepEqual(f.screen('member').statuses.map((s) => s.status), ['asked', 'in_touch', 'hired', 'closed']);
+});
+
+await test('MS6 the crew is five seats, and only a reviewed helper fills one', () => {
+  const f = coop();
+  let screen = f.screen('member');
+  assert.deepEqual(screen.crew.map((seat) => seat.kind), FIRST_KINDS);
+  assert.deepEqual([screen.seatsFilled, screen.seatsTotal], [0, 5]);
+  assert.ok(screen.crew.every((seat) => !seat.filled && seat.caption === 'Open seat' && seat.badge === ''));
+  const waiting = f.run('suggest_helper', f.listing('Maple Forestry', 'forester'), 'member');
+  assert.equal(f.screen('member').seatsFilled, 0, 'a waiting suggestion fills no seat');
+  assert.equal(f.screen('owner').seatsFilled, 0);
+  f.run('review_helper', { id: waiting, decision: 'approve' }, 'second');
+  f.list('Alder Land Trust', 'land_trust');
+  f.list('Oak Nursery', 'nursery');
+  screen = f.screen('member');
+  assert.equal(screen.seatsFilled, 2, 'a nursery is on the crew but has no seat');
+  assert.deepEqual(screen.crew.filter((seat) => seat.filled).map((seat) => [seat.kind, seat.badge, seat.caption]), [['land_trust', 'AL', 'Alder Land Trust'], ['forester', 'MF', 'Maple Forestry']]);
+  assert.deepEqual(screen.others.map((group) => group.kind), ['nursery']);
+  f.run('review_helper', { id: f.run('suggest_helper', f.listing('Rejected Trust', 'land_trust', { sourceUrl: 'https://rejected.example.org/' }), 'member'), decision: 'reject' }, 'second');
+  assert.equal(f.screen('member').crew[0].count, 1, 'a rejected suggestion fills nothing');
+});
+
+await test('MS7 the next step names a kind, and a seat with several helpers shows a count, not one of them', () => {
+  const f = coop();
+  assert.deepEqual(f.screen('member').nextStep, { action: 'fill', kind: 'land_trust', title: 'Find a land trust', detail: 'A land trust holds and looks after an easement.', button: 'Add one' });
+  f.list('Zeta Land Trust', 'land_trust');
+  f.list('Alder Land Trust', 'land_trust');
+  let screen = f.screen('member');
+  assert.deepEqual([screen.crew[0].badge, screen.crew[0].caption], ['2', '2 listed']);
+  assert.equal(screen.nextStep.kind, 'forester');
+  f.list('Maple Forestry', 'forester');
+  f.list('Winooski District', 'conservation_district');
+  assert.deepEqual([f.screen('member').nextStep.title, f.screen('member').nextStep.detail], ['Find an attorney', 'An attorney records an easement or covenant on the deed.']);
+  f.list('Birch Law', 'attorney');
+  const surveyor = f.list('Cedar Surveying', 'surveyor');
+  screen = f.screen('member');
+  assert.equal(screen.seatsFilled, 5);
+  assert.deepEqual([screen.nextStep.action, screen.nextStep.kind, screen.nextStep.title], ['ask', 'land_trust', 'Talk to a land trust about your land']);
+  for (const text of [screen.nextStep.title, screen.nextStep.detail, screen.nextStep.button]) assert.doesNotMatch(text, /Zeta|Alder|Maple|Winooski|Birch|Cedar/);
+  for (const kind of FIRST_KINDS) f.run('ask_helper', { helperId: f.s.helpers.find((h) => h.kind === kind).id, about: '' }, 'member');
+  assert.equal(f.screen('member').nextStep, null, 'nothing left to prompt once every seat has been asked');
+  assert.equal(f.screen('owner').nextStep.action, 'ask', 'another member has their own next step');
+  assert.ok(surveyor);
 });
