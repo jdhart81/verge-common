@@ -87,6 +87,13 @@ export function LandFromAbove({
             data: JSON.parse(data),
           });
           instance.addLayer({
+            id: 'network',
+            type: 'fill',
+            source: 'plan',
+            filter: ['==', ['get', 'kind'], 'network'],
+            paint: { 'fill-color': '#cfe3d3', 'fill-opacity': 0.45 },
+          });
+          instance.addLayer({
             id: 'corridor',
             type: 'fill',
             source: 'plan',

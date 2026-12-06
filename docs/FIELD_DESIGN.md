@@ -155,3 +155,15 @@ A woods corridor, a yard hedge or a field layout that has not been scored can be
 - SK3. A sketch is never a result. It says "Sketch, not scored", its figures are labelled derived, and it carries no carbon, money or verdict.
 - SK4. It is shared, shown and removed by the same rules as a saved plan: the owner shares it, and other members then see its figures without the land it belongs to. A shared hedge sketch joins the co-op's living picture.
 - SK5. The same sketch is kept once, within the limits for saved plans.
+
+## My woods on the corridor network (ON1 to ON5)
+
+When a co-op has a reviewed corridor map (see `WOODLAND.md`), the woods flow shows the owner where their woods sit on it (`lib/woodlot-network.mjs`, tests in `tests/woodlot-network.test.mjs`).
+
+- ON1. The network is the co-op's latest reviewed corridor layers and nothing else. A draft is never shown as the network.
+- ON2. The share of the woods on the network is measured from the two shapes. The first ready sketch, "Follow your co-op's corridor", is exactly the network clipped to the owner's outline; the network beyond their land is drawn lighter around it.
+- ON3. It is worked out in the owner's browser. Nothing is stored or sent, and no one else learns where a member's land sits unless the owner keeps and shares a sketch.
+- ON4. The words say what was measured and carry the standing limit: structural connectivity only.
+- ON5. A co-op with no reviewed network is told so plainly and still gets its own sketches.
+
+Not built yet: drawing the network automatically from public stream data, so a co-op has one before a steward draws it; a shared map of the network's open stretches for recruiting; ranking stretches by what each would join.
