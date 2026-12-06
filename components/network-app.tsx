@@ -2895,7 +2895,7 @@ export function NetworkApp({
                   'projects',
                   ...(data.features?.woodland ? ['woodland'] : []),
                   'parcels',
-                  ...(data.features?.fieldDesign ? ['design'] : []),
+                  'design',
                   'monitoring',
                   'evidence',
                   'care',
@@ -2938,9 +2938,9 @@ export function NetworkApp({
                   </Suspense>
                 </TabsContent>
               )}
-              {data.features?.fieldDesign && (
-                <TabsContent value="design">
+              <TabsContent value="design">
                   <FieldDesignPanel
+                    fields={!!data.features?.fieldDesign}
                     key={selected}
                     coopId={selected}
                     version={data.version}
@@ -2956,8 +2956,7 @@ export function NetworkApp({
                       })
                     }
                   />
-                </TabsContent>
-              )}
+              </TabsContent>
               <TabsContent value="helpers">
                 <LocalHelpersPanel
                   state={state}

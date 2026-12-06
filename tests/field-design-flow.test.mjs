@@ -145,3 +145,27 @@ await test('YS1 YS2 YS3 a yard gets a sketch and nothing to score', async () => 
   assert.equal(field.jobLayouts.length, 1);
   assert.equal(field.notOffered.length, 2);
 });
+
+// Plan my land is open to every member:
+//  OT1 the tab is always there; OT2 a field or yard plan needs the planning services and the
+//  owner's permission, and says which is missing; OT3 an outline is enough to start, for woods.
+await test('OT1 OT2 OT3 the tab is open; only field and yard plans wait on services and permission', async () => {
+  const flow = await import('../lib/field-design-flow.mjs');
+  const { readFileSync } = await import('node:fs');
+  const ring = [[-73, 44], [-72.99, 44], [-72.99, 44.01], [-73, 44]];
+  const parcel = (boundary) => ({ id: 'p', name: 'Back woods', mine: true, boundaries: boundary ? [boundary] : [] });
+  const lands = (boundary) => flow.landChoices({ parcels: [parcel(boundary)] });
+  const [bare] = lands(null), [drawn] = lands({ status: 'submitted', geometry: { type: 'Polygon', coordinates: [ring] } }), [allowed] = lands({ status: 'submitted', externalSearchAllowed: true, geometry: { type: 'Polygon', coordinates: [ring] } });
+  assert.deepEqual([bare.drawn, drawn.drawn, allowed.drawn], [false, true, true]);
+  assert.deepEqual([drawn.ready, allowed.ready], [false, true]);
+  assert.equal(flow.fieldChoiceBlock(allowed, true), '');
+  assert.equal(flow.fieldChoiceBlock(allowed, false), flow.FIELDS_OFF);
+  assert.match(flow.fieldChoiceBlock(drawn, true), /Allow outside services for this boundary/);
+  assert.match(flow.FIELDS_OFF, /Woods plans work now/);
+  const app = readFileSync(new URL('../components/network-app.tsx', import.meta.url), 'utf8');
+  assert.doesNotMatch(app, /features\?\.fieldDesign \? \['design'\]/, 'the tab does not wait on the planning services');
+  assert.match(app, /fields=\{!!data\.features\?\.fieldDesign\}/);
+  const panel = readFileSync(new URL('../components/field-design-panel.tsx', import.meta.url), 'utf8');
+  assert.match(panel, /item\.drawn \?/, 'an outline is enough to start');
+  assert.match(panel, /disabled=\{!!fieldChoiceBlock\(land, fields\)\}/);
+});

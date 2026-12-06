@@ -17,6 +17,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { Button } from '@/components/ui/button';
 import {
   LAND_COVER_CHOICES,
+  fieldChoiceBlock,
   REGION_CHOICES,
   landChoices,
   optionCards,
@@ -34,6 +35,7 @@ type Land = {
   id: string;
   name: string;
   ready: boolean;
+  drawn: boolean;
   missing: string | null;
   message: string;
   ring: unknown;
@@ -243,7 +245,10 @@ export function FieldDesignPanel({
   disabled,
   mutate,
   onWorkspace,
+  fields,
 }: {
+  // OT2: whether the planning services for fields and yards are switched on.
+  fields: boolean;
   coopId: string;
   version: number;
   state: unknown;
@@ -568,7 +573,7 @@ export function FieldDesignPanel({
             {lands.map((item) => (
               <article className="crew-card" key={item.id} data-land={item.id}>
                 <h5>{item.name}</h5>
-                {item.ready ? (
+                {item.drawn ? (
                   <Button
                     type="button"
                     disabled={disabled}
@@ -605,6 +610,7 @@ export function FieldDesignPanel({
                 key={choice.id}
                 type="button"
                 className="plan-choice"
+                disabled={!!fieldChoiceBlock(land, fields)}
                 onClick={() => {
                   setLandCover(choice.id);
                   setStage('region');
@@ -615,6 +621,11 @@ export function FieldDesignPanel({
               </button>
             ))}
           </div>
+          {fieldChoiceBlock(land, fields) && (
+            <p className="small" data-fields-blocked>
+              {fieldChoiceBlock(land, fields)}
+            </p>
+          )}
         </fieldset>
       )}
 
