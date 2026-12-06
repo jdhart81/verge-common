@@ -1,3 +1,9 @@
+## v0.11.0 — the home page matches the app (deployed 6 December 2026, 22:54 UTC, commit `aa589a5`)
+
+See the [receipt](history/RELEASE_HOME_MATCHES_APP_2026-12-06.md).
+
+- The public home page leads with Plan my land, lists the app's own three first steps, says what Plan my land does today, and shows four landscapes.
+
 ## v0.11.0 — Plan my land for every member (deployed 6 December 2026, 22:08 UTC, commit `4d5eb1b`)
 
 See the [receipt](history/RELEASE_PLAN_MY_LAND_2026-12-06.md).
