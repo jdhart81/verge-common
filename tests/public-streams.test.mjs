@@ -62,10 +62,9 @@ await test('PS3 over budget, the smallest streams are left out first and the not
   assert.match(streamsNote(fit), /300 smaller streams were left out to fit: only order 2 and larger are in/);
   const none = streamsFromAnswer([{ features: [] }]);
   assert.match(streamsNote(none), /no mapped streams in this area/);
-  const long = streamsFromAnswer([{ features: [{ type: 'Feature', properties: { streamorde: 1 }, geometry: { type: 'LineString', coordinates: Array.from({ length: 200 }, (_, i) => [-73.25 + i * 0.00001, 44.05]) } }] }]);
-  const kept = long.streams[0].geometry.coordinates;
-  assert.ok(kept.length < 20, 'points closer than 15 m are thinned');
-  assert.deepEqual([kept[0], kept.at(-1)], [[-73.25, 44.05], [-73.24801, 44.05]], 'the ends stay');
+  const bend = [[-73.25, 44.05], [-73.2495, 44.05002], [-73.249, 44.05], [-73.2485, 44.0508], [-73.248, 44.05]];
+  const long = streamsFromAnswer([{ features: [{ type: 'Feature', properties: { streamorde: 1 }, geometry: { type: 'LineString', coordinates: bend } }] }]);
+  assert.deepEqual(long.streams[0].geometry.coordinates, [bend[0], bend[2], bend[3], bend[4]], 'PS7 a 2 m wobble goes, an 89 m bend stays, the ends stay');
 });
 
 await test('PS4 PS5 a draft like any other, and hand-drawn streams are kept', () => {
@@ -74,7 +73,7 @@ await test('PS4 PS5 a draft like any other, and hand-drawn streams are kept', ()
   const once = withFetchedStreams([drawn], first);
   assert.deepEqual(once.map((f) => f.properties.dfm_id), ['my-brook', 'usgs-stream-1']);
   assert.deepEqual(withFetchedStreams(once, second).map((f) => f.properties.dfm_id), ['my-brook', 'usgs-stream-1', 'usgs-stream-2'], 'a second fetch replaces the first, not the drawn line');
-  assert.match(streamsNote({ streams: first, leftOut: { noOrder: 0, small: 0, smallestKept: 3 } }), /They are a draft: set the corridor width and its source, draft the spine, and have another steward review the map\./);
+  assert.match(streamsNote({ streams: first, leftOut: { noOrder: 0, small: 0, smallestKept: 3 } }), /Lines are simplified to within 10 m of the Survey’s\. They are a draft: set the corridor width and its source, draft the spine, and have another steward review the map\./);
   const editor = readFileSync(new URL('../components/woodland-map-editor.tsx', import.meta.url), 'utf8');
   assert.match(editor, /STREAMS_NOTICE/);
   assert.match(editor, /withFetchedStreams\(/);
@@ -83,4 +82,19 @@ await test('PS4 PS5 a draft like any other, and hand-drawn streams are kept', ()
   const body = editor.slice(at, editor.indexOf('\n    });\n', at));
   assert.match(body, /edit\(/, 'the streams go into the draft');
   assert.doesNotMatch(body, /saveLayers|review|submit|\/api\//, 'fetching saves and reviews nothing');
+});
+
+await test('PS7 pieces of one stream are joined where two meet, and never across a confluence or an order', () => {
+  const piece = (order, pts) => ({ type: 'Feature', properties: { streamorde: order }, geometry: { type: 'LineString', coordinates: pts } });
+  const a = [-73.25, 44.05], b = [-73.249, 44.051], c = [-73.248, 44.05], d = [-73.247, 44.051], e = [-73.248, 44.049];
+  // a-b and b-c are one first-order stream in two pieces (the second drawn backwards); c is a confluence of three
+  const made = streamsFromAnswer([{ features: [piece(1, [a, b]), piece(1, [c, b]), piece(2, [c, d]), piece(1, [e, c])] }]);
+  assert.equal(made.pieces, 4);
+  assert.equal(made.streams.length, 3, 'two pieces became one line; the confluence joined nothing');
+  const joined = made.streams.find((f) => f.geometry.coordinates.length === 3);
+  assert.deepEqual([joined.properties.stream_order, joined.geometry.coordinates], [1, [a, b, c]]);
+  const other = streamsFromAnswer([{ features: [piece(1, [a, b]), piece(2, [b, c])] }]);
+  assert.equal(other.streams.length, 2, 'a change of order is never joined');
+  const ends = (streams) => streams.flatMap((f) => [f.geometry.coordinates[0], f.geometry.coordinates.at(-1)]).map(String).toSorted();
+  assert.ok(ends(made.streams).filter((p) => p === String(c)).length === 3, 'every line still meets at the confluence');
 });
