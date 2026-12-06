@@ -1,8 +1,12 @@
 # VergeCommon — current status
 
+## The home page matches the app — deployed 6 December 2026
+
+**Production runs v0.11.0, commit `aa589a56c6c5d022dcf77d7ee8f8249d348d5ed7` on `main`, since 6 December 2026 at 22:54:58 UTC.** The public home page leads with Plan my land, lists the app's own three first steps and shows four landscapes; the signed-in app is unchanged from the release below. Receipt: [docs/history/RELEASE_HOME_MATCHES_APP_2026-12-06.md](docs/history/RELEASE_HOME_MATCHES_APP_2026-12-06.md).
+
 ## Plan my land for every member — deployed 6 December 2026
 
-**Production runs v0.11.0, commit `4d5eb1b3f4408c609e4d2d051d0d9ab0eec0b10e` on `main`, since 6 December 2026 at 22:08:01 UTC.** Every member can open Plan my land: woods get corridor sketches from the DFM engine, on an aerial photo and against the co-op's corridor network, and a sketch can be kept and shared with the co-op. Scored field plans and yard hedge sketches stay off until the planning services are deployed. Receipt: [docs/history/RELEASE_PLAN_MY_LAND_2026-12-06.md](docs/history/RELEASE_PLAN_MY_LAND_2026-12-06.md).
+**Deployed as commit `4d5eb1b3f4408c609e4d2d051d0d9ab0eec0b10e` on `main` on 6 December 2026 at 22:08:01 UTC (since superseded by `aa589a5`, above).** Every member can open Plan my land: woods get corridor sketches from the DFM engine, on an aerial photo and against the co-op's corridor network, and a sketch can be kept and shared with the co-op. Scored field plans and yard hedge sketches stay off until the planning services are deployed. Receipt: [docs/history/RELEASE_PLAN_MY_LAND_2026-12-06.md](docs/history/RELEASE_PLAN_MY_LAND_2026-12-06.md).
 
 ## Apple client secret renews itself — deployed 6 December 2026
 

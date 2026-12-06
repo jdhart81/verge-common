@@ -30,7 +30,7 @@ await test('a known predecessor mentioned in the receipt cannot replace its revi
     new URL(`../${receiptPath}`, import.meta.url),
     'utf8',
   );
-  const predecessor = 'a7df64564037e5d3648dafd5cb7ceb6ab8847f17';
+  const predecessor = '4d5eb1b3f4408c609e4d2d051d0d9ab0eec0b10e';
   assert.ok(receipt.includes(predecessor));
   assert.deepEqual(verifyBaselineReceipt(baseline, receipt), baseline);
   assert.throws(
