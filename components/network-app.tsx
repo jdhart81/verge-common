@@ -100,6 +100,7 @@ import { Tabs, TabsList, TabsTrigger, TabsContent } from '@/components/ui/tabs';
 import { LocalHelpersPanel } from '@/components/local-helpers-panel';
 import { LivingLand } from '@/components/living-land';
 import { NextStepCard } from '@/components/next-step-card';
+import { FieldDesignPanel } from '@/components/field-design-panel';
 type NamedRecord = {
   id: string;
   name?: string;
@@ -321,7 +322,7 @@ type WorkspaceSummary = {
 };
 type WorkspaceResponse = {
   id: string;
-  features?: { woodland?: boolean };
+  features?: { woodland?: boolean; fieldDesign?: boolean };
   error: string;
   state?: Workspace;
   capacity?: WorkspaceCapacityStatus;
@@ -381,6 +382,7 @@ const TAB_LABELS: Record<string, string> = {
   allocations: 'Allocations',
   retirements: 'Retirements',
   helpers: 'Make it last',
+  design: 'Plan my land',
 };
 const tabLabel = (s: string) => TAB_LABELS[s] ?? label(s);
 // Tabs a new co-op rarely needs on its first day.
@@ -2927,6 +2929,7 @@ export function NetworkApp({
                   'projects',
                   ...(data.features?.woodland ? ['woodland'] : []),
                   'parcels',
+                  ...(data.features?.fieldDesign ? ['design'] : []),
                   'monitoring',
                   'evidence',
                   'care',
@@ -2967,6 +2970,26 @@ export function NetworkApp({
                       onOpenTab={setWorkspaceTab}
                     />
                   </Suspense>
+                </TabsContent>
+              )}
+              {data.features?.fieldDesign && (
+                <TabsContent value="design">
+                  <FieldDesignPanel
+                    key={selected}
+                    coopId={selected}
+                    version={data.version}
+                    state={state}
+                    disabled={busy || state.visibility === 'archived'}
+                    mutate={mutate}
+                    onWorkspace={(workspace) =>
+                      // The save answer carries the co-op record only; keep what else was loaded.
+                      setData({
+                        ...data,
+                        ...(workspace as WorkspaceResponse),
+                        features: data.features,
+                      })
+                    }
+                  />
                 </TabsContent>
               )}
               <TabsContent value="helpers">

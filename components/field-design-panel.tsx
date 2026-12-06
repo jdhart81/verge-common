@@ -1,0 +1,578 @@
+'use client';
+// "Plan my land": a field design for the member's own land, one question at a time
+// (lib/field-design-flow.mjs, FX1-FX6; server/field-design.mjs, FS1-FS6). The engine's drawing
+// is shown as a picture, every figure keeps its label, and nothing is kept until the member
+// saves it. The server applies every rule; this only asks.
+import { useEffect, useRef, useState } from 'react';
+import { Button } from '@/components/ui/button';
+import {
+  LAND_COVER_CHOICES,
+  REGION_CHOICES,
+  landChoices,
+  optionCards,
+  planCards,
+  savedCards,
+} from '@/lib/field-design-flow.mjs';
+
+type Save = (op: string, payload: Record<string, unknown>) => Promise<boolean>;
+type Land = {
+  id: string;
+  name: string;
+  ready: boolean;
+  missing: string | null;
+  message: string;
+};
+type Figure = { id: string; text: string; label: string };
+type Option = {
+  id: string;
+  title: string;
+  summary: string;
+  treeShare: string | null;
+  label: string;
+  image: string | null;
+  exceptions: string[];
+};
+type Options = {
+  areaHa: string;
+  place: string[];
+  limits: string[];
+  options: Option[];
+  notOffered: { id: string; reason: string }[];
+  jobLayouts: { id: string; label?: string; layout?: unknown }[];
+};
+type PlanLayout = {
+  id: string;
+  label: string;
+  refused?: boolean;
+  reason?: string;
+  verdict?: string;
+  held?: boolean;
+  figures?: Figure[];
+  hedges?: number;
+  failing?: string[];
+};
+type Plan = { note: string; engine: string; date: string; layouts: PlanLayout[] };
+type Saved = {
+  id: string;
+  label: string;
+  verdict: string;
+  date: string;
+  landName: string;
+  fromNeighbour: boolean;
+  proposal: boolean;
+  shared: boolean;
+  figures: Figure[];
+  canAccept: boolean;
+  canShare: boolean;
+  canRemove: boolean;
+};
+type Stage =
+  | 'land'
+  | 'cover'
+  | 'region'
+  | 'building'
+  | 'options'
+  | 'scoring'
+  | 'result';
+
+const POLL_MS = 4000;
+
+function Figures({ figures }: { figures: Figure[] }) {
+  if (!figures.length) return null;
+  return (
+    <ul className="plan-figures">
+      {figures.map((figure) => (
+        <li key={figure.id}>
+          <span>{figure.text}</span>
+          <span className="plan-label">{figure.label}</span>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+export function FieldDesignPanel({
+  coopId,
+  version,
+  state,
+  disabled,
+  mutate,
+  onWorkspace,
+}: {
+  coopId: string;
+  version: number;
+  state: unknown;
+  disabled: boolean;
+  mutate: Save;
+  onWorkspace: (data: unknown) => void;
+}) {
+  const lands = landChoices(state) as Land[];
+  const saved = savedCards(state) as Saved[];
+  const [stage, setStage] = useState<Stage>('land');
+  const [parcelId, setParcelId] = useState('');
+  const [landCover, setLandCover] = useState('');
+  const [buildId, setBuildId] = useState('');
+  const [site, setSite] = useState<{ siteId: string } | null>(null);
+  const [picked, setPicked] = useState('');
+  const [job, setJob] = useState<{
+    jobId: string;
+    layoutIds: string[];
+    done: number;
+    total: number;
+  } | null>(null);
+  const [result, setResult] = useState<unknown>(null);
+  const [savedIds, setSavedIds] = useState<string[]>([]);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState('');
+  const alive = useRef(true);
+  useEffect(() => {
+    alive.current = true;
+    return () => {
+      alive.current = false;
+    };
+  }, []);
+
+  async function ask(action: string, payload: Record<string, unknown>) {
+    const response = await fetch('/api/field-design', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ action, id: coopId, parcelId, ...payload }),
+    });
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    const body = (await response.json()) as { error?: string; fieldDesign?: any };
+    if (!response.ok)
+      throw new Error(body.error ?? 'The planning service did not answer.');
+    return body;
+  }
+  const fail = (e: unknown) => {
+    if (alive.current) setError(e instanceof Error ? e.message : String(e));
+  };
+  const restart = () => {
+    setStage('land');
+    setParcelId('');
+    setLandCover('');
+    setBuildId('');
+    setSite(null);
+    setPicked('');
+    setJob(null);
+    setResult(null);
+    setSavedIds([]);
+    setError('');
+  };
+
+  // Building the site: ask again every few seconds until it is done or has failed.
+  useEffect(() => {
+    if (stage !== 'building' || !buildId) return;
+    const timer = window.setInterval(async () => {
+      try {
+        const { fieldDesign } = await ask('site', { buildId });
+        if (!alive.current || fieldDesign.state === 'running') return;
+        window.clearInterval(timer);
+        if (fieldDesign.state === 'failed') {
+          setError(fieldDesign.reason);
+          setStage('region');
+        } else {
+          setSite(fieldDesign);
+          setStage('options');
+        }
+      } catch (e) {
+        window.clearInterval(timer);
+        fail(e);
+        if (alive.current) setStage('region');
+      }
+    }, POLL_MS);
+    return () => window.clearInterval(timer);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [stage, buildId]);
+
+  // Scoring the plan: the same, then fetch the checked result.
+  useEffect(() => {
+    if (stage !== 'scoring' || !job) return;
+    const timer = window.setInterval(async () => {
+      try {
+        const { fieldDesign: status } = await ask('status', {
+          jobId: job.jobId,
+        });
+        if (!alive.current) return;
+        setJob({ ...job, done: status.done, total: status.total });
+        if (!status.finished) return;
+        window.clearInterval(timer);
+        const { fieldDesign } = await ask('result', {
+          jobId: job.jobId,
+          layoutIds: job.layoutIds,
+        });
+        if (!alive.current) return;
+        setResult(fieldDesign);
+        setStage('result');
+      } catch (e) {
+        window.clearInterval(timer);
+        fail(e);
+        if (alive.current) setStage('options');
+      }
+    }, POLL_MS);
+    return () => window.clearInterval(timer);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [stage, job?.jobId]);
+
+  const land = lands.find((item) => item.id === parcelId);
+  const cards = site ? (optionCards(site) as Options) : null;
+  const plan = result ? (planCards(result) as Plan) : null;
+
+  async function start(region: string) {
+    setError('');
+    setBusy(true);
+    try {
+      const { fieldDesign } = await ask('start', { landCover, region });
+      setBuildId(fieldDesign.buildId);
+      setStage('building');
+    } catch (e) {
+      fail(e);
+    } finally {
+      setBusy(false);
+    }
+  }
+  async function score() {
+    const layout = cards?.jobLayouts.find((item) => item.id === picked);
+    if (!site || !layout) return;
+    setError('');
+    setBusy(true);
+    try {
+      const { fieldDesign } = await ask('plan', {
+        siteId: site.siteId,
+        layouts: [layout],
+      });
+      setJob({
+        jobId: fieldDesign.jobId,
+        layoutIds: fieldDesign.layoutIds,
+        done: fieldDesign.done ?? 0,
+        total: fieldDesign.total ?? 1,
+      });
+      setStage('scoring');
+    } catch (e) {
+      fail(e);
+    } finally {
+      setBusy(false);
+    }
+  }
+  async function keep(layoutId: string) {
+    if (!job) return;
+    setError('');
+    setBusy(true);
+    try {
+      const workspace = await ask('save', {
+        version,
+        jobId: job.jobId,
+        layoutIds: job.layoutIds,
+        layoutId,
+        requestId: crypto.randomUUID(),
+      });
+      setSavedIds([...savedIds, layoutId]);
+      onWorkspace(workspace);
+    } catch (e) {
+      fail(e);
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <section className="crew" aria-label="Plan my land" data-field-design={stage}>
+      <header className="crew-head">
+        <div>
+          <p className="crew-kicker">Plan my land</p>
+          <h3>{land ? land.name : 'A plan for your land'}</h3>
+        </div>
+        {stage !== 'land' && (
+          <button type="button" className="crew-link" onClick={restart}>
+            Start over
+          </button>
+        )}
+      </header>
+      {error && (
+        <p className="notice" role="alert">
+          {error}
+        </p>
+      )}
+
+      {stage === 'land' && (
+        <section className="crew-ask">
+          <h4 className="crew-question">Which land?</h4>
+          {!lands.length && (
+            <p>
+              Add your land first, under Parcels. A plan is drawn for land you
+              recorded yourself.
+            </p>
+          )}
+          <div className="crew-cards">
+            {lands.map((item) => (
+              <article className="crew-card" key={item.id} data-land={item.id}>
+                <h5>{item.name}</h5>
+                {item.ready ? (
+                  <Button
+                    type="button"
+                    disabled={disabled}
+                    onClick={() => {
+                      setParcelId(item.id);
+                      setStage('cover');
+                    }}
+                  >
+                    Plan this land
+                  </Button>
+                ) : (
+                  <p className="small">{item.message}</p>
+                )}
+              </article>
+            ))}
+          </div>
+        </section>
+      )}
+
+      {stage === 'cover' && (
+        <fieldset className="crew-ask">
+          <legend className="crew-question">What is it today?</legend>
+          <div className="plan-choices">
+            {LAND_COVER_CHOICES.map((choice) => (
+              <button
+                key={choice.id}
+                type="button"
+                className="plan-choice"
+                onClick={() => {
+                  setLandCover(choice.id);
+                  setStage('region');
+                }}
+              >
+                <strong>{choice.label}</strong>
+                <span className="small">{choice.hint}</span>
+              </button>
+            ))}
+          </div>
+        </fieldset>
+      )}
+
+      {stage === 'region' && (
+        <fieldset className="crew-ask">
+          <legend className="crew-question">Where is it?</legend>
+          <p className="small">
+            This picks the trees and shrubs that belong there. Elevation,
+            climate and soil for your outline then come from public United
+            States services.
+          </p>
+          <div className="crew-chips">
+            {REGION_CHOICES.map((choice) => (
+              <button
+                key={choice.id}
+                type="button"
+                className="crew-chip"
+                disabled={busy || disabled}
+                onClick={() => void start(choice.id)}
+              >
+                {choice.label}
+              </button>
+            ))}
+          </div>
+        </fieldset>
+      )}
+
+      {stage === 'building' && (
+        <section className="crew-ask" aria-live="polite">
+          <h4 className="crew-question">Reading your land</h4>
+          <p>
+            Slope, climate and soil are being gathered. This takes a minute or
+            two. You can stay here or come back.
+          </p>
+          <div className="plan-progress" data-busy="yes">
+            <span />
+          </div>
+        </section>
+      )}
+
+      {stage === 'options' && cards && (
+        <>
+          <p>
+            {cards.areaHa} hectares. Here are the layouts that fit. Pick one to
+            see what it would do over 40 years.
+          </p>
+          <div className="plan-options">
+            {cards.options.map((option) => (
+              <button
+                key={option.id}
+                type="button"
+                className="plan-option"
+                aria-pressed={picked === option.id}
+                onClick={() => setPicked(option.id)}
+              >
+                {option.image && (
+                  // eslint-disable-next-line @next/next/no-img-element
+                  <img src={option.image} alt={`Drawing of ${option.title}`} />
+                )}
+                <strong>{option.title}</strong>
+                <span className="small">{option.summary}</span>
+                {option.treeShare && (
+                  <span className="plan-figure-line">
+                    Trees and shrubs on {option.treeShare} of the land
+                    <span className="plan-label">{option.label}</span>
+                  </span>
+                )}
+              </button>
+            ))}
+          </div>
+          {cards.notOffered.map((item) => (
+            <p className="small" key={item.id}>
+              Not offered here: {item.reason}
+            </p>
+          ))}
+          <button
+            type="button"
+            className="crew-next-button plan-go"
+            disabled={!picked || busy || disabled}
+            onClick={() => void score()}
+          >
+            {picked ? 'Work out this plan' : 'Pick a layout'}
+          </button>
+          {cards.place.map((line) => (
+            <p className="small" key={line}>
+              {line}
+            </p>
+          ))}
+        </>
+      )}
+
+      {stage === 'scoring' && job && (
+        <section className="crew-ask" aria-live="polite">
+          <h4 className="crew-question">Working out 40 years</h4>
+          <p>
+            The planting is being grown, season by season, in many simulated
+            runs. This takes about ten minutes. Keep this page open.
+          </p>
+          <div className="plan-progress" data-busy="yes">
+            <span />
+          </div>
+          <p className="small">
+            {job.done} of {job.total} done
+          </p>
+        </section>
+      )}
+
+      {stage === 'result' && plan && (
+        <>
+          <div className="crew-cards">
+            {plan.layouts.map((layout) =>
+              layout.refused ? (
+                <article className="crew-card" key={layout.id}>
+                  <h5>{layout.label}</h5>
+                  <p>This layout did not come back: {layout.reason}</p>
+                </article>
+              ) : (
+                <article
+                  className="crew-card"
+                  key={layout.id}
+                  data-plan-layout={layout.id}
+                >
+                  <h5>{layout.label}</h5>
+                  <p className="plan-verdict" data-held={layout.held ? 'yes' : 'no'}>
+                    {layout.verdict}
+                  </p>
+                  {(layout.failing ?? []).map((line) => (
+                    <p className="small" key={line}>
+                      Did not hold: {line}
+                    </p>
+                  ))}
+                  <Figures figures={layout.figures ?? []} />
+                  {savedIds.includes(layout.id) ? (
+                    <p className="small">Kept with your land.</p>
+                  ) : (
+                    <Button
+                      type="button"
+                      disabled={busy || disabled}
+                      onClick={() => void keep(layout.id)}
+                    >
+                      Keep this plan
+                    </Button>
+                  )}
+                </article>
+              ),
+            )}
+          </div>
+          <p className="small">{plan.note}</p>
+          <p className="small">
+            {plan.engine} · {plan.date}
+          </p>
+          {(cards?.place ?? []).map((line) => (
+            <p className="small" key={line}>
+              {line}
+            </p>
+          ))}
+        </>
+      )}
+
+      {saved.length > 0 && (
+        <section className="crew-open" aria-label="Plans kept">
+          <h4>Plans kept</h4>
+          <div className="crew-cards">
+            {saved.map((design) => (
+              <article
+                className="crew-card"
+                key={design.id}
+                data-saved-design={design.id}
+              >
+                <h5>{design.label}</h5>
+                <p className="small">
+                  {design.fromNeighbour
+                    ? 'Shared by a neighbour'
+                    : design.landName}
+                  {design.date && ` · ${design.date}`}
+                  {design.proposal && ' · proposal, waiting for the landowner'}
+                  {design.shared && !design.fromNeighbour && ' · shared with the co-op'}
+                </p>
+                <p className="plan-verdict">{design.verdict}</p>
+                <Figures figures={design.figures} />
+                <div className="crew-chips">
+                  {design.canAccept && (
+                    <Button
+                      type="button"
+                      disabled={disabled}
+                      onClick={() =>
+                        void mutate('accept_field_design', { id: design.id })
+                      }
+                    >
+                      Accept for my land
+                    </Button>
+                  )}
+                  {design.canShare && (
+                    <Button
+                      type="button"
+                      variant="outline"
+                      disabled={disabled}
+                      onClick={() =>
+                        void mutate('share_field_design', {
+                          id: design.id,
+                          shared: !design.shared,
+                        })
+                      }
+                    >
+                      {design.shared
+                        ? 'Stop sharing'
+                        : 'Share the figures with my co-op'}
+                    </Button>
+                  )}
+                  {design.canRemove && (
+                    <button
+                      type="button"
+                      className="crew-link"
+                      disabled={disabled}
+                      onClick={() =>
+                        void mutate('remove_field_design', { id: design.id })
+                      }
+                    >
+                      Remove
+                    </button>
+                  )}
+                </div>
+              </article>
+            ))}
+          </div>
+        </section>
+      )}
+    </section>
+  );
+}

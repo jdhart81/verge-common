@@ -1,3 +1,4 @@
+import { fieldDesignConfig } from '@/lib/field-design-config.mjs';
 import { getD1 } from '@/db/d1';
 import {
   authenticated,
@@ -16,7 +17,7 @@ import { woodlandEnabled } from '@/lib/woodland-config.mjs';
 import { WOODLAND_OPS } from '@/lib/woodland.mjs';
 import { submitCheckContext } from '@/server/woodland-analysis.mjs';
 export const dynamic = 'force-dynamic';
-const features = () => ({ woodland: woodlandEnabled() });
+const features = () => ({ woodland: woodlandEnabled(), fieldDesign: !!fieldDesignConfig() });
 export async function GET(request: Request) {
   try {
     const user = await authenticated();
