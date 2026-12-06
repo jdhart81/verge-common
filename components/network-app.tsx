@@ -98,6 +98,7 @@ import {
 } from '@/components/ui/alert-dialog';
 import { Tabs, TabsList, TabsTrigger, TabsContent } from '@/components/ui/tabs';
 import { LocalHelpersPanel } from '@/components/local-helpers-panel';
+import { LivingLand } from '@/components/living-land';
 type NamedRecord = {
   id: string;
   name?: string;
@@ -2889,6 +2890,7 @@ export function NetworkApp({
               capacity={data.capacity}
               coopId={selected}
             />
+            <LivingLand state={state} />
             <PendingWork
               state={state}
               steward={steward}

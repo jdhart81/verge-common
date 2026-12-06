@@ -1487,3 +1487,99 @@ fieldset.crew-chips legend {
   width: 100%;
   padding: 0 0 0.25rem;
 }
+
+/* The living picture (components/living-land.tsx). Natural tones only. */
+.land {
+  --land-water: #2c6777;
+  --land-bark: #6b4a33;
+  --land-stone: #f4f1ea;
+  --land-moss: #cfe3d3;
+  --land-fern: #2f7d55;
+  margin: 1rem 0 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.625rem;
+}
+.land svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  background: var(--land-stone);
+  border-radius: 1.25rem;
+}
+.land-hill-far {
+  fill: var(--land-moss);
+}
+.land-hill-near {
+  fill: var(--muted);
+}
+.land-stream {
+  stroke: var(--land-water);
+  opacity: 0.55;
+}
+.land-trunk {
+  fill: var(--land-bark);
+}
+.land-canopy {
+  fill: var(--primary);
+}
+[data-wood='mapped'] .land-canopy {
+  fill: var(--card);
+  stroke: var(--primary);
+  stroke-width: 2;
+  stroke-dasharray: 5 4;
+}
+[data-wood='mapped'] .land-trunk {
+  opacity: 0.45;
+}
+.land-shrub {
+  fill: var(--land-fern);
+}
+.land-flower {
+  fill: #fff;
+}
+.land-bird {
+  stroke: var(--foreground);
+}
+.land-butterfly ellipse {
+  fill: var(--land-water);
+}
+.land-butterfly path {
+  stroke: var(--foreground);
+}
+.land-fern {
+  stroke: var(--land-fern);
+}
+.land-field {
+  fill: var(--land-stone);
+  stroke: var(--land-bark);
+  stroke-width: 2;
+}
+.land-row {
+  stroke: var(--land-fern);
+}
+.land-open {
+  fill: none;
+  stroke: var(--primary);
+  stroke-width: 2;
+  stroke-dasharray: 6 5;
+}
+.land-home {
+  fill: var(--card);
+  stroke: var(--land-bark);
+}
+.land-chips {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+.land-chips li {
+  font-size: 0.8125rem;
+  font-weight: 700;
+  background: var(--muted);
+  border-radius: 999px;
+  padding: 0.3rem 0.75rem;
+}
