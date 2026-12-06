@@ -1,4 +1,5 @@
 import { termsCheckbox } from './terms.mjs';
+import { LANDSCAPE_NAMES, signInStory } from './sign-in-story.mjs';
 export const escape = (value) =>
   String(value ?? '').replace(
     /[&<>"']/g,
@@ -13,14 +14,16 @@ const icons = {
   apple:
     '<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M17.05 12.54c.03 3.3 2.9 4.4 2.93 4.41-.02.08-.46 1.57-1.51 3.11-.91 1.33-1.85 2.66-3.34 2.69-1.46.03-1.93-.87-3.6-.87-1.66 0-2.18.84-3.57.9-1.44.05-2.53-1.44-3.45-2.77-1.88-2.73-3.32-7.73-1.38-11.11a5.35 5.35 0 0 1 4.51-2.74c1.41-.03 2.74.95 3.6.95.86 0 2.46-1.18 4.15-1.01.71.03 2.72.29 4.01 2.19-.1.06-2.39 1.39-2.35 4.25ZM14.32 4.3c.77-.93 1.28-2.23 1.14-3.52-1.11.04-2.46.74-3.26 1.67-.72.82-1.36 2.14-1.19 3.4 1.23.1 2.5-.63 3.31-1.55Z"/></svg>',
 };
-const landscape = `<svg class="landscape" viewBox="0 0 700 900" preserveAspectRatio="xMidYMid slice" role="img" aria-label="Neighboring meadows, woodland and a stream forming one connected conservation landscape"><defs><linearGradient id="sky" x2="0" y2="1"><stop stop-color="#8cb6a3"/><stop offset="1" stop-color="#e3e6b7"/></linearGradient><linearGradient id="shade" x2="0" y2="1"><stop offset=".35" stop-color="#123c32" stop-opacity="0"/><stop offset="1" stop-color="#102d24" stop-opacity=".96"/></linearGradient><g id="tree"><path d="M0 12V-72" stroke="#415744" stroke-width="5"/><ellipse cy="-65" rx="28" ry="43" fill="#365e40"/><ellipse cx="-10" cy="-74" rx="19" ry="30" fill="#628357"/></g><g id="flower"><path d="M0 10V-10m0 13-6-6" stroke="#a2b37a" stroke-width="2"/><circle cy="-11" r="5" fill="#e7d7a8"/><circle cy="-11" r="2" fill="#bb9954"/></g></defs><path fill="url(#sky)" d="M0 0h700v900H0z"/><circle cx="500" cy="210" r="74" fill="#edf0c9" opacity=".7"/><path d="M0 390Q180 180 390 340T750 260V900H0Z" fill="#729b77"/><path d="M0 415Q130 325 330 450T750 355V900H0Z" fill="#476f54"/><path d="M0 535 210 388 431 460 700 384V900H0Z" fill="#84935b"/><path d="M0 535 210 388 300 625 110 720 0 673Z" fill="#b3b374"/><path d="m210 388 221 72 118 195-249-30Z" fill="#728650"/><path d="m431 460 269-76v294l-151-23Z" fill="#9fa267"/><path d="M490 399q-120 137-39 206t-124 295" fill="none" stroke="#769f9a" stroke-width="25"/><g fill="none" stroke="#e4dfae" stroke-width="2" stroke-dasharray="5 7" opacity=".6"><path d="m0 535 210-147 90 237L110 720"/><path d="m210 388 221 72 118 195"/><path d="m300 625 249 30 151 23"/></g><g class="trees"><use href="#tree" x="99" y="475"/><use href="#tree" x="139" y="445"/><use href="#tree" x="184" y="413"/><use href="#tree" x="232" y="463"/><use href="#tree" x="250" y="519"/><use href="#tree" x="276" y="579"/><use href="#tree" x="315" y="629"/><use href="#tree" x="362" y="640"/><use href="#tree" x="575" y="428"/><use href="#tree" x="620" y="420"/><use href="#tree" x="669" y="399"/></g><g class="birds" fill="none" stroke="#294b3c" stroke-width="3" stroke-linecap="round"><path d="M174 242q10-9 20 0 10-9 20 0m45 31q8-7 16 0 8-7 16 0m-76 25q7-6 14 0 7-6 14 0"/></g><g class="blooms"><use href="#flower" x="63" y="555"/><use href="#flower" x="84" y="542"/><use href="#flower" x="120" y="527"/><use href="#flower" x="145" y="501"/><use href="#flower" x="198" y="597"/><use href="#flower" x="227" y="615"/><use href="#flower" x="245" y="631"/><use href="#flower" x="591" y="573"/><use href="#flower" x="621" y="580"/></g><path fill="url(#shade)" d="M0 0h700v900H0z"/></svg>`;
 export function welcomePage({
   mode = 'login',
   returnTo = '/workspace/',
   message = '',
   socialProviders = [],
   providerPreview = false,
+  // SS5: no landscape is favored; each visit may open on any of them.
+  landscapeName = LANDSCAPE_NAMES[Math.floor(Math.random() * LANDSCAPE_NAMES.length)],
 }) {
+  const landscape = signInStory(landscapeName);
   const link = (next) =>
     escape(
       '/account?' +
