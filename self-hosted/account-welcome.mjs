@@ -1,5 +1,5 @@
 import { termsCheckbox } from './terms.mjs';
-import { signInStory } from './sign-in-story.mjs';
+import { LANDSCAPE_NAMES, signInStory } from './sign-in-story.mjs';
 export const escape = (value) =>
   String(value ?? '').replace(
     /[&<>"']/g,
@@ -14,14 +14,16 @@ const icons = {
   apple:
     '<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M17.05 12.54c.03 3.3 2.9 4.4 2.93 4.41-.02.08-.46 1.57-1.51 3.11-.91 1.33-1.85 2.66-3.34 2.69-1.46.03-1.93-.87-3.6-.87-1.66 0-2.18.84-3.57.9-1.44.05-2.53-1.44-3.45-2.77-1.88-2.73-3.32-7.73-1.38-11.11a5.35 5.35 0 0 1 4.51-2.74c1.41-.03 2.74.95 3.6.95.86 0 2.46-1.18 4.15-1.01.71.03 2.72.29 4.01 2.19-.1.06-2.39 1.39-2.35 4.25ZM14.32 4.3c.77-.93 1.28-2.23 1.14-3.52-1.11.04-2.46.74-3.26 1.67-.72.82-1.36 2.14-1.19 3.4 1.23.1 2.5-.63 3.31-1.55Z"/></svg>',
 };
-const landscape = signInStory();
 export function welcomePage({
   mode = 'login',
   returnTo = '/workspace/',
   message = '',
   socialProviders = [],
   providerPreview = false,
+  // SS5: no landscape is favored; each visit may open on any of them.
+  landscapeName = LANDSCAPE_NAMES[Math.floor(Math.random() * LANDSCAPE_NAMES.length)],
 }) {
+  const landscape = signInStory(landscapeName);
   const link = (next) =>
     escape(
       '/account?' +

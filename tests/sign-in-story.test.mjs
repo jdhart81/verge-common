@@ -2,10 +2,11 @@
 //  SS1 runs in the order the app works: land lines, trees across them one at a time, flowers, birds last;
 //  SS2 motion only for people who have not asked for reduced motion; otherwise the finished picture;
 //  SS3 drawing and style only, no script or outside file; plays once;
-//  SS4 an illustration whose label says what the app does and counts or claims nothing.
+//  SS4 an illustration whose label says what the app does and counts or claims nothing;
+//  SS5 no landscape is favored: woodland, grassland, wetland and dry country tell the same story.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { STORY_LABEL, STORY_STEPS, signInStory } from '../self-hosted/sign-in-story.mjs';
+import { LANDSCAPES, LANDSCAPE_NAMES, STORY_LABEL, STORY_STEPS, signInStory, storyLabel } from '../self-hosted/sign-in-story.mjs';
 import { welcomePage } from '../self-hosted/account-welcome.mjs';
 
 const svg = signInStory();
@@ -46,8 +47,33 @@ await test('SS3 drawing and style only, played once', () => {
 
 await test('SS4 an illustration with an honest label, on the sign-in page', () => {
   assert.ok(svg.includes(`role="img" aria-label="${STORY_LABEL}"`));
-  assert.match(STORY_LABEL, /^Illustration:/);
-  assert.doesNotMatch(STORY_LABEL, /\d|species|carbon|earn|certif|genetic|old.growth/i);
-  const page = welcomePage({ user: null, mode: 'login', csrf: 'x', error: '', returnTo: '/workspace/' });
-  assert.ok(page.includes(svg), 'the sign-in page carries the story');
+  for (const name of LANDSCAPE_NAMES) {
+    assert.match(storyLabel(name), /^Illustration:/);
+    assert.doesNotMatch(storyLabel(name), /\d|species|carbon|earn|certif|genetic|old.growth/i);
+    const page = welcomePage({ mode: 'login', returnTo: '/workspace/', landscapeName: name });
+    assert.ok(page.includes(signInStory(name)), `the sign-in page carries the ${name} story`);
+  }
+});
+
+await test('SS5 no landscape is favored', () => {
+  assert.deepEqual(LANDSCAPE_NAMES, ['woodland', 'grassland', 'wetland', 'dryland']);
+  const timing = (text) => [...text.matchAll(/animation-delay:([\d.]+)s/g)].map((m) => m[1]).join();
+  const drawings = LANDSCAPE_NAMES.map((name) => signInStory(name));
+  assert.equal(new Set(drawings).size, LANDSCAPE_NAMES.length, 'each landscape is its own picture');
+  for (const [i, name] of LANDSCAPE_NAMES.entries()) {
+    assert.equal(timing(drawings[i]), timing(svg), `${name} tells the same story at the same pace`);
+    assert.ok(drawings[i].includes(`<g id="tree">${LANDSCAPES[name].plant}</g>`), `${name} grows its own plants`);
+    assert.ok(drawings[i].includes(storyLabel(name)));
+    assert.doesNotMatch(drawings[i], /<script|on\w+=|https?:|infinite/i);
+    assert.ok(drawings[i].length < 6000);
+  }
+  assert.equal(new Set(LANDSCAPE_NAMES.map((name) => LANDSCAPES[name].plants)).size, 4);
+  assert.equal(signInStory('nowhere'), svg, 'an unknown name falls back to a drawn landscape');
+  // every visit may open on any of them
+  const seen = new Set();
+  for (let i = 0; i < 200; i++) {
+    const page = welcomePage({ mode: 'login' });
+    seen.add(LANDSCAPE_NAMES.find((name) => page.includes(storyLabel(name))));
+  }
+  assert.equal(seen.size, 4);
 });
