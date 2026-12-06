@@ -1,0 +1,71 @@
+
+import assert from 'node:assert/strict';
+import test from 'node:test';
+import { readFileSync } from 'node:fs';
+
+const sitemap = readFileSync(
+  new URL('../public/sitemap.xml', import.meta.url),
+  'utf8',
+);
+
+const robots = readFileSync(
+  new URL('../public/robots.txt', import.meta.url),
+  'utf8',
+);
+
+const publicPaths = new Set([
+  '/',
+  '/demo/',
+  '/woodland/',
+  '/privacy/',
+  '/terms/',
+  '/llms.txt',
+]);
+
+const disallowedPaths = [
+  '/api/',
+  '/workspace',
+  '/network',
+  '/join',
+];
+
+await test('sitemap contains only approved public pages', () => {
+  const urls = [...sitemap.matchAll(/<loc>([^<]+)<\/loc>/g)]
+    .map((match) => new URL(match[1]));
+
+  assert.equal(urls.length, publicPaths.size);
+
+  for (const url of urls) {
+    assert.equal(url.origin, 'https://vergecommon.com');
+    assert.ok(
+      publicPaths.has(url.pathname),
+      `Unexpected sitemap path: ${url.pathname}`,
+    );
+
+    for (const path of disallowedPaths) {
+      assert.ok(
+        !url.pathname.startsWith(path),
+        `Private path found in sitemap: ${url.pathname}`,
+      );
+    }
+  }
+
+  assert.deepEqual(
+    new Set(urls.map((url) => url.pathname)),
+    publicPaths,
+    'Sitemap must contain every approved public page',
+  );
+});
+
+await test('robots.txt blocks private paths and points to the sitemap', () => {
+  for (const path of disallowedPaths) {
+    assert.ok(
+      robots.includes(`Disallow: ${path}`),
+      `Missing robots.txt rule for ${path}`,
+    );
+  }
+
+  assert.ok(
+    robots.includes('Sitemap: https://vergecommon.com/sitemap.xml'),
+  );
+});
