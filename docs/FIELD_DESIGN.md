@@ -109,3 +109,15 @@ resume on a laptop.
 ## Yards (YS1 to YS3)
 
 "Yard or house lot" is one of the land choices. The engine answers a yard with one sketch, a native hedge along the edge of the lot (engine invariants YD1 to YD5), and never scores it. The screen shows the sketch and its share of the lot, says plainly that yards are not given carbon, money or a verdict, and offers nothing to work out. A sketch is not yet saved with the parcel.
+
+## From above (AB1 to AB5)
+
+On the layouts step the member can choose **See it on my land from above**. The layout is then drawn to scale over an aerial photo of their own land (`lib/land-overlay.mjs`, `components/land-from-above.tsx`, tests in `tests/land-overlay.test.mjs`).
+
+- AB1. Nothing loads until the member asks, and the screen says who is contacted.
+- AB2. What is drawn is the engine's own geometry, put on the ground with the private placement the site builder returned. Rows are clipped to the outline; a hedge is a band of its own width on the inner side of the outline.
+- AB3. The outline and the layout stay in the browser. The only requests are for photo tiles, whose addresses carry a zoom, a column and a row.
+- AB4. The photos are public-domain orthoimagery from the US Geological Survey's National Map, credited on the map. No key, no account, no paid service. United States only; detail is 6 inches to 1 metre and photos can be a few years old.
+- AB5. Without a placement there is no map: only the person the server gave the placement to (FS4) sees their land from above.
+
+Not built yet: moving a row or changing a width on the photo, and the photo view for a finished or saved plan.
