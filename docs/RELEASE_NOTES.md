@@ -1,3 +1,11 @@
+## v0.11.0 — Plan my land for every member (deployed 6 December 2026, 22:08 UTC, commit `4d5eb1b`)
+
+See the [receipt](history/RELEASE_PLAN_MY_LAND_2026-12-06.md).
+
+- **Plan my land is open to every member**: draw your land, get corridor sketches for woods, see them on an aerial photo and against the co-op's corridor network, keep a sketch and share it with the co-op. Sketches are not scored.
+- Scored field plans and yard hedge sketches wait for the planning services.
+- Also live: the living picture, one next step, bring in a neighbor, share this picture, the sign-in story in four landscapes, and fetching public streams as first corridor lines.
+
 ## v0.11.0 — the Apple client secret renews itself (deployed 6 December 2026, 00:49 UTC, commit `a7df645`)
 
 See the [receipt](history/RELEASE_APPLE_SECRET_RENEWAL_2026-12-06.md).
@@ -193,7 +201,6 @@ Validation before deployment: see the pull request. CI runs the woodland accepta
 - Compatible patched development/network dependencies; clean npm security audit reports zero known vulnerabilities. Package/health version is now 0.9.0.
 - Recovery guard prevents older executables from writing new participation data without the current privacy/erasure rules. See the operator guide before rollback.
 
-
 ## Pollinator grassland conservation — deployed September 20, 2026 UTC
 
 Added **Grassland & meadow (pollinators)** to co-op project creation and the cooperative planner. The saved project kind is `grassland`, supported by the workspace API and MCP agent tools. Existing privacy, independent review and pooling-scope rules continue to apply; selecting a habitat type does not calculate carbon benefits or establish credit eligibility. Homepage and discovery copy now include pollinator meadows.
@@ -203,7 +210,6 @@ Validation: 39 focused network/planner/MCP tests, lint, TypeScript, self-hosted 
 Deployed source `9c39c14e55a47c990b65e00769346069c6bf0b21` at approximately 02:06 UTC. Image: `sha256:31b2b66d51645322366d0cc8103bb9bdcba63bd1a2525b08d3f7bd949aac01f3`. Seven-page/seven-asset checks and an in-memory grassland creation/privacy check passed in the isolated and live images; the public HTTPS planner shows the new option. No production accounts or co-ops were created for this check.
 
 Recovery receipts are in `/opt/vergecommon/deployments/20260920-grassland-9c39c14`. Before-switch backup `/backups/2026-09-20T02-06-11-336Z-806XId` and after-switch backup `/backups/2026-09-20T02-06-15-492Z-iziAKw` both passed restore verification. Current data mounts and the daily backup timer are preserved. The immediately preceding compatible image remains stopped as `vergecommon-pre-grassland-37a53ed`; any rollback preserves the current data and deletion ledger.
-
 
 ## Shared Canopy branding — deployed September 20, 2026 UTC
 
