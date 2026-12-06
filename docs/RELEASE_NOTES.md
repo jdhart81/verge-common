@@ -1,3 +1,10 @@
+## v0.11.0 — the Apple client secret renews itself (deployed 6 December 2026, 00:49 UTC, commit `a7df645`)
+
+See the [receipt](history/RELEASE_APPLE_SECRET_RENEWAL_2026-12-06.md).
+
+- **Sign in with Apple no longer needs a manual secret rotation.** The server signs a fresh secret with its Apple key, checks it with Apple, saves it in Supabase and reports it in `/healthz`; the launch gate checks that report.
+- Also live: field designs, local helpers and helper profiles, the hosted plan and the make-it-last screen.
+
 # Release notes
 
 ## v0.11.0 — crown trees never cut, and old-growth care (deployed 1 December 2026, 02:05 UTC, commit `2a41735`)

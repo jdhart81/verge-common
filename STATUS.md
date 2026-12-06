@@ -1,8 +1,12 @@
 # VergeCommon — current status
 
+## Apple client secret renews itself — deployed 6 December 2026
+
+**Production runs v0.11.0, commit `a7df64564037e5d3648dafd5cb7ceb6ab8847f17` on `main`, since 6 December 2026 at 00:49:32 UTC.** The running app keeps the Sign in with Apple client secret saved in Supabase valid by itself (renewed at startup and below 150 days left, checked with Apple every 6 hours, reported as `appleClientSecret` in `/healthz`); no manual rotation. This release also carries the field designs, local helpers, helper profiles, hosted plan and make-it-last screens merged since 1 December. Receipt: [docs/history/RELEASE_APPLE_SECRET_RENEWAL_2026-12-06.md](docs/history/RELEASE_APPLE_SECRET_RENEWAL_2026-12-06.md).
+
 ## Crown trees never cut, and old-growth care — deployed 1 December 2026
 
-**Production runs v0.11.0, commit `2a41735e9db3117eb782790693d7ff7fbee55bf1` on `main`, since 1 December 2026 at 02:05:34 UTC.** Inside a woodland corridor the crown trees are never cut and a blocked plan has no override; each woodlot has an old-growth care ladder (care agreed, forester confirmed, field checked, protected). The care questions are a draft awaiting a forester's review. How the product maps to the research: [system alignment](docs/SYSTEM_ALIGNMENT.md). Receipt and rollback: [1 December release](docs/history/RELEASE_CROWN_TREES_CARE_2026-12-01.md).
+**Deployed as commit `2a41735e9db3117eb782790693d7ff7fbee55bf1` on `main` on 1 December 2026 at 02:05:34 UTC (since superseded by `a7df645`, above).** Inside a woodland corridor the crown trees are never cut and a blocked plan has no override; each woodlot has an old-growth care ladder (care agreed, forester confirmed, field checked, protected). The care questions are a draft awaiting a forester's review. How the product maps to the research: [system alignment](docs/SYSTEM_ALIGNMENT.md). Receipt and rollback: [1 December release](docs/history/RELEASE_CROWN_TREES_CARE_2026-12-01.md).
 
 ## Shared projects — deployed 30 November 2026
 
