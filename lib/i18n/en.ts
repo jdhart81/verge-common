@@ -1,4 +1,4 @@
-/** Original English copy from app/page.tsx. Keep wording unchanged. */
+/** English copy for the home page. The three steps and the Plan my land words follow the app (tests/home-matches-app.test.mjs). */
 export const en = {
   // Accessibility and navigation
   skipToContent: 'Skip to content',
@@ -17,7 +17,7 @@ export const en = {
   heroTitleEmphasis: 'open source?',
   heroIntroFirst: 'Your land. Your neighbors. A shared future.',
   heroIntroSecond:
-    'VergeCommon helps communities connect the places they care for, work with local conservation groups, and make decisions together.',
+    'VergeCommon is the easy way to plan conservation on land you own, join it to your neighbors’ land, and decide things together.',
   planFirstProject: 'Plan your first project',
   startCoop: 'Start a co-op',
   seeHowItWorks: 'See how it works',
@@ -33,23 +33,74 @@ export const en = {
   openCode: 'Open code, open to everyone',
 
   // How it works
-  stepsEyebrow: '01 / FROM NEIGHBORS TO A CO-OP',
+  stepsEyebrow:
+    '01 / THREE FIRST STEPS',
   stepsTitleFirst: 'Small places.',
   stepsTitleSecond: 'More possibility together.',
   stepsIntro:
     'A hedgerow, pollinator meadow, or woodlot can connect to the next habitat. Neighbors can care for them together. Start with one place and one useful action, then build from there.',
-  stepOneTitle: 'Bring people together',
+  stepOneTitle:
+    'Add your land',
   stepOneDescription:
-    'Start a co-op, invite your neighbors, and decide what you want to care for. Landowners, volunteers and conservation practitioners all have a part to play.',
-  stepTwoTitle: 'Connect your places',
+    'Start a co-op, even with only you in it, then describe your land or draw it. Only you and your stewards see it.',
+  stepTwoTitle:
+    'Invite a neighbor',
   stepTwoDescription:
-    'Map parcels and explore a shared conservation project. Record each person’s consent and work with a willing local nonprofit on the right agreements.',
-  stepThreeTitle: 'Care, record, decide',
+    'A co-op starts with two. One more piece of land is where a corridor begins. You send the invitation yourself.',
+  stepThreeTitle:
+    'Start your first project',
   stepThreeDescription:
-    'Plan activities, keep field evidence, and make cooperative decisions. Build a shared record that can support a conservation or carbon-program review.',
+    'A hedge, a woodland or a field to restore. Pick one place to begin, then keep each person’s consent, field evidence and decisions in one record.',
+
+  // Plan my land and the four landscapes
+  planMyLand:
+    'Plan my land',
+  planEyebrow:
+    '02 / PLAN MY LAND',
+  planTitleFirst:
+    'Draw your land.',
+  planTitleSecond:
+    'See what it could become.',
+  planIntro:
+    'Plan my land gives you ready sketches to choose from and change. You do not need to know the terms first.',
+  planSketchTitle:
+    'Ready sketches',
+  planSketchDescription:
+    'Woods get corridor sketches you can make wider or narrower. Each one is labelled “Sketch, not scored”.',
+  planPhotoTitle:
+    'On a photo of your land',
+  planPhotoDescription:
+    'See the sketch to scale on public aerial photos from the US Geological Survey. Nothing loads until you ask, and the photos cover the United States.',
+  planNetworkTitle:
+    'Your woods on the network',
+  planNetworkDescription:
+    'Where your co-op has a reviewed corridor map, see how much of your woods lies on it. The map shows places, never who owns them.',
+  planShareTitle:
+    'Keep it and share it',
+  planShareDescription:
+    'Keep a sketch with your land and share it with your co-op when you choose. You post the picture yourself; the software posts nothing.',
+  planToday:
+    'Working today: sketches for woods. Scored plans for fields and hedge sketches for yards are not switched on yet.',
+  planCaveat:
+    'A corridor sketch shows structural connectivity only. It is not a claim about wildlife movement, and it gives no carbon figure, payment or verdict.',
+  landscapesTitle:
+    'Any conservation is good conservation.',
+  landscapesIntro:
+    'Neighbors’ land side by side, and the plants that belong there growing across the lines between them.',
+  landscapeWoodland:
+    'Woodland',
+  landscapeGrassland:
+    'Grassland',
+  landscapeWetland:
+    'Wetland',
+  landscapeDryland:
+    'Dry country',
+  landscapesNote:
+    'Illustrations only. Today the planning tools cover woods, fields and hedges, with site data for the United States.',
 
   // Shared workspace
-  commonEyebrow: '02 / MORE THAN A MAP',
+  commonEyebrow:
+    '03 / MORE THAN A MAP',
   commonTitleFirst: 'A place for the people',
   commonTitleSecond: 'behind the landscape.',
   commonIntro:
@@ -67,7 +118,8 @@ export const en = {
     'Agree on a charter, vote on proposals, and keep transparent records of responsibilities and benefit sharing.',
 
   // FAQ
-  questionsEyebrow: '03 / BEFORE YOU BEGIN',
+  questionsEyebrow:
+    '04 / BEFORE YOU BEGIN',
   questionsTitleFirst: 'Common questions.',
   questionsTitleSecond: 'Clear starting points.',
   questionsIntro:
@@ -89,7 +141,7 @@ export const en = {
     'This preview includes a local planner. The open-source application also includes',
   availableIntroHosted: 'The public beta includes',
   availableCapabilities:
-    'accounts, co-ops, invitations, project discussions, activities, land and evidence records, and cooperative decisions. You can also connect compatible agents with limited permissions.',
+    'accounts, co-ops, invitations, Plan my land sketches for woods, project discussions, activities, land and evidence records, and cooperative decisions. You can also connect compatible agents with limited permissions.',
   availableOutroPreview: 'Shared accounts are not hosted by this static preview.',
   availableOutroHosted: 'Shared co-ops require sign-in and membership approval.',
   featureStatusLink: 'Read the current feature status.',
