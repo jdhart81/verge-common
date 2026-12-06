@@ -65,8 +65,12 @@ const STORY_CSS =
 
 const delay = (seconds) => `style="animation-delay:${seconds.toFixed(2)}s"`;
 
-/** The sign-in picture as one SVG string, in the named landscape (SS5). */
-export function signInStory(name = 'woodland') {
+/**
+ * The sign-in picture as one SVG string, in the named landscape (SS5).
+ * `still` leaves the motion out, and `ids` is added to the drawing's own ids so several pictures
+ * can share one page (the home page shows all four).
+ */
+export function signInStory(name = 'woodland', { still = false, ids = '' } = {}) {
   const land = LANDSCAPES[name] ?? LANDSCAPES.woodland;
   const s = STORY_STEPS;
   const trees = TREES.map(([x, y], i) => `<g transform="translate(${x} ${y})"><use href="#tree" ${delay(s.trees + i * s.treeGap)}/></g>`).join('');
@@ -78,5 +82,7 @@ export function signInStory(name = 'woodland') {
     `<g class="birds" ${delay(s.birds)} fill="none" stroke="#294b3c" stroke-width="3" stroke-linecap="round"><path d="M174 242q10-9 20 0 10-9 20 0m45 31q8-7 16 0 8-7 16 0m-76 25q7-6 14 0 7-6 14 0"/></g>` +
     `<g class="blooms">${blooms}</g>` +
     `<path fill="url(#shade)" d="M0 0h700v900H0z"/></svg>`;
-  return Object.entries(land.paint).reduce((out, [from, to]) => out.replaceAll(from, to), drawing);
+  const painted = Object.entries(land.paint).reduce((out, [from, to]) => out.replaceAll(from, to), drawing);
+  const quiet = still ? painted.replace(`<style>${STORY_CSS}</style>`, '').replace(/ style="animation-delay:[^"]*"/g, '') : painted;
+  return ids ? quiet.replace(/(id="|url\(#|href="#)(sky|shade|tree|flower)\b/g, `$1$2-${ids}`) : quiet;
 }

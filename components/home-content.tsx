@@ -8,6 +8,10 @@ import {
   MapPin,
   Users,
   BookOpen,
+  Camera,
+  Network,
+  PencilRuler,
+  Share2,
   ShieldCheck,
   Plus,
 } from 'lucide-react';
@@ -15,6 +19,7 @@ import { ConservationLandscape } from '@/components/conservation-landscape';
 import { RelatedProjects } from '@/components/related-projects';
 import '../app/home.css';
 import { getHomeStrings, type HomeLocale } from '@/lib/i18n/home';
+import { LANDSCAPE_NAMES, signInStory } from '@/self-hosted/sign-in-story.mjs';
 
 const repo = 'https://github.com/jdhart81/verge-common';
 const sourceRepo = repo;
@@ -28,6 +33,12 @@ export function HomeContent({
   const startLink = publicPreview
     ? '/demo/'
     : '/account?mode=register&returnTo=%2Fworkspace%2F';
+  const landscapeLabels: Record<string, string> = {
+    woodland: t.landscapeWoodland,
+    grassland: t.landscapeGrassland,
+    wetland: t.landscapeWetland,
+    dryland: t.landscapeDryland,
+  };
   return (
     <div className="mission-home" lang={locale}>
       <a className="skip" href="#main">
@@ -72,7 +83,7 @@ export function HomeContent({
               </p>
               <div className="actions">
                 <a className="button primary" href={startLink}>
-                  {publicPreview ? t.planFirstProject : t.startCoop}
+                  {publicPreview ? t.planFirstProject : t.planMyLand}
                   <ArrowRight size={18} aria-hidden="true" />
                 </a>
                 <Link
@@ -144,7 +155,7 @@ export function HomeContent({
             <li>
               <div className="home-step-top">
                 <span>01</span>
-                <Users aria-hidden="true" />
+                <MapPin aria-hidden="true" />
               </div>
               <h3>{t.stepOneTitle}</h3>
               <p>
@@ -154,7 +165,7 @@ export function HomeContent({
             <li>
               <div className="home-step-top">
                 <span>02</span>
-                <MapPin aria-hidden="true" />
+                <Users aria-hidden="true" />
               </div>
               <h3>{t.stepTwoTitle}</h3>
               <p>
@@ -172,6 +183,73 @@ export function HomeContent({
               </p>
             </li>
           </ol>
+        </section>
+        <section
+          id="plan-my-land"
+          className="wrap home-plan"
+          aria-labelledby="plan-title"
+        >
+          <div className="home-section-intro">
+            <div>
+              <p className="eyebrow">{t.planEyebrow}</p>
+              <h2 id="plan-title">
+                {t.planTitleFirst}
+                <br />
+                <em>{t.planTitleSecond}</em>
+              </h2>
+            </div>
+            <p>{t.planIntro}</p>
+          </div>
+          <ul className="home-plan-list">
+            <li>
+              <PencilRuler aria-hidden="true" />
+              <h3>{t.planSketchTitle}</h3>
+              <p>{t.planSketchDescription}</p>
+            </li>
+            <li>
+              <Camera aria-hidden="true" />
+              <h3>{t.planPhotoTitle}</h3>
+              <p>{t.planPhotoDescription}</p>
+            </li>
+            <li>
+              <Network aria-hidden="true" />
+              <h3>{t.planNetworkTitle}</h3>
+              <p>{t.planNetworkDescription}</p>
+            </li>
+            <li>
+              <Share2 aria-hidden="true" />
+              <h3>{t.planShareTitle}</h3>
+              <p>{t.planShareDescription}</p>
+            </li>
+          </ul>
+          <div className="home-plan-foot">
+            <div>
+              <p className="home-plan-today">{t.planToday}</p>
+              <p className="fine">{t.planCaveat}</p>
+            </div>
+            <a className="button primary" href={startLink}>
+              {publicPreview ? t.planFirstProject : t.planMyLand}
+              <ArrowRight size={18} aria-hidden="true" />
+            </a>
+          </div>
+          <div className="home-landscapes" aria-labelledby="landscapes-title">
+            <h3 id="landscapes-title">{t.landscapesTitle}</h3>
+            <p>{t.landscapesIntro}</p>
+            <ul>
+              {LANDSCAPE_NAMES.map((name) => (
+                <li key={name}>
+                  <div
+                    className="home-landscape-picture"
+                    dangerouslySetInnerHTML={{
+                      __html: signInStory(name, { still: true, ids: name }),
+                    }}
+                  />
+                  <span>{landscapeLabels[name]}</span>
+                </li>
+              ))}
+            </ul>
+            <p className="fine">{t.landscapesNote}</p>
+          </div>
         </section>
         <section className="home-common-ground" aria-labelledby="common-title">
           <div className="wrap home-common-grid">
