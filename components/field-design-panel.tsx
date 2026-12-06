@@ -442,7 +442,7 @@ export function FieldDesignPanel({
           <h4 className="crew-question">Working out 40 years</h4>
           <p>
             The planting is being grown, season by season, in many simulated
-            runs. This takes about ten minutes. Keep this page open.
+            runs. This takes a few minutes. Keep this page open.
           </p>
           <div className="plan-progress" data-busy="yes">
             <span />

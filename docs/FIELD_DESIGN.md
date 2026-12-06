@@ -89,6 +89,9 @@ it shows is worked out in `lib/field-design-flow.mjs`:
 | FX5 | A plan always carries the note that it is a model result, and the lines naming whose rules apply. The screen never says a plan is lawful. |
 | FX6 | A saved design is offered to accept, share or remove only to those the commands allow. |
 
-Timing on a development machine, one layout: the site was read in about 25 seconds and the
-40-year plan took about 12 minutes. The screen says so and asks the member to keep the page open;
-a plan that is still being worked out is not yet resumed after leaving the page.
+Timing on a two-processor development machine, one layout: the site was read in about 25
+seconds. The 40-year plan took about 12 minutes with the designer's 0.7.0 service; with the faster
+service that followed (simulations run together, on PyPy; designer `docs/DESIGN_SERVICE.md`,
+Speed) the same plan takes about two and a half minutes, and less with more processors. The screen
+asks the member to keep the page open; a plan that is still being worked out is not yet resumed
+after leaving the page.
