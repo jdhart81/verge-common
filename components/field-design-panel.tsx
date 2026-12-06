@@ -11,6 +11,7 @@ import {
 } from '@/lib/plan-share.mjs';
 import { WOODS_CHOICE, woodlotOptions } from '@/lib/woodlot-options.mjs';
 import { sketchFromLayout } from '@/lib/land-sketch.mjs';
+import { coopNetwork } from '@/lib/woodlot-network.mjs';
 import { LandFromAbove } from '@/components/land-from-above';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Button } from '@/components/ui/button';
@@ -101,7 +102,7 @@ type Stage =
 
 const POLL_MS = 4000;
 
-type WoodStep = { widthM: number; share: number; overlay: unknown };
+type WoodStep = { widthM: number | null; share: number; overlay: unknown };
 type WoodOption = {
   id: string;
   title: string;
@@ -114,21 +115,24 @@ type WoodOption = {
 // Woods: ready corridor sketches from the DFM engine, worked out here in the browser (WO1-WO5).
 function WoodsPlan({
   ring,
+  state,
   onKeep,
   busy,
 }: {
   ring: unknown;
+  state: unknown;
   onKeep: (sketch: Record<string, unknown>) => void;
   busy: boolean;
 }) {
   const made = useMemo(
     () =>
-      woodlotOptions(ring) as {
+      woodlotOptions(ring, coopNetwork(state)) as {
         areaHa: number;
         options: WoodOption[];
         note: string;
+        network: { state: string; share: number; words: string };
       } | null,
-    [ring],
+    [ring, state],
   );
   const [picked, setPicked] = useState('');
   const [at, setAt] = useState<Record<string, number>>({});
@@ -145,8 +149,11 @@ function WoodsPlan({
   return (
     <div data-woods="options">
       <p>
-        {made.areaHa} hectares of woods. Here are two ways to leave a corridor
+        {made.areaHa} hectares of woods. Here are ways to leave a corridor
         that grows old.
+      </p>
+      <p className="notice" data-woods-network={made.network.state}>
+        {made.network.words}
       </p>
       <LandFromAbove ready={step.overlay} title={option.title} />
       <div className="plan-options">
@@ -163,8 +170,8 @@ function WoodsPlan({
               <strong>{o.title}</strong>
               <span className="small">{o.summary}</span>
               <span className="plan-figure-line">
-                {s.widthM} m wide, {Math.round(s.share * 1000) / 10}% of the
-                woods
+                {s.widthM === null ? 'On the mapped network' : `${s.widthM} m wide`}
+                , {Math.round(s.share * 1000) / 10}% of the woods
                 <span className="plan-label">{o.label}</span>
               </span>
             </button>
@@ -201,7 +208,7 @@ function WoodsPlan({
           onKeep({
             kind: 'woods-corridor',
             direction: option.id,
-            widthM: step.widthM,
+            ...(step.widthM === null ? {} : { widthM: step.widthM }),
             share: step.share,
           })
         }
@@ -614,6 +621,7 @@ export function FieldDesignPanel({
       {stage === 'woods' && (
         <WoodsPlan
           ring={land?.ring ?? null}
+          state={state}
           busy={busy || disabled}
           onKeep={(sketch) => void keepSketch(sketch)}
         />
