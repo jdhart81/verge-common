@@ -1598,3 +1598,118 @@ fieldset.crew-chips legend {
   line-height: 1.2;
   font-weight: 800;
 }
+
+/* Plan my land (components/field-design-panel.tsx). */
+.plan-choices {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 11rem), 1fr));
+  gap: 0.625rem;
+}
+.plan-choice,
+.plan-option {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  text-align: left;
+  padding: 1rem;
+  border: 2px solid var(--border);
+  border-radius: 1rem;
+  background: var(--card);
+  color: var(--foreground);
+  font: inherit;
+  cursor: pointer;
+}
+.plan-choice:hover,
+.plan-option:hover {
+  border-color: var(--primary);
+}
+.plan-options {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr));
+  gap: 0.75rem;
+}
+.plan-option img {
+  width: 100%;
+  height: auto;
+  border-radius: 0.5rem;
+  background: var(--crew-stone);
+  margin-bottom: 0.25rem;
+}
+.plan-option[aria-pressed='true'] {
+  border-color: var(--crew-water);
+  box-shadow: 0 0 0 3px var(--crew-water-soft);
+}
+.plan-figure-line {
+  font-size: 0.875rem;
+}
+.plan-label {
+  display: inline-block;
+  margin-left: 0.4rem;
+  font-size: 0.6875rem;
+  font-weight: 700;
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+  color: var(--crew-bark);
+  border: 1px solid var(--crew-bark);
+  border-radius: 0.3rem;
+  padding: 0 0.3rem;
+  white-space: nowrap;
+}
+.plan-figures {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.3rem;
+  font-size: 0.875rem;
+}
+.plan-verdict {
+  font-size: 1.125rem;
+  font-weight: 800;
+}
+.plan-verdict[data-held='yes'] {
+  color: var(--primary);
+}
+.plan-verdict[data-held='no'] {
+  color: var(--crew-bark);
+}
+.plan-go {
+  width: 100%;
+  background: var(--primary);
+  color: var(--primary-foreground);
+}
+.plan-go:disabled {
+  background: var(--muted);
+  color: var(--muted-foreground);
+  cursor: default;
+}
+.plan-progress {
+  height: 0.5rem;
+  border-radius: 0.25rem;
+  background: var(--border);
+  overflow: hidden;
+}
+.plan-progress span {
+  display: block;
+  width: 35%;
+  height: 100%;
+  border-radius: 0.25rem;
+  background: var(--primary);
+  animation: plan-slide 1.6s ease-in-out infinite alternate;
+}
+@keyframes plan-slide {
+  from {
+    transform: translateX(0);
+  }
+  to {
+    transform: translateX(186%);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .plan-progress span {
+    animation: none;
+    width: 100%;
+    opacity: 0.5;
+  }
+}

@@ -72,3 +72,23 @@ The same holds one step earlier: the outline leaves the server only with the con
 
 - **Screens.** The member screens and the notice when a plan is ready.
 - **Deployment.** Running a design service is an owner decision, recorded in STATUS.md when it happens.
+
+## The screen
+
+Inside a co-op, the **Plan my land** tab (`components/field-design-panel.tsx`) walks a member
+through a plan for land they recorded: which land, what it is today, where it is, the layouts
+that fit, then the worked-out plan. The tab appears only when field designs are turned on. What
+it shows is worked out in `lib/field-design-flow.mjs`:
+
+| | Rule |
+|---|---|
+| FX1 | Only the viewer's own land is offered. Land with no boundary, or whose boundary does not allow outside services, says what is missing and cannot be started. That permission is the landowner's to give. |
+| FX2 | The screen asks one thing at a time, and the choices are exactly the ones the server accepts. |
+| FX3 | Every figure is shown with its label, and a verdict is shown whole: "confirmed (model)" is never shortened. |
+| FX4 | The engine's drawing is shown as a picture. It is never placed in the page as markup. |
+| FX5 | A plan always carries the note that it is a model result, and the lines naming whose rules apply. The screen never says a plan is lawful. |
+| FX6 | A saved design is offered to accept, share or remove only to those the commands allow. |
+
+Timing on a development machine, one layout: the site was read in about 25 seconds and the
+40-year plan took about 12 minutes. The screen says so and asks the member to keep the page open;
+a plan that is still being worked out is not yet resumed after leaving the page.
