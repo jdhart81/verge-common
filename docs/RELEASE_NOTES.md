@@ -1,3 +1,10 @@
+## v0.11.0 — the home animation shows how the project works (deployed 6 December 2026, 23:44 UTC, commit `8ed483a`)
+
+See the [receipt](history/RELEASE_HOME_ANIMATION_2026-12-06.md).
+
+- The home page's animation walks through six steps in the app's order, with a step strip and a legend that names every mark.
+- `robots.txt` and `sitemap.xml` are served.
+
 ## v0.11.0 — the home page matches the app (deployed 6 December 2026, 22:54 UTC, commit `aa589a5`)
 
 See the [receipt](history/RELEASE_HOME_MATCHES_APP_2026-12-06.md).
