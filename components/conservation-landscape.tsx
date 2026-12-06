@@ -72,17 +72,18 @@ const STORY = {
       ],
     },
   ],
+  // Tree rows on the first plot's field: four young trees on each of three rows.
   band: [
-    [86, 184],
-    [100, 190],
-    [84, 200],
-    [98, 206],
-    [82, 216],
-    [96, 222],
-  ],
+    [81, 198, 35, -18],
+    [80, 207, 36, -18],
+    [79, 216, 37, -18],
+  ].flatMap(([x, y, dx, dy]) =>
+    [0.1, 0.37, 0.63, 0.9].map((at) => [x + dx * at, y + dy * at]),
+  ),
+  hedge: 'M70 248L77 170',
   exit: 'M540 249C552 243 562 234 574 228',
   neighbour: 'M640 196C618 204 596 216 574 228',
-} as const;
+};
 
 function subscribeToMotionPreference(notify: () => void) {
   const query = window.matchMedia(motionQuery);
@@ -500,6 +501,12 @@ export function ConservationLandscape({
             />
           </g>
 
+          {/* The corridor sketch again, above the habitat bed, so the dashed line reads. */}
+          <path
+            d={STORY.path}
+            className="vc-landscape-story-plan"
+            aria-hidden="true"
+          />
           <g className="vc-landscape-boundary-habitat">
             <Hedgerow x={91} y={158} angle={-29} phase={-3} />
             <Hedgerow x={130} y={137} angle={-29} phase={-8} />
@@ -570,9 +577,10 @@ export function ConservationLandscape({
                 <path d="M-4 0l3 3 5-6" />
               </g>
             ))}
+            <path d={STORY.hedge} className="vc-landscape-story-hedge" />
             <g className="vc-landscape-story-band">
               {STORY.band.map(([x, y]) => (
-                <circle key={`${x}-${y}`} cx={x} cy={y} r="4.6" />
+                <circle key={`${x}-${y}`} cx={x} cy={y} r="3.6" />
               ))}
             </g>
           </g>
@@ -635,6 +643,12 @@ export function ConservationLandscape({
           {/* How the co-op works: each owner agrees for their own plot, which lights up and
               connects at its node; shared choices such as a trail are voted on by every member;
               tree crops on a field are the owner's own call. */}
+          <path
+            d={STORY.plots[0].outline}
+            pathLength={1}
+            className="vc-landscape-story-draw"
+            aria-hidden="true"
+          />
           <g className="vc-landscape-story-joins" aria-hidden="true">
             {STORY.plots.map((plot, i) => (
               <g
@@ -725,6 +739,26 @@ export function ConservationLandscape({
         />
       </svg>
 
+      {/* The six steps the loop walks through. With motion the current one is marked; without
+          motion all six are simply listed. */}
+      <ol className="vc-landscape-steps" aria-label={t.landscapeStepsLabel}>
+        {[
+          t.landscapeStepLand,
+          t.landscapeStepSketch,
+          t.landscapeStepJoin,
+          t.landscapeStepEdge,
+          t.landscapeStepAge,
+          t.landscapeStepNext,
+        ].map((step, i) => (
+          <li
+            key={step}
+            className={`vc-landscape-step vc-landscape-step-${i + 1}`}
+          >
+            <b aria-hidden="true">{i + 1}</b>
+            {step}
+          </li>
+        ))}
+      </ol>
       {/* One caption per scene. Screen readers get the summary once, not a changing line. */}
       <p className="vc-landscape-story-captions">
         <span className="vc-landscape-story-summary">
@@ -748,6 +782,57 @@ export function ConservationLandscape({
         ))}
       </p>
 
+      <ul className="vc-landscape-legend" aria-label={t.landscapeLegendLabel}>
+        <li>
+          <svg viewBox="0 0 26 12" aria-hidden="true">
+            <path d="M2 6h22" className="vc-landscape-legend-sketch" />
+          </svg>
+          {t.landscapeLegendSketch}
+        </li>
+        <li>
+          <svg viewBox="0 0 26 12" aria-hidden="true">
+            <path d="M4 6h18" className="vc-landscape-legend-agreed" />
+          </svg>
+          {t.landscapeLegendAgreed}
+        </li>
+        <li>
+          <svg viewBox="0 0 26 12" aria-hidden="true">
+            <path d="M3 6h20" className="vc-landscape-story-hedge" />
+          </svg>
+          {t.landscapeLegendHedge}
+        </li>
+        <li>
+          <svg viewBox="0 0 26 12" aria-hidden="true">
+            <g className="vc-landscape-story-band">
+              <circle cx="5" cy="6" r="3.6" />
+              <circle cx="13" cy="6" r="3.6" />
+              <circle cx="21" cy="6" r="3.6" />
+            </g>
+          </svg>
+          {t.landscapeLegendRows}
+        </li>
+        <li>
+          <svg viewBox="0 0 26 12" aria-hidden="true">
+            <g transform="translate(13 6) scale(0.6)">
+              <circle r="9.5" className="vc-landscape-story-joined" />
+              <path d="M-4 0l3 3 5-6" className="vc-landscape-story-check" />
+            </g>
+          </svg>
+          {t.landscapeLegendOwner}
+        </li>
+        <li>
+          <svg viewBox="0 0 26 12" aria-hidden="true">
+            <g
+              transform="translate(13 6) scale(0.62)"
+              className="vc-landscape-story-vote"
+            >
+              <rect x="-8" y="-9" width="16" height="18" rx="2.5" />
+              <path d="M-4 0l3 3 5-6" />
+            </g>
+          </svg>
+          {t.landscapeLegendVote}
+        </li>
+      </ul>
       <figcaption className="vc-landscape-caption">
         <span className="vc-landscape-key">
           <span /> {t.landscapeCaptionMain}

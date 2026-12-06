@@ -319,22 +319,32 @@
 
 .vc-landscape-story-plan {
   fill: none;
-  stroke: #4f7244;
-  stroke-width: 1.6;
-  stroke-dasharray: 5 5;
+  stroke: #2f7d55;
+  stroke-width: 2.4;
+  stroke-dasharray: 7 5;
   stroke-linecap: round;
-  opacity: 0.55;
+  opacity: 0.85;
+}
+
+/* The legend's own copy of the sketch line, so the scene timing does not hide it. */
+.vc-landscape-legend-sketch {
+  fill: none;
+  stroke: #2f7d55;
+  stroke-width: 2.4;
+  stroke-dasharray: 7 5;
+  stroke-linecap: round;
+  opacity: 0.85;
 }
 
 .vc-landscape-story-segment {
   fill: none;
-  stroke: #9fbe84;
+  stroke: #7fae7f;
   stroke-width: 20;
   stroke-linecap: round;
   stroke-linejoin: round;
   stroke-dasharray: 1;
   stroke-dashoffset: 0;
-  opacity: 0.55;
+  opacity: 0.7;
 }
 
 .vc-landscape-story-aged {
@@ -391,9 +401,89 @@
 }
 
 .vc-landscape-story-band circle {
-  fill: #c98a2b;
-  stroke: #7a5216;
+  fill: #2f7d55;
+  stroke: #17513b;
   stroke-width: 1;
+}
+
+.vc-landscape-story-hedge {
+  fill: none;
+  stroke: #2f5d3a;
+  stroke-width: 7;
+  stroke-linecap: round;
+  stroke-dasharray: 0.1 8;
+}
+
+/* Scene one: the first plot's outline is drawn, the way a member draws their land. Hidden in
+   the still picture, where the joined outline already shows it. */
+.vc-landscape-story-draw {
+  fill: none;
+  stroke: #17513b;
+  stroke-width: 3;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+  stroke-dasharray: 1;
+  opacity: 0;
+}
+
+.vc-landscape-legend-agreed {
+  fill: none;
+  stroke: #7fae7f;
+  stroke-width: 9;
+  stroke-linecap: round;
+  opacity: 0.7;
+}
+
+.vc-landscape-steps {
+  list-style: none;
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 6px;
+  margin: 0.75rem 0 0;
+  padding: 0;
+}
+
+.vc-landscape-step {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 6px 8px;
+  border-radius: 10px;
+  background: #edf2e8;
+  color: #294a34;
+  font-size: 0.72rem;
+  font-weight: 600;
+  line-height: 1.25;
+}
+
+.vc-landscape-step b {
+  font-size: 0.64rem;
+  font-weight: 600;
+  opacity: 0.65;
+}
+
+.vc-landscape-legend {
+  list-style: none;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.3rem 0.95rem;
+  margin: 0.55rem 0 0;
+  padding: 0;
+  color: #51634f;
+  font-size: 0.72rem;
+  line-height: 1.5;
+}
+
+.vc-landscape-legend li {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+}
+
+.vc-landscape-legend svg {
+  width: 26px;
+  height: 12px;
+  overflow: visible;
 }
 
 .vc-landscape-story-exit,
@@ -500,6 +590,145 @@
   animation: vc-story-caption-6 40s linear infinite both;
 }
 
+.vc-landscape:not([data-motion='static']) .vc-landscape-story-draw {
+  animation: vc-story-draw 40s linear infinite both;
+}
+
+.vc-landscape:not([data-motion='static']) .vc-landscape-step-1 {
+  animation: vc-story-step-1 40s linear infinite both;
+}
+.vc-landscape:not([data-motion='static']) .vc-landscape-step-2 {
+  animation: vc-story-step-2 40s linear infinite both;
+}
+.vc-landscape:not([data-motion='static']) .vc-landscape-step-3 {
+  animation: vc-story-step-3 40s linear infinite both;
+}
+.vc-landscape:not([data-motion='static']) .vc-landscape-step-4 {
+  animation: vc-story-step-4 40s linear infinite both;
+}
+.vc-landscape:not([data-motion='static']) .vc-landscape-step-5 {
+  animation: vc-story-step-5 40s linear infinite both;
+}
+.vc-landscape:not([data-motion='static']) .vc-landscape-step-6 {
+  animation: vc-story-step-6 40s linear infinite both;
+}
+
+/* Scene one draws the first plot's outline; it gives way to the joined outline in scene three. */
+@keyframes vc-story-draw {
+  0%,
+  1% {
+    stroke-dashoffset: 1;
+    opacity: 1;
+  }
+  9%,
+  24% {
+    stroke-dashoffset: 0;
+    opacity: 1;
+  }
+  27%,
+  100% {
+    stroke-dashoffset: 0;
+    opacity: 0;
+  }
+}
+@keyframes vc-story-step-1 {
+  0%,
+  10% {
+    background: #17513b;
+    color: #fff;
+  }
+  12%,
+  100% {
+    background: #edf2e8;
+    color: #294a34;
+  }
+}
+@keyframes vc-story-step-2 {
+  0%,
+  12% {
+    background: #edf2e8;
+    color: #294a34;
+  }
+  14%,
+  22% {
+    background: #17513b;
+    color: #fff;
+  }
+  24%,
+  100% {
+    background: #edf2e8;
+    color: #294a34;
+  }
+}
+@keyframes vc-story-step-3 {
+  0%,
+  24% {
+    background: #edf2e8;
+    color: #294a34;
+  }
+  26%,
+  48% {
+    background: #17513b;
+    color: #fff;
+  }
+  50%,
+  100% {
+    background: #edf2e8;
+    color: #294a34;
+  }
+}
+@keyframes vc-story-step-4 {
+  0%,
+  50% {
+    background: #edf2e8;
+    color: #294a34;
+  }
+  52%,
+  60% {
+    background: #17513b;
+    color: #fff;
+  }
+  62%,
+  100% {
+    background: #edf2e8;
+    color: #294a34;
+  }
+}
+@keyframes vc-story-step-5 {
+  0%,
+  62% {
+    background: #edf2e8;
+    color: #294a34;
+  }
+  64%,
+  80% {
+    background: #17513b;
+    color: #fff;
+  }
+  82%,
+  100% {
+    background: #edf2e8;
+    color: #294a34;
+  }
+}
+@keyframes vc-story-step-6 {
+  0%,
+  82% {
+    background: #edf2e8;
+    color: #294a34;
+  }
+  84%,
+  96% {
+    background: #17513b;
+    color: #fff;
+  }
+  98%,
+  100% {
+    background: #edf2e8;
+    color: #294a34;
+  }
+}
+
 /* One 40-second loop: three separate woodlots 0-12%, the corridor planned 12-24%, each owner
    joining 24-50%, the vote and the field edge 50-62%, the woods growing old 62-82%, the next
    co-op 82-96%, then everything fades for the next pass. */
@@ -510,7 +739,7 @@
   }
   17%,
   96% {
-    opacity: 0.55;
+    opacity: 0.85;
   }
   100% {
     opacity: 0;
@@ -520,12 +749,12 @@
   0%,
   27% {
     stroke-dashoffset: 1;
-    opacity: 0.55;
+    opacity: 0.7;
   }
   32%,
   96% {
     stroke-dashoffset: 0;
-    opacity: 0.55;
+    opacity: 0.7;
   }
   100% {
     stroke-dashoffset: 0;
@@ -536,12 +765,12 @@
   0%,
   34% {
     stroke-dashoffset: 1;
-    opacity: 0.55;
+    opacity: 0.7;
   }
   39%,
   96% {
     stroke-dashoffset: 0;
-    opacity: 0.55;
+    opacity: 0.7;
   }
   100% {
     stroke-dashoffset: 0;
@@ -552,12 +781,12 @@
   0%,
   41% {
     stroke-dashoffset: 1;
-    opacity: 0.55;
+    opacity: 0.7;
   }
   46%,
   96% {
     stroke-dashoffset: 0;
-    opacity: 0.55;
+    opacity: 0.7;
   }
   100% {
     stroke-dashoffset: 0;
@@ -568,12 +797,12 @@
   0%,
   46% {
     stroke-dashoffset: 1;
-    opacity: 0.55;
+    opacity: 0.7;
   }
   50%,
   96% {
     stroke-dashoffset: 0;
-    opacity: 0.55;
+    opacity: 0.7;
   }
   100% {
     stroke-dashoffset: 0;
@@ -678,12 +907,12 @@
   0%,
   82% {
     stroke-dashoffset: 1;
-    opacity: 0.55;
+    opacity: 0.7;
   }
   88%,
   96% {
     stroke-dashoffset: 0;
-    opacity: 0.55;
+    opacity: 0.7;
   }
   100% {
     stroke-dashoffset: 0;
@@ -1076,6 +1305,9 @@
 }
 
 @media (max-width: 420px) {
+  .vc-landscape-steps {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
   .vc-landscape-heading {
     font-size: 0.72rem;
   }

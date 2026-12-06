@@ -182,7 +182,8 @@ export const en = {
   getUpdates: 'Get updates',
 
   // Conservation landscape illustration and accessibility
-  landscapeHeading: 'Small places. Shared purpose.',
+  landscapeHeading:
+    'How VergeCommon works, in one picture.',
   landscapeTitle: 'Neighboring land, connected by care',
   landscapeDescription: 'Three neighboring parcels with homes, trees and a creek connect along a shared habitat path. Trees grow and wildflowers bloom along property edges as birds, butterflies and a rabbit make their home in the landscape. A community meeting place represents a local conservation partner. A field notebook represents the care neighbors document together. This is a conceptual illustration, not a map of real land.',
   landscapeNeighboringLand: 'Neighboring land',
@@ -193,14 +194,34 @@ export const en = {
   landscapeCaptionMain: 'Land. Neighbors. A shared future.',
   landscapeCaptionDisclaimer: 'Illustration only · not real parcel boundaries',
   // The corridor story: one caption per scene of the loop, and a summary shown without motion.
-  landscapeStoryValley: 'Three neighbors. Three separate woodlots behind their homes.',
-  landscapeStoryPlan: 'They start a co-op and map one corridor through all three.',
+  landscapeStoryValley:
+    'Start with your own land. Draw it, and only you and your stewards see it.',
+  landscapeStoryPlan:
+    'Plan my land sketches a corridor through your woods. The co-op maps one through all three.',
   landscapeStoryJoin: 'Each owner agrees for their own plot, and it connects.',
-  landscapeStoryAge: 'Left alone, the woodlots behind the houses grow old.',
-  landscapeStoryEdge: 'A shared trail goes to a co-op vote. Tree crops on a field are the owner’s call.',
+  landscapeStoryAge:
+    'Inside the corridor the crown trees are never cut, so the woods grow old.',
+  landscapeStoryEdge:
+    'On a field, a hedge and tree rows are the owner’s call. A shared trail goes to a co-op vote.',
   landscapeStoryNext: 'The aim: the corridor meets the next co-op’s.',
-  landscapeStorySummary: 'Neighbors start a co-op and map one corridor through their woodlots. Each owner agrees for their own plot, shared choices go to a vote, the woods grow old and, in time, the corridor meets the next co-op’s.',
+  landscapeStorySummary:
+    'Each neighbor draws their own land. Plan my land sketches a corridor through the woods, and each owner agrees for their own plot. A hedge and tree rows on a field are the owner’s call, shared choices go to a vote, the crown trees are never cut and, in time, the corridor meets the next co-op’s.',
   landscapeNextCoop: 'Next co-op',
+  // The steps strip and the legend under the picture
+  landscapeStepsLabel: 'The steps this picture shows',
+  landscapeStepLand: 'Your land',
+  landscapeStepSketch: 'A sketch',
+  landscapeStepJoin: 'Neighbors agree',
+  landscapeStepEdge: 'Field edges',
+  landscapeStepAge: 'Grows old',
+  landscapeStepNext: 'Next co-op',
+  landscapeLegendLabel: 'What the marks mean',
+  landscapeLegendSketch: 'Corridor sketch',
+  landscapeLegendAgreed: 'Agreed stretch',
+  landscapeLegendHedge: 'Hedge',
+  landscapeLegendRows: 'Tree rows',
+  landscapeLegendOwner: 'Owner agreed',
+  landscapeLegendVote: 'Co-op vote',
 } as const;
 
 // Values in other language dictionaries must be strings for the same keys.
