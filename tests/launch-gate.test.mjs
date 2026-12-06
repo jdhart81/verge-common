@@ -28,6 +28,7 @@ function site(overrides = {}) {
         JSON.stringify({
           status: 'ok',
           commit: overrides.commit ?? commit,
+          ...(overrides.apple ? { appleClientSecret: overrides.apple } : {}),
         }),
         { status: 200, headers },
       );
@@ -67,6 +68,7 @@ await test('each broken invariant is reported as a failure', async () => {
   const results = await run(
     site({
       commit: 'unknown',
+      apple: { status: 'failing', error: 'Apple rejected the new secret' },
       redirect: 'https://evil.example/',
       pages: {
         '/account':
@@ -76,10 +78,7 @@ await test('each broken invariant is reported as a failure', async () => {
         '/account?mode=register': '<form></form>',
       },
     }),
-    {
-      tlsExpiry: '2026-10-01T00:00:00Z',
-      appleSecretExpiry: '2026-10-05T00:00:00Z',
-    },
+    { tlsExpiry: '2026-10-01T00:00:00Z' },
   );
   const f = failures(results).join('\n');
   for (const expected of [
@@ -133,5 +132,47 @@ await test('BL-01 rejects absent, short, malformed and wrong expected/live revis
     const results = await run(site({ commit: live }));
     assert.deepEqual(failures(results), ['BL-01 build commit']);
     assert.equal(results.filter((r) => r.status === 'MANUAL').length, 9);
+  }
+});
+
+const appleButton = `<input type="hidden" name="provider" value="apple">`;
+const freshApple = {
+  status: 'ok',
+  renewedAt: '2026-09-27T12:00:00.000Z',
+  expiresAt: '2027-03-26T12:00:00.000Z',
+  checkedAt: '2026-09-27T20:00:00.000Z',
+};
+const appleRow = (results) =>
+  results.find((r) => r.gate === 'BL-08' && r.name === 'Apple client secret');
+
+await test('BL-08 passes on a fresh, Apple-verified automatic renewal', async () => {
+  const results = await run(
+    site({ pages: { '/account': signIn + appleButton }, apple: freshApple }),
+  );
+  assert.deepEqual(failures(results), []);
+  assert.equal(appleRow(results).status, 'PASS');
+  assert.match(appleRow(results).detail, /renewed automatically/);
+});
+
+await test('BL-08 skips Apple when Apple sign-in is not offered and unreported', async () => {
+  assert.equal(appleRow(await run(site())).status, 'SKIP');
+});
+
+await test('BL-08 fails when Apple is offered but renewal is missing, failing, overdue or stalled', async () => {
+  const cases = [
+    [undefined, /does not report automatic Apple secret renewal/],
+    [{ status: 'failing', error: 'Supabase Management API PATCH HTTP 401' }, /renewal failing: Supabase/],
+    [{ status: 'unconfigured', error: 'VERGE_SUPABASE_MANAGEMENT_TOKEN_FILE is not configured' }, /renewal unconfigured/],
+    [{ ...freshApple, expiresAt: '2027-01-20T00:00:00.000Z' }, /renewal is overdue/],
+    [{ ...freshApple, expiresAt: 'not a date' }, /renewal is overdue/],
+    [{ ...freshApple, checkedAt: '2026-09-25T00:00:00.000Z' }, /renewal checks have stopped/],
+    [{ ...freshApple, checkedAt: '2026-10-01T00:00:00.000Z' }, /renewal checks have stopped/],
+  ];
+  for (const [apple, reason] of cases) {
+    const results = await run(
+      site({ pages: { '/account': signIn + appleButton }, apple }),
+    );
+    assert.deepEqual(failures(results), ['BL-08 Apple client secret']);
+    assert.match(appleRow(results).detail, reason);
   }
 });

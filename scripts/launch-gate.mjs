@@ -52,6 +52,10 @@ export const BANNED_PROMISES = [
   /\bcertified carbon credits\b/i,
 ];
 export const SECRET_EXPIRY_WARNING_DAYS = 14;
+// The app renews the Apple client secret below 150 days left and checks every
+// 6 hours (self-hosted/apple-secret-renewal.mjs); these bounds catch a stalled loop.
+export const APPLE_SECRET_MIN_DAYS = 120;
+export const APPLE_CHECK_MAX_AGE_HOURS = 30;
 const DAY = 86400000;
 const SHA = /^[a-f0-9]{40}$/;
 
@@ -70,7 +74,6 @@ export async function runChecks({
   now = Date.now(),
   expectCommit = null,
   tlsExpiry = null,
-  appleSecretExpiry = '2026-12-19T18:12:51Z',
   securityPolicy = '',
 }) {
   const results = [];
@@ -103,9 +106,11 @@ export async function runChecks({
   }
 
   // BL-01: the running build identifies its commit (and matches if asked).
+  let healthBody = null;
   try {
     const health = await get('/healthz');
     const body = JSON.parse(health.text);
+    healthBody = body;
     const commit = body.commit;
     if (health.status !== 200 || body.status !== 'ok')
       record('BL-01', 'health', 'FAIL', `HTTP ${health.status} ${body.status}`);
@@ -198,13 +203,51 @@ export async function runChecks({
       `${days} days left (${String(tlsExpiry)})`,
     );
   } else record('BL-08', 'TLS certificate', 'SKIP', 'not an HTTPS origin');
-  const appleDays = Math.floor((Date.parse(appleSecretExpiry) - now) / DAY);
-  record(
-    'BL-08',
-    'Apple client secret',
-    appleDays > SECRET_EXPIRY_WARNING_DAYS ? 'PASS' : 'FAIL',
-    `${appleDays} days left (${appleSecretExpiry}); update --apple-secret-expiry after rotation`,
-  );
+  // The Apple client secret is renewed by the running app, never by hand: the
+  // gate checks the app's own report that the secret Apple last accepted is
+  // fresh and that renewal checks are still running.
+  const apple = healthBody?.appleClientSecret;
+  if (!apple)
+    record(
+      'BL-08',
+      'Apple client secret',
+      providers.includes('apple') ? 'FAIL' : 'SKIP',
+      providers.includes('apple')
+        ? 'the running build does not report automatic Apple secret renewal'
+        : 'Apple sign-in is not offered',
+    );
+  else if (apple.status !== 'ok')
+    record(
+      'BL-08',
+      'Apple client secret',
+      'FAIL',
+      `renewal ${String(apple.status)}: ${String(apple.error ?? 'no detail')}`,
+    );
+  else {
+    const days = Math.floor((Date.parse(apple.expiresAt) - now) / DAY);
+    const hours = (now - Date.parse(apple.checkedAt)) / 3600000;
+    if (!(days >= APPLE_SECRET_MIN_DAYS))
+      record(
+        'BL-08',
+        'Apple client secret',
+        'FAIL',
+        `${days} days left (${String(apple.expiresAt)}); renewal is overdue`,
+      );
+    else if (!(hours >= 0 && hours <= APPLE_CHECK_MAX_AGE_HOURS))
+      record(
+        'BL-08',
+        'Apple client secret',
+        'FAIL',
+        `last verified ${String(apple.checkedAt)}; renewal checks have stopped`,
+      );
+    else
+      record(
+        'BL-08',
+        'Apple client secret',
+        'PASS',
+        `renewed automatically ${String(apple.renewedAt)}; valid until ${String(apple.expiresAt)} (${days} days); Apple accepted it at ${String(apple.checkedAt)}`,
+      );
+  }
 
   // BL-11: one monitored contact address across the public pages + policy.
   const found = new Set();
@@ -318,7 +361,6 @@ async function main(argv) {
   const results = await runChecks({
     origin,
     expectCommit: arg('--expect-commit'),
-    appleSecretExpiry: arg('--apple-secret-expiry', '2026-12-19T18:12:51Z'),
     tlsExpiry,
     securityPolicy,
   });
