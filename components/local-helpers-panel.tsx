@@ -201,7 +201,7 @@ export function LocalHelpersPanel({
 
       {screen.requests.length > 0 && (
         <section className="mt-5" aria-label="Who you asked">
-          <h4>Who you asked</h4>
+          <h4 className="font-semibold">Who you asked</h4>
           <p className="small">Only you see these notes.</p>
           <ul className="corridor-progress-rows">
             {screen.requests.map((request) => (
@@ -261,8 +261,8 @@ export function LocalHelpersPanel({
       )}
       {screen.firstKinds.length > 0 && (
         <section className="mt-5" aria-label="Who to look for first">
-          <h4>Who to look for first</h4>
-          <ul>
+          <h4 className="font-semibold">Who to look for first</h4>
+          <ul className="mt-2 list-disc pl-5">
             {screen.firstKinds.map((first) => (
               <li key={first.kind}>
                 <strong>{first.label}</strong>: {first.reason}.
@@ -274,7 +274,7 @@ export function LocalHelpersPanel({
 
       {screen.groups.map((group) => (
         <section className="mt-5" key={group.kind} aria-label={group.label}>
-          <h4>{group.label}</h4>
+          <h4 className="font-semibold">{group.label}</h4>
           <div className="network-columns">
             <section>
               {group.helpers.map((helper) => (
@@ -306,7 +306,7 @@ export function LocalHelpersPanel({
 
       {screen.waiting.length > 0 && (
         <section className="mt-5" aria-label="Waiting for review">
-          <h4>Waiting for review</h4>
+          <h4 className="font-semibold">Waiting for review</h4>
           <p className="small">
             Members see a helper once a steward other than the one who
             suggested it has reviewed the listing.
