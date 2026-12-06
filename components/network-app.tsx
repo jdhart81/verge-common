@@ -99,6 +99,7 @@ import {
 import { Tabs, TabsList, TabsTrigger, TabsContent } from '@/components/ui/tabs';
 import { LocalHelpersPanel } from '@/components/local-helpers-panel';
 import { LivingLand } from '@/components/living-land';
+import { NextStepCard } from '@/components/next-step-card';
 type NamedRecord = {
   id: string;
   name?: string;
@@ -2891,6 +2892,11 @@ export function NetworkApp({
               coopId={selected}
             />
             <LivingLand state={state} />
+            <NextStepCard
+              state={state}
+              steward={steward}
+              onOpenTab={setWorkspaceTab}
+            />
             <PendingWork
               state={state}
               steward={steward}
