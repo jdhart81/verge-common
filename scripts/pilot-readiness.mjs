@@ -220,7 +220,9 @@ export function evaluateReadiness(
                   row.status === 'SKIP' &&
                   row.name === 'TLS certificate' &&
                   manifest.targetOrigin.startsWith('http:')
-                ),
+                ) &&
+                // Apple's secret is not applicable when Apple sign-in is not offered.
+                !(row.status === 'SKIP' && row.name === 'Apple client secret'),
             ) ||
             !machines.some(
               (row) => row.gate === 'BL-01' && row.status === 'PASS',

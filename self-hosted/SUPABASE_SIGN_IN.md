@@ -32,7 +32,7 @@ Google OAuth type: Web application. JavaScript origin: `https://vergecommon.com`
 
 Apple: the owner explicitly approved the additional Supabase authentication destination. The dedicated Supabase hostname and callback were saved on existing Services ID `com.vergecommon.web`, retaining the existing direct callback. Apple reviewed four website URL entries before Save returned to the identifiers list. Keep the existing team/key configuration documented in [SOCIAL_SIGN_IN.md](./SOCIAL_SIGN_IN.md).
 
-The owner saved the Apple secret for Client IDs `com.vergecommon.web` and then enabled the provider. Dashboard and public authentication settings confirm Apple enabled. A 90-day Apple client secret was generated locally, signature/issuer/audience/subject verified, and stored in a git-ignored owner-only file for secure entry. Its expiry is **2026-12-19 18:12:51 UTC**. Credential entry and submission through the browser require an owner handoff. The signing private key was not copied. Rotate the configured secret before that expiry; the existing server's short-lived Apple assertions alone do not rotate Supabase's configured secret.
+The owner saved the Apple secret for Client IDs `com.vergecommon.web` and then enabled the provider. Dashboard and public authentication settings confirm Apple enabled. A 90-day Apple client secret was generated locally, signature/issuer/audience/subject verified, and stored in a git-ignored owner-only file for secure entry. Its expiry is **2026-12-19 18:12:51 UTC**. Credential entry and submission through the browser require an owner handoff. The signing private key was not copied. That manual secret is superseded: since the automatic renewal release, the server keeps Supabase's Apple secret valid by itself (see "Apple client secret renewal" below).
 
 Supabase Site URL was saved and read back as `https://vergecommon.com`.
 These two additional allowed redirects were saved and read back (only these paths, with the generated state query):
@@ -118,3 +118,13 @@ At the owner's explicit request, the public-page preview restriction was removed
 The activation passed pre/post backup restoration, public-page button checks and health checks. Chrome reloaded the owner's actual `/account` tab and showed enabled Continue with Google / Continue with Apple controls, with no Coming soon labels. Receipts: `/opt/vergecommon/deployments/20260920-public-social-1f98cec`. The stopped pre-activation container `vergecommon-pre-public-social-1f98cec` uses the same image and data format, providing a compatible return to preview mode. Its prior private environment is retained only in the root-only deployment directory.
 
 Google first login has completed successfully. Returning-login, Apple end-to-end, explicit linking and controlled external cleanup acceptance remain distinct outstanding checks; public button activation is not evidence that those have passed. Email-link sign-in still requires a production sender.
+
+## Apple client secret renewal
+
+Supabase's OAuth flow only accepts a static Apple client secret, and Apple caps that secret at six months. `self-hosted/apple-secret-renewal.mjs` removes the manual rotation:
+
+- At startup and every 6 hours the server signs a 180-day secret with the mounted Apple key (`VERGE_APPLE_*`), proves Apple accepts it (`invalid_grant` to a probe code), and only then saves it with `PATCH /v1/projects/{ref}/config/auth` (`external_apple_secret` only). It renews whenever fewer than 150 days are left, or at once if Apple rejects the saved secret.
+- It never enables, disables or retargets the provider, and stops if Supabase does not show Apple enabled for `com.vergecommon.web` before and after the write.
+- Configuration: `VERGE_SUPABASE_MANAGEMENT_TOKEN_FILE` points to a root-only file holding a Supabase access token (Account > Access Tokens). The project ref comes from `VERGE_SUPABASE_URL` or `VERGE_SUPABASE_PROJECT_REF`. The key, the secret and the token are never logged or reported.
+- `/healthz` reports `appleClientSecret` (`status`, `expiresAt`, `renewedAt`, `checkedAt`, and `error` when failing). The nightly launch gate (BL-08) fails if status is not `ok`, fewer than 120 days are left, or the last Apple-verified check is older than 30 hours, which opens the `alert-launch-gate` issue.
+- If Apple membership details ever change (Team ID, key), update the `VERGE_APPLE_*` values; a mismatch shows as `Apple rejected the new secret (invalid_client)`.

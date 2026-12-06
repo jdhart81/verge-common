@@ -136,7 +136,7 @@ Details: [self-hosted/SUPABASE_SIGN_IN.md](self-hosted/SUPABASE_SIGN_IN.md), [se
 
 | Item | Expires / due | Renewal |
 | --- | --- | --- |
-| Apple client secret configured in Supabase (`com.vergecommon.web`) | **2026-12-19 18:12:51 UTC** | Manual. Generate a new secret from the Apple signing key and save it in Supabase before expiry, or Apple sign-in stops. |
+| Apple client secret configured in Supabase (`com.vergecommon.web`) | Renewed automatically (180-day secrets, renewed below 150 days left) | Automatic. The running app signs a new secret with the Apple key, checks it with Apple, saves it through the Supabase Management API, and reports it in `/healthz` (`appleClientSecret`). The launch gate (BL-08) fails if renewal is failing, overdue or stalled. Needs `VERGE_SUPABASE_MANAGEMENT_TOKEN_FILE` on the server. |
 | TLS certificate, vergecommon.com | 2026-12-18 | Automatic (Caddy). Verify after renewal. |
 | TLS certificate, dendriticforest.com | 2027-01-02 | Automatic (Caddy). Verify after renewal. |
 | Supabase project (`tizcemlockjetjaqnnlt`, Pro) | Monthly billing | — |

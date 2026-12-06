@@ -35,6 +35,10 @@ import {
   drainErasureFiles,
 } from './erasure.mjs';
 import { accountPage } from './account.mjs';
+import {
+  createAppleSecretRenewal,
+  renewalSettings as appleRenewalSettings,
+} from './apple-secret-renewal.mjs';
 import { createSocialAuth } from './social-auth.mjs';
 import { createPush } from './push.mjs';
 import { createHttpHandler, mcpDiscovery } from '../mcp/http.mjs';
@@ -108,6 +112,8 @@ export function createGateway({
   buildCommit = process.env.VERGE_BUILD_COMMIT || 'unknown',
   // Aggregate /mcp usage counts (mcp/stats.mjs), or null when VERGE_MCP_STATS=0.
   mcpStats = null,
+  // Apple client-secret renewal (apple-secret-renewal.mjs), or null when Apple is off.
+  appleSecret = null,
   // Read-only project pages by private link (shared-projects.mjs). Dormant until the folder exists.
   sharedProjectsDir = sharedProjectsRoot(dataDir),
 }) {
@@ -370,6 +376,7 @@ export function createGateway({
           service: 'vergecommon',
           version: SERVICE_VERSION,
           commit: buildCommit,
+          ...(appleSecret ? { appleClientSecret: appleSecret.snapshot() } : {}),
         });
       if (url.pathname === '/.well-known/mcp.json')
         return json(200, mcpDiscovery(origin));
@@ -868,6 +875,12 @@ export async function start() {
     },
   });
   social = await createSocialAuth({ db, auth, origin });
+  // Keeps Supabase's saved Apple client secret valid without manual rotation.
+  const appleRenewal = appleRenewalSettings();
+  const appleSecret = appleRenewal
+    ? createAppleSecretRenewal({ settings: appleRenewal })
+    : null;
+  const stopAppleRenewal = appleSecret?.start();
   const safety = createSafety(db);
   const push = createPush(db, { origin });
   // Recovery must reconcile committed deletions before any request can reach
@@ -937,6 +950,7 @@ export async function start() {
     origin,
     upstreamPort: internal.port,
     mcpStats,
+    appleSecret,
     auth,
     safety,
     social,
@@ -963,6 +977,7 @@ export async function start() {
   const close = () => {
     clearInterval(upkeep);
     clearInterval(pushTimer);
+    stopAppleRenewal?.();
     void analysis?.close();
     mcpStats?.close();
     server.close();
