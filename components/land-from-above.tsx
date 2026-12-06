@@ -32,16 +32,19 @@ export function LandFromAbove({
   placement,
   frame,
   title,
+  ready,
 }: {
-  placement: unknown;
-  frame: unknown;
+  placement?: unknown;
+  frame?: unknown;
   title: string;
+  // A layout already on the map, such as a woodlot corridor from the DFM engine.
+  ready?: unknown;
 }) {
   const box = useRef<HTMLDivElement>(null);
   const map = useRef<LibreMap | null>(null);
   const [asked, setAsked] = useState(false);
   const [error, setError] = useState('');
-  const overlay = overlayFeatures(placement, frame) as Overlay | null;
+  const overlay = (ready ?? overlayFeatures(placement, frame)) as Overlay | null;
   const data = overlay ? JSON.stringify(overlay.collection) : '';
   const latitude = overlay?.latitude ?? 0;
   const corner = overlay ? overlay.bounds.flat().join() : '';
@@ -82,6 +85,13 @@ export function LandFromAbove({
           instance.addSource('plan', {
             type: 'geojson',
             data: JSON.parse(data),
+          });
+          instance.addLayer({
+            id: 'corridor',
+            type: 'fill',
+            source: 'plan',
+            filter: ['==', ['get', 'kind'], 'corridor'],
+            paint: { 'fill-color': '#17513b', 'fill-opacity': 0.6 },
           });
           instance.addLayer({
             id: 'hedge-inner',
