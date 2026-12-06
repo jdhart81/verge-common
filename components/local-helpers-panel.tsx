@@ -1,7 +1,7 @@
 'use client';
-// "Make it last": the local people and organisations a co-op works with to make conservation
-// hold (lib/local-helpers.mjs, LH1-LH6). Everything shown comes from helpersScreen
-// (lib/local-helpers-view.mjs, MS1-MS5). The server applies every rule; this only asks.
+// "Make it last": the crew of local people and organisations that make a plan hold
+// (lib/local-helpers.mjs, LH1-LH6). Everything shown comes from helpersScreen
+// (lib/local-helpers-view.mjs, MS1-MS7). The server applies every rule; this only asks.
 import { useId, useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -38,34 +38,72 @@ type Request = {
   parcelName: string;
   contact: Link[];
 };
+type Seat = {
+  kind: string;
+  label: string;
+  reason: string;
+  filled: boolean;
+  count: number;
+  badge: string;
+  caption: string;
+};
+type Group = { kind: string; label: string; helpers: Helper[] };
 type Screen = {
   notice: string;
-  groups: { kind: string; label: string; helpers: Helper[] }[];
+  crew: Seat[];
+  seatsFilled: number;
+  seatsTotal: number;
+  nextStep: {
+    action: 'fill' | 'ask';
+    kind: string;
+    title: string;
+    detail: string;
+    button: string;
+  } | null;
+  others: Group[];
+  groups: Group[];
   waiting: Helper[];
   requests: Request[];
   myParcels: { id: string; name: string }[];
   statuses: { status: string; label: string }[];
   kinds: { kind: string; label: string }[];
-  empty: boolean;
-  firstKinds: { kind: string; label: string; reason: string }[];
 };
+
+function Plus() {
+  return (
+    <svg
+      aria-hidden="true"
+      width="24"
+      height="24"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2.4"
+      strokeLinecap="round"
+    >
+      <path d="M12 5v14M5 12h14" />
+    </svg>
+  );
+}
 
 function Contact({ links }: { links: Link[] }) {
   if (!links.length) return null;
   return (
-    <p className="small">
-      {links.map((link, i) => (
-        <span key={link.href}>
-          {i > 0 && ' · '}
-          <a
-            href={link.href}
-            {...(link.kind === 'website'
-              ? { target: '_blank', rel: 'noopener noreferrer' }
-              : {})}
-          >
-            {link.label}
-          </a>
-        </span>
+    <p className="crew-contact">
+      {links.map((link) => (
+        <a
+          key={link.href}
+          href={link.href}
+          {...(link.kind === 'website'
+            ? { target: '_blank', rel: 'noopener noreferrer' }
+            : {})}
+        >
+          {link.kind === 'phone'
+            ? 'Call'
+            : link.kind === 'email'
+              ? 'Email'
+              : link.label}
+        </a>
       ))}
     </p>
   );
@@ -74,11 +112,13 @@ function Contact({ links }: { links: Link[] }) {
 function HelperCard({
   helper,
   parcels,
+  steward,
   disabled,
   mutate,
 }: {
   helper: Helper;
   parcels: Screen['myParcels'];
+  steward: boolean;
   disabled: boolean;
   mutate: Save;
 }) {
@@ -86,17 +126,11 @@ function HelperCard({
   const [parcelId, setParcelId] = useState('');
   const [about, setAbout] = useState('');
   return (
-    <article className="network-card" data-helper={helper.id}>
-      <h4>{helper.name}</h4>
+    <article className="crew-card" data-helper={helper.id}>
+      <h5>{helper.name}</h5>
       {helper.about && <p>{helper.about}</p>}
-      {helper.serves && <p className="small">Serves: {helper.serves}</p>}
+      {helper.serves && <p className="small">Serves {helper.serves}</p>}
       <Contact links={helper.contact} />
-      <p className="small">
-        Listing from{' '}
-        <a href={helper.sourceUrl} target="_blank" rel="noopener noreferrer">
-          {helper.sourceHost || 'its public page'}
-        </a>
-      </p>
       <details>
         <summary>I asked them</summary>
         <form
@@ -116,8 +150,7 @@ function HelperCard({
           }}
         >
           <p className="small">
-            This keeps a private note for you. It sends nothing to{' '}
-            {helper.name}; you contact them yourself.
+            A private note for you. Nothing is sent to {helper.name}.
           </p>
           {parcels.length > 0 && (
             <div>
@@ -129,7 +162,9 @@ function HelperCard({
                 value={parcelId}
                 onChange={(e) => setParcelId(e.target.value)}
               >
-                <NativeSelectOption value="">No land in particular</NativeSelectOption>
+                <NativeSelectOption value="">
+                  No land in particular
+                </NativeSelectOption>
                 {parcels.map((parcel) => (
                   <NativeSelectOption key={parcel.id} value={parcel.id}>
                     {parcel.name}
@@ -154,20 +189,219 @@ function HelperCard({
           </Button>
         </form>
       </details>
+      <p className="small">
+        Listing from{' '}
+        <a href={helper.sourceUrl} target="_blank" rel="noopener noreferrer">
+          {helper.sourceHost || 'its public page'}
+        </a>
+      </p>
+      {steward && (
+        <button
+          type="button"
+          className="crew-link"
+          disabled={disabled}
+          onClick={() => void mutate('remove_helper', { id: helper.id })}
+        >
+          Remove from the crew
+        </button>
+      )}
     </article>
   );
 }
 
 const BLANK = {
   name: '',
-  kind: 'land_trust',
+  kind: '',
+  sourceUrl: '',
   about: '',
   serves: '',
   website: '',
   email: '',
   phone: '',
-  sourceUrl: '',
 };
+
+// One question at a time: who, what they do, where the listing comes from.
+function AddHelper({
+  kinds,
+  presetKind,
+  disabled,
+  mutate,
+  onClose,
+}: {
+  kinds: Screen['kinds'];
+  presetKind: string;
+  disabled: boolean;
+  mutate: Save;
+  onClose: () => void;
+}) {
+  const id = useId();
+  const [draft, setDraft] = useState({ ...BLANK, kind: presetKind });
+  const [step, setStep] = useState<'name' | 'kind' | 'page' | 'done'>('name');
+  const steps = presetKind ? ['name', 'page'] : ['name', 'kind', 'page'];
+  const at = steps.indexOf(step);
+  const set = (key: keyof typeof BLANK) => (e: { target: { value: string } }) =>
+    setDraft({ ...draft, [key]: e.target.value });
+  const kindLabel =
+    kinds.find((k) => k.kind === draft.kind)?.label.toLowerCase() ?? 'helper';
+  if (step === 'done')
+    return (
+      <section className="crew-ask" aria-live="polite" data-crew-added>
+        <h4 className="crew-question">{draft.name} is on the way</h4>
+        <p>
+          A second steward checks the listing, then your whole co-op sees it.
+          Nothing was sent to the business.
+        </p>
+        <Button type="button" onClick={onClose}>
+          Back to the crew
+        </Button>
+      </section>
+    );
+  return (
+    <form
+      className="crew-ask"
+      data-crew-add={step}
+      onSubmit={(e) => {
+        e.preventDefault();
+        if (step === 'name') setStep(presetKind ? 'page' : 'kind');
+        else if (step === 'page')
+          void mutate('suggest_helper', draft).then((saved) => {
+            if (saved) setStep('done');
+          });
+      }}
+    >
+      <div className="crew-ask-top">
+        <button type="button" className="crew-link" onClick={onClose}>
+          Close
+        </button>
+        <span className="crew-dots" aria-hidden="true">
+          {steps.map((s, i) => (
+            <span key={s} data-on={i <= at ? 'yes' : 'no'} />
+          ))}
+        </span>
+      </div>
+      {step === 'name' && (
+        <>
+          <label className="crew-question" htmlFor={`${id}-name`}>
+            {presetKind ? `Which ${kindLabel} do you know?` : 'Who do you know?'}
+          </label>
+          <p className="small">
+            The name of the business or public office. Not a private person.
+          </p>
+          <Input
+            id={`${id}-name`}
+            value={draft.name}
+            onChange={set('name')}
+            required
+            maxLength={120}
+          />
+          <Button type="submit">Next</Button>
+        </>
+      )}
+      {step === 'kind' && (
+        <fieldset>
+          <legend className="crew-question">What do they do?</legend>
+          <div className="crew-chips">
+            {kinds.map((k) => (
+              <button
+                key={k.kind}
+                type="button"
+                className="crew-chip"
+                aria-pressed={draft.kind === k.kind}
+                onClick={() => {
+                  setDraft({ ...draft, kind: k.kind });
+                  setStep('page');
+                }}
+              >
+                {k.label}
+              </button>
+            ))}
+          </div>
+        </fieldset>
+      )}
+      {step === 'page' && (
+        <>
+          <label className="crew-question" htmlFor={`${id}-page`}>
+            Where can people find them?
+          </label>
+          <p className="small">
+            Paste their public web page. The listing comes from there.
+          </p>
+          <Input
+            id={`${id}-page`}
+            type="url"
+            placeholder="https://"
+            value={draft.sourceUrl}
+            onChange={set('sourceUrl')}
+            required
+            maxLength={300}
+          />
+          <details>
+            <summary>Add contact details (optional)</summary>
+            <div className="action-form mt-4">
+              <div>
+                <ControlLabel htmlFor={`${id}-about`}>
+                  What they help with
+                </ControlLabel>
+                <Textarea
+                  id={`${id}-about`}
+                  value={draft.about}
+                  onChange={set('about')}
+                  maxLength={300}
+                />
+              </div>
+              <div>
+                <ControlLabel htmlFor={`${id}-serves`}>
+                  Area they serve
+                </ControlLabel>
+                <Input
+                  id={`${id}-serves`}
+                  value={draft.serves}
+                  onChange={set('serves')}
+                  maxLength={120}
+                />
+              </div>
+              <div>
+                <ControlLabel htmlFor={`${id}-email`}>Public email</ControlLabel>
+                <Input
+                  id={`${id}-email`}
+                  type="email"
+                  value={draft.email}
+                  onChange={set('email')}
+                  maxLength={200}
+                />
+              </div>
+              <div>
+                <ControlLabel htmlFor={`${id}-phone`}>Public phone</ControlLabel>
+                <Input
+                  id={`${id}-phone`}
+                  type="tel"
+                  value={draft.phone}
+                  onChange={set('phone')}
+                  maxLength={40}
+                />
+              </div>
+              <div>
+                <ControlLabel htmlFor={`${id}-website`}>
+                  Website (https)
+                </ControlLabel>
+                <Input
+                  id={`${id}-website`}
+                  type="url"
+                  value={draft.website}
+                  onChange={set('website')}
+                  maxLength={300}
+                />
+              </div>
+            </div>
+          </details>
+          <Button type="submit" disabled={disabled}>
+            Add to the crew
+          </Button>
+        </>
+      )}
+    </form>
+  );
+}
 
 export function LocalHelpersPanel({
   state,
@@ -180,143 +414,206 @@ export function LocalHelpersPanel({
   disabled: boolean;
   mutate: Save;
 }) {
-  const id = useId();
   const screen = helpersScreen(state, { steward }) as Screen;
-  const [draft, setDraft] = useState(BLANK);
-  const field = (key: keyof typeof BLANK) => ({
-    id: `${id}-${key}`,
-    value: draft[key],
-    onChange: (e: { target: { value: string } }) =>
-      setDraft({ ...draft, [key]: e.target.value }),
-  });
+  const [openKind, setOpenKind] = useState('');
+  // null: not adding. '': adding, kind still to choose. Otherwise the seat being filled.
+  const [adding, setAdding] = useState<string | null>(null);
+  const open = screen.groups.find((group) => group.kind === openKind);
+  const pick = (seat: Seat) => {
+    if (seat.filled) {
+      setAdding(null);
+      setOpenKind(openKind === seat.kind ? '' : seat.kind);
+    } else {
+      setOpenKind('');
+      setAdding(seat.kind);
+    }
+  };
   return (
-    <section aria-label="Make it last" data-local-helpers>
-      <h3>Make it last</h3>
-      <p>
-        A plan lasts when the right local people stand behind it: a land trust
-        to hold an easement, a forester to confirm the care, an attorney to
-        record it on the deed. Your co-op keeps its list here.
-      </p>
-      <p className="notice mt-4">{screen.notice}</p>
+    <section className="crew" aria-label="Make it last" data-local-helpers>
+      <header className="crew-head">
+        <div>
+          <p className="crew-kicker">Make it last</p>
+          <h3>Your land’s crew</h3>
+        </div>
+        <span className="crew-count">
+          {screen.seatsFilled} of {screen.seatsTotal} seats
+        </span>
+      </header>
+      <p>A plan lasts when local people stand behind it. Fill the seats.</p>
+
+      <ul className="crew-seats">
+        {screen.crew.map((seat) => (
+          <li key={seat.kind}>
+            <button
+              type="button"
+              className="crew-seat"
+              data-filled={seat.filled ? 'yes' : 'no'}
+              aria-expanded={seat.filled ? openKind === seat.kind : undefined}
+              aria-label={
+                seat.filled
+                  ? `${seat.label}: ${seat.caption}`
+                  : `Add ${seat.label.toLowerCase()}`
+              }
+              onClick={() => pick(seat)}
+            >
+              <span className="crew-token">
+                {seat.filled ? seat.badge : <Plus />}
+              </span>
+              <strong>{seat.label}</strong>
+              <span className="small">{seat.caption}</span>
+            </button>
+          </li>
+        ))}
+      </ul>
+
+      {adding !== null ? (
+        <AddHelper
+          key={adding}
+          kinds={screen.kinds}
+          presetKind={adding}
+          disabled={disabled}
+          mutate={mutate}
+          onClose={() => setAdding(null)}
+        />
+      ) : (
+        screen.nextStep &&
+        !open && (
+          <section className="crew-next" aria-label="Your next step">
+            <p className="crew-kicker">Your next step</p>
+            <h4>{screen.nextStep.title}</h4>
+            <p>{screen.nextStep.detail}</p>
+            <button
+              type="button"
+              className="crew-next-button"
+              onClick={() => {
+                const step = screen.nextStep;
+                if (!step) return;
+                if (step.action === 'fill') setAdding(step.kind);
+                else setOpenKind(step.kind);
+              }}
+            >
+              {screen.nextStep.button}
+            </button>
+          </section>
+        )
+      )}
+
+      {open && adding === null && (
+        <section className="crew-open" aria-label={open.label}>
+          <h4>{open.label}</h4>
+          <div className="crew-cards">
+            {open.helpers.map((helper) => (
+              <HelperCard
+                key={helper.id}
+                helper={helper}
+                parcels={screen.myParcels}
+                steward={steward}
+                disabled={disabled}
+                mutate={mutate}
+              />
+            ))}
+          </div>
+          <button
+            type="button"
+            className="crew-link"
+            onClick={() => {
+              setAdding(open.kind);
+              setOpenKind('');
+            }}
+          >
+            Add another {open.label.toLowerCase()}
+          </button>
+        </section>
+      )}
 
       {screen.requests.length > 0 && (
-        <section className="mt-5" aria-label="Who you asked">
-          <h4 className="font-semibold">Who you asked</h4>
+        <section className="crew-open" aria-label="Who you asked">
+          <h4>Who you asked</h4>
           <p className="small">Only you see these notes.</p>
-          <ul className="corridor-progress-rows">
+          <div className="crew-cards">
             {screen.requests.map((request) => (
-              <li key={request.id} data-help-request={request.id}>
-                <strong>
-                  {request.helperName}
-                  {request.kindLabel && ` · ${request.kindLabel}`}
-                </strong>
-                {request.parcelName && (
-                  <p className="small">About: {request.parcelName}</p>
-                )}
+              <article
+                className="crew-card"
+                key={request.id}
+                data-help-request={request.id}
+              >
+                <h5>{request.helperName}</h5>
+                <p className="small">
+                  {[request.kindLabel, request.parcelName]
+                    .filter(Boolean)
+                    .join(' · ')}
+                </p>
                 {request.about && <p>{request.about}</p>}
                 <Contact links={request.contact} />
-                <div className="action-form">
-                  <ControlLabel htmlFor={`${id}-status-${request.id}`}>
-                    Where it stands
-                  </ControlLabel>
-                  <NativeSelect
-                    id={`${id}-status-${request.id}`}
-                    value={request.status}
-                    disabled={disabled}
-                    onChange={(e) =>
-                      void mutate('update_help_request', {
-                        id: request.id,
-                        status: e.target.value,
-                      })
-                    }
-                  >
-                    {screen.statuses.map((s) => (
-                      <NativeSelectOption key={s.status} value={s.status}>
-                        {s.label}
-                      </NativeSelectOption>
-                    ))}
-                  </NativeSelect>
-                  <Button
-                    type="button"
-                    variant="outline"
-                    disabled={disabled}
-                    onClick={() =>
-                      void mutate('remove_help_request', { id: request.id })
-                    }
-                  >
-                    Remove my note
-                  </Button>
-                </div>
-              </li>
-            ))}
-          </ul>
-        </section>
-      )}
-
-      {screen.empty && (
-        <p className="mt-5">
-          No helpers are listed yet. Any member can suggest one below; a steward
-          then reviews it.
-        </p>
-      )}
-      {screen.firstKinds.length > 0 && (
-        <section className="mt-5" aria-label="Who to look for first">
-          <h4 className="font-semibold">Who to look for first</h4>
-          <ul className="mt-2 list-disc pl-5">
-            {screen.firstKinds.map((first) => (
-              <li key={first.kind}>
-                <strong>{first.label}</strong>: {first.reason}.
-              </li>
-            ))}
-          </ul>
-        </section>
-      )}
-
-      {screen.groups.map((group) => (
-        <section className="mt-5" key={group.kind} aria-label={group.label}>
-          <h4 className="font-semibold">{group.label}</h4>
-          <div className="network-columns">
-            <section>
-              {group.helpers.map((helper) => (
-                <div key={helper.id}>
-                  <HelperCard
-                    helper={helper}
-                    parcels={screen.myParcels}
-                    disabled={disabled}
-                    mutate={mutate}
-                  />
-                  {steward && (
-                    <Button
+                <fieldset className="crew-chips">
+                  <legend className="small">Where it stands</legend>
+                  {screen.statuses.map((s) => (
+                    <button
+                      key={s.status}
                       type="button"
-                      variant="outline"
+                      className="crew-chip"
+                      aria-pressed={request.status === s.status}
                       disabled={disabled}
                       onClick={() =>
-                        void mutate('remove_helper', { id: helper.id })
+                        void mutate('update_help_request', {
+                          id: request.id,
+                          status: s.status,
+                        })
                       }
                     >
-                      Remove {helper.name} from the list
-                    </Button>
-                  )}
-                </div>
-              ))}
-            </section>
+                      {s.label}
+                    </button>
+                  ))}
+                </fieldset>
+                <button
+                  type="button"
+                  className="crew-link"
+                  disabled={disabled}
+                  onClick={() =>
+                    void mutate('remove_help_request', { id: request.id })
+                  }
+                >
+                  Remove my note
+                </button>
+              </article>
+            ))}
+          </div>
+        </section>
+      )}
+
+      {screen.others.map((group) => (
+        <section className="crew-open" key={group.kind} aria-label={group.label}>
+          <h4>{group.label}</h4>
+          <div className="crew-cards">
+            {group.helpers.map((helper) => (
+              <HelperCard
+                key={helper.id}
+                helper={helper}
+                parcels={screen.myParcels}
+                steward={steward}
+                disabled={disabled}
+                mutate={mutate}
+              />
+            ))}
           </div>
         </section>
       ))}
 
       {screen.waiting.length > 0 && (
-        <section className="mt-5" aria-label="Waiting for review">
-          <h4 className="font-semibold">Waiting for review</h4>
-          <p className="small">
-            Members see a helper once a steward other than the one who
-            suggested it has reviewed the listing.
-          </p>
-          <ul className="corridor-progress-rows">
+        <section className="crew-open" aria-label="Waiting for a second steward">
+          <h4>Waiting for a second steward</h4>
+          <div className="crew-cards">
             {screen.waiting.map((helper) => (
-              <li key={helper.id} data-helper-waiting={helper.id}>
-                <strong>
-                  {helper.name} · {helper.kindLabel}
-                </strong>
+              <article
+                className="crew-card"
+                key={helper.id}
+                data-helper-waiting={helper.id}
+              >
+                <h5>{helper.name}</h5>
+                <p className="small">
+                  {helper.kindLabel}
+                  {helper.mine && ' · you suggested this'}
+                </p>
                 {helper.about && <p>{helper.about}</p>}
                 <p className="small">
                   Listing from{' '}
@@ -327,10 +624,9 @@ export function LocalHelpersPanel({
                   >
                     {helper.sourceHost || 'its public page'}
                   </a>
-                  {helper.mine && ' · you suggested this'}
                 </p>
                 {helper.canReview && (
-                  <div className="action-form">
+                  <div className="crew-chips">
                     <Button
                       type="button"
                       disabled={disabled}
@@ -341,7 +637,7 @@ export function LocalHelpersPanel({
                         })
                       }
                     >
-                      List {helper.name}
+                      Add to the crew
                     </Button>
                     <Button
                       type="button"
@@ -358,82 +654,25 @@ export function LocalHelpersPanel({
                     </Button>
                   </div>
                 )}
-              </li>
+              </article>
             ))}
-          </ul>
+          </div>
         </section>
       )}
 
-      <details className="mt-5">
-        <summary>Suggest a helper</summary>
-        <form
-          className="action-form mt-4"
-          onSubmit={(e) => {
-            e.preventDefault();
-            void mutate('suggest_helper', draft).then((saved) => {
-              if (saved) setDraft(BLANK);
-            });
+      {adding === null && (
+        <button
+          type="button"
+          className="crew-add"
+          onClick={() => {
+            setOpenKind('');
+            setAdding('');
           }}
         >
-          <p className="small">
-            List a business or public office, with the public web page the
-            details come from. Do not list a private person.
-          </p>
-          <div>
-            <ControlLabel htmlFor={`${id}-name`}>Name</ControlLabel>
-            <Input {...field('name')} required maxLength={120} />
-          </div>
-          <div>
-            <ControlLabel htmlFor={`${id}-kind`}>What they do</ControlLabel>
-            <NativeSelect {...field('kind')}>
-              {screen.kinds.map((k) => (
-                <NativeSelectOption key={k.kind} value={k.kind}>
-                  {k.label}
-                </NativeSelectOption>
-              ))}
-            </NativeSelect>
-          </div>
-          <div>
-            <ControlLabel htmlFor={`${id}-sourceUrl`}>
-              Public web page this comes from (https)
-            </ControlLabel>
-            <Input {...field('sourceUrl')} type="url" required maxLength={300} />
-          </div>
-          <div>
-            <ControlLabel htmlFor={`${id}-about`}>
-              What they help with (optional)
-            </ControlLabel>
-            <Textarea {...field('about')} maxLength={300} />
-          </div>
-          <div>
-            <ControlLabel htmlFor={`${id}-serves`}>
-              Area they serve (optional)
-            </ControlLabel>
-            <Input {...field('serves')} maxLength={120} />
-          </div>
-          <div>
-            <ControlLabel htmlFor={`${id}-website`}>
-              Website (optional, https)
-            </ControlLabel>
-            <Input {...field('website')} type="url" maxLength={300} />
-          </div>
-          <div>
-            <ControlLabel htmlFor={`${id}-email`}>
-              Public email (optional)
-            </ControlLabel>
-            <Input {...field('email')} type="email" maxLength={200} />
-          </div>
-          <div>
-            <ControlLabel htmlFor={`${id}-phone`}>
-              Public phone (optional)
-            </ControlLabel>
-            <Input {...field('phone')} type="tel" maxLength={40} />
-          </div>
-          <Button type="submit" disabled={disabled}>
-            Suggest this helper
-          </Button>
-        </form>
-      </details>
+          <Plus /> Add someone else
+        </button>
+      )}
+      <p className="small crew-notice">{screen.notice}</p>
     </section>
   );
 }
