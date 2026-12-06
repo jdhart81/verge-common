@@ -1,8 +1,12 @@
 # VergeCommon — current status
 
+## The home animation shows how the project works — deployed 6 December 2026
+
+**Production runs v0.11.0, commit `8ed483a8df5beceb24aed08ba19dacec201f2f78` on `main`, since 6 December 2026 at 23:44:38 UTC.** The home page's animation walks through the app's six steps with a step strip and a legend; `robots.txt` and `sitemap.xml` are served. The signed-in app is unchanged. Receipt: [docs/history/RELEASE_HOME_ANIMATION_2026-12-06.md](docs/history/RELEASE_HOME_ANIMATION_2026-12-06.md).
+
 ## The home page matches the app — deployed 6 December 2026
 
-**Production runs v0.11.0, commit `aa589a56c6c5d022dcf77d7ee8f8249d348d5ed7` on `main`, since 6 December 2026 at 22:54:58 UTC.** The public home page leads with Plan my land, lists the app's own three first steps and shows four landscapes; the signed-in app is unchanged from the release below. Receipt: [docs/history/RELEASE_HOME_MATCHES_APP_2026-12-06.md](docs/history/RELEASE_HOME_MATCHES_APP_2026-12-06.md).
+**Deployed as commit `aa589a56c6c5d022dcf77d7ee8f8249d348d5ed7` on `main` on 6 December 2026 at 22:54:58 UTC (since superseded by `8ed483a`, above).** The public home page leads with Plan my land, lists the app's own three first steps and shows four landscapes; the signed-in app is unchanged from the release below. Receipt: [docs/history/RELEASE_HOME_MATCHES_APP_2026-12-06.md](docs/history/RELEASE_HOME_MATCHES_APP_2026-12-06.md).
 
 ## Plan my land for every member — deployed 6 December 2026
 
