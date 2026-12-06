@@ -17,7 +17,7 @@ import { FieldDesignError, checkLayout, importReceipt, jobRequest, positionKeys,
 import { jurisdictionNotice } from '../lib/local-helpers.mjs';
 import { DesignHostError } from './design-host.mjs';
 
-export const LAND_COVERS = Object.freeze(['cropland', 'hay_pasture', 'native_grassland']);
+export const LAND_COVERS = Object.freeze(['cropland', 'hay_pasture', 'native_grassland', 'yard']);
 export const REGIONS = Object.freeze(['northeast', 'central_plains', 'northern_rockies_valleys']);
 const SITE_ID = /^site-[0-9a-f]{24}$/;
 // The engine services get a neutral name, never the name the member gave the parcel (FS3).
@@ -91,6 +91,7 @@ export async function siteStatus(state, userId, input, { siteHost, designHost })
     limits: Array.isArray(summary?.limits) ? summary.limits.map(String) : [],
     options: (options.options ?? []).map((option) => ({ id: option.id, title: option.title, summary: option.summary, layout: option.layout, preview: previewView(option.preview) })),
     notOffered: (options.skipped ?? []).map(({ id, reason }) => ({ id, reason: String(reason).slice(0, 300) })),
+    sketchOnly: options.sketch_only === true,                                       // YS2: a yard is a sketch, never scored
     jobLayouts: (options.job_layouts ?? []).map(({ id, label, layout_override: layout }) => ({ id, label, ...(layout ? { layout } : {}) })),
   };
 }
