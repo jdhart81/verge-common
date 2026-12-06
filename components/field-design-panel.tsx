@@ -44,6 +44,8 @@ type Options = {
   options: Option[];
   notOffered: { id: string; reason: string }[];
   jobLayouts: { id: string; label?: string; layout?: unknown }[];
+  sketchOnly: boolean;
+  note: string;
 };
 type PlanLayout = {
   id: string;
@@ -466,8 +468,9 @@ export function FieldDesignPanel({
       {stage === 'options' && cards && (
         <>
           <p>
-            {cards.areaHa} hectares. Here are the layouts that fit. Pick one to
-            see what it would do over 40 years.
+            {cards.sketchOnly
+              ? `${cards.areaHa} hectares. Here is where a native hedge would go.`
+              : `${cards.areaHa} hectares. Here are the layouts that fit. Pick one to see what it would do over 40 years.`}
           </p>
           <div className="plan-options">
             {cards.options.map((option) => (
@@ -475,7 +478,8 @@ export function FieldDesignPanel({
                 key={option.id}
                 type="button"
                 className="plan-option"
-                aria-pressed={picked === option.id}
+                aria-pressed={!cards.sketchOnly && picked === option.id}
+                disabled={cards.sketchOnly}
                 onClick={() => setPicked(option.id)}
               >
                 {option.image && (
@@ -498,14 +502,18 @@ export function FieldDesignPanel({
               Not offered here: {item.reason}
             </p>
           ))}
-          <button
-            type="button"
-            className="crew-next-button plan-go"
-            disabled={!picked || busy || disabled}
-            onClick={() => void score()}
-          >
-            {picked ? 'Work out this plan' : 'Pick a layout'}
-          </button>
+          {cards.sketchOnly ? (
+            <p data-sketch-note>{cards.note}</p>
+          ) : (
+            <button
+              type="button"
+              className="crew-next-button plan-go"
+              disabled={!picked || busy || disabled}
+              onClick={() => void score()}
+            >
+              {picked ? 'Work out this plan' : 'Pick a layout'}
+            </button>
+          )}
           {cards.place.map((line) => (
             <p className="small" key={line}>
               {line}

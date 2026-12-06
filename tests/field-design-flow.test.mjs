@@ -113,3 +113,35 @@ await test('FX6 accept, share and remove follow the commands', () => {
   assert.equal(savedCards(view)[3].landName, '', 'a shared design shows no land');
   assert.deepEqual(savedCards({}), []);
 });
+
+// Yards (engine YD1-YD5):
+//  YS1 a yard is one of the land choices and the server accepts it;
+//  YS2 a yard's answer is a sketch: no layout to score, no field layouts mentioned, and it says so;
+//  YS3 other land is unchanged.
+await test('YS1 YS2 YS3 a yard gets a sketch and nothing to score', async () => {
+  const flow = await import('../lib/field-design-flow.mjs');
+  const { LAND_COVERS } = await import('../server/field-design.mjs');
+  assert.ok(flow.LAND_COVER_CHOICES.some((c) => c.id === 'yard'));
+  assert.deepEqual(flow.LAND_COVER_CHOICES.map((c) => c.id), [...LAND_COVERS]);
+  const site = {
+    fieldAreaHa: 0.2,
+    sketchOnly: true,
+    options: [{ id: 'hedge', title: 'A native hedge around your yard', summary: 's', layout: { mode: 'perimeter_hedge' }, preview: { figures: { treeShare: 0.4 }, label: 'derived' } }],
+    notOffered: [{ id: 'rows', reason: 'tree rows are for fields; a yard is offered a hedge' }, { id: 'hedge-and-rows', reason: 'x' }],
+    jobLayouts: [{ id: 'designer-choice' }],
+  };
+  const yard = flow.optionCards(site);
+  assert.equal(yard.sketchOnly, true);
+  assert.deepEqual(yard.jobLayouts, [], 'nothing can be sent to be scored');
+  assert.deepEqual(yard.notOffered, []);
+  assert.equal(yard.note, flow.SKETCH_NOTE);
+  assert.match(flow.SKETCH_NOTE, /not given carbon, money or a verdict/);
+  assert.equal(yard.options.length, 1);
+  const tooSmall = flow.optionCards({ ...site, options: [], notOffered: [{ id: 'hedge', reason: 'plants 0.889 of the field' }, { id: 'rows', reason: 'x' }] });
+  assert.deepEqual(tooSmall.notOffered, [{ id: 'hedge', reason: 'plants 0.889 of the field' }]);
+  const field = flow.optionCards({ ...site, sketchOnly: false });
+  assert.equal(field.sketchOnly, false);
+  assert.equal(field.note, '');
+  assert.equal(field.jobLayouts.length, 1);
+  assert.equal(field.notOffered.length, 2);
+});

@@ -105,3 +105,7 @@ picked up again (`lib/field-design-resume.mjs`):
 
 The note lives in the browser's storage on that device only. A plan started on a phone does not
 resume on a laptop.
+
+## Yards (YS1 to YS3)
+
+"Yard or house lot" is one of the land choices. The engine answers a yard with one sketch, a native hedge along the edge of the lot (engine invariants YD1 to YD5), and never scores it. The screen shows the sketch and its share of the lot, says plainly that yards are not given carbon, money or a verdict, and offers nothing to work out. A sketch is not yet saved with the parcel.
