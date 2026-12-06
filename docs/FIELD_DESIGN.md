@@ -133,3 +133,15 @@ Under a picked layout the owner gets one slider: how much of the land goes to tr
 - PE5. When only one step fits, as on a small yard, no slider is shown.
 
 Fixed alongside: a late answer about the site could replace the layouts on screen a few seconds after they appeared.
+
+## Woods (WO1 to WO5)
+
+"Plan my land" now asks "What is it today?" with **Woods** beside the field choices. Woods get two ready corridor sketches from the DFM engine, along the length of the woods and across the middle, each with a width slider (`lib/woodlot-options.mjs`, tests in `tests/woodlot-options.test.mjs`).
+
+- WO1. The corridor is the DFM engine's own draft (dfm-core `deriveSpine`, a `planned` link), clipped to the owner's outline. Its share of the woods is measured from that geometry.
+- WO2. Two sketches, width in 5 m steps from 15 m, never over half the woods. The width is recorded as the owner's own choice, never as a reviewed minimum.
+- WO3. The words say what the corridor is (crown trees never cut) and carry the standing limit: structural connectivity only.
+- WO4. A sketch is geometry: no carbon, money or verdict; labelled derived.
+- WO5. It is worked out in the browser from the owner's own outline. Nothing is sent anywhere; the aerial photo is the same opt-in as for fields.
+
+Not built yet: a corridor that follows a stream; turning the corridor toward a neighbor's woods; keeping a woods sketch with the parcel and sharing it with the co-op; joining it to a co-op's reviewed woodland project.

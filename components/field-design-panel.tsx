@@ -9,8 +9,9 @@ import {
   shareSteps,
   withChangedOption,
 } from '@/lib/plan-share.mjs';
+import { WOODS_CHOICE, woodlotOptions } from '@/lib/woodlot-options.mjs';
 import { LandFromAbove } from '@/components/land-from-above';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { Button } from '@/components/ui/button';
 import {
   LAND_COVER_CHOICES,
@@ -33,6 +34,7 @@ type Land = {
   ready: boolean;
   missing: string | null;
   message: string;
+  ring: unknown;
 };
 type Figure = { id: string; text: string; label: string };
 type Option = {
@@ -90,12 +92,104 @@ type Stage =
   | 'land'
   | 'cover'
   | 'region'
+  | 'woods'
   | 'building'
   | 'options'
   | 'scoring'
   | 'result';
 
 const POLL_MS = 4000;
+
+type WoodStep = { widthM: number; share: number; overlay: unknown };
+type WoodOption = {
+  id: string;
+  title: string;
+  summary: string;
+  label: string;
+  steps: WoodStep[];
+  start: number;
+};
+
+// Woods: ready corridor sketches from the DFM engine, worked out here in the browser (WO1-WO5).
+function WoodsPlan({ ring }: { ring: unknown }) {
+  const made = useMemo(
+    () =>
+      woodlotOptions(ring) as {
+        areaHa: number;
+        options: WoodOption[];
+        note: string;
+      } | null,
+    [ring],
+  );
+  const [picked, setPicked] = useState('');
+  const [at, setAt] = useState<Record<string, number>>({});
+  if (!made || !made.options.length)
+    return (
+      <p data-woods="none">
+        These woods are too small or too narrow for a corridor sketch.
+      </p>
+    );
+  const option = made.options.find((o) => o.id === picked) ?? made.options[0];
+  const index = at[option.id] ?? option.start;
+  const step = option.steps[index];
+  const percent = `${Math.round(step.share * 1000) / 10}%`;
+  return (
+    <div data-woods="options">
+      <p>
+        {made.areaHa} hectares of woods. Here are two ways to leave a corridor
+        that grows old.
+      </p>
+      <LandFromAbove ready={step.overlay} title={option.title} />
+      <div className="plan-options">
+        {made.options.map((o) => {
+          const s = o.steps[at[o.id] ?? o.start];
+          return (
+            <button
+              key={o.id}
+              type="button"
+              className="plan-option"
+              aria-pressed={option.id === o.id}
+              onClick={() => setPicked(o.id)}
+            >
+              <strong>{o.title}</strong>
+              <span className="small">{o.summary}</span>
+              <span className="plan-figure-line">
+                {s.widthM} m wide, {Math.round(s.share * 1000) / 10}% of the
+                woods
+                <span className="plan-label">{o.label}</span>
+              </span>
+            </button>
+          );
+        })}
+      </div>
+      {option.steps.length > 1 && (
+        <div className="plan-share" data-plan-share>
+          <label htmlFor="woods-share-range" className="crew-question">
+            How much of your woods for the corridor?
+          </label>
+          <input
+            id="woods-share-range"
+            type="range"
+            min={0}
+            max={option.steps.length - 1}
+            step={1}
+            value={index}
+            aria-valuetext={`${step.widthM} metres wide`}
+            onChange={(e) =>
+              setAt({ ...at, [option.id]: Number(e.target.value) })
+            }
+          />
+          <p className="small">
+            Now: {step.widthM} m wide, {percent} of the woods.
+          </p>
+        </div>
+      )}
+      <p className="small" data-woods-note>
+        {made.note}
+      </p>
+    </div>
+  );
+}
 
 function Figures({ figures }: { figures: Figure[] }) {
   if (!figures.length) return null;
@@ -450,6 +544,14 @@ export function FieldDesignPanel({
         <fieldset className="crew-ask">
           <legend className="crew-question">What is it today?</legend>
           <div className="plan-choices">
+            <button
+              type="button"
+              className="plan-choice"
+              onClick={() => setStage('woods')}
+            >
+              <strong>{WOODS_CHOICE.label}</strong>
+              <span className="small">{WOODS_CHOICE.hint}</span>
+            </button>
             {LAND_COVER_CHOICES.map((choice) => (
               <button
                 key={choice.id}
@@ -467,6 +569,8 @@ export function FieldDesignPanel({
           </div>
         </fieldset>
       )}
+
+      {stage === 'woods' && <WoodsPlan ring={land?.ring ?? null} />}
 
       {stage === 'region' && (
         <fieldset className="crew-ask">
