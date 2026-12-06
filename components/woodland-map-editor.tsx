@@ -1,4 +1,13 @@
 'use client';
+import {
+  STREAMS_NOTICE,
+  STREAM_SOURCE,
+  streamBox,
+  streamQuery,
+  streamsFromAnswer,
+  streamsNote,
+  withFetchedStreams,
+} from '@/lib/public-streams.mjs';
 import { lazy, Suspense, useId, useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -172,6 +181,7 @@ export function WoodlandMapEditor({
   const [light, setLight] = useState<string[]>([]),
     [name, setName] = useState(''),
     [period, setPeriod] = useState('');
+  const [streamsNote_, setStreamsNote] = useState('');
   const [spineNote, setSpineNote] = useState<{
     status: string;
     count: number;
@@ -336,6 +346,46 @@ export function WoodlandMapEditor({
     });
   // WS6: the engine drafts corridors along the spine lines; a steward reviews them like any
   // retained corridor and submits the layers for another steward's review.
+  // PS1-PS6: the area's streams from the US Geological Survey, as a draft the steward still reviews.
+  const fetchStreams = () =>
+    attempt(async () => {
+      setChecking(true);
+      try {
+        const box = streamBox([
+          ...parcels,
+          ...Object.values(draft.layers).flat(),
+        ]);
+        if (!box)
+          throw new Error(
+            'Map a woodlot or draw a core area first, so there is an area to fetch streams for.',
+          );
+        const pages = [];
+        for (let page = 0; page < STREAM_SOURCE.maxPages; page++) {
+          const response = await fetch(streamQuery(box, page));
+          if (!response.ok)
+            throw new Error('The Survey did not answer. Try again later.');
+          const answer = (await response.json()) as {
+            features?: unknown[];
+          };
+          pages.push(answer);
+          if ((answer.features?.length ?? 0) < STREAM_SOURCE.pageSize) break;
+        }
+        const made = streamsFromAnswer(pages);
+        edit({
+          ...draft,
+          layers: {
+            ...draft.layers,
+            streams: withFetchedStreams(
+              draft.layers.streams ?? [],
+              made.streams,
+            ) as WoodlandFeature[],
+          },
+        });
+        setStreamsNote(streamsNote(made));
+      } finally {
+        setChecking(false);
+      }
+    });
   const draftSpine = () =>
     attempt(async () => {
       setChecking(true);
@@ -1380,6 +1430,17 @@ export function WoodlandMapEditor({
             <Button
               type="button"
               variant="outline"
+              disabled={disabled || checking}
+              title={STREAMS_NOTICE}
+              onClick={() => void fetchStreams()}
+            >
+              Fetch public streams
+            </Button>
+          )}
+          {mode === 'layers' && (
+            <Button
+              type="button"
+              variant="outline"
               disabled={disabled || checking || !spineLines.length}
               onClick={() => void draftSpine()}
             >
@@ -1446,6 +1507,11 @@ export function WoodlandMapEditor({
         </ul>
       )}
       {error && <p role="alert">{error}</p>}
+      {mode === 'layers' && (
+        <p className="small" data-streams-notice>
+          {streamsNote_ || `Fetch public streams: ${STREAMS_NOTICE}`}
+        </p>
+      )}
       {spineNote && (
         <section
           aria-label="Spine draft"
