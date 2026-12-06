@@ -1583,3 +1583,18 @@ fieldset.crew-chips legend {
   border-radius: 999px;
   padding: 0.3rem 0.75rem;
 }
+
+/* The next step under the living picture (components/next-step-card.tsx). */
+.next-step {
+  margin-top: 1rem;
+  max-width: 46rem;
+}
+.next-step p {
+  margin: 0;
+}
+.next-step h3 {
+  margin: 0;
+  font-size: 1.375rem;
+  line-height: 1.2;
+  font-weight: 800;
+}

@@ -16,3 +16,15 @@ wood are for. It is drawn from the co-op's records and from nothing else
 
 The picture is not a map and makes no claim about species movement, habitat condition or
 ecological outcome. Corridor checks remain structural connectivity only.
+
+## One next step
+
+Under the picture, one card says what to do next (`lib/next-step.mjs`,
+`components/next-step-card.tsx`).
+
+| | Rule |
+|---|---|
+| NS1 | There is one step or none, read from the co-op's records in a fixed order: your land, a second neighbour, a first project, then the crew. |
+| NS2 | A step names a kind of thing to do. It never names a person, a business or a place. |
+| NS3 | An archived co-op has no next step. |
+| NS4 | A step only opens a tab. Following it changes nothing by itself. |
