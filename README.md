@@ -1,6 +1,6 @@
 # VergeCommon
 
-[![Check](https://github.com/jdhart81/verge-common/actions/workflows/check.yml/badge.svg)](https://github.com/jdhart81/verge-common/actions/workflows/check.yml) [![OpenSSF Scorecard](https://api.scorecard.dev/projects/github.com/jdhart81/verge-common/badge)](https://scorecard.dev/viewer/?uri=github.com/jdhart81/verge-common)
+[![Check](https://github.com/jdhart81/verge-common/actions/workflows/check.yml/badge.svg)](https://github.com/jdhart81/verge-common/actions/workflows/check.yml) [![OpenSSF Scorecard](https://api.scorecard.dev/projects/github.com/jdhart81/verge-common/badge)](https://scorecard.dev/viewer/?uri=github.com/jdhart81/verge-common) [![VergeCommon MCP server on Glama](https://glama.ai/mcp/servers/jdhart81/verge-common/badges/score.svg)](https://glama.ai/mcp/servers/jdhart81/verge-common) [![VergeCommon hosted MCP connector on Glama](https://glama.ai/mcp/connectors/io.github.jdhart81/vergecommon/badges/score.svg)](https://glama.ai/mcp/connectors/io.github.jdhart81/vergecommon)
 
 ## What if conservation could be an open-source project?
 
@@ -9,6 +9,8 @@
 Organize a local conservation project, document the work, and make decisions together. From hedgerows and woodlots to larger landscapes, communities should be able to inspect, adapt, and improve the tools they depend on.
 
 **Early cooperative pilot.** The shared website is live with browser accounts, private co-ops and scoped agent access. The repository also includes the self-hosted account/storage runtime and native participation source. This is an invitation to build and test with us. Real partner adoption and verified environmental impact have not yet been demonstrated. See [current status](STATUS.md) and [service coverage](docs/SERVICE_COVERAGE.md) for what is live and what remains.
+
+**Try it from your agent in one line.** The five public tools need no account or token: `claude mcp add --transport http vergecommon https://vergecommon.com/mcp`. Other MCP clients: [Try it from your agent](#try-it-from-your-agent).
 
 ## Find your first contribution
 
@@ -65,7 +67,7 @@ The [MCP server](mcp/README.md) supports local stdio and authenticated Streamabl
 
 The five public discovery and planning tools work on the hosted endpoint without an account (rate limited). For private co-op tools, create a personal agent token from `/account`, store it in the client's secret settings, and revoke it when finished. Private access requires bearer support; OAuth is not implemented. Agents cannot approve legal/financial records, escalate membership, issue credits, execute payments, or publish public updates. The live endpoint passed initialization, private-read, bounded-write and denied-financial-command acceptance checks on September 19, 2026.
 
-Listed on Glama: [VergeCommon MCP server](https://glama.ai/mcp/servers/jdhart81/verge-common)
+Listed on Glama: [VergeCommon MCP server](https://glama.ai/mcp/servers/jdhart81/verge-common) (this repository) and [VergeCommon hosted connector](https://glama.ai/mcp/connectors/io.github.jdhart81/vergecommon) (`https://vergecommon.com/mcp`).
 
 ### Try it in ChatGPT
 
