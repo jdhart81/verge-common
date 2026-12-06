@@ -99,6 +99,7 @@ import {
 import { Tabs, TabsList, TabsTrigger, TabsContent } from '@/components/ui/tabs';
 import { LocalHelpersPanel } from '@/components/local-helpers-panel';
 import { LivingLand } from '@/components/living-land';
+import { SharePicture } from '@/components/share-picture';
 import { NextStepCard } from '@/components/next-step-card';
 import { FieldDesignPanel } from '@/components/field-design-panel';
 import { InviteNeighbor } from '@/components/invite-neighbor';
@@ -2858,6 +2859,7 @@ export function NetworkApp({
               coopId={selected}
             />
             <LivingLand state={state} />
+            <SharePicture coopId={selected} state={state} />
             <NextStepCard
               state={state}
               steward={steward}

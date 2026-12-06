@@ -1713,3 +1713,11 @@ fieldset.crew-chips legend {
     opacity: 0.5;
   }
 }
+
+.land-share {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.6rem;
+  margin: -0.4rem 0 1rem;
+}
