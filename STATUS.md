@@ -1,8 +1,12 @@
 # VergeCommon — current status
 
+## The landowner answers for their own land — deployed 7 December 2026
+
+**Production runs v0.11.0, commit `836ed2ba8d0b1b7abf101072e73b2bece6b4d42c` on `main`, since 7 December 2026 at 00:41:09 UTC.** A consent a steward records for land another member recorded is a proposal until that member accepts it; the public co-op directory may be indexed by search engines. Receipt: [docs/history/RELEASE_LANDOWNER_CONSENT_2026-12-07.md](docs/history/RELEASE_LANDOWNER_CONSENT_2026-12-07.md).
+
 ## Where to invite next — deployed 7 December 2026
 
-**Production runs v0.11.0, commit `176f79ad3bb345fa0f4c8e351977851c6fa0ecf7` on `main`, since 7 December 2026 at 00:11:40 UTC.** Stewards see the stretches of the mapped corridor network with no member land yet on the "Bring in a neighbor" card: places, never people, worked out in the steward's browser. Receipt: [docs/history/RELEASE_INVITE_NEXT_2026-12-07.md](docs/history/RELEASE_INVITE_NEXT_2026-12-07.md).
+**Deployed as commit `176f79ad3bb345fa0f4c8e351977851c6fa0ecf7` on `main` on 7 December 2026 at 00:11:40 UTC (since superseded by `836ed2b`, above).** Stewards see the stretches of the mapped corridor network with no member land yet on the "Bring in a neighbor" card: places, never people, worked out in the steward's browser. Receipt: [docs/history/RELEASE_INVITE_NEXT_2026-12-07.md](docs/history/RELEASE_INVITE_NEXT_2026-12-07.md).
 
 ## The home animation shows how the project works — deployed 6 December 2026
 

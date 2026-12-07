@@ -1,3 +1,10 @@
+## v0.11.0 — the landowner answers for their own land (deployed 7 December 2026, 00:41 UTC, commit `836ed2b`)
+
+See the [receipt](history/RELEASE_LANDOWNER_CONSENT_2026-12-07.md).
+
+- A consent a steward records for another member's land is a proposal until that member accepts it.
+- Search engines may index the public co-op directory.
+
 ## v0.11.0 — where to invite next (deployed 7 December 2026, 00:11 UTC, commit `176f79a`)
 
 See the [receipt](history/RELEASE_INVITE_NEXT_2026-12-07.md).
