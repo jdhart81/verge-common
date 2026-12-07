@@ -1,3 +1,9 @@
+## v0.11.0 — re-routing a corridor around land that said no (deployed 7 December 2026, 01:08 UTC, commit `15fc225`)
+
+See the [receipt](history/RELEASE_CORRIDOR_REROUTE_2026-12-07.md).
+
+- When a landowner says no, a steward can re-route the corridor's lines around their land as a draft, with detours drawn the shorter way around.
+
 ## v0.11.0 — the landowner answers for their own land (deployed 7 December 2026, 00:41 UTC, commit `836ed2b`)
 
 See the [receipt](history/RELEASE_LANDOWNER_CONSENT_2026-12-07.md).
