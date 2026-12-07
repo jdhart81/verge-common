@@ -48,14 +48,18 @@ await test('WS2 the three steps are the app’s next steps, in its order and wit
 
 await test('WS3 the Plan my land section says only what the app does today', () => {
   assert.ok(en.planSketchDescription.includes(`“${SKETCH_VERDICT}”`), 'sketches carry the app’s own label');
+  // The hosted site runs the planning services (docs/FIELD_DESIGN.md), so the page says what
+  // works there, where, and how long a scored plan takes. A site without them says so in the app.
   assert.match(FIELDS_OFF, /not switched on/);
-  assert.match(en.planToday, /fields.*yards.*not switched on yet/);
+  assert.match(en.planToday, /^Working today on this site: sketches for woods, hedge sketches for yards and scored plans for fields in the United States\./);
+  assert.match(en.planToday, /about ten minutes/);
   assert.match(en.planCaveat, /structural connectivity only/);
   assert.match(en.planCaveat, /not a claim about wildlife movement/);
   assert.match(en.planNetworkDescription, /never who owns them/);
   const words = planKeys.map((key) => en[key]).join(' ') + ' ' + [en.stepOneDescription, en.stepTwoDescription, en.stepThreeDescription, en.heroIntroSecond].join(' ');
   assert.doesNotMatch(words, /\$|\bper month\b|certif|proven|guarantee|\bAI\b|artificial|verified|old[- ]growth condition/i);
   for (const key of ['planToday', 'planCaveat']) assert.ok(home.includes(`t.${key}`), `${key} is on the page`);
+  assert.match(home, /\{!publicPreview && \(\s*<p className="home-plan-today">\{t\.planToday\}<\/p>/, 'only the hosted site says what works on this site');
 });
 
 await test('WS4 all four landscapes are drawn, still, each with its own ids', () => {
