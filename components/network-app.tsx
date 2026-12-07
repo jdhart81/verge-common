@@ -1729,7 +1729,7 @@ export function NetworkApp({
                       a legal agreement. Have the rights holder and qualified
                       advisers confirm those actions separately.
                     </p>
-                    {steward && p.status === 'submitted' && (
+                    {steward && !p.mine && p.status === 'submitted' && (
                       <div className="button-row mt-4">
                         {['approve', 'reject'].map((decision) => (
                           <Button
@@ -1751,6 +1751,20 @@ export function NetworkApp({
                 ))}
               </section>
               <aside className="panel">
+                {!state.projects.length && (
+                  <div className="notice" data-needs-place>
+                    <p>
+                      Land is recorded under a place your co-op cares for.
+                      Name that place first, then come back here.
+                    </p>
+                    <Button
+                      type="button"
+                      onClick={() => setWorkspaceTab('projects')}
+                    >
+                      Start a project
+                    </Button>
+                  </div>
+                )}
                 <ActionForm
                   title="Submit private parcel record"
                   fields={[

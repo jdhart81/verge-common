@@ -82,6 +82,8 @@ function Form({
 function Outline({ geometry }: { geometry: PolygonGeometry }) {
   const { bbox } = validateBoundary(geometry),
     [w, s, e, n] = bbox;
+  // five decimals is about a metre; a raw sum such as 44.195699999999995 is not shown
+  const shown = (value: number) => String(Number(value.toFixed(5)));
   const points = geometry.coordinates[0]
     .map(
       ([x, y]: number[]) =>
@@ -107,8 +109,8 @@ function Outline({ geometry }: { geometry: PolygonGeometry }) {
         </text>
       </svg>
       <figcaption className="small">
-        Coordinate outline · not a basemap or survey. W {w} / S {s} / E {e} / N{' '}
-        {n}
+        Coordinate outline · not a basemap or survey. W {shown(w)} / S{' '}
+        {shown(s)} / E {shown(e)} / N {shown(n)}
       </figcaption>
     </figure>
   );
@@ -439,8 +441,12 @@ export function MonitoringBoard({
                   onCheckedChange={(v) => setAllow(v === true)}
                 />
                 <span>
-                  Consent permits sending this bounding box to Copernicus for
-                  satellite searches.
+                  Consent permits sending this land’s location outside
+                  VergeCommon: its bounding box to Copernicus for satellite
+                  searches, and its outline to the planning services, which
+                  ask public United States elevation, climate and soil
+                  services about it, when the owner asks for a field or yard
+                  plan.
                 </span>
               </ControlLabel>
             </Form>
