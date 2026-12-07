@@ -224,7 +224,9 @@ export function HomeContent({
           </ul>
           <div className="home-plan-foot">
             <div>
-              <p className="home-plan-today">{t.planToday}</p>
+              {!publicPreview && (
+                <p className="home-plan-today">{t.planToday}</p>
+              )}
               <p className="fine">{t.planCaveat}</p>
             </div>
             <a className="button primary" href={startLink}>

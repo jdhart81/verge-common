@@ -66,7 +66,7 @@ export const en = {
   planSketchTitle:
     'Ready sketches',
   planSketchDescription:
-    'Woods get corridor sketches you can make wider or narrower. Each one is labelled “Sketch, not scored”.',
+    'Woods get corridor sketches you can make wider or narrower, and fields get ready layouts of hedges and tree rows. A sketch is labelled “Sketch, not scored” until you ask for a scored plan.',
   planPhotoTitle:
     'On a photo of your land',
   planPhotoDescription:
@@ -80,7 +80,7 @@ export const en = {
   planShareDescription:
     'Keep a sketch with your land and share it with your co-op when you choose. You post the picture yourself; the software posts nothing.',
   planToday:
-    'Working today: sketches for woods. Scored plans for fields and hedge sketches for yards are not switched on yet.',
+    'Working today on this site: sketches for woods, hedge sketches for yards and scored plans for fields in the United States. A scored plan takes about ten minutes, and you can leave and come back to it.',
   planCaveat:
     'A corridor sketch shows structural connectivity only. It is not a claim about wildlife movement, and it gives no carbon figure, payment or verdict.',
   landscapesTitle:
