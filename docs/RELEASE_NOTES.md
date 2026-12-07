@@ -1,3 +1,10 @@
+## v0.11.0 — public pages from a short-lived cache (deployed 7 December 2026, 02:25 UTC, commit `2fa6aa9`)
+
+See the [receipt](history/RELEASE_PUBLIC_PAGE_CACHE_2026-12-07.md) and [capacity](CAPACITY.md).
+
+- A surge of signed-out visitors to the public pages is answered from memory instead of being rendered one by one.
+- The home page says field plans and yard sketches work on the hosted site.
+
 ## v0.11.0 — field plans switched on (deployed 7 December 2026, 01:55 UTC, commit `f219641`)
 
 See the [receipt](history/RELEASE_FIELD_PLANS_ON_2026-12-07.md).
