@@ -1,3 +1,9 @@
+## v0.11.0 — a waiting plan says how many are ahead (deployed 7 December 2026, 05:03 UTC, commit `350f50f`)
+
+See the [receipt](history/RELEASE_PLAN_PLACE_2026-12-07.md).
+
+- A scored plan waiting in line says how many plans are ahead of it and about how long until its turn.
+
 ## v0.11.0 — a waiting plan says it is waiting (deployed 7 December 2026, 03:59 UTC, commit `bbfdb53`)
 
 See the [receipt](history/RELEASE_PLAN_WAIT_2026-12-07.md) and [capacity](CAPACITY.md).

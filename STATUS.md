@@ -1,8 +1,12 @@
 # VergeCommon — current status
 
+## A waiting plan says how many are ahead — deployed 7 December 2026
+
+**Production runs v0.11.0, commit `350f50fc6cdafef9e04a56bfcb659a4aafad8ec0` on `main`, since 7 December 2026 at 05:03:30 UTC.** A scored plan waiting in line says how many plans are ahead of it and about how long until its turn; the planning services were rebuilt to report that count. Receipt: [docs/history/RELEASE_PLAN_PLACE_2026-12-07.md](docs/history/RELEASE_PLAN_PLACE_2026-12-07.md).
+
 ## A waiting plan says it is waiting — deployed 7 December 2026
 
-**Production runs v0.11.0, commit `bbfdb53f3ce46d63ee6fb821756bee940210d96f` on `main`, since 7 December 2026 at 03:59:27 UTC.** A scored plan that is waiting in line says so, a full line is refused in plain words, and a dropped answer no longer loses a plan in progress. One processor answers about 60 signed-in requests a second with a small co-op: [docs/CAPACITY.md](docs/CAPACITY.md). Receipt: [docs/history/RELEASE_PLAN_WAIT_2026-12-07.md](docs/history/RELEASE_PLAN_WAIT_2026-12-07.md).
+**Deployed as commit `bbfdb53f3ce46d63ee6fb821756bee940210d96f` on `main` on 7 December 2026 at 03:59:27 UTC (since superseded by `350f50f`, above).** A scored plan that is waiting in line says so, a full line is refused in plain words, and a dropped answer no longer loses a plan in progress. One processor answers about 60 signed-in requests a second with a small co-op: [docs/CAPACITY.md](docs/CAPACITY.md). Receipt: [docs/history/RELEASE_PLAN_WAIT_2026-12-07.md](docs/history/RELEASE_PLAN_WAIT_2026-12-07.md).
 
 ## Public pages from a short-lived cache — deployed 7 December 2026
 
