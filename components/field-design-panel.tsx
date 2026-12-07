@@ -272,6 +272,8 @@ export function FieldDesignPanel({
     done: number;
     total: number;
     state?: string;
+    ahead?: number;
+    layoutsAhead?: number;
   } | null>(null);
   const [result, setResult] = useState<unknown>(null);
   const [savedIds, setSavedIds] = useState<string[]>([]);
@@ -439,6 +441,8 @@ export function FieldDesignPanel({
           done: status.done,
           total: status.total,
           state: status.state,
+          ahead: status.ahead,
+          layoutsAhead: status.layoutsAhead,
         });
         if (!status.finished) return;
         window.clearInterval(timer);
