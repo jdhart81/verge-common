@@ -1,8 +1,12 @@
 # VergeCommon — current status
 
+## Public pages from a short-lived cache — deployed 7 December 2026
+
+**Production runs v0.11.0, commit `2fa6aa91d634b6acc22709742c6a6b6abb50442a` on `main`, since 7 December 2026 at 02:25:57 UTC.** Signed-out visitors get the public pages from a 30-second cache, so a shared link does not make the server render the same page for every visitor. What the site can carry and what breaks first: [docs/CAPACITY.md](docs/CAPACITY.md). Receipt: [docs/history/RELEASE_PUBLIC_PAGE_CACHE_2026-12-07.md](docs/history/RELEASE_PUBLIC_PAGE_CACHE_2026-12-07.md).
+
 ## Field plans switched on — deployed 7 December 2026
 
-**Production runs v0.11.0, commit `f21964154776d8d872bcc4f00ab53a6c79045292` on `main`, since 7 December 2026 at 01:55:31 UTC.** Scored field plans and yard hedge sketches are on: the design service and the site service run beside the app on its private network, capped so a plan cannot slow the app. One scored layout takes about ten minutes. Receipt: [docs/history/RELEASE_FIELD_PLANS_ON_2026-12-07.md](docs/history/RELEASE_FIELD_PLANS_ON_2026-12-07.md).
+**Deployed as commit `f21964154776d8d872bcc4f00ab53a6c79045292` on `main` on 7 December 2026 at 01:55:31 UTC (since superseded by `2fa6aa9`, above).** Scored field plans and yard hedge sketches are on: the design service and the site service run beside the app on its private network, capped so a plan cannot slow the app. One scored layout takes about ten minutes. Receipt: [docs/history/RELEASE_FIELD_PLANS_ON_2026-12-07.md](docs/history/RELEASE_FIELD_PLANS_ON_2026-12-07.md).
 
 ## Re-routing a corridor around land that said no — deployed 7 December 2026
 
