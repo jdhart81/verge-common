@@ -1,8 +1,12 @@
 # VergeCommon — current status
 
+## First steps that can be finished — deployed 7 December 2026
+
+**Production runs v0.11.0, commit `2bdf01a5b567a4d50a14365b120475224704b704` on `main`, since 7 December 2026 at 13:12:46 UTC.** The next step now leads from a first place to your land, its outline and a first plan, and the consent switch names both uses of the land's location. Receipt: [docs/history/RELEASE_FIRST_STEPS_2026-12-07.md](docs/history/RELEASE_FIRST_STEPS_2026-12-07.md).
+
 ## A waiting plan says how many are ahead — deployed 7 December 2026
 
-**Production runs v0.11.0, commit `350f50fc6cdafef9e04a56bfcb659a4aafad8ec0` on `main`, since 7 December 2026 at 05:03:30 UTC.** A scored plan waiting in line says how many plans are ahead of it and about how long until its turn; the planning services were rebuilt to report that count. Receipt: [docs/history/RELEASE_PLAN_PLACE_2026-12-07.md](docs/history/RELEASE_PLAN_PLACE_2026-12-07.md).
+**Deployed as commit `350f50fc6cdafef9e04a56bfcb659a4aafad8ec0` on `main` on 7 December 2026 at 05:03:30 UTC (since superseded by `2bdf01a`, above).** A scored plan waiting in line says how many plans are ahead of it and about how long until its turn; the planning services were rebuilt to report that count. Receipt: [docs/history/RELEASE_PLAN_PLACE_2026-12-07.md](docs/history/RELEASE_PLAN_PLACE_2026-12-07.md).
 
 ## A waiting plan says it is waiting — deployed 7 December 2026
 
