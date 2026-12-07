@@ -1,8 +1,12 @@
 # VergeCommon — current status
 
+## Re-routing a corridor around land that said no — deployed 7 December 2026
+
+**Production runs v0.11.0, commit `15fc2253d946d18b4399dc024ac7e8c7c15f3759` on `main`, since 7 December 2026 at 01:08:07 UTC.** When a landowner declines or revokes consent, a steward can re-route the corridor's stream and link lines around their land as a draft for a second steward's review. Receipt: [docs/history/RELEASE_CORRIDOR_REROUTE_2026-12-07.md](docs/history/RELEASE_CORRIDOR_REROUTE_2026-12-07.md).
+
 ## The landowner answers for their own land — deployed 7 December 2026
 
-**Production runs v0.11.0, commit `836ed2ba8d0b1b7abf101072e73b2bece6b4d42c` on `main`, since 7 December 2026 at 00:41:09 UTC.** A consent a steward records for land another member recorded is a proposal until that member accepts it; the public co-op directory may be indexed by search engines. Receipt: [docs/history/RELEASE_LANDOWNER_CONSENT_2026-12-07.md](docs/history/RELEASE_LANDOWNER_CONSENT_2026-12-07.md).
+**Deployed as commit `836ed2ba8d0b1b7abf101072e73b2bece6b4d42c` on `main` on 7 December 2026 at 00:41:09 UTC (since superseded by `15fc225`, above).** A consent a steward records for land another member recorded is a proposal until that member accepts it; the public co-op directory may be indexed by search engines. Receipt: [docs/history/RELEASE_LANDOWNER_CONSENT_2026-12-07.md](docs/history/RELEASE_LANDOWNER_CONSENT_2026-12-07.md).
 
 ## Where to invite next — deployed 7 December 2026
 
