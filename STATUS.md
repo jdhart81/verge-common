@@ -1,8 +1,12 @@
 # VergeCommon — current status
 
+## A waiting plan says it is waiting — deployed 7 December 2026
+
+**Production runs v0.11.0, commit `bbfdb53f3ce46d63ee6fb821756bee940210d96f` on `main`, since 7 December 2026 at 03:59:27 UTC.** A scored plan that is waiting in line says so, a full line is refused in plain words, and a dropped answer no longer loses a plan in progress. One processor answers about 60 signed-in requests a second with a small co-op: [docs/CAPACITY.md](docs/CAPACITY.md). Receipt: [docs/history/RELEASE_PLAN_WAIT_2026-12-07.md](docs/history/RELEASE_PLAN_WAIT_2026-12-07.md).
+
 ## Public pages from a short-lived cache — deployed 7 December 2026
 
-**Production runs v0.11.0, commit `2fa6aa91d634b6acc22709742c6a6b6abb50442a` on `main`, since 7 December 2026 at 02:25:57 UTC.** Signed-out visitors get the public pages from a 30-second cache, so a shared link does not make the server render the same page for every visitor. What the site can carry and what breaks first: [docs/CAPACITY.md](docs/CAPACITY.md). Receipt: [docs/history/RELEASE_PUBLIC_PAGE_CACHE_2026-12-07.md](docs/history/RELEASE_PUBLIC_PAGE_CACHE_2026-12-07.md).
+**Deployed as commit `2fa6aa91d634b6acc22709742c6a6b6abb50442a` on `main` on 7 December 2026 at 02:25:57 UTC (since superseded by `bbfdb53`, above).** Signed-out visitors get the public pages from a 30-second cache, so a shared link does not make the server render the same page for every visitor. What the site can carry and what breaks first: [docs/CAPACITY.md](docs/CAPACITY.md). Receipt: [docs/history/RELEASE_PUBLIC_PAGE_CACHE_2026-12-07.md](docs/history/RELEASE_PUBLIC_PAGE_CACHE_2026-12-07.md).
 
 ## Field plans switched on — deployed 7 December 2026
 
