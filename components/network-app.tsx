@@ -141,7 +141,10 @@ type PoolConsent = ReviewRecord & {
   scope: string;
   reviewNote?: string;
 };
-type Parcel = Omit<MonitoringParcel, 'boundaries'> &
+type Parcel = Omit<MonitoringParcel, 'boundaries'> & {
+  /** True for the member who recorded this land (memberView). */
+  mine?: boolean;
+} &
   ReviewRecord & {
     projectId: string;
     areaSquareMetres: number;
@@ -1543,6 +1546,52 @@ export function NetworkApp({
                         {consent.reviewNote && (
                           <p className="small">Review: {consent.reviewNote}</p>
                         )}
+                        {consent.status === 'proposed' &&
+                          consent.id === p.consents?.at(-1)?.id &&
+                          (p.mine ? (
+                            <div className="crew-ask">
+                              <p className="crew-question">
+                                A steward proposed this for your land. It is
+                                your call.
+                              </p>
+                              <p className="small">
+                                Nothing counts until you accept, and another
+                                steward then reviews it. Accepting here does not
+                                create a legal agreement.
+                              </p>
+                              <div className="button-row">
+                                <Button
+                                  disabled={busy}
+                                  onClick={() =>
+                                    quick('accept_parcel_consent', {
+                                      parcelId: p.id,
+                                      id: consent.id,
+                                      attested: true,
+                                    })
+                                  }
+                                >
+                                  I agree for my land
+                                </Button>
+                                <Button
+                                  variant="outline"
+                                  disabled={busy}
+                                  onClick={() =>
+                                    quick('decline_parcel_consent', {
+                                      parcelId: p.id,
+                                      id: consent.id,
+                                    })
+                                  }
+                                >
+                                  Decline
+                                </Button>
+                              </div>
+                            </div>
+                          ) : (
+                            <p className="small">
+                              Waiting for the landowner. Only the member who
+                              recorded this land can accept it.
+                            </p>
+                          ))}
                         {steward &&
                           consent.status === 'submitted' &&
                           consent.id === p.consents?.at(-1)?.id && (
@@ -1573,7 +1622,7 @@ export function NetworkApp({
                               }
                             />
                           )}
-                        {['submitted', 'reviewed'].includes(consent.status) && (
+                        {['proposed', 'submitted', 'reviewed'].includes(consent.status) && (
                           <ActionForm
                             fields={[
                               field(

@@ -37,6 +37,8 @@ Authenticated commands use the same domain rules as the website:
 | ----------------------- | ---------------------------------------------------------------------------------- |
 | `record_parcel_consent` | `parcelId`, `holder`, `authority`, `reference`, `scope`, `attested: true`          |
 | `review_parcel_consent` | `parcelId`, `id`, `decision: approve/reject`, `note`                               |
+| `accept_parcel_consent` | `parcelId`, `id`, `attested: true` (only the member who recorded the land)         |
+| `decline_parcel_consent` | `parcelId`, `id` (only the member who recorded the land)                          |
 | `revoke_parcel_consent` | `parcelId`, `id`, `reason`                                                         |
 | `use_boundary_area`     | `parcelId`                                                                         |
 | `withdraw_parcel`       | `parcelId`, `reason`                                                               |
@@ -44,3 +46,15 @@ Authenticated commands use the same domain rules as the website:
 | `revoke_agreement`      | `id`, `reason`                                                                     |
 
 Stewards cannot independently approve their own submitted consent, agreement, parcel, or boundary version. A recorded area correction keeps the original parcel owner and requires a different reviewer from the person who changed the area.
+
+## The landowner answers for their own land
+
+Since 7 December 2026 (tests LC1 to LC5 in `tests/landowner-consent.test.mjs`). In these records "landowner" means the member who recorded the parcel.
+
+- A consent that a steward records for land an active member recorded is saved as `proposed`. It does not count, and no steward can review it, until that member accepts it with `accept_parcel_consent`. Declining sets it to `declined`.
+- A member recording consent for land they recorded themselves is unchanged: it is `submitted` and a steward reviews it.
+- Land a steward recorded for an owner who is not in the co-op, or whose member has left, is unchanged: the steward records the holder's signed consent and another steward reviews it.
+- Consents recorded before this date are unchanged.
+- A woodlot counts as committed to a corridor only with a current reviewed consent, so a corridor line a co-op has mapped across a member's land commits nothing by itself.
+
+Not done: when a landowner declines, the mapped corridor is not re-routed around their land by the software; stewards redraw it.
