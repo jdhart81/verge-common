@@ -1,3 +1,9 @@
+## v0.11.0 — field plans switched on (deployed 7 December 2026, 01:55 UTC, commit `f219641`)
+
+See the [receipt](history/RELEASE_FIELD_PLANS_ON_2026-12-07.md).
+
+- Plan my land now offers scored plans for fields and hedge sketches for yards, in the United States. A scored layout takes about ten minutes.
+
 ## v0.11.0 — re-routing a corridor around land that said no (deployed 7 December 2026, 01:08 UTC, commit `15fc225`)
 
 See the [receipt](history/RELEASE_CORRIDOR_REROUTE_2026-12-07.md).
