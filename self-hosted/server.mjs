@@ -44,6 +44,7 @@ import { createPush } from './push.mjs';
 import { createHttpHandler, mcpDiscovery } from '../mcp/http.mjs';
 import { mcpStatsFromEnv } from '../mcp/stats.mjs';
 import { woodlandEnabled } from '../lib/woodland-config.mjs';
+import { entryFromResponse, pageCacheFromEnv } from './public-page-cache.mjs';
 import {
   createWoodlandAnalysisPool,
   registerWoodlandAnalysis,
@@ -116,6 +117,8 @@ export function createGateway({
   appleSecret = null,
   // Read-only project pages by private link (shared-projects.mjs). Dormant until the folder exists.
   sharedProjectsDir = sharedProjectsRoot(dataDir),
+  // Short-lived cache of the public pages for signed-out visitors (public-page-cache.mjs).
+  pageCache = pageCacheFromEnv(),
 }) {
   const sharedProjects = createSharedProjects({
     root: sharedProjectsDir,
@@ -792,6 +795,35 @@ export function createGateway({
           : undefined;
       } finally {
         if (isUpload && req.method === 'POST') activeUploads -= 1;
+      }
+      // PC1-PC6: a signed-out visitor's public page comes from a short-lived cache.
+      const cacheKey = pageCache?.key({
+        method: req.method,
+        pathname: url.pathname,
+        search: url.search,
+        headers: req.headers,
+        signedIn: !!principal,
+      });
+      if (cacheKey) {
+        const { entry, from } = await pageCache.answer(cacheKey, async () =>
+          entryFromResponse(
+            await fetch(`http://127.0.0.1:${upstreamPort}${url.pathname}`, {
+              method: 'GET',
+              // Rendered for every visitor, so nothing of this visitor's request is passed on
+              // but the language the page is kept under.
+              headers: verifiedHeaders(null, {
+                accept: 'text/html',
+                'accept-language': cacheKey.split('|')[1],
+              }),
+              redirect: 'manual',
+              signal: AbortSignal.timeout(30000),
+            }),
+          ),
+        );
+        for (const [key, value] of entry.headers) res.setHeader(key, value);
+        res.setHeader('x-vergecommon-page', from);
+        res.statusCode = entry.status;
+        return res.end(entry.body);
       }
       const upstream = await fetch(
         `http://127.0.0.1:${upstreamPort}${url.pathname}${url.search}`,
