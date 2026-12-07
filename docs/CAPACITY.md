@@ -47,7 +47,7 @@ Sketches for woods, the percentage slider's preview of a woods corridor, the rec
 
 ## What breaks first, in order
 
-1. **Scored field plans.** One at a time, ten minutes each. This is the first thing a crowd would feel. The fix is processors: a larger server, or the two planning services on their own host (`planning-services.sh` runs anywhere the app can reach). While a plan waits, the member's screen says it is waiting its turn (it states no place in line, because the planning service reports none), a full line is refused in plain words with when to try again, and a status answer that fails is asked again up to five times before the screen gives up (`lib/plan-wait.mjs`, PW1-PW5).
+1. **Scored field plans.** One at a time, ten minutes each. This is the first thing a crowd would feel. The fix is processors: a larger server, or the two planning services on their own host (`planning-services.sh` runs anywhere the app can reach). While a plan waits, the member's screen says it is waiting its turn and, when the planning service reports it, how many plans are ahead and about how long until its turn, a full line is refused in plain words with when to try again, and a status answer that fails is asked again up to five times before the screen gives up (`lib/plan-wait.mjs`, PW1-PW5).
 2. **Sign-ups past about 200 a minute.** A deliberate cap from the soft launch. Raising it is a one-line change once the server has the processors to hash that many passwords.
 3. **Signed-in pages.** Every member's screen is rendered and their co-op read from one database file on one disk. About 60 requests a second on one processor with a small co-op (table above); not measured with large co-ops or many co-ops written at once. A co-op's whole record is one stored document, so a very active co-op writes more slowly as it grows; `lib/workspace-capacity.mjs` pauses growth before that hurts.
 4. **One server.** No second copy. If it stops, the site stops until it restarts. Backups run and are restore-checked at every release.
@@ -59,4 +59,4 @@ Sketches for woods, the percentage slider's preview of a woods corridor, the rec
 3. If plans queue: move the planning services to their own host.
 4. Put a content network in front of the site for the public pages if the traffic is mostly readers.
 
-Not done: a load test with large co-ops or with many members writing at once; a second server; a place in line shown to a member whose plan is waiting (the screen says it is waiting; the planning service does not report a place).
+Not done: a load test with large co-ops or with many members writing at once; a second server.
