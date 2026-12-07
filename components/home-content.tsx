@@ -24,6 +24,9 @@ import { LANDSCAPE_NAMES, signInStory } from '@/self-hosted/sign-in-story.mjs';
 const repo = 'https://github.com/jdhart81/verge-common';
 const sourceRepo = repo;
 const docs = repo + '/blob/main';
+// The Glama directory listing for the hosted MCP connector; directories ask for a link back from the site.
+const glamaConnector =
+  'https://glama.ai/mcp/connectors/io.github.jdhart81/vergecommon';
 
 export function HomeContent({
   publicPreview = false,
@@ -470,6 +473,10 @@ export function HomeContent({
           </a>
           <a href={sourceRepo}>
             {t.source}
+            <ArrowUpRight size={14} aria-hidden="true" />
+          </a>
+          <a href={glamaConnector}>
+            {t.listedOnGlama}
             <ArrowUpRight size={14} aria-hidden="true" />
           </a>
         </div>

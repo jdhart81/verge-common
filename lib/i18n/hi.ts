@@ -147,6 +147,7 @@ export const hi: HomeStrings = {
   relatedProjects: 'संबंधित खुली परियोजनाएँ',
   viridisServices: 'Viridis की पुराने वन गलियारे की मैपिंग (अलग सेवा)',
   source: 'स्रोत कोड',
+  listedOnGlama: 'Glama पर सूचीबद्ध',
   getUpdates: 'अपडेट पाएँ',
   landscapeHeading:
     'VergeCommon कैसे काम करता है, एक चित्र में।',

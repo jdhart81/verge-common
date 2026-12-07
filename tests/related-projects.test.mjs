@@ -94,3 +94,20 @@ await test('both public footers render the related projects from the one module'
     );
   }
 });
+
+await test('the home footer links the Glama connector listing, a plain https address', async () => {
+  const home = await read('components/home-content.tsx');
+  const m = home.match(/const glamaConnector =\s*'([^']+)'/);
+  assert.ok(m, 'glamaConnector is defined');
+  const u = new URL(m[1]);
+  assert.equal(u.protocol, 'https:');
+  assert.equal(u.hostname, 'glama.ai');
+  assert.equal(u.pathname, '/mcp/connectors/io.github.jdhart81/vergecommon');
+  assert.equal(u.search + u.hash, '');
+  assert.match(home, /href=\{glamaConnector\}/);
+  assert.match(
+    await read('lib/i18n/en.ts'),
+    /listedOnGlama: 'Listed on Glama'/,
+  );
+  assert.match(await read('lib/i18n/hi.ts'), /listedOnGlama: '/);
+});
