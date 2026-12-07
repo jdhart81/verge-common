@@ -1698,6 +1698,11 @@ fieldset.crew-chips legend {
   background: var(--primary);
   animation: plan-slide 1.6s ease-in-out infinite alternate;
 }
+.plan-progress[data-waiting='yes'] span {
+  animation: none;
+  width: 100%;
+  opacity: 0.35;
+}
 @keyframes plan-slide {
   from {
     transform: translateX(0);

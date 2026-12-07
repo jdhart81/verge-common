@@ -13,6 +13,7 @@
 //      or layout list is refused.
 import { DomainError } from '../lib/domain-error.mjs';
 import { isSteward, membership } from '../lib/network.mjs';
+import { fullLineWords } from '../lib/plan-wait.mjs';
 import { FieldDesignError, checkLayout, importReceipt, jobRequest, positionKeys, previewView, savedDesign, statusView } from '../lib/field-design.mjs';
 import { jurisdictionNotice } from '../lib/local-helpers.mjs';
 import { DesignHostError } from './design-host.mjs';
@@ -31,6 +32,7 @@ async function relay(work) {
     if (error instanceof FieldDesignError) throw new DomainError(error.message, 422);
     if (error instanceof DesignHostError) {
       const status = [404, 409, 413, 422, 429].includes(error.status) ? error.status : 502;
+      if (status === 429) throw new DomainError(fullLineWords(error.retryAfterS), 429);                                   // PW3
       throw new DomainError(status === 502 ? 'The design service is not answering. Try again in a few minutes.' : error.message, status);
     }
     throw error;
