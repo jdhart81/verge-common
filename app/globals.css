@@ -1752,3 +1752,84 @@ fieldset.crew-chips legend {
   width: 100%;
   accent-color: var(--primary);
 }
+
+/* Where to invite next (lib/open-stretches.mjs): natural tones, stewards only. */
+.invite-next {
+  margin: 14px 0;
+  padding: 14px 16px;
+  border-radius: 14px;
+  background: var(--crew-stone);
+  border: 1px solid #d9d3c4;
+}
+.invite-next svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  margin: 10px 0;
+  border-radius: 10px;
+  background: #fbf9f4;
+}
+.invite-next-network {
+  fill: #cfe3d3;
+  stroke: #9dbfa6;
+  stroke-width: 1;
+}
+.invite-next-land {
+  fill: #2f7d55;
+  fill-opacity: 0.35;
+  stroke: #17513b;
+  stroke-width: 1.2;
+}
+.invite-next-open {
+  fill: #6b4a33;
+  fill-opacity: 0.45;
+  stroke: #6b4a33;
+  stroke-width: 1.4;
+}
+.invite-next-pin {
+  fill: #fff;
+  stroke: #6b4a33;
+  stroke-width: 2;
+}
+.invite-next svg text {
+  font-size: 12px;
+  font-weight: 700;
+  fill: #142d24;
+}
+.invite-next-key,
+.invite-next-list {
+  margin: 6px 0;
+  padding: 0;
+  list-style: none;
+  font-size: 0.86rem;
+}
+.invite-next-key {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 16px;
+}
+.invite-next-swatch {
+  display: inline-block;
+  width: 12px;
+  height: 12px;
+  border-radius: 3px;
+  margin-right: 5px;
+  vertical-align: -1px;
+}
+.invite-next-swatch.is-open {
+  background: #6b4a33;
+  opacity: 0.6;
+}
+.invite-next-swatch.is-land {
+  background: #2f7d55;
+  opacity: 0.55;
+}
+.invite-next-swatch.is-corridor {
+  background: #cfe3d3;
+  border: 1px solid #9dbfa6;
+}
+.invite-next-why {
+  display: block;
+  margin-top: 10px;
+  font-size: 0.9rem;
+}
