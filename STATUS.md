@@ -1,8 +1,12 @@
 # VergeCommon — current status
 
+## Where to invite next — deployed 7 December 2026
+
+**Production runs v0.11.0, commit `176f79ad3bb345fa0f4c8e351977851c6fa0ecf7` on `main`, since 7 December 2026 at 00:11:40 UTC.** Stewards see the stretches of the mapped corridor network with no member land yet on the "Bring in a neighbor" card: places, never people, worked out in the steward's browser. Receipt: [docs/history/RELEASE_INVITE_NEXT_2026-12-07.md](docs/history/RELEASE_INVITE_NEXT_2026-12-07.md).
+
 ## The home animation shows how the project works — deployed 6 December 2026
 
-**Production runs v0.11.0, commit `8ed483a8df5beceb24aed08ba19dacec201f2f78` on `main`, since 6 December 2026 at 23:44:38 UTC.** The home page's animation walks through the app's six steps with a step strip and a legend; `robots.txt` and `sitemap.xml` are served. The signed-in app is unchanged. Receipt: [docs/history/RELEASE_HOME_ANIMATION_2026-12-06.md](docs/history/RELEASE_HOME_ANIMATION_2026-12-06.md).
+**Deployed as commit `8ed483a8df5beceb24aed08ba19dacec201f2f78` on `main` on 6 December 2026 at 23:44:38 UTC (since superseded by `176f79a`, above).** The home page's animation walks through the app's six steps with a step strip and a legend; `robots.txt` and `sitemap.xml` are served. The signed-in app is unchanged. Receipt: [docs/history/RELEASE_HOME_ANIMATION_2026-12-06.md](docs/history/RELEASE_HOME_ANIMATION_2026-12-06.md).
 
 ## The home page matches the app — deployed 6 December 2026
 

@@ -1,3 +1,9 @@
+## v0.11.0 — where to invite next (deployed 7 December 2026, 00:11 UTC, commit `176f79a`)
+
+See the [receipt](history/RELEASE_INVITE_NEXT_2026-12-07.md).
+
+- Stewards see which stretches of the mapped corridor network have no member land yet, largest first, on the "Bring in a neighbor" card. Places, never people.
+
 ## v0.11.0 — the home animation shows how the project works (deployed 6 December 2026, 23:44 UTC, commit `8ed483a`)
 
 See the [receipt](history/RELEASE_HOME_ANIMATION_2026-12-06.md).
