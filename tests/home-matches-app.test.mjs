@@ -2,7 +2,7 @@
 //  WS1 the home page's first action is the app's first action, Plan my land, and it uses the same
 //      sign-up link as before (register, then the workspace);
 //  WS2 the three steps on the home page are the app's own next steps, in the app's order and with
-//      the app's titles: your land, a neighbor, a first project;
+//      the app's titles: your land, a plan for it, a neighbor;
 //  WS3 the Plan my land section says only what the app does today, in the app's words: sketches
 //      carry the app's own label, scored field plans and yard sketches are said to be off, the
 //      corridor caveat is stated, and there is no price, promise or endorsement;
@@ -35,13 +35,15 @@ await test('WS1 the first action on the home page is Plan my land, through the s
 });
 
 await test('WS2 the three steps are the app’s next steps, in its order and with its titles', () => {
-  const mine = { id: 'p', mine: true, status: 'submitted' };
+  const outline = { id: 'b', status: 'submitted', geometry: { type: 'Polygon', coordinates: [[[0, 0], [0, 1], [1, 1], [0, 0]]] } };
+  const mine = { id: 'p', mine: true, status: 'submitted', boundaries: [outline] };
   const active = { status: 'active' };
-  const land = nextStep({ parcels: [], members: [active], projects: [] });
-  const neighbor = nextStep({ parcels: [mine], members: [active], projects: [] });
-  const project = nextStep({ parcels: [mine], members: [active, active], projects: [] });
-  assert.deepEqual([land.id, neighbor.id, project.id], ['land', 'neighbor', 'project']);
-  assert.deepEqual([en.stepOneTitle, en.stepTwoTitle, en.stepThreeTitle], [land.title, neighbor.title, project.title]);
+  const place = [{ id: 'j' }];
+  const land = nextStep({ parcels: [], members: [active], projects: place });
+  const plan = nextStep({ parcels: [mine], members: [active], projects: place });
+  const neighbor = nextStep({ parcels: [mine], members: [active], projects: place, fieldDesigns: [{ id: 'd', parcelId: 'p' }] });
+  assert.deepEqual([land.id, plan.id, neighbor.id], ['land', 'plan', 'neighbor']);
+  assert.deepEqual([en.stepOneTitle, en.stepTwoTitle, en.stepThreeTitle], [land.title, plan.title, neighbor.title]);
   const order = ['stepOneTitle', 'stepTwoTitle', 'stepThreeTitle'].map((key) => home.indexOf(`t.${key}`));
   assert.ok(order[0] > 0 && order[0] < order[1] && order[1] < order[2]);
 });

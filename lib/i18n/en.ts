@@ -44,13 +44,13 @@ export const en = {
   stepOneDescription:
     'Start a co-op, even with only you in it, then describe your land or draw it. Only you and your stewards see it.',
   stepTwoTitle:
-    'Invite a neighbor',
+    'Plan your land',
   stepTwoDescription:
-    'A co-op starts with two. One more piece of land is where a corridor begins. You send the invitation yourself.',
+    'See ready sketches for your woods, field or yard on a photo of your land, and keep the one you like.',
   stepThreeTitle:
-    'Start your first project',
+    'Invite a neighbor',
   stepThreeDescription:
-    'A hedge, a woodland or a field to restore. Pick one place to begin, then keep each person’s consent, field evidence and decisions in one record.',
+    'A co-op starts with two. One more piece of land is where a corridor begins. You send the invitation yourself.',
 
   // Plan my land and the four landscapes
   planMyLand:
