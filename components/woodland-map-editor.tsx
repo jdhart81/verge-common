@@ -8,6 +8,7 @@ import {
   streamsNote,
   withFetchedStreams,
 } from '@/lib/public-streams.mjs';
+import { rerouteAround, rerouteWords } from '@/lib/corridor-reroute.mjs';
 import { lazy, Suspense, useId, useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -132,12 +133,15 @@ export function WoodlandMapEditor({
   initialLayers,
   initialParams,
   parcels,
+  declined = [],
   disabled,
   projectId,
   envelope,
   mutate,
   notes = '',
 }: {
+  /** Outlines of land whose landowner said no (lib/corridor-reroute.mjs, RR1). */
+  declined?: WoodlandFeature[];
   mode: 'layers' | 'plan';
   initialLayers: WoodlandLayers;
   initialParams: WoodlandParams;
@@ -182,6 +186,7 @@ export function WoodlandMapEditor({
     [name, setName] = useState(''),
     [period, setPeriod] = useState('');
   const [streamsNote_, setStreamsNote] = useState('');
+  const [rerouteNote, setRerouteNote] = useState('');
   const [spineNote, setSpineNote] = useState<{
     status: string;
     count: number;
@@ -382,6 +387,58 @@ export function WoodlandMapEditor({
           },
         });
         setStreamsNote(streamsNote(made));
+      } finally {
+        setChecking(false);
+      }
+    });
+  // RR1-RR6: cut the spine lines back from land whose owner said no, draw detours, and draft
+  // the corridors again so no drafted corridor is left lying across that land.
+  const rerouteDeclined = () =>
+    attempt(async () => {
+      setChecking(true);
+      try {
+        const result = rerouteAround(draft.layers, declined, {
+          params: draft.params,
+        }) as {
+          changed: boolean;
+          streams: WoodlandFeature[];
+          connectors: WoodlandFeature[];
+        };
+        if (!result.changed) {
+          setRerouteNote(rerouteWords(result));
+          return;
+        }
+        const core = await import('@viridis/dfm-core');
+        const spine = core.deriveSpine({
+          streams: result.streams,
+          connectors: result.connectors,
+          water: draft.layers.water ?? [],
+          params: draft.params,
+        });
+        const kept = (draft.layers.retained ?? []).filter(
+          (f) => f.properties?.spine !== true,
+        );
+        edit({
+          ...draft,
+          layers: {
+            ...draft.layers,
+            streams: result.streams,
+            connectors: result.connectors,
+            retained: (spine.status === 'ok'
+              ? mergeSpineDraft(draft.layers.retained ?? [], spine.features, [
+                  ...result.streams,
+                  ...result.connectors,
+                ])
+              : kept) as WoodlandFeature[],
+          },
+        });
+        setRerouteNote(
+          rerouteWords(result) +
+            (spine.status === 'ok'
+              ? ''
+              : ' The drafted corridors were removed because they could not be drafted again: ' +
+                spine.reasons.join(' ')),
+        );
       } finally {
         setChecking(false);
       }
@@ -1437,6 +1494,16 @@ export function WoodlandMapEditor({
               Fetch public streams
             </Button>
           )}
+          {mode === 'layers' && declined.length > 0 && (
+            <Button
+              type="button"
+              variant="outline"
+              disabled={disabled || checking || !spineLines.length}
+              onClick={() => void rerouteDeclined()}
+            >
+              Re-route around land that said no
+            </Button>
+          )}
           {mode === 'layers' && (
             <Button
               type="button"
@@ -1510,6 +1577,11 @@ export function WoodlandMapEditor({
       {mode === 'layers' && (
         <p className="small" data-streams-notice>
           {streamsNote_ || `Fetch public streams: ${STREAMS_NOTICE}`}
+        </p>
+      )}
+      {mode === 'layers' && rerouteNote && (
+        <p className="small" data-reroute-note>
+          {rerouteNote}
         </p>
       )}
       {spineNote && (

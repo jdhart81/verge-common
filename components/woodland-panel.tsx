@@ -15,6 +15,7 @@ import {
   type WoodlandParams,
 } from './woodland-map-editor';
 import { consentParcels, planCheckInput } from '@/lib/woodland-input.mjs';
+import { declinedLand } from '@/lib/corridor-reroute.mjs';
 import { emptyLayers } from '@/lib/woodland-editor.mjs';
 import { DFM_SITE_URL } from '@/lib/dfm-site.mjs';
 import { WoodlandCarePanel, type CareParcel } from './woodland-care-panel';
@@ -435,6 +436,11 @@ export function WoodlandPanel({
                 }) as WoodlandParams
             }
             parcels={reference}
+            declined={
+              (steward
+                ? declinedLand(state, projectId)
+                : []) as unknown as WoodlandFeature[]
+            }
             disabled={disabled}
             mutate={mutate}
             notes={notes}

@@ -71,7 +71,7 @@ await test('WS1 the vendored engine is the npm pack of dfm-core 0.3.0 with the u
   assert.equal(pkg.version, '0.3.0');
   assert.equal(ENGINE_VERSION, 'dfm-connectivity-0.3.0');
   // Woodland projects offer the forest link kinds; the engine also takes flat-land ones.
-  assert.deepEqual([...LINK_KINDS], ['ridge', 'valley', 'saddle']);
+  assert.deepEqual([...LINK_KINDS], ['ridge', 'valley', 'saddle', 'planned']);
   assert.ok(LINK_KINDS.every((k) => SPINE_LINK_KINDS.includes(k)));
   // A plan checked by the 0.1.0 connectivity engine keeps its meaning: the same input gives the
   // same result and checksum (scripts/dfm-contract-fixture.mjs before this engine).

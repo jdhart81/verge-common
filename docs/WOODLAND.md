@@ -316,3 +316,20 @@ without the new records give the results dfm-core 0.2.0 gave.
 `tests/woodland-preview.test.mjs` covers membership/flag checks, plan
 limits, non-mutation, privacy, structural local/server equality, and server
 preview/stored checksum equality with private reviewed consents. Outputs: `outputs/woodland-editor-review/`.
+
+## Re-routing around land that said no
+
+Built 7 December 2026 (`lib/corridor-reroute.mjs`, tests RR1 to RR6 in `tests/corridor-reroute.test.mjs`).
+
+When a landowner declines a consent proposed for their land, or revokes their own consent, a steward editing the corridor layers gets a button, "Re-route around land that said no".
+
+- Land counts as having said no only by its landowner's own act. Land with no consent yet is left alone: silence is not a no. Only reviewed outlines are used, and withdrawn land is not.
+- Every stream and link line is cut back so it stays clear of that land by half the widest corridor width in the settings plus 5 m. A line that passed through gets a detour, a `planned` link named "Detour (draft)", that starts and ends on the original line and goes the shorter way around. Pieces of land that said no and lie close together are treated as one.
+- A line that only ends in that land is cut back and the gap is reported. A line wholly on it is removed.
+- The spine corridors are drafted again in the same step, so no drafted corridor is left lying across the land. If they cannot be drafted (a missing width source, for example), the old drafted corridors are removed and the reason is shown.
+- It is a draft. Nothing is saved until the steward saves a new version, which a second steward reviews as always. Land a detour crosses needs its own owner's consent.
+- A detour is geometry around an outline. It does not know where woods, roads, houses or wet ground are. Structural connectivity only.
+
+A reviewed map that bends around a place shows that the corridor avoids it, never who owns it.
+
+Not done: choosing a detour from terrain or land cover (the engine has no router yet); offering more than one way around; re-routing treatment plans.
