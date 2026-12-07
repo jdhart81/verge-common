@@ -2,6 +2,10 @@ import { authenticated, body, command, failure, guardOrigin, json, load, memberV
 import { fieldDesignConfig } from '@/lib/field-design-config.mjs';
 import { designHost } from '@/server/design-host.mjs';
 import { ACTIONS, designToSave } from '@/server/field-design.mjs';
+import { createAllowance } from '@/lib/plan-allowance.mjs';
+
+// PA1 to PA6: one record for this app process. It starts empty when the app restarts.
+const allowance = createAllowance();
 
 // Field designs for a member's own parcel through the two engine services. Every action is
 // read-only except `save`, which keeps one layout of a finished plan with the parcel through the
@@ -36,7 +40,17 @@ export async function POST(request: Request) {
     const action = ACTIONS[data.action as keyof typeof ACTIONS];
     if (!action) throw new DomainError('Unknown field-design action.', 400);
     const { state, row } = await load(data.id);
+    const now = Date.now();
+    const refusal =
+      data.action === 'plan'
+        ? allowance.mayPlan(user.id, Array.isArray(data.layouts) ? data.layouts.length : 0, now)
+        : data.action === 'start'
+          ? allowance.mayRead(user.id, now)
+          : null;
+    if (refusal && !('ok' in refusal)) throw new DomainError(refusal.message, refusal.status);
     const result = await action(state, user.id, data, hosts);
+    if (data.action === 'plan') allowance.planStarted(user.id, result.jobId, now);          // PA4: only once accepted
+    if (data.action === 'status' && result.finished) allowance.planEnded(user.id, result.jobId);
     return json({ fieldDesign: result, version: row.version });
   } catch (e) {
     return failure(e);

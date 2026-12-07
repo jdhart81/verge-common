@@ -1838,3 +1838,40 @@ fieldset.crew-chips legend {
   margin-top: 10px;
   font-size: 0.9rem;
 }
+
+/* The short start (QS1): one screen, the app's own tones. */
+.quick-start {
+  margin-bottom: 1.5rem;
+  display: grid;
+  gap: 0.9rem;
+}
+.quick-start-field {
+  display: grid;
+  gap: 0.35rem;
+  font-weight: 600;
+}
+.quick-start-field input {
+  min-height: 2.75rem;
+  padding: 0 0.75rem;
+  border: 1px solid var(--line, #cfd8cf);
+  border-radius: 0.6rem;
+  font: inherit;
+  font-weight: 400;
+}
+.quick-start-check {
+  display: grid;
+  grid-template-columns: 1.4rem 1fr;
+  gap: 0.6rem;
+  align-items: start;
+}
+.quick-start-check span {
+  font-weight: 400;
+}
+.quick-start-hint {
+  font-weight: 600;
+}
+.quick-start-check input {
+  width: 1.25rem;
+  height: 1.25rem;
+  margin-top: 0.15rem;
+}

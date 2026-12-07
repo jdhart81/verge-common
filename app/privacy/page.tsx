@@ -190,6 +190,29 @@ export default function PrivacyPage() {
           version but cannot erase previous requests to a provider.
         </p>
         <p>
+          A plan for a field or a yard needs to know the ground. When you ask
+          for one, and only if the land’s outline carries your permission to
+          send its location outside VergeCommon, the outline goes to
+          VergeCommon’s own planning services, which ask public United States
+          government services about that spot: the Geological Survey for
+          elevation at points inside the outline, the National Oceanic and
+          Atmospheric Administration for nearby weather stations and their
+          climate records, the Department of Agriculture’s soil survey for
+          soil at points inside the outline, and the Census Bureau for the
+          town, county and state of one point. Those services see our
+          server’s address, not yours. Your name, land references and consent
+          documents are not sent. Sketches for woods are worked out in your
+          browser and send nothing.
+        </p>
+        <p>
+          The aerial photo under a plan loads from the Geological Survey’s
+          National Map only after you ask for it. That service receives your
+          IP address and the area you look at; your outline and your plan are
+          drawn locally. When a steward fetches an area’s public streams as
+          first corridor lines, the steward’s browser sends the Geological
+          Survey a rounded box around the area, larger than the land itself.
+        </p>
+        <p>
           Woodland projects, where enabled, keep corridor layers and treatment
           plans visible to active members. Old-growth spine analyses run on the
           co-op server and are not stored. Stewards see every woodlot in them.

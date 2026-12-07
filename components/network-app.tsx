@@ -1,4 +1,5 @@
 'use client';
+import { QuickStart } from '@/components/quick-start';
 import { BrandLogo } from '@/components/brand-logo';
 import type { WoodlandState } from '@/components/woodland-panel';
 import {
@@ -569,6 +570,7 @@ export function NetworkApp({
   const [lastRefreshedAt, setLastRefreshedAt] = useState(0);
   const [coops, setCoops] = useState<PublicCoop[]>([]),
     [mine, setMine] = useState<WorkspaceSummary[]>([]),
+    [mineLoaded, setMineLoaded] = useState(false),
     [selected, setSelected] = useState(''),
     [data, setData] = useState<WorkspaceResponse | null>(null),
     [loading, setLoading] = useState(true),
@@ -638,7 +640,10 @@ export function NetworkApp({
             setNextId(value.nextId);
             setAppliedSearch(query);
             setSearch(query);
-          } else setMine(value.workspaces);
+          } else {
+            setMine(value.workspaces);
+            setMineLoaded(true);
+          }
         }
       } catch (e) {
         if (generation === loadGeneration.current) {
@@ -3326,6 +3331,14 @@ export function NetworkApp({
         ) : (
           <div className="network-columns">
             <section>
+              {signedIn && mineLoaded && !mine.length && (
+                <QuickStart
+                  onDone={(coopId, planned) => {
+                    chooseCoop(coopId, true);
+                    if (planned) setWorkspaceTab('design');
+                  }}
+                />
+              )}
               <h2>Your co-ops</h2>
               {mine.map((c) => (
                 <article className="network-card" key={c.id}>
@@ -3342,8 +3355,9 @@ export function NetworkApp({
               ))}
               {!mine.length && (
                 <Empty>
-                  No co-ops yet. Create one for your group, or request
-                  membership through a public co-op page.
+                  No co-ops yet. Start with your own land above, create one
+                  for your group, or request membership through a public
+                  co-op page.
                 </Empty>
               )}
             </section>
