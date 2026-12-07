@@ -1,3 +1,11 @@
+## v0.11.0 — a waiting plan says it is waiting (deployed 7 December 2026, 03:59 UTC, commit `bbfdb53`)
+
+See the [receipt](history/RELEASE_PLAN_WAIT_2026-12-07.md) and [capacity](CAPACITY.md).
+
+- A scored plan waiting in line says it is waiting; a running one counts its layouts with an estimate of the time left.
+- A full line is refused in plain words, and one dropped answer no longer loses a plan in progress.
+- Signed-in request costs measured on the hosted hardware.
+
 ## v0.11.0 — public pages from a short-lived cache (deployed 7 December 2026, 02:25 UTC, commit `2fa6aa9`)
 
 See the [receipt](history/RELEASE_PUBLIC_PAGE_CACHE_2026-12-07.md) and [capacity](CAPACITY.md).
