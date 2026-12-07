@@ -1,8 +1,12 @@
 # VergeCommon — current status
 
+## Field plans switched on — deployed 7 December 2026
+
+**Production runs v0.11.0, commit `f21964154776d8d872bcc4f00ab53a6c79045292` on `main`, since 7 December 2026 at 01:55:31 UTC.** Scored field plans and yard hedge sketches are on: the design service and the site service run beside the app on its private network, capped so a plan cannot slow the app. One scored layout takes about ten minutes. Receipt: [docs/history/RELEASE_FIELD_PLANS_ON_2026-12-07.md](docs/history/RELEASE_FIELD_PLANS_ON_2026-12-07.md).
+
 ## Re-routing a corridor around land that said no — deployed 7 December 2026
 
-**Production runs v0.11.0, commit `15fc2253d946d18b4399dc024ac7e8c7c15f3759` on `main`, since 7 December 2026 at 01:08:07 UTC.** When a landowner declines or revokes consent, a steward can re-route the corridor's stream and link lines around their land as a draft for a second steward's review. Receipt: [docs/history/RELEASE_CORRIDOR_REROUTE_2026-12-07.md](docs/history/RELEASE_CORRIDOR_REROUTE_2026-12-07.md).
+**Deployed as commit `15fc2253d946d18b4399dc024ac7e8c7c15f3759` on `main` on 7 December 2026 at 01:08:07 UTC (since superseded by `f219641`, above).** When a landowner declines or revokes consent, a steward can re-route the corridor's stream and link lines around their land as a draft for a second steward's review. Receipt: [docs/history/RELEASE_CORRIDOR_REROUTE_2026-12-07.md](docs/history/RELEASE_CORRIDOR_REROUTE_2026-12-07.md).
 
 ## The landowner answers for their own land — deployed 7 December 2026
 
