@@ -15,6 +15,7 @@ const robots = readFileSync(
 
 const publicPaths = new Set([
   '/',
+  '/network/',
   '/demo/',
   '/woodland/',
   '/privacy/',
@@ -25,7 +26,6 @@ const publicPaths = new Set([
 const disallowedPaths = [
   '/api/',
   '/workspace',
-  '/network',
   '/join',
 ];
 
@@ -58,6 +58,9 @@ await test('sitemap contains only approved public pages', () => {
 });
 
 await test('robots.txt blocks private paths and points to the sitemap', () => {
+  // The co-op directory at /network/ is a public page: it shows only what public co-ops chose
+  // to share. Search engines may index it (owner decision, 6 December 2026).
+  assert.ok(!/Disallow: \/network/.test(robots), 'the public co-op directory is not blocked');
   for (const path of disallowedPaths) {
     assert.ok(
       robots.includes(`Disallow: ${path}`),
