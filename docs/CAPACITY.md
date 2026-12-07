@@ -29,13 +29,27 @@ The app renders pages on one processor. Before the cache, a shared link that bro
 | Anonymous agent calls | 600 a minute, whole site | agents wait |
 | Scored plans waiting | 16 | **the seventeenth request is told the queue is full**; the sixteenth waits about two and a half hours |
 
+## What a signed-in member costs
+
+Measured 7 December 2026 with `scripts/signed-in-load.mjs` (SL1 to SL3) on the hosted server, against a throwaway copy of the live build (`2fa6aa9`) with no network, empty data and one processor that the measuring script also shared. The co-op was synthetic: one member, 12 drawn lots, an 18 KB record. A larger co-op costs more per request and was not measured.
+
+| Request | Median | 95th percentile | One processor serves |
+|---|---|---|---|
+| The member's screen, rendered | 29 ms | 56 ms | about 35 a second |
+| The co-op record | 18 ms | 31 ms | about 55 a second |
+| A background refresh of an unchanged co-op | 15 ms | 24 ms | about 65 a second |
+| A change saved (a lot recorded) | 35 ms | 56 ms | about 28 a second |
+| The co-op record, 20 requests at a time | 280 ms | 462 ms | 64 a second measured |
+
+Read plainly: one processor answers about 60 signed-in requests a second, and at 20 at once each waits about a third of a second. The unchanged refresh saves bytes but little time, because the record is still read and checked for membership first.
+
 Sketches for woods, the percentage slider's preview of a woods corridor, the recruiting map and the re-route are worked out in the member's browser and cost the server nothing.
 
 ## What breaks first, in order
 
 1. **Scored field plans.** One at a time, ten minutes each. This is the first thing a crowd would feel. The fix is processors: a larger server, or the two planning services on their own host (`planning-services.sh` runs anywhere the app can reach). While a plan waits, the member's screen says it is waiting its turn (it states no place in line, because the planning service reports none), a full line is refused in plain words with when to try again, and a status answer that fails is asked again up to five times before the screen gives up (`lib/plan-wait.mjs`, PW1-PW5).
 2. **Sign-ups past about 200 a minute.** A deliberate cap from the soft launch. Raising it is a one-line change once the server has the processors to hash that many passwords.
-3. **Signed-in pages.** Every member's screen is rendered and their co-op read from one database file on one disk. Not measured under load. A co-op's whole record is one stored document, so a very active co-op writes more slowly as it grows; `lib/workspace-capacity.mjs` pauses growth before that hurts.
+3. **Signed-in pages.** Every member's screen is rendered and their co-op read from one database file on one disk. About 60 requests a second on one processor with a small co-op (table above); not measured with large co-ops or many co-ops written at once. A co-op's whole record is one stored document, so a very active co-op writes more slowly as it grows; `lib/workspace-capacity.mjs` pauses growth before that hurts.
 4. **One server.** No second copy. If it stops, the site stops until it restarts. Backups run and are restore-checked at every release.
 
 ## In a surge
@@ -45,4 +59,4 @@ Sketches for woods, the percentage slider's preview of a woods corridor, the rec
 3. If plans queue: move the planning services to their own host.
 4. Put a content network in front of the site for the public pages if the traffic is mostly readers.
 
-Not done: a load test of signed-in use; a second server; a queue position shown to a member whose plan is waiting.
+Not done: a load test with large co-ops or with many members writing at once; a second server; a place in line shown to a member whose plan is waiting (the screen says it is waiting; the planning service does not report a place).
