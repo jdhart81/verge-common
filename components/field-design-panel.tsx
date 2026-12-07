@@ -13,6 +13,7 @@ import { WOODS_CHOICE, woodlotOptions } from '@/lib/woodlot-options.mjs';
 import { sketchFromLayout } from '@/lib/land-sketch.mjs';
 import { coopNetwork } from '@/lib/woodlot-network.mjs';
 import { LandFromAbove } from '@/components/land-from-above';
+import { afterFailure, waitWords } from '@/lib/plan-wait.mjs';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Button } from '@/components/ui/button';
 import {
@@ -270,6 +271,7 @@ export function FieldDesignPanel({
     layoutIds: string[];
     done: number;
     total: number;
+    state?: string;
   } | null>(null);
   const [result, setResult] = useState<unknown>(null);
   const [savedIds, setSavedIds] = useState<string[]>([]);
@@ -294,7 +296,10 @@ export function FieldDesignPanel({
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     const body = (await response.json()) as { error?: string; fieldDesign?: any };
     if (!response.ok)
-      throw new Error(body.error ?? 'The planning service did not answer.');
+      throw Object.assign(
+        new Error(body.error ?? 'The planning service did not answer.'),
+        { status: response.status },
+      );
     return body;
   }
   const fail = (e: unknown) => {
@@ -414,16 +419,27 @@ export function FieldDesignPanel({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [stage, buildId]);
 
-  // Scoring the plan: the same, then fetch the checked result.
+  // Scoring the plan: the same, then fetch the checked result. A question that fails is asked
+  // again (PW4): one dropped answer must not cost the member a plan that is still being made.
   useEffect(() => {
     if (stage !== 'scoring' || !job) return;
+    let asking = false;
+    let failures = 0;
     const timer = window.setInterval(async () => {
+      if (asking) return;
+      asking = true;
       try {
         const { fieldDesign: status } = await ask('status', {
           jobId: job.jobId,
         });
+        failures = 0;
         if (!alive.current) return;
-        setJob({ ...job, done: status.done, total: status.total });
+        setJob({
+          ...job,
+          done: status.done,
+          total: status.total,
+          state: status.state,
+        });
         if (!status.finished) return;
         window.clearInterval(timer);
         const { fieldDesign } = await ask('result', {
@@ -434,10 +450,18 @@ export function FieldDesignPanel({
         setResult(fieldDesign);
         setStage('result');
       } catch (e) {
+        failures += 1;
+        const { giveUp } = afterFailure(
+          failures,
+          (e as { status?: number }).status,
+        );
+        if (!giveUp) return;
         window.clearInterval(timer);
         fail(e);
         // a plan picked up after leaving the page has no layouts to go back to
         if (alive.current) setStage(resumedPlace.length || !picked ? 'land' : 'options');
+      } finally {
+        asking = false;
       }
     }, POLL_MS);
     return () => window.clearInterval(timer);
@@ -810,17 +834,16 @@ export function FieldDesignPanel({
 
       {stage === 'scoring' && job && (
         <section className="crew-ask" aria-live="polite">
-          <h4 className="crew-question">Working out 40 years</h4>
-          <p>
-            The planting is being grown, season by season, in many simulated
-            runs. This takes a few minutes. You can leave and come back; it will be here.
-          </p>
-          <div className="plan-progress" data-busy="yes">
+          <h4 className="crew-question">{waitWords(job).heading}</h4>
+          <p>{waitWords(job).text}</p>
+          <div
+            className="plan-progress"
+            data-busy="yes"
+            data-waiting={waitWords(job).waiting ? 'yes' : undefined}
+          >
             <span />
           </div>
-          <p className="small">
-            {job.done} of {job.total} done
-          </p>
+          <p className="small">{waitWords(job).progress}</p>
         </section>
       )}
 
