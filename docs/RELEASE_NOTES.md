@@ -1,3 +1,10 @@
+## v0.11.0 — first steps that can be finished (deployed 7 December 2026, 13:12 UTC, commit `2bdf01a`)
+
+See the [receipt](history/RELEASE_FIRST_STEPS_2026-12-07.md).
+
+- The next step leads from a first place to your land, its outline and a first plan, and never to a screen that cannot be finished.
+- The consent switch on an outline names both uses of the land's location.
+
 ## v0.11.0 — a waiting plan says how many are ahead (deployed 7 December 2026, 05:03 UTC, commit `350f50f`)
 
 See the [receipt](history/RELEASE_PLAN_PLACE_2026-12-07.md).
