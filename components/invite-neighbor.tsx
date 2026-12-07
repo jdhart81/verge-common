@@ -1,7 +1,7 @@
 'use client';
 // "Bring in a neighbor": the member shares a link themselves, through their own device or by
 // copying it (lib/neighbor-invite.mjs, IV1-IV4). The software sends nothing.
-import { useId, useState } from 'react';
+import { useId, useMemo, useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import {
@@ -9,6 +9,23 @@ import {
   inviteText,
   inviteWays,
 } from '@/lib/neighbor-invite.mjs';
+import { inviteNext } from '@/lib/open-stretches.mjs';
+
+type Next = {
+  result: { mapped: boolean; stretches: unknown[] };
+  words: {
+    headline: string;
+    detail: string;
+    rows: { rank: number; size: string }[];
+  };
+  drawing: {
+    width: number;
+    height: number;
+    network: string;
+    land: string;
+    stretches: { rank: number; d: string; at: [number, number] }[];
+  } | null;
+} | null;
 
 type Message = { title: string; text: string; url: string };
 
@@ -33,6 +50,12 @@ export function InviteNeighbor({
     publicPage: boolean;
     askSteward: boolean;
   };
+  // OS2: worked out here, in a steward's browser; null for everyone else.
+  const next = useMemo(
+    () => inviteNext(state, { steward }) as Next,
+    [state, steward],
+  );
+  const [corridor, setCorridor] = useState(false);
   const [label, setLabel] = useState('');
   const [message, setMessage] = useState<Message | null>(null);
   const [busy, setBusy] = useState(false);
@@ -61,6 +84,7 @@ export function InviteNeighbor({
           link: location.origin + result.link,
           kind: 'invitation',
           expiresAt: Date.now() + 7 * 86400000,
+          reason: corridor ? 'corridor' : undefined,
         }) as Message,
       );
       setLabel('');
@@ -112,6 +136,69 @@ export function InviteNeighbor({
         One more piece of land is where a corridor begins. You send the link
         yourself; VergeCommon sends nothing and looks nobody up.
       </p>
+
+      {next && (
+        <section className="invite-next" data-invite-next>
+          <p className="crew-question">Where to invite next</p>
+          <p>{next.words.headline}</p>
+          {next.drawing && next.words.rows.length > 0 && (
+            <>
+              <svg
+                viewBox={`0 0 ${next.drawing.width} ${next.drawing.height}`}
+                aria-labelledby={`${id}-next-map`}
+              >
+                <title id={`${id}-next-map`}>
+                  The mapped corridor network, land already recorded, and the
+                  numbered stretches without member land
+                </title>
+                <path d={next.drawing.network} className="invite-next-network" />
+                <path d={next.drawing.land} className="invite-next-land" />
+                {next.drawing.stretches.map((stretch) => (
+                  <path
+                    key={stretch.rank}
+                    d={stretch.d}
+                    className="invite-next-open"
+                  />
+                ))}
+                {next.drawing.stretches.map((stretch) => (
+                  <g
+                    key={stretch.rank}
+                    transform={`translate(${stretch.at[0]} ${stretch.at[1]})`}
+                  >
+                    <circle r="11" className="invite-next-pin" />
+                    <text textAnchor="middle" dy="4">
+                      {stretch.rank}
+                    </text>
+                  </g>
+                ))}
+              </svg>
+              <ul className="invite-next-key">
+                <li>
+                  <span className="invite-next-swatch is-open" /> No member land
+                  yet
+                </li>
+                <li>
+                  <span className="invite-next-swatch is-land" /> Land recorded
+                  in the co-op
+                </li>
+                <li>
+                  <span className="invite-next-swatch is-corridor" /> Mapped
+                  corridor
+                </li>
+              </ul>
+              <ol className="invite-next-list">
+                {next.words.rows.map((row) => (
+                  <li key={row.rank}>
+                    Stretch {row.rank}: about {row.size} of mapped corridor
+                  </li>
+                ))}
+              </ol>
+            </>
+          )}
+          <p className="small">{next.words.detail}</p>
+          <p className="small">Only stewards see this map.</p>
+        </section>
+      )}
 
       {message ? (
         <section className="crew-ask" data-invite-message>
@@ -173,6 +260,17 @@ export function InviteNeighbor({
                 required
                 maxLength={120}
               />
+              {next?.result.mapped && next.words.rows.length > 0 && (
+                <label className="invite-next-why">
+                  <input
+                    type="checkbox"
+                    checked={corridor}
+                    onChange={(e) => setCorridor(e.target.checked)}
+                  />{' '}
+                  Say why: their land may help join the corridor. The message
+                  names no place.
+                </label>
+              )}
               <Button type="submit" disabled={busy || disabled}>
                 Make a single-use invitation
               </Button>

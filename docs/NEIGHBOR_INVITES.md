@@ -48,3 +48,17 @@ Counts are software records, not verified attendance or environmental impact.
 - Should a member who is not a steward be able to prepare an invitation for a woodlot they recorded themselves?
 - Should the printable card carry the co-op's public progress page, or only the `/woodland/` explainer, for co-ops that publish nothing?
 - How long should frontier invitations last? Today's default lifetime may be short for a neighbour met at a town meeting.
+
+## Where to invite next (stewards)
+
+Built 6 December 2026 (`lib/open-stretches.mjs`, tests OS1 to OS5 in `tests/open-stretches.test.mjs`).
+
+On the "Bring in a neighbor" card a steward sees the co-op's mapped corridor network with the stretches that no member's land lies on yet, numbered largest first, and the size of each.
+
+- It reads only the latest reviewed corridor layers and the reviewed outlines of recorded land. A draft map is never used.
+- It is worked out in the steward's browser. Nothing is stored or sent. Members who are not stewards do not see it, because where the open stretches are shows where neighbors' land is.
+- Places, never people. A stretch has a number, a size and a shape. The app holds no list of owners and looks nobody up; the steward knows their neighbors.
+- "Largest" means the largest piece of mapped corridor without member land. It is not a judgment of the land or of anyone's willingness, and the standing limit applies: structural connectivity only.
+- A steward making an invitation may tick "Say why". The message then carries one fixed sentence: part of the corridor has no member's land on it yet, the neighbor's land may help join it, their land stays theirs and each owner agrees only for their own plot. It names no place, size or person.
+
+Not done: ranking a stretch by which links it would complete (the engine ranks recorded woodlots, in "Find the next woodlots"); an invitation made from one parcel; the same card in the iOS app.
