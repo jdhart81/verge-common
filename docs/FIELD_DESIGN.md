@@ -27,12 +27,24 @@ Field designs are off unless all four settings are present on the server:
 
 | Setting | Value |
 |---|---|
-| `VERGE_DESIGN_HOST_URL` | the design service's address (HTTPS) |
-| `VERGE_SITE_HOST_URL` | the site service's address (HTTPS) |
+| `VERGE_DESIGN_HOST_URL` | the design service's address (HTTPS, or HTTP on a private network the app shares with it) |
+| `VERGE_SITE_HOST_URL` | the site service's address (the same rule) |
 | `VERGE_DESIGN_HOST_TOKEN` | the bearer token both services were started with |
 | `VERGE_DESIGN_ENGINE_VERSION` | the designer version the services run; jobs are pinned to it |
 
 Both services are the designer's container image with two different commands. Deploying them is an owner decision.
+
+### On the hosted site
+
+Since 7 December 2026 vergecommon.com runs both services on the same server as the app (owner's decision: no extra hosting cost while use is small).
+
+- Two containers from one image built from contour-alley-designer `fb26f35` (engine 0.7.0, PyPy): `vergecommon-design` and `vergecommon-site`. They sit on the app's private container network with no published ports, read-only, with all capabilities dropped. Only the app can reach them, by name, so the addresses are `http://vergecommon-design:8080` and `http://vergecommon-site:8080`: plain HTTP that never leaves the server.
+- The design service is held to one processor and 1.2 GB with one simulation worker, so a plan cannot starve the app. The site service is held to half a processor and 300 MB.
+- The token is made on the server, kept root-only beside the other secrets and never printed.
+- Measured on that server with a synthetic 10.7 ha field: the site read in 6 to 12 seconds, three ready layouts in 21 seconds, and one scored layout (a native hedge) in 10 minutes 5 seconds with a peak of 624 MB, ending `confirmed (model)`. The app answered in under 0.4 seconds throughout. Ten minutes is slow: the screen keeps a plan in progress and picks it up again, and the time falls with more processors.
+- The first attempt, with two workers inside 800 MB, was stopped by the memory limit and the job reported `failed`; nothing else was affected.
+
+Move the services to their own host when plans queue: one plan runs at a time, and a second waits.
 
 ## The six calls
 
