@@ -12,6 +12,8 @@ export function accountPage({
   hasPassword = true,
   socialContent,
   providerPreview = false,
+  // Design and Manage Pro (billing.mjs), or null when billing is off.
+  pro = null,
 }) {
   const input = (name, label, type = 'text', extra = '', hint = '') =>
     `<div><label>${label}<input name="${name}" type="${type}" required ${extra}${hint ? ` aria-describedby="${name}-hint"` : ''}></label>${hint ? `<small id="${name}-hint" class="field-hint">${hint}</small>` : ''}</div>`;
@@ -47,6 +49,12 @@ export function accountPage({
     if (recoveryCode)
       body += `<section><h2>Save your recovery code now</h2><p>This is shown once. Keep it in your password manager. Anyone with it can reset your account.</p><code>${escape(recoveryCode)}</code></section>`;
     body += `<p class="account-actions"><a class="button" href="${escape(returnTo)}">${returnTo === '/workspace/' ? 'Open your co-ops' : 'Continue to your co-op'}</a><a href="/network/">Explore projects</a></p>`;
+    if (pro)
+      body += `<section class="account-pro"><h2>Design and Manage Pro</h2>${
+        pro.pro
+          ? `<p>You are a Pro member. ${Number(pro.layoutsThisMonth)} of ${Number(pro.layoutsPerMonth)} scored layouts used this month.</p>`
+          : `<p>Your first scored plan is free. Pro adds up to ${Number(pro.layoutsPerMonth)} scored layouts a month. Sketches are always free.</p><form method="post" action="/billing/checkout"><button class="button" type="submit">See Design and Manage Pro</button></form>`
+      }${pro.hasCustomer ? '<form method="post" action="/billing/portal"><button type="submit">Manage subscription</button></form>' : ''}<p class="small">Payment is taken by Stripe on Stripe’s own pages. VergeCommon never sees your card.</p></section>`;
     if (token)
       body += `<section><h2>Copy your device or agent token</h2><p>Shown once. Store it securely; paste it only into your trusted VergeCommon client.</p><code>${escape(token)}</code></section>`;
     body += `<details class="account-devices"${token ? ' open' : ''}><summary>Devices and agents${tokens.length ? ` · ${tokens.length} connected` : ''}</summary><p>You can use VergeCommon in this browser without setting anything up here. Open this section to connect a separate app or an AI agent.</p><p>A token is an access key. Create a separate one per device or agent and choose what it can do. Tokens expire after 90 days. Revoke lost devices here; access ends on their next request.</p>${form('token', input('label', 'Device or agent name', 'text', 'maxlength="80"') + '<label>Permissions<select name="scope"><option value="app:read">App: read my co-ops</option><option value="app:write">App: read and participate</option><option value="mcp:read">Agent: read my co-ops</option><option value="mcp:write">Agent: read and limited participation</option></select></label>', 'Create token')}<ul>${tokens.map((t) => `<li>${escape(t.label)} — ${escape(JSON.parse(t.scopes).join(', '))} — expires ${new Date(t.expires_at).toISOString().slice(0, 10)}${form('revoke', `<input type="hidden" name="id" value="${escape(t.id)}">`, 'Revoke')}</li>`).join('')}</ul><p>Agent endpoint: <code>https://vergecommon.com/mcp</code>. Send your token as a Bearer Authorization header. Agents cannot approve finance, legal agreements or membership privileges.</p></details>`;

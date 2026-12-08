@@ -312,8 +312,12 @@ export function FieldDesignPanel({
       );
     return body;
   }
+  // BP5: a refusal with status 402 is the server saying more scored plans are part of Pro.
+  const [proOffer, setProOffer] = useState(false);
   const fail = (e: unknown) => {
-    if (alive.current) setError(e instanceof Error ? e.message : String(e));
+    if (!alive.current) return;
+    setError(e instanceof Error ? e.message : String(e));
+    setProOffer((e as { status?: number })?.status === 402);
   };
   // A plan in progress is remembered on this device (lib/field-design-resume.mjs, RS1-RS4).
   const forget = () => {
@@ -594,6 +598,15 @@ export function FieldDesignPanel({
         <p className="notice" role="alert">
           {error}
         </p>
+      )}
+      {error && proOffer && (
+        <form method="post" action="/billing/checkout" data-pro-offer>
+          <Button type="submit">See Design and Manage Pro</Button>
+          <p className="small">
+            Payment is taken by Stripe on Stripe’s own pages. VergeCommon
+            never sees your card.
+          </p>
+        </form>
       )}
 
       {stage === 'land' && (
