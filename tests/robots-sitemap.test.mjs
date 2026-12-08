@@ -17,6 +17,7 @@ const publicPaths = new Set([
   '/',
   '/network/',
   '/demo/',
+  '/try/',
   '/woodland/',
   '/privacy/',
   '/terms/',

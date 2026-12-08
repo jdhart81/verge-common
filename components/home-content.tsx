@@ -99,7 +99,7 @@ export function HomeContent({
               </div>
               <p className="home-try">
                 {t.justLooking}{' '}
-                <Link href="/demo/">{t.tryWithoutAccount}</Link>
+                <Link href="/try/">{t.tryWithoutAccount}</Link>
               </p>
               <p className="home-try">
                 <Link

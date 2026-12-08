@@ -11,6 +11,7 @@ import {
   quickStart,
   runQuickStart,
 } from '@/lib/quick-start.mjs';
+import { takeOutline } from '@/lib/try-plan.mjs';
 
 export function QuickStart({
   onDone,
@@ -18,7 +19,11 @@ export function QuickStart({
   onDone: (coopId: string, planned: boolean) => void;
 }) {
   const [landName, setLandName] = useState('');
-  const [outline, setOutline] = useState('');
+  // TP3: an outline kept on the try page is offered here once. This screen is drawn in the
+  // browser only, after the member's co-ops have loaded.
+  const [outline, setOutline] = useState(() =>
+    typeof window === 'undefined' ? '' : takeOutline(window.sessionStorage),
+  );
   const [confirmed, setConfirmed] = useState(false);
   const [outside, setOutside] = useState(false);
   const [busy, setBusy] = useState(false);
