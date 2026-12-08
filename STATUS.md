@@ -2,7 +2,9 @@
 
 ## Try it without an account — deployed 8 December 2026
 
-**Production runs v0.11.0, commit `7a36a10e2a73be6f457cdd79be4bd8bdaff908cc` on `main`, since 8 December 2026 at 23:19:23 UTC.** The sign-in page and the home page show the regeneration story: hedges, tree rows, a working woodlot and veins of woods left to grow old, joining into one shared landscape. Design and Manage Pro, with plan documents and an AI design guide, is in the code and switched off until its Stripe settings are added. Receipt: [docs/history/RELEASE_REGENERATION_SKYLINE_2026-12-08.md](docs/history/RELEASE_REGENERATION_SKYLINE_2026-12-08.md).
+**Production runs v0.11.0, commit `13c5445b4d65b1b661c0ca705c24c619212e510d` on `main`, since 8 December 2026 at 23:46:54 UTC.** The home page has one animated picture, the regeneration story, under the headline with its title, six steps and captions; the sign-in page shows the same story. Design and Manage Pro, with plan documents and an AI design guide, is in the code and switched off until its Stripe settings are added. Receipt: [docs/history/RELEASE_ONE_PICTURE_2026-12-08.md](docs/history/RELEASE_ONE_PICTURE_2026-12-08.md).
+
+**Deployed as commit `7a36a10e2a73be6f457cdd79be4bd8bdaff908cc` on `main` on 8 December 2026 at 23:19:23 UTC (since superseded by `13c5445`, above).** The regeneration story was kept below the skyline. Receipt: [docs/history/RELEASE_REGENERATION_SKYLINE_2026-12-08.md](docs/history/RELEASE_REGENERATION_SKYLINE_2026-12-08.md).
 
 **Deployed as commit `2dbb43f839543bc501f1fc7ee2eada68474675d1` on `main` on 8 December 2026 at 22:53:25 UTC (since superseded by `7a36a10`, above).** The regeneration story first went live on the sign-in page and the home page. Receipt: [docs/history/RELEASE_REGENERATION_STORY_2026-12-08.md](docs/history/RELEASE_REGENERATION_STORY_2026-12-08.md).
 
