@@ -1,3 +1,10 @@
+## v0.11.0 — draw land on a map (deployed 8 December 2026, 01:00 UTC, commit `eec7b0b`)
+
+See the [receipt](history/RELEASE_DRAW_LAND_2026-12-08.md).
+
+- Draw your land by tapping its corners on a map, with an aerial photo when you ask for one.
+- A scored plan reads in acres, feet and dollars, in plain sentences, with its drawing.
+
 ## v0.11.0 — a short start (deployed 8 December 2026, 00:12 UTC, commit `389d4ee`)
 
 See the [receipt](history/RELEASE_QUICK_START_2026-12-08.md).
