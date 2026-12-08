@@ -3,6 +3,8 @@
 // (lib/field-design-flow.mjs, FX1-FX6; server/field-design.mjs, FS1-FS6). The engine's drawing
 // is shown as a picture, every figure keeps its label, and nothing is kept until the member
 // saves it. The server applies every rule; this only asks.
+import { DesignGuide, type GuideStatus } from '@/components/design-guide';
+import { documentHref, proExtras } from '@/lib/pro-extras.mjs';
 import {
   canChange,
   currentStep,
@@ -312,6 +314,21 @@ export function FieldDesignPanel({
       );
     return body;
   }
+  // PX1: what Pro adds to kept plans, from the server. No answer means nothing is shown.
+  const [extras, setExtras] = useState(() => proExtras(null));
+  const [guideFor, setGuideFor] = useState('');
+  useEffect(() => {
+    let live = true;
+    fetch('/pro/status')
+      .then((r) => (r.ok ? r.json() : null))
+      .then((body) => {
+        if (live) setExtras(proExtras(body));
+      })
+      .catch(() => {});
+    return () => {
+      live = false;
+    };
+  }, []);
   // BP5: a refusal with status 402 is the server saying more scored plans are part of Pro.
   const [proOffer, setProOffer] = useState(false);
   const fail = (e: unknown) => {
@@ -988,6 +1005,30 @@ export function FieldDesignPanel({
                         : 'Share the figures with my co-op'}
                     </Button>
                   )}
+                  {extras.documents && (
+                    <a
+                      className="crew-link"
+                      href={documentHref(coopId, design.id)}
+                      target="_blank"
+                      rel="noopener"
+                      data-plan-document
+                    >
+                      Open as a document
+                    </a>
+                  )}
+                  {extras.guide && (
+                    <button
+                      type="button"
+                      className="crew-link"
+                      onClick={() =>
+                        setGuideFor(guideFor === design.id ? '' : design.id)
+                      }
+                    >
+                      {guideFor === design.id
+                        ? 'Close the AI guide'
+                        : 'Ask the AI guide'}
+                    </button>
+                  )}
                   {design.canRemove && (
                     <button
                       type="button"
@@ -1001,9 +1042,24 @@ export function FieldDesignPanel({
                     </button>
                   )}
                 </div>
+                {extras.guide && guideFor === design.id && (
+                  <DesignGuide
+                    coopId={coopId}
+                    designId={design.id}
+                    status={extras.guide as GuideStatus}
+                  />
+                )}
               </article>
             ))}
           </div>
+          {extras.offer && (
+            <form method="post" action="/billing/checkout" data-pro-extras-offer>
+              <p className="small">{extras.offer}</p>
+              <Button type="submit" variant="outline">
+                See Design and Manage Pro
+              </Button>
+            </form>
+          )}
         </section>
       )}
     </section>

@@ -52,8 +52,8 @@ export function accountPage({
     if (pro)
       body += `<section class="account-pro"><h2>Design and Manage Pro</h2>${
         pro.pro
-          ? `<p>You are a Pro member. ${Number(pro.layoutsThisMonth)} of ${Number(pro.layoutsPerMonth)} scored layouts used this month.</p>`
-          : `<p>Your first scored plan is free. Pro adds up to ${Number(pro.layoutsPerMonth)} scored layouts a month. Sketches are always free.</p><form method="post" action="/billing/checkout"><button class="button" type="submit">See Design and Manage Pro</button></form>`
+          ? `<p>You are a Pro member. ${Number(pro.layoutsThisMonth)} of ${Number(pro.layoutsPerMonth)} scored layouts used this month. Each plan you keep opens as a document to print${pro.guide ? ', and you can ask the AI guide about it' : ''}, under Plan my land.</p>`
+          : `<p>Your first scored plan is free. Pro adds up to ${Number(pro.layoutsPerMonth)} scored layouts a month, a document to print for each plan you keep${pro.guide ? ', and an AI guide to ask about your plans' : ''}. Sketches are always free.</p><form method="post" action="/billing/checkout"><button class="button" type="submit">See Design and Manage Pro</button></form>`
       }${pro.hasCustomer ? '<form method="post" action="/billing/portal"><button type="submit">Manage subscription</button></form>' : ''}<p class="small">Payment is taken by Stripe on Stripe’s own pages. VergeCommon never sees your card.</p></section>`;
     if (token)
       body += `<section><h2>Copy your device or agent token</h2><p>Shown once. Store it securely; paste it only into your trusted VergeCommon client.</p><code>${escape(token)}</code></section>`;
