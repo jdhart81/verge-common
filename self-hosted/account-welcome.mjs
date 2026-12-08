@@ -1,5 +1,5 @@
 import { termsCheckbox } from './terms.mjs';
-import { LANDSCAPE_NAMES, signInStory } from './sign-in-story.mjs';
+import { regenerationStory } from './regeneration-story.mjs';
 export const escape = (value) =>
   String(value ?? '').replace(
     /[&<>"']/g,
@@ -20,10 +20,9 @@ export function welcomePage({
   message = '',
   socialProviders = [],
   providerPreview = false,
-  // SS5: no landscape is favored; each visit may open on any of them.
-  landscapeName = LANDSCAPE_NAMES[Math.floor(Math.random() * LANDSCAPE_NAMES.length)],
 }) {
-  const landscape = signInStory(landscapeName);
+  // RS5: the sign-in page shows the one regeneration story, as a tall window onto it.
+  const landscape = regenerationStory({ shape: 'tall' });
   const link = (next) =>
     escape(
       '/account?' +
