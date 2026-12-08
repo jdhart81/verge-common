@@ -1,3 +1,4 @@
+import { getChatGPTUser } from '@/app/chatgpt-auth';
 import { fieldDesignConfig } from '@/lib/field-design-config.mjs';
 import { getD1 } from '@/db/d1';
 import {
@@ -89,7 +90,18 @@ export async function POST(request: Request) {
         throw new DomainError(
           'You can create up to 20 co-ops in this release.',
         );
-      const s = newWorkspace(data.payload, user, Date.now(), requestId);
+      // QS2: a start that names no member takes the account's own name.
+      const s = newWorkspace(
+        {
+          ...data.payload,
+          displayName:
+            data.payload?.displayName ||
+            (await getChatGPTUser())?.displayName,
+        },
+        user,
+        Date.now(),
+        requestId,
+      );
       await getD1()
         .prepare(
           'INSERT INTO workspaces (id,owner_id,name,region,summary,visibility,state_json,version,created_at,updated_at) VALUES (?,?,?,?,?,?,?,?,?,?)',
