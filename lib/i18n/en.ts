@@ -179,6 +179,7 @@ export const en = {
   viridisServices:
     'Old-growth corridor mapping from Viridis (separate service)',
   source: 'Source',
+  listedOnGlama: 'Listed on Glama',
   getUpdates: 'Get updates',
 
   // Conservation landscape illustration and accessibility
