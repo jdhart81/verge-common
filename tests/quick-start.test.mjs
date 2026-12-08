@@ -23,7 +23,7 @@ const good = (extra = {}) => quickStart({ landName: '  Back   woods ', geometry,
 await test('QS1 the screen asks for a name, an outline and one confirmation', () => {
   const inputs = [...screen.matchAll(/name="([a-zA-Z]+)"/g)].map((m) => m[1]);
   assert.deepEqual(inputs, ['landName', 'confirmed', 'outside']);
-  assert.match(screen, /<BoundaryEditor value=\{outline\} onChange=\{setOutline\}/);
+  assert.match(screen, /<DrawLand value=\{outline\} onChange=\{setOutline\}/);
   assert.equal(quickStart({ landName: ' ', geometry, confirmed: true }).error, 'Give your land a name.');
   assert.match(quickStart({ landName: 'x', geometry: null, confirmed: true }).error, /^Draw the outline of your land first\./);
   assert.match(quickStart({ landName: 'x', geometry: { type: 'Polygon', coordinates: [[[0, 0], [1, 1], [0, 0]]] }, confirmed: true }).error, /^Draw the outline/);
