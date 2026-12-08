@@ -13,6 +13,8 @@
 //  RS5 it is one system: the tall picture is a window onto the wide one, never a second drawing;
 //  RS6 working wood is drawn only outside the veins: no stump and no log stack sits on a vein,
 //      because inside a corridor the crown trees are never cut;
+//  RS8 nothing grows in the air: every vein, and the crown of every old tree on it, lies below
+//      the skyline of the far ridge;
 //  RS7 the same call always gives the same picture, and `ids` keeps several pictures on one page
 //      from sharing an id.
 
@@ -55,16 +57,28 @@ const ROWS = [
   [[586, 470], [660, 474], [748, 482]],
   [[600, 516], [690, 520], [786, 528]],
 ];
-const CREEK = 'M652 196C604 250 704 286 646 338S566 418 612 470S700 520 664 572';
+// The far ridge, as quadratic segments [start, control, end]. It is the skyline: above it is air.
+const RIDGE = [[[0, 232], [160, 150], [340, 204]], [[340, 204], [520, 258], [652, 176]], [[652, 176], [784, 94], [900, 150]], [[900, 150], [1016, 206], [1200, 214]]];
+/** RS8: the height of the land's skyline at `x`. */
+export const skyline = (x) => {
+  const [a, c, b] = RIDGE.find(([start, , end]) => x >= start[0] && x <= end[0]) ?? RIDGE.at(-1);
+  let lo = 0, hi = 1;
+  for (let i = 0; i < 30; i++) {
+    const t = (lo + hi) / 2;
+    if ((1 - t) ** 2 * a[0] + 2 * t * (1 - t) * c[0] + t ** 2 * b[0] < x) lo = t; else hi = t;
+  }
+  const t = (lo + hi) / 2;
+  return (1 - t) ** 2 * a[1] + 2 * t * (1 - t) * c[1] + t ** 2 * b[1];
+};
+const CREEK = 'M652 200C604 250 704 286 646 338S566 418 612 470S700 520 664 572';
 // The working woodlots: [centre x, centre y, half width, half height, trees].
 const WOODLOTS = [[500, 284, 104, 36, 30], [842, 288, 86, 30, 23], [150, 290, 100, 28, 23], [1078, 282, 76, 24, 14]];
 // Veins of woods left to grow old: a trunk down the creek and branches into every woodlot and
 // out along the hedges, the way a stream gathers its tributaries.
 const VEINS = [
-  [24, [[652, 196], [628, 240], [672, 286], [646, 338], [590, 392], [596, 440]]],
-  [15, [[652, 196], [596, 176], [520, 188], [452, 178]]],
-  [15, [[652, 196], [722, 170], [800, 178], [880, 160]]],
-  [9, [[520, 188], [500, 166]]],
+  [24, [[652, 210], [628, 244], [672, 286], [646, 338], [590, 392], [596, 440]]],
+  [13, [[650, 214], [604, 238], [552, 248]]],
+  [15, [[652, 210], [722, 178], [800, 180], [880, 174]]],
   [9, [[800, 178], [820, 200]]],
   [18, [[664, 292], [590, 286], [520, 270], [440, 282]]],
   [10, [[520, 270], [498, 244]]],
@@ -116,6 +130,8 @@ const smooth = (line) => {
 // Things farther up the picture are farther away, so they are drawn smaller.
 const depth = (y) => r1(0.5 + Math.max(0, y - 150) / 520);
 export const veinPoints = () => VEINS.flatMap(([, line]) => along(line, 6));
+export const veinEdges = () => VEINS.flatMap(([width, line]) => along(line, 6).map(([x, y]) => [x, y - width / 2]));
+export const OLD_TREE_HEIGHT = 58;
 
 const CSS =
   '@media (prefers-reduced-motion: no-preference){' +
@@ -193,7 +209,7 @@ export function regenerationStory({ shape = 'wide', still = false, ids = '' } = 
 
   const body =
     `<path fill="url(#rsky)" d="M0 0h1200v560H0z"/><circle cx="676" cy="96" r="50" fill="#f0f1cf" opacity=".75"/>` +
-    `<path d="M0 232Q160 150 340 204T652 176T900 150T1200 214V560H0Z" fill="#7da07c"/>` +
+    `<path d="M${RIDGE[0][0].join(' ')}${RIDGE.map(([, c, b]) => `Q${c.join(' ')} ${b.join(' ')}`).join('')}V560H0Z" fill="#7da07c"/>` +
     `<path d="M0 268Q210 214 430 262T770 234T1200 262V560H0Z" fill="#5d8762"/>` +
     `<path d="M0 316Q300 286 600 312T1200 300V560H0Z" fill="#84935b"/>` +
     fields +
