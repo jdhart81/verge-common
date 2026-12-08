@@ -16,7 +16,7 @@
 //  PC6 VERGE_PAGE_CACHE=0 turns it off, and a render that fails is passed on, never kept.
 import { resolveHomeLocale } from '../lib/i18n/locale.mjs';
 
-export const PUBLIC_PAGES = Object.freeze(['/', '/network/', '/woodland/', '/privacy/', '/terms/', '/support/', '/support-project/', '/demo/']);
+export const PUBLIC_PAGES = Object.freeze(['/', '/network/', '/woodland/', '/privacy/', '/terms/', '/support/', '/support-project/', '/demo/', '/try/']);
 export const PAGE_CACHE_DEFAULTS = Object.freeze({ ttlMs: 30_000, maxEntries: 32, maxBytes: 2_000_000 });
 // A request carrying any of these asks the router for a fragment, not the page.
 const ROUTER_HEADERS = ['rsc', 'next-router-state-tree', 'next-router-prefetch', 'next-router-segment-prefetch', 'next-url', 'x-vinext-interception-context', 'x-vinext-interception-id', 'x-vinext-mounted-slots', 'x-vinext-rsc-render-mode', 'x-vinext-rsc-state-fingerprint'];

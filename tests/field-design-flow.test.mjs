@@ -169,3 +169,12 @@ await test('OT1 OT2 OT3 the tab is open; only field and yard plans wait on servi
   assert.match(panel, /item\.drawn \?/, 'an outline is enough to start');
   assert.match(panel, /disabled=\{!!fieldChoiceBlock\(land, fields\)\}/);
 });
+
+await test('FX7 the region question says plant lists exist for these regions only, and what works elsewhere', async () => {
+  const { REGION_NOTE } = await import('../lib/field-design-flow.mjs');
+  assert.deepEqual(REGION_CHOICES.map((choice) => choice.id).sort(), [...REGIONS].sort(), 'the choices are the engine’s regions');
+  assert.match(REGION_NOTE, /these three regions so far/);
+  assert.match(REGION_NOTE, /choose Woods, whose sketches work anywhere/);
+  assert.equal(REGION_CHOICES.length, 3, 'the note says three');
+  assert.match(readFileSync(new URL('../components/field-design-panel.tsx', import.meta.url), 'utf8'), /data-region-note>\s*\{REGION_NOTE\}/);
+});

@@ -20,6 +20,7 @@ import {
   LAND_COVER_CHOICES,
   fieldChoiceBlock,
   REGION_CHOICES,
+  REGION_NOTE,
   landChoices,
   optionCards,
   planCards,
@@ -116,16 +117,21 @@ type WoodOption = {
 };
 
 // Woods: ready corridor sketches from the DFM engine, worked out here in the browser (WO1-WO5).
-function WoodsPlan({
+export function WoodsPlan({
   ring,
   state,
   onKeep,
   busy,
+  solo = false,
+  keepLabel = 'Keep this sketch',
 }: {
   ring: unknown;
   state: unknown;
   onKeep: (sketch: Record<string, unknown>) => void;
   busy: boolean;
+  // TP4: a visitor with no co-op is not told about a co-op's network.
+  solo?: boolean;
+  keepLabel?: string;
 }) {
   const made = useMemo(
     () =>
@@ -155,9 +161,11 @@ function WoodsPlan({
         {made.areaHa} hectares of woods. Here are ways to leave a corridor
         that grows old.
       </p>
-      <p className="notice" data-woods-network={made.network.state}>
-        {made.network.words}
-      </p>
+      {!solo && (
+        <p className="notice" data-woods-network={made.network.state}>
+          {made.network.words}
+        </p>
+      )}
       <LandFromAbove ready={step.overlay} title={option.title} />
       <div className="plan-options">
         {made.options.map((o) => {
@@ -216,7 +224,7 @@ function WoodsPlan({
           })
         }
       >
-        Keep this sketch
+        {keepLabel}
       </button>
       <p className="small" data-woods-note>
         {made.note}
@@ -692,6 +700,9 @@ export function FieldDesignPanel({
               </button>
             ))}
           </div>
+          <p className="small" data-region-note>
+            {REGION_NOTE}
+          </p>
         </fieldset>
       )}
 

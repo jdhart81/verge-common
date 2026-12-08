@@ -1,4 +1,5 @@
 'use client';
+import { coopTabs, shownTabs } from '@/lib/coop-tabs.mjs';
 import { QuickStart } from '@/components/quick-start';
 import { BrandLogo } from '@/components/brand-logo';
 import type { WoodlandState } from '@/components/woodland-panel';
@@ -391,16 +392,6 @@ const TAB_LABELS: Record<string, string> = {
   design: 'Plan my land',
 };
 const tabLabel = (s: string) => TAB_LABELS[s] ?? label(s);
-// Tabs a new co-op rarely needs on its first day.
-const MORE_TABS = [
-  'organizations',
-  'pooling',
-  'agreements',
-  'governance',
-  'ledger',
-  'history',
-  'settings',
-];
 function Status({ value }: { value: string }) {
   return <span className={`state-tag state-${value}`}>{label(value)}</span>;
 }
@@ -2957,22 +2948,14 @@ export function NetworkApp({
               {/* Everyday tabs first. Agreements, carbon records and settings stay one
                   click away, and open by themselves when one of them is selected. */}
               <TabsList className="coop-tabs">
-                {[
-                  'community',
-                  'start',
-                  'projects',
-                  ...(data.features?.woodland ? ['woodland'] : []),
-                  'parcels',
-                  'design',
-                  'monitoring',
-                  'evidence',
-                  'care',
-                  'helpers',
-                  'members',
-                  ...(showMoreTabs || MORE_TABS.includes(workspaceTab)
-                    ? MORE_TABS
-                    : []),
-                ].map((t) => (
+                {shownTabs(
+                  coopTabs({
+                    members: state.members,
+                    woodland: !!data.features?.woodland,
+                  }),
+                  workspaceTab,
+                  showMoreTabs,
+                ).list.map((t) => (
                   <TabsTrigger key={t} value={t}>
                     {tabLabel(t)}
                   </TabsTrigger>
@@ -2981,13 +2964,41 @@ export function NetworkApp({
               <button
                 type="button"
                 className="coop-tabs-more"
-                aria-expanded={showMoreTabs || MORE_TABS.includes(workspaceTab)}
-                disabled={MORE_TABS.includes(workspaceTab)}
+                aria-expanded={
+                  shownTabs(
+                    coopTabs({
+                      members: state.members,
+                      woodland: !!data.features?.woodland,
+                    }),
+                    workspaceTab,
+                    showMoreTabs,
+                  ).expanded
+                }
+                disabled={
+                  shownTabs(
+                    coopTabs({
+                      members: state.members,
+                      woodland: !!data.features?.woodland,
+                    }),
+                    workspaceTab,
+                    showMoreTabs,
+                  ).locked
+                }
                 onClick={() => setShowMoreTabs(!showMoreTabs)}
               >
-                {showMoreTabs || MORE_TABS.includes(workspaceTab)
+                {shownTabs(
+                  coopTabs({
+                    members: state.members,
+                    woodland: !!data.features?.woodland,
+                  }),
+                  workspaceTab,
+                  showMoreTabs,
+                ).expanded
                   ? 'Fewer tabs'
-                  : 'More: organizations, agreements, carbon records, history and settings'}
+                  : coopTabs({
+                      members: state.members,
+                      woodland: !!data.features?.woodland,
+                    }).moreLabel}
               </button>
               {data.features?.woodland && (
                 <TabsContent value="woodland">
