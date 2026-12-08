@@ -1,0 +1,55 @@
+// The app pages' Content-Security-Policy, on trial (self-hosted/page-policy.mjs):
+//  SP1 report-only by default; enforce and off by setting;
+//  SP2 HTML pages only, and never over a policy already there;
+//  SP3 scripts, frames, forms, plugins and base held to this site; only the map hosts besides;
+//  SP4 the hosts named are exactly those the app's screens name.
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { DATA_HOSTS, MAP_HOSTS, PAGE_POLICY, applyPagePolicy, policyHeader } from '../self-hosted/page-policy.mjs';
+import { PHOTO_SOURCE } from '../lib/land-overlay.mjs';
+import { STREAM_SOURCE } from '../lib/public-streams.mjs';
+
+const response = (headers = {}) => { const h = new Map(Object.entries(headers)); return { getHeader: (k) => h.get(k), setHeader: (k, v) => h.set(k, v), h }; };
+
+await test('SP1 on trial unless set otherwise', () => {
+  assert.equal(policyHeader({}), 'content-security-policy-report-only');
+  assert.equal(policyHeader({ VERGE_PAGE_POLICY: 'anything' }), 'content-security-policy-report-only');
+  assert.equal(policyHeader({ VERGE_PAGE_POLICY: ' Enforce ' }), 'content-security-policy');
+  for (const off of ['0', 'off', 'OFF']) assert.equal(policyHeader({ VERGE_PAGE_POLICY: off }), null);
+  const res = response({ 'content-type': 'text/html; charset=utf-8' });
+  assert.equal(applyPagePolicy(res, {}), true);
+  assert.equal(res.h.get('content-security-policy-report-only'), PAGE_POLICY);
+  assert.equal(res.h.has('content-security-policy'), false);
+  assert.equal(applyPagePolicy(response({ 'content-type': 'text/html' }), { VERGE_PAGE_POLICY: '0' }), false);
+});
+
+await test('SP2 HTML only, and never over an existing policy', () => {
+  for (const type of ['application/json', 'image/png', 'text/css', undefined]) assert.equal(applyPagePolicy(response(type ? { 'content-type': type } : {}), {}), false, String(type));
+  const strict = response({ 'content-type': 'text/html', 'content-security-policy': "default-src 'none'" });
+  assert.equal(applyPagePolicy(strict, {}), false);
+  assert.equal(strict.h.get('content-security-policy'), "default-src 'none'");
+  assert.equal(strict.h.has('content-security-policy-report-only'), false);
+  const server = readFileSync(new URL('../self-hosted/server.mjs', import.meta.url), 'utf8');
+  assert.equal((server.match(/applyPagePolicy\(res\);/g) ?? []).length, 2, 'cached pages and passed-through pages');
+});
+
+await test('SP3 this site only, apart from the map hosts', () => {
+  const rules = Object.fromEntries(PAGE_POLICY.split('; ').map((rule) => [rule.split(' ')[0], rule.split(' ').slice(1)]));
+  assert.deepEqual(rules['default-src'], ["'self'"]);
+  assert.deepEqual(rules['script-src'], ["'self'", "'unsafe-inline'"]);
+  assert.ok(!PAGE_POLICY.includes("'unsafe-eval'"));
+  for (const [rule, value] of [['object-src', "'none'"], ['base-uri', "'self'"], ['form-action', "'self'"], ['frame-ancestors', "'none'"]]) assert.deepEqual(rules[rule], [value]);
+  const outside = PAGE_POLICY.match(/https:\/\/[a-z0-9.-]+/g);
+  assert.deepEqual([...new Set(outside)].sort(), [...DATA_HOSTS].sort());
+  assert.ok(!PAGE_POLICY.includes('*'));
+  // outside hosts appear only for pictures and requests
+  for (const [rule, values] of Object.entries(rules)) if (!['img-src', 'connect-src'].includes(rule)) assert.ok(values.every((v) => !v.startsWith('https://')), rule);
+});
+
+await test('SP4 the hosts are the ones the app’s screens name', () => {
+  assert.ok(MAP_HOSTS.includes(`https://${PHOTO_SOURCE.host}`));
+  assert.ok(DATA_HOSTS.includes(`https://${STREAM_SOURCE.host}`));
+  assert.ok(readFileSync(new URL('../components/boundary-map.tsx', import.meta.url), 'utf8').includes('https://tiles.openfreemap.org/'));
+  assert.equal(DATA_HOSTS.length, 3);
+});

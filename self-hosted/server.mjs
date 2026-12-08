@@ -1,3 +1,4 @@
+import { applyPagePolicy } from './page-policy.mjs';
 import { createUpdates } from './updates.mjs';
 import {
   createSharedProjects,
@@ -822,6 +823,7 @@ export function createGateway({
         );
         for (const [key, value] of entry.headers) res.setHeader(key, value);
         res.setHeader('x-vergecommon-page', from);
+        applyPagePolicy(res);
         res.statusCode = entry.status;
         return res.end(entry.body);
       }
@@ -848,6 +850,7 @@ export function createGateway({
           res.setHeader(key, value);
       if (principal || url.pathname.startsWith('/api/'))
         res.setHeader('cache-control', 'private, no-store');
+      applyPagePolicy(res);
       res.statusCode = upstream.status;
       if (upstream.body && req.method !== 'HEAD') {
         const stream = Readable.fromWeb(upstream.body);
