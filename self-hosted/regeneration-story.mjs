@@ -3,8 +3,8 @@
 // share. Used on the sign-in page (tall) and the home page (wide).
 // Invariants (tests in tests/regeneration-story.test.mjs):
 //  RS1 the story runs in one order: neighbors' land lines, fruit and nut hedges along them, tree
-//      rows in the fields, the working woodlot, the veins that join them, the old trees along
-//      those veins, the links between homes, and birds last;
+//      rows in the fields, the working woodlot, the veins that join them, the links between
+//      homes as neighbors agree, the old trees along the veins, and birds last;
 //  RS2 motion plays only for people who have not asked for reduced motion. Everyone else, and
 //      any browser without animation, sees the finished picture at once;
 //  RS3 it is drawing and style only: no script, no outside file. It plays once and stops on the
@@ -21,7 +21,10 @@
 export const REGEN_LABEL = 'Illustration: neighbors’ fields edged with fruit and nut hedges, tree rows in the fields, a working woodlot, and veins of woods left to grow old that join them into one landscape the neighbors share.';
 
 // Seconds at which each part begins, and the gap between one plant and the next.
-export const REGEN_STEPS = Object.freeze({ lines: 0.3, hedges: 1.1, hedgeGap: 0.025, rows: 4.3, rowGap: 0.02, woodlot: 5.5, woodGap: 0.03, veins: 7.6, old: 8.6, oldGap: 0.03, shared: 11.2, birds: 12.2 });
+export const REGEN_STEPS = Object.freeze({ lines: 0.3, hedges: 1.1, hedgeGap: 0.025, rows: 4.3, rowGap: 0.02, woodlot: 5.5, woodGap: 0.03, veins: 7.6, shared: 8.8, old: 9.9, oldGap: 0.025, birds: 13.2 });
+// The six scenes the home page names, and the second each begins: your land, field edges, a
+// corridor sketched through the woods, neighbors agree, the woods grow old, the whole.
+export const REGEN_SCENES = Object.freeze([0, REGEN_STEPS.hedges, REGEN_STEPS.woodlot, REGEN_STEPS.shared, REGEN_STEPS.old, REGEN_STEPS.birds]);
 
 export const WIDE = Object.freeze({ x: 0, y: 0, w: 1200, h: 560 });
 export const TALL = Object.freeze({ x: 372, y: 0, w: 436, h: 560 });
