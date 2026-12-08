@@ -1897,3 +1897,36 @@ fieldset.crew-chips legend {
   border-radius: 0.6rem;
   background: #f4f6f1;
 }
+
+/* The AI design guide under a kept plan (components/design-guide.tsx). */
+.design-guide {
+  margin-top: 12px;
+  padding: 12px;
+  border: 1px solid #b3c3b4;
+  border-radius: 8px;
+  display: grid;
+  gap: 8px;
+}
+.design-guide-label {
+  margin: 0;
+}
+.design-guide-q {
+  margin: 0;
+  font-weight: 650;
+}
+.design-guide-a {
+  margin: 4px 0 0;
+  white-space: pre-wrap;
+}
+.design-guide-ask {
+  display: grid;
+  gap: 6px;
+}
+.design-guide-ask textarea {
+  font: inherit;
+  padding: 10px;
+  border: 1px solid #8b9e90;
+  border-radius: 7px;
+  width: 100%;
+  box-sizing: border-box;
+}

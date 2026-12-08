@@ -213,6 +213,25 @@ export default function PrivacyPage() {
           Survey a rounded box around the area, larger than the land itself.
         </p>
         <p>
+          Where Design and Manage Pro is offered, payment is taken by Stripe
+          on Stripe’s own pages. VergeCommon never sees or stores a card. We
+          keep Stripe’s customer and subscription references, whether the
+          subscription is live and when its paid period ends, and a count of
+          the plans you have run. Deleting your account cancels a live
+          subscription first.
+        </p>
+        <p>
+          Pro members may be offered an AI design guide. It is an AI model
+          run by Anthropic, it is always labelled as an AI guide, and it is
+          off for you until you agree to it. Once you agree, each question
+          you ask and the figures of the kept plan you ask about are sent to
+          Anthropic to write the answer. Your name, your email, the name of
+          your land and its location are not sent. VergeCommon keeps the
+          time you agreed and a count of your questions; it does not keep
+          the questions or the answers. You can stop using the guide at any
+          time, which deletes the record of your agreement.
+        </p>
+        <p>
           Woodland projects, where enabled, keep corridor layers and treatment
           plans visible to active members. Old-growth spine analyses run on the
           co-op server and are not stored. Stewards see every woodlot in them.

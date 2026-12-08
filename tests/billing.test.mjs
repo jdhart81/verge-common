@@ -57,7 +57,7 @@ await test('BP1 off unless all three settings are present', () => {
   const server = readFileSync(new URL('../self-hosted/server.mjs', import.meta.url), 'utf8');
   assert.match(server, /if \(billing && url\.pathname\.startsWith\('\/billing\/'\)\)/);
   assert.match(server, /if \(billing && principal && req\.method === 'POST' && url\.pathname === '\/api\/field-design'\)/);
-  assert.match(server, /pro: options\.user && billing \? billing\.summary\(options\.user\.id\) : null/);
+  assert.match(server, /pro: options\.user && billing \? \{ \.\.\.billing\.summary\(options\.user\.id\), guide: !!guide \} : null/);
 });
 
 await test('BP2 only a correctly signed, recent event is accepted', async () => {
@@ -213,7 +213,7 @@ await test('BP5 BP6 the screens: the offer appears only on the server’s 402, a
   assert.match(account, /if \(pro\)\s*body \+= `<section class="account-pro">/);
   assert.match(account, /action="\/billing\/checkout"/);
   assert.match(account, /action="\/billing\/portal"/);
-  for (const source of [panel.slice(panel.indexOf('data-pro-offer'), panel.indexOf('data-pro-offer') + 400), account.slice(account.indexOf('account-pro'), account.indexOf('account-pro') + 900)]) {
+  for (const source of [panel.slice(panel.indexOf('data-pro-offer'), panel.indexOf('data-pro-offer') + 400), account.slice(account.indexOf('account-pro'), account.indexOf('account-pro') + 1300)]) {
     assert.doesNotMatch(source, /\$\s?\d|USD|a month for/);
     assert.match(source, /Stripe’s own pages/);
   }

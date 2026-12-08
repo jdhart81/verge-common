@@ -1,4 +1,6 @@
 import { billingConfig, createBilling, planRequest } from './billing.mjs';
+import { createGuide, guideConfig } from './guide.mjs';
+import { DOCUMENT_POLICY, findPlan, planDocument, proNeededPage } from './plan-document.mjs';
 import { applyPagePolicy } from './page-policy.mjs';
 import { createUpdates } from './updates.mjs';
 import {
@@ -123,6 +125,8 @@ export function createGateway({
   pageCache = pageCacheFromEnv(),
   // Design and Manage Pro (billing.mjs), or null when the Stripe settings are absent.
   billing = null,
+  // The design guide for Pro members (guide.mjs), or null when it has no key or billing is off.
+  guide = null,
 }) {
   const sharedProjects = createSharedProjects({
     root: sharedProjectsDir,
@@ -282,7 +286,7 @@ export function createGateway({
               ? (social?.available(options.user?.id) ?? [])
               : [],
           hasPassword: options.user ? auth.hasPassword(options.user.id) : true,
-          pro: options.user && billing ? billing.summary(options.user.id) : null,
+          pro: options.user && billing ? { ...billing.summary(options.user.id), guide: !!guide } : null,
         }),
       );
     };
@@ -739,6 +743,40 @@ export function createGateway({
       }
       if (billing && url.pathname.startsWith('/billing/'))
         return await billing.handle({ req, url, principal, readBody, json, redirect });
+      // What Pro adds beyond scored plans: the design guide (GD1-GD10) and plan documents
+      // (PD1-PD7). None of it exists while billing is off.
+      if (billing && url.pathname.startsWith('/pro/')) {
+        const member = principal && principal.kind !== 'token' ? principal : null;
+        // The app answers with { state, version, role }; `state` is this member's own view.
+        const memberView = async (p, coopId) => (await internal(p, `/api/workspaces?id=${encodeURIComponent(coopId)}`)).state;
+        if (url.pathname === '/pro/status' && req.method === 'GET') {
+          if (!member) return json(401, { error: 'Sign in first.' });
+          return json(200, { pro: billing.isPro(member.id), documents: true, guide: guide ? guide.status(member.id) : null });
+        }
+        if (guide && (url.pathname === '/pro/guide' || url.pathname === '/pro/guide/consent'))
+          return await guide.handle({ req, url, principal, readBody, json, memberView });
+        if (url.pathname === '/pro/plan-document' && req.method === 'GET') {
+          const html = (status, text) => {
+            res.writeHead(status, { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'private, no-store', 'content-security-policy': DOCUMENT_POLICY, 'x-robots-tag': 'noindex' });   // PD6
+            res.end(text);
+          };
+          if (!member) return redirect('/account');                                   // PD1
+          if (!billing.isPro(member.id)) return html(402, proNeededPage());           // PD2
+          const coopId = url.searchParams.get('coop') ?? '';
+          const designId = url.searchParams.get('design') ?? '';
+          let found = null;
+          if (/^[A-Za-z0-9_-]{1,80}$/.test(coopId) && /^[A-Za-z0-9_-]{1,80}$/.test(designId)) {
+            try {
+              found = findPlan(await memberView(member, coopId), designId);
+            } catch {
+              found = null;
+            }
+          }
+          if (!found) return json(404, { error: 'That plan is not one you can see.' });
+          return html(200, planDocument({ ...found, printed: new Date().toISOString().slice(0, 10) }));
+        }
+        return json(404, { error: 'Not found.' });
+      }
       const isApi = url.pathname.startsWith('/api/');
       const isUpload = isWrite && url.pathname.startsWith('/api/files');
       // Refuse anonymous API writes before buffering any request body.
@@ -943,6 +981,7 @@ export async function start() {
   const safety = createSafety(db);
   const push = createPush(db, { origin });
   const billing = createBilling(db, { config: billingConfig(), origin });
+  const guide = createGuide(db, { config: guideConfig(), billing, origin });
   // Recovery must reconcile committed deletions before any request can reach
   // the app, including after restoring an older database beside a newer ledger.
   recoverErasureIntents(db, ledgerDirectory);
@@ -1016,6 +1055,7 @@ export async function start() {
     social,
     push,
     billing,
+    guide,
     socialPreview: process.env.VERGE_SOCIAL_PREVIEW === '1',
     maintenanceHealthy: () => !maintenanceFailed,
     freeDiskBytes: async () => {
