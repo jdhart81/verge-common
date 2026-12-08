@@ -1875,3 +1875,16 @@ fieldset.crew-chips legend {
   height: 1.25rem;
   margin-top: 0.15rem;
 }
+
+/* Drawing land by tapping corners (DP4). */
+.draw-land {
+  display: grid;
+  gap: 0.75rem;
+}
+.draw-land-words {
+  font-weight: 600;
+}
+.draw-land-other summary {
+  cursor: pointer;
+  color: var(--muted-foreground, #4b5b52);
+}

@@ -5,6 +5,8 @@ import type { GeoJSONSource, Map as LibreMap, Marker } from 'maplibre-gl';
 import { Button } from '@/components/ui/button';
 import { boundaryFeatures } from '@/lib/boundary-editor.mjs';
 import { browserTimeZone, mapStart } from '@/lib/map-start.mjs';
+import { PHOTO_SOURCE } from '@/lib/land-overlay.mjs';
+import { PHOTO_BUTTON_NOTE } from '@/lib/draw-land.mjs';
 
 type Point = number[];
 type Props = {
@@ -14,6 +16,8 @@ type Props = {
   // A corner of another boundary in the same co-op: where to open when this parcel has none.
   near?: Point;
   drawing: boolean;
+  // DP1: offer an aerial photo under the outline, loaded only when asked for.
+  photoToggle?: boolean;
   disabled: boolean;
   focus: { point: Point; request: number } | null;
   onAdd: (point: Point) => void;
@@ -30,6 +34,7 @@ export function BoundaryMap(props: Props) {
   const [error, setError] = useState('');
   const [attempt, setAttempt] = useState(0);
   const [openedOn, setOpenedOn] = useState('');
+  const [photo, setPhoto] = useState(false);
   useLayoutEffect(() => {
     latest.current = props;
   }, [props]);
@@ -211,6 +216,22 @@ export function BoundaryMap(props: Props) {
     )?.setData(referenceFeature(props.reference));
   }, [props.reference, ready]);
 
+  // DP1, DP2: the photo source is added the first time it is asked for, under the outline.
+  useEffect(() => {
+    const m = map.current;
+    if (!ready || !m) return;
+    if (photo && !m.getSource('photo')) {
+      m.addSource('photo', {
+        type: 'raster',
+        tiles: [PHOTO_SOURCE.tiles],
+        tileSize: 256,
+        maxzoom: PHOTO_SOURCE.maxZoom,
+        attribution: PHOTO_SOURCE.attribution,
+      });
+      m.addLayer({ id: 'photo', type: 'raster', source: 'photo' }, 'boundary-fill');
+    } else if (m.getLayer('photo'))
+      m.setLayoutProperty('photo', 'visibility', photo ? 'visible' : 'none');
+  }, [photo, ready]);
   useEffect(() => {
     if (ready && props.focus)
       map.current?.flyTo({
@@ -241,12 +262,24 @@ export function BoundaryMap(props: Props) {
         >
           Fit boundary
         </Button>
+        {props.photoToggle && (
+          <Button
+            type="button"
+            variant={photo ? 'default' : 'outline'}
+            aria-pressed={photo}
+            disabled={!ready}
+            onClick={() => setPhoto(!photo)}
+          >
+            {photo ? 'Street map' : 'Aerial photo'}
+          </Button>
+        )}
         {error && (
           <Button
             type="button"
             variant="outline"
             onClick={() => {
               setReady(false);
+              setPhoto(false);
               setError('');
               setAttempt((n) => n + 1);
             }}
@@ -255,6 +288,11 @@ export function BoundaryMap(props: Props) {
           </Button>
         )}
       </div>
+      {props.photoToggle && !photo && (
+        <p className="small" data-photo-note>
+          {PHOTO_BUTTON_NOTE}
+        </p>
+      )}
       {!ready && !error && (
         <output className="small block">Loading background map…</output>
       )}

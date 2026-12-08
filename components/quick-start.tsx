@@ -2,7 +2,7 @@
 
 // The short start (lib/quick-start.mjs, QS1 to QS6): name the land, draw it, confirm, go.
 import { useState } from 'react';
-import { BoundaryEditor } from '@/components/boundary-editor';
+import { DrawLand } from '@/components/draw-land';
 import { Button } from '@/components/ui/button';
 import {
   QUICK_CONFIRM,
@@ -77,11 +77,7 @@ export function QuickStart({
           onChange={(event) => setLandName(event.target.value)}
         />
       </label>
-      <p className="quick-start-hint">
-        Press “Load background map”, find your land, then tap each corner of
-        it. Rough is fine; you can redraw it later.
-      </p>
-      <BoundaryEditor value={outline} onChange={setOutline} disabled={busy} />
+      <DrawLand value={outline} onChange={setOutline} disabled={busy} />
       <label className="quick-start-check">
         <input
           type="checkbox"
