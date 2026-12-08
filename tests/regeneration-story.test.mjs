@@ -5,7 +5,8 @@
 //  RS4 an illustration whose label counts and claims nothing;
 //  RS5 one system: the tall picture is a window onto the wide one;
 //  RS6 working wood is drawn only outside the veins;
-//  RS7 the same picture every call, and `ids` keeps two pictures apart.
+//  RS7 the same picture every call, and `ids` keeps two pictures apart;
+//  RS8 nothing grows in the air: veins and old trees lie below the skyline.
 // On the home page (components/regeneration-band.tsx):
 //  HB1 the band is on the home page in both languages with an "illustration only" note;
 //  HB2 the picture is held until it is in view, and plays without script too.
@@ -13,7 +14,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import { gzipSync } from 'node:zlib';
-import { REGEN_LABEL, REGEN_STEPS, TALL, WIDE, WORKED, regenerationStory, veinPoints } from '../self-hosted/regeneration-story.mjs';
+import { OLD_TREE_HEIGHT, REGEN_LABEL, REGEN_STEPS, TALL, WIDE, WORKED, regenerationStory, skyline, veinEdges, veinPoints } from '../self-hosted/regeneration-story.mjs';
 import { welcomePage } from '../self-hosted/account-welcome.mjs';
 
 const read = (path) => readFile(new URL(`../${path}`, import.meta.url), 'utf8');
@@ -115,6 +116,21 @@ await test('RS6 working wood is drawn only outside the veins', () => {
     assert.ok(nearest > 22, `the working wood at ${x},${y} is ${Math.round(nearest)} from the nearest vein`);
   }
   assert.doesNotMatch(group(wide, 'grow old'), /rstump/);
+});
+
+await test('RS8 nothing grows in the air', () => {
+  // the skyline is the far ridge as drawn
+  assert.ok(wide.includes('<path d="M0 232Q160 150 340 204Q520 258 652 176Q784 94 900 150Q1016 206 1200 214V560H0Z" fill="#7da07c"/>'));
+  assert.equal(Math.round(skyline(340)), 204);
+  assert.equal(Math.round(skyline(652)), 176);
+  assert.ok(skyline(500) > skyline(800), 'the ridge is lower on the left than on the right');
+  for (const [x, top] of veinEdges()) assert.ok(top > skyline(x) + 2, `the vein at ${Math.round(x)} reaches ${Math.round(top)}, skyline ${Math.round(skyline(x))}`);
+  const old = [...group(wide, 'grow old').matchAll(/translate\((\d+) (\d+)\)scale\(([\d.]+)\)"><use href="#rold"/g)].map((m) => m.slice(1).map(Number));
+  assert.ok(old.length >= 40);
+  for (const [x, y, scale] of old) assert.ok(y - OLD_TREE_HEIGHT * scale > skyline(x), `the old tree at ${x},${y} tops out at ${Math.round(y - OLD_TREE_HEIGHT * scale)}, skyline ${Math.round(skyline(x))}`);
+  // and the creek rises on the land, not above it
+  const creek = wide.match(/<path d="M(\d+) (\d+)C/);
+  assert.ok(Number(creek[2]) > skyline(Number(creek[1])) + 10);
 });
 
 await test('RS7 the same picture every call, and ids keep two pictures apart', () => {
