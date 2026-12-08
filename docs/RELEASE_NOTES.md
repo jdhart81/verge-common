@@ -1,3 +1,11 @@
+## v0.11.0 — a short start (deployed 8 December 2026, 00:12 UTC, commit `389d4ee`)
+
+See the [receipt](history/RELEASE_QUICK_START_2026-12-08.md).
+
+- A new member names their land, draws it and reaches Plan my land from one screen.
+- One member can no longer fill the planning line: one scored plan at a time, three a day.
+- The privacy page describes what a field or yard plan sends, the aerial photo and the public stream fetch.
+
 ## v0.11.0 — first steps that can be finished (deployed 7 December 2026, 13:12 UTC, commit `2bdf01a`)
 
 See the [receipt](history/RELEASE_FIRST_STEPS_2026-12-07.md).
