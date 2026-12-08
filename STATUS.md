@@ -2,7 +2,9 @@
 
 ## Try it without an account — deployed 8 December 2026
 
-**Production runs v0.11.0, commit `e2630915195592c8d775a3131354598afbd06ed7` on `main`, since 8 December 2026 at 01:41:23 UTC.** A visitor can draw their woods and see corridor sketches with no account, the app's pages carry a Content-Security-Policy on trial, and a landowner alone sees five tabs. Receipt: [docs/history/RELEASE_TRY_AND_POLICY_2026-12-08.md](docs/history/RELEASE_TRY_AND_POLICY_2026-12-08.md).
+**Production runs v0.11.0, commit `2dbb43f839543bc501f1fc7ee2eada68474675d1` on `main`, since 8 December 2026 at 22:53:25 UTC.** The sign-in page and the home page show the regeneration story: hedges, tree rows, a working woodlot and veins of woods left to grow old, joining into one shared landscape. Design and Manage Pro, with plan documents and an AI design guide, is in the code and switched off until its Stripe settings are added. Receipt: [docs/history/RELEASE_REGENERATION_STORY_2026-12-08.md](docs/history/RELEASE_REGENERATION_STORY_2026-12-08.md).
+
+**Deployed as commit `e2630915195592c8d775a3131354598afbd06ed7` on `main` on 8 December 2026 at 01:41:23 UTC (since superseded by `2dbb43f`, above).** A visitor can draw their woods and see corridor sketches with no account, the app's pages carry a Content-Security-Policy on trial, and a landowner alone sees five tabs. Receipt: [docs/history/RELEASE_TRY_AND_POLICY_2026-12-08.md](docs/history/RELEASE_TRY_AND_POLICY_2026-12-08.md).
 
 ## Draw land on a map — deployed 8 December 2026
 
