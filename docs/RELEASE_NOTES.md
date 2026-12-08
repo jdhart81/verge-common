@@ -1,3 +1,9 @@
+## v0.11.0 — the regeneration story stays on the land (deployed 8 December 2026, 23:19 UTC, commit `7a36a10`)
+
+See the [receipt](history/RELEASE_REGENERATION_SKYLINE_2026-12-08.md).
+
+- In the animated picture, the veins of old woods no longer rise above the far ridge.
+
 ## v0.11.0 — the regeneration story (deployed 8 December 2026, 22:53 UTC, commit `2dbb43f`)
 
 See the [receipt](history/RELEASE_REGENERATION_STORY_2026-12-08.md).
