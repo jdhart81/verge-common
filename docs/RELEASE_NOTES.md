@@ -1,3 +1,10 @@
+## v0.11.0 — one picture on the home page (deployed 8 December 2026, 23:46 UTC, commit `13c5445`)
+
+See the [receipt](history/RELEASE_ONE_PICTURE_2026-12-08.md).
+
+- The home page now has one animated picture, under the headline, with its title, six steps and a caption for each. The older map is gone.
+- Choose a step to see the picture at that point, or play the story again.
+
 ## v0.11.0 — the regeneration story stays on the land (deployed 8 December 2026, 23:19 UTC, commit `7a36a10`)
 
 See the [receipt](history/RELEASE_REGENERATION_SKYLINE_2026-12-08.md).

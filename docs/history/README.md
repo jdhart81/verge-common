@@ -21,6 +21,7 @@ Point-in-time receipts and reviews, preserved unchanged as the audit record. The
 | 2026-12-08 | [Try without an account, a page policy on trial, five tabs](RELEASE_TRY_AND_POLICY_2026-12-08.md) |
 | 2026-12-08 | [The regeneration story](RELEASE_REGENERATION_STORY_2026-12-08.md) |
 | 2026-12-08 | [The regeneration story stays below the skyline](RELEASE_REGENERATION_SKYLINE_2026-12-08.md) |
+| 2026-12-08 | [One picture on the home page](RELEASE_ONE_PICTURE_2026-12-08.md) |
 | 2026-12-02 | [dendriticforest.com: crown-tree wording](DEPLOYMENT_DFM_SITE_2026-12-02.md)                                                                                                                                                                                                                                                |
 | 2026-12-01 | [Crown trees never cut, and old-growth care per woodlot](RELEASE_CROWN_TREES_CARE_2026-12-01.md)                                                                                                                                                                                                                            |
 | 2026-11-30 | [Shared projects: read-only client project pages by private link](RELEASE_SHARED_PROJECTS_2026-11-30.md)                                                                                                                                                                                                                    |
