@@ -1,4 +1,6 @@
-// The sign-in story: what VergeCommon does, drawn once as the page opens.
+// The four landscape pictures: what VergeCommon does, in woodland, grassland, wetland and dry
+// country. The home page shows all four as stills. The sign-in page now shows the regeneration
+// story instead (regeneration-story.mjs); the motion here is kept for any page that wants it.
 // Invariants (tests in tests/sign-in-story.test.mjs):
 //  SS1 the story runs in the order the app works: neighbors' land lines appear, trees grow across
 //      them one at a time until the woods join, flowers follow, birds arrive last;
@@ -8,7 +10,7 @@
 //      It plays once and stops on the finished picture;
 //  SS4 it is an illustration. Its label says what the app does and counts or claims nothing;
 //  SS5 no landscape is favored. The same story is told in woodland, grassland, wetland and dry
-//      country, with the plants of each, and a visitor may meet any of them.
+//      country, with the plants of each.
 const TREE = '<path d="M0 12V-72" stroke="#415744" stroke-width="5"/><ellipse cy="-65" rx="28" ry="43" fill="#365e40"/><ellipse cx="-10" cy="-74" rx="19" ry="30" fill="#628357"/>';
 
 // Each landscape repaints the same drawing: sky, far and near hills, four fields, the water, and

@@ -1,4 +1,6 @@
-// The sign-in story (self-hosted/sign-in-story.mjs):
+// The four landscape pictures (self-hosted/sign-in-story.mjs). They were the sign-in page's picture
+// until the regeneration story took that place (tests/regeneration-story.test.mjs); the home page
+// still shows all four as stills.
 //  SS1 runs in the order the app works: land lines, trees across them one at a time, flowers, birds last;
 //  SS2 motion only for people who have not asked for reduced motion; otherwise the finished picture;
 //  SS3 drawing and style only, no script or outside file; plays once;
@@ -45,13 +47,11 @@ await test('SS3 drawing and style only, played once', () => {
   assert.ok(svg.length < 6000, 'small enough to send with the page');
 });
 
-await test('SS4 an illustration with an honest label, on the sign-in page', () => {
+await test('SS4 an illustration with an honest label', () => {
   assert.ok(svg.includes(`role="img" aria-label="${STORY_LABEL}"`));
   for (const name of LANDSCAPE_NAMES) {
     assert.match(storyLabel(name), /^Illustration:/);
     assert.doesNotMatch(storyLabel(name), /\d|species|carbon|earn|certif|genetic|old.growth/i);
-    const page = welcomePage({ mode: 'login', returnTo: '/workspace/', landscapeName: name });
-    assert.ok(page.includes(signInStory(name)), `the sign-in page carries the ${name} story`);
   }
 });
 
@@ -69,11 +69,6 @@ await test('SS5 no landscape is favored', () => {
   }
   assert.equal(new Set(LANDSCAPE_NAMES.map((name) => LANDSCAPES[name].plants)).size, 4);
   assert.equal(signInStory('nowhere'), svg, 'an unknown name falls back to a drawn landscape');
-  // every visit may open on any of them
-  const seen = new Set();
-  for (let i = 0; i < 200; i++) {
-    const page = welcomePage({ mode: 'login' });
-    seen.add(LANDSCAPE_NAMES.find((name) => page.includes(storyLabel(name))));
-  }
-  assert.equal(seen.size, 4);
+  // since the regeneration story (RS5) the sign-in page shows that one picture; these four are the home page's stills
+  assert.doesNotMatch(welcomePage({ mode: 'login' }), /class="landscape story"/);
 });

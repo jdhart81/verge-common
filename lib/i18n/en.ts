@@ -83,6 +83,13 @@ export const en = {
     'Working today on this site: sketches for woods, hedge sketches for yards and scored plans for fields in the United States. A scored plan takes about ten minutes, and you can leave and come back to it.',
   planCaveat:
     'A corridor sketch shows structural connectivity only. It is not a claim about wildlife movement, and it gives no carbon figure, payment or verdict.',
+  regenEyebrow: 'One living system',
+  regenTitleFirst: 'From the farm hedge',
+  regenTitleSecond: 'to woods grown old.',
+  regenIntro:
+    'Fruit and nut hedges on the field edge. Tree rows in the field. A working woodlot. Then veins of woods left to grow old, joining them across every fence line. Each neighbor adds a piece, and the co-op shares the whole.',
+  regenNote:
+    'Illustration only. A corridor is structural connectivity; inside it the crown trees are never cut.',
   landscapesTitle:
     'Any conservation is good conservation.',
   landscapesIntro:
