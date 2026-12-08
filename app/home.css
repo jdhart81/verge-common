@@ -518,11 +518,6 @@
   .home-hero .intro {
     max-width: 570px;
   }
-  .home-hero .vc-landscape {
-    max-width: 570px;
-    width: 100%;
-    margin-inline: auto;
-  }
   .home-principles > .wrap {
     flex-wrap: wrap;
     justify-content: center;
@@ -691,54 +686,179 @@
   }
 }
 
-/* The regeneration story band (components/regeneration-band.tsx). */
-.home-regen {
-  background: #f1f3e4;
-  border-bottom: 1px solid #c9d4cb;
+/* The story picture under the headline (components/regeneration-hero.tsx, story-steps.tsx). */
+.home-hero .hero-grid {
+  align-items: center;
 }
-.home-regen-picture > div {
+.home-hero-lead .intro {
+  margin-top: 0;
+}
+.home-story {
+  margin: 44px 0 0;
+  border: 1px solid #c9d4cb;
+  border-radius: 18px;
+  overflow: hidden;
+  background: #f1f3e4;
+}
+.home-story-head {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr);
+  gap: 16px 48px;
+  align-items: end;
+  padding: 26px 30px 22px;
+}
+.home-story-head .eyebrow {
+  margin: 0 0 8px;
+}
+.home-story-head h2 {
+  font-size: clamp(24px, 2.5vw, 33px);
+  letter-spacing: -0.9px;
+  line-height: 1.15;
+  margin: 0;
+}
+.home-story-head > p {
+  color: var(--muted-foreground);
+  font-size: 15.5px;
+  line-height: 1.65;
+  margin: 0;
+}
+.home-story-picture > div {
   aspect-ratio: 1200 / 560;
-  max-height: 620px;
+  max-height: 600px;
   width: 100%;
   overflow: hidden;
 }
-.home-regen-picture svg {
+.home-story-picture svg {
   display: block;
   width: 100%;
   height: 100%;
 }
-.home-regen-picture[data-waiting] svg * {
-  animation-play-state: paused !important;
+/* A chosen step shows the picture as it stands at that step, without motion. */
+.home-story-picture[data-step] svg * {
+  animation: none !important;
 }
-.home-regen-copy {
+.home-story-picture svg g {
+  transition: opacity 0.45s ease;
+}
+.home-story-picture[data-step='1'] :is(.hedges, .rows, .worked, .woods, .veins, .shared, .nodes, .old, .birds),
+.home-story-picture[data-step='2'] :is(.worked, .woods, .veins, .shared, .nodes, .old, .birds),
+.home-story-picture[data-step='3'] :is(.shared, .nodes, .old, .birds),
+.home-story-picture[data-step='4'] :is(.old, .birds),
+.home-story-picture[data-step='5'] .birds {
+  opacity: 0;
+}
+.home-story-steps {
+  list-style: none;
   display: grid;
-  grid-template-columns: 1.1fr 1fr;
-  gap: 75px;
-  align-items: start;
-  padding-top: 44px;
-  padding-bottom: 56px;
-}
-.home-regen-copy h2 {
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 8px;
   margin: 0;
+  padding: 16px 22px 0;
+  position: relative;
 }
-.home-regen-copy p {
+.home-story-steps button {
+  width: 100%;
+  min-height: 56px;
+  display: grid;
+  gap: 2px;
+  text-align: left;
+  font: inherit;
+  font-size: 14px;
+  font-weight: 650;
+  color: #183d2e;
+  background: #e6ead9;
+  border: 1px solid transparent;
+  border-radius: 10px;
+  padding: 8px 12px;
+  cursor: pointer;
+}
+.home-story-steps button span {
+  font-size: 11px;
+  font-weight: 700;
+  opacity: 0.65;
+}
+.home-story-steps button[aria-pressed='true'] {
+  background: #2f6b50;
+  color: #fff;
+}
+.home-story-steps button:focus-visible,
+.home-story-again:focus-visible {
+  outline: 3px solid #17513b;
+  outline-offset: 2px;
+}
+/* With script, one caption shows at a time on a shared line under the steps. Without it, each
+   step lists its own caption. */
+.home-story-caption {
   color: var(--muted-foreground);
-  font-size: 17px;
-  line-height: 1.75;
-  margin: 0 0 10px;
-  max-width: 520px;
+  font-size: 14px;
+  line-height: 1.55;
+  margin: 8px 2px 0;
 }
-.home-regen-copy .eyebrow {
-  margin-bottom: 12px;
+.home-story-stage[data-enhanced] .home-story-steps {
+  padding-bottom: 50px;
 }
-@media (max-width: 820px) {
-  .home-regen-picture > div {
+.home-story-stage[data-enhanced] button[aria-pressed='false'] + .home-story-caption {
+  display: none;
+}
+.home-story-stage:not([data-enhanced]) .home-story-again {
+  display: none;
+}
+.home-story-stage[data-enhanced] .home-story-caption {
+  position: absolute;
+  left: 24px;
+  right: 24px;
+  bottom: 0;
+  min-height: 38px;
+  margin: 0;
+  font-size: 16px;
+}
+.home-story-again {
+  margin: 6px 22px 0;
+  font: inherit;
+  font-size: 13px;
+  color: #315a42;
+  background: none;
+  border: 0;
+  padding: 6px 2px;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+.home-story figcaption {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 6px 24px;
+  padding: 10px 24px 18px;
+  font-size: 13px;
+  color: var(--muted-foreground);
+}
+.home-story figcaption span:first-child {
+  font-weight: 650;
+  color: #183d2e;
+}
+@media (max-width: 900px) {
+  .home-story-head {
+    grid-template-columns: 1fr;
+    padding: 20px 18px 16px;
+  }
+  .home-story-picture > div {
     aspect-ratio: 4 / 3;
   }
-  .home-regen-copy {
-    grid-template-columns: 1fr;
-    gap: 18px;
-    padding-top: 30px;
-    padding-bottom: 40px;
+  .home-story-steps {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    padding: 12px 14px 0;
+  }
+  .home-story-stage[data-enhanced] .home-story-steps {
+    padding-bottom: 84px;
+  }
+  .home-story-stage[data-enhanced] .home-story-caption {
+    left: 16px;
+    right: 16px;
+    min-height: 66px;
+    font-size: 15px;
+  }
+  .home-story figcaption {
+    padding: 8px 16px 16px;
   }
 }

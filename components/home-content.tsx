@@ -15,12 +15,11 @@ import {
   ShieldCheck,
   Plus,
 } from 'lucide-react';
-import { ConservationLandscape } from '@/components/conservation-landscape';
+import { RegenerationHero } from '@/components/regeneration-hero';
 import { RelatedProjects } from '@/components/related-projects';
 import '../app/home.css';
 import { getHomeStrings, type HomeLocale } from '@/lib/i18n/home';
 import { LANDSCAPE_NAMES, signInStory } from '@/self-hosted/sign-in-story.mjs';
-import { RegenerationBand } from '@/components/regeneration-band';
 
 const repo = 'https://github.com/jdhart81/verge-common';
 const sourceRepo = repo;
@@ -80,6 +79,8 @@ export function HomeContent({
                 <br />
                 {t.heroTitleSecond}{' '}<em>{t.heroTitleEmphasis}</em>
               </h1>
+            </div>
+            <div className="home-hero-lead">
               <p className="intro">
                 {t.heroIntroFirst}
                 <br />
@@ -120,8 +121,8 @@ export function HomeContent({
                   : t.publicBeta}
               </p>
             </div>
-            <ConservationLandscape locale={locale} />
           </div>
+          <RegenerationHero locale={locale} />
         </section>
         <div className="home-principles">
           <div className="wrap">
@@ -137,13 +138,6 @@ export function HomeContent({
             </a>
           </div>
         </div>
-        <RegenerationBand
-          eyebrow={t.regenEyebrow}
-          titleFirst={t.regenTitleFirst}
-          titleSecond={t.regenTitleSecond}
-          intro={t.regenIntro}
-          note={t.regenNote}
-        />
         <section
           id="how-it-works"
           className="wrap home-how"
