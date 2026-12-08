@@ -867,6 +867,17 @@ export function FieldDesignPanel({
                   data-plan-layout={layout.id}
                 >
                   <h5>{layout.label}</h5>
+                  {cards?.options.find((o) => o.id === layout.id)?.image && (
+                    // eslint-disable-next-line @next/next/no-img-element
+                    <img
+                      className="plan-drawing"
+                      src={
+                        cards.options.find((o) => o.id === layout.id)?.image ??
+                        ''
+                      }
+                      alt={`Drawing of ${layout.label}`}
+                    />
+                  )}
                   <p className="plan-verdict" data-held={layout.held ? 'yes' : 'no'}>
                     {layout.verdict}
                   </p>

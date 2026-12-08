@@ -1888,3 +1888,12 @@ fieldset.crew-chips legend {
   cursor: pointer;
   color: var(--muted-foreground, #4b5b52);
 }
+
+/* The layout's drawing on a finished plan. */
+.plan-drawing {
+  width: 100%;
+  max-height: 16rem;
+  object-fit: contain;
+  border-radius: 0.6rem;
+  background: #f4f6f1;
+}
