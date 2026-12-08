@@ -18,6 +18,7 @@ Point-in-time receipts and reviews, preserved unchanged as the audit record. The
 | 2026-12-07 | [First steps that can be finished](RELEASE_FIRST_STEPS_2026-12-07.md) |
 | 2026-12-08 | [A short start and a member's share of the planning line](RELEASE_QUICK_START_2026-12-08.md) |
 | 2026-12-08 | [Draw land on a map, and a scored plan in plain words](RELEASE_DRAW_LAND_2026-12-08.md) |
+| 2026-12-08 | [Try without an account, a page policy on trial, five tabs](RELEASE_TRY_AND_POLICY_2026-12-08.md) |
 | 2026-12-02 | [dendriticforest.com: crown-tree wording](DEPLOYMENT_DFM_SITE_2026-12-02.md)                                                                                                                                                                                                                                                |
 | 2026-12-01 | [Crown trees never cut, and old-growth care per woodlot](RELEASE_CROWN_TREES_CARE_2026-12-01.md)                                                                                                                                                                                                                            |
 | 2026-11-30 | [Shared projects: read-only client project pages by private link](RELEASE_SHARED_PROJECTS_2026-11-30.md)                                                                                                                                                                                                                    |

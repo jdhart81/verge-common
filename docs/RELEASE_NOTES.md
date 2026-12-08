@@ -1,3 +1,11 @@
+## v0.11.0 — try it without an account (deployed 8 December 2026, 01:41 UTC, commit `e263091`)
+
+See the [receipt](history/RELEASE_TRY_AND_POLICY_2026-12-08.md).
+
+- Draw your woods and see corridor sketches with no account; nothing about your land is sent.
+- A landowner alone in a new co-op sees five tabs.
+- A Content-Security-Policy for the app's pages, on trial.
+
 ## v0.11.0 — draw land on a map (deployed 8 December 2026, 01:00 UTC, commit `eec7b0b`)
 
 See the [receipt](history/RELEASE_DRAW_LAND_2026-12-08.md).

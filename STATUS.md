@@ -1,8 +1,12 @@
 # VergeCommon — current status
 
+## Try it without an account — deployed 8 December 2026
+
+**Production runs v0.11.0, commit `e2630915195592c8d775a3131354598afbd06ed7` on `main`, since 8 December 2026 at 01:41:23 UTC.** A visitor can draw their woods and see corridor sketches with no account, the app's pages carry a Content-Security-Policy on trial, and a landowner alone sees five tabs. Receipt: [docs/history/RELEASE_TRY_AND_POLICY_2026-12-08.md](docs/history/RELEASE_TRY_AND_POLICY_2026-12-08.md).
+
 ## Draw land on a map — deployed 8 December 2026
 
-**Production runs v0.11.0, commit `eec7b0b63eb9e5c5e1a117006f17dd3e8a076868` on `main`, since 8 December 2026 at 01:00:18 UTC.** A member draws their land by tapping its corners on a map, and a scored plan reads in plain words with its drawing. Receipt: [docs/history/RELEASE_DRAW_LAND_2026-12-08.md](docs/history/RELEASE_DRAW_LAND_2026-12-08.md).
+**Deployed as commit `eec7b0b63eb9e5c5e1a117006f17dd3e8a076868` on `main` on 8 December 2026 at 01:00:18 UTC (since superseded by `e263091`, above).** A member draws their land by tapping its corners on a map, and a scored plan reads in plain words with its drawing. Receipt: [docs/history/RELEASE_DRAW_LAND_2026-12-08.md](docs/history/RELEASE_DRAW_LAND_2026-12-08.md).
 
 ## A short start — deployed 8 December 2026
 
