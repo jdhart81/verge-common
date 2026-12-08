@@ -1,3 +1,4 @@
+import { billingConfig, createBilling, planRequest } from './billing.mjs';
 import { applyPagePolicy } from './page-policy.mjs';
 import { createUpdates } from './updates.mjs';
 import {
@@ -120,6 +121,8 @@ export function createGateway({
   sharedProjectsDir = sharedProjectsRoot(dataDir),
   // Short-lived cache of the public pages for signed-out visitors (public-page-cache.mjs).
   pageCache = pageCacheFromEnv(),
+  // Design and Manage Pro (billing.mjs), or null when the Stripe settings are absent.
+  billing = null,
 }) {
   const sharedProjects = createSharedProjects({
     root: sharedProjectsDir,
@@ -279,6 +282,7 @@ export function createGateway({
               ? (social?.available(options.user?.id) ?? [])
               : [],
           hasPassword: options.user ? auth.hasPassword(options.user.id) : true,
+          pro: options.user && billing ? billing.summary(options.user.id) : null,
         }),
       );
     };
@@ -364,6 +368,10 @@ export function createGateway({
           client,
         });
       }
+      // BP2: Stripe's own server calls this one address. It carries no cookie and no Origin; the
+      // signature on the body is what is checked, so it is answered before the same-origin rule.
+      if (billing && url.pathname === '/billing/stripe-webhook')
+        return await billing.handle({ req, url, principal: null, readBody, json, redirect });
       const isWrite = !['GET', 'HEAD', 'OPTIONS'].includes(req.method);
       if (isWrite && req.headers.origin && req.headers.origin !== origin)
         return json(403, { error: 'Cross-origin requests are not allowed.' });
@@ -546,6 +554,7 @@ export function createGateway({
             error: 'Type DELETE to confirm account deletion.',
           });
         try {
+          await billing?.beforeAccountDeleted(principal.id); // BP8
           await auth.closeAccount(principal.id, data.password);
           return json(200, { ok: true, deleted: true });
         } catch (error) {
@@ -703,6 +712,7 @@ export function createGateway({
           } else if (action === 'close') {
             if (data.confirmation !== 'DELETE')
               throw new Error('Type DELETE to confirm.');
+            await billing?.beforeAccountDeleted(principal.id);              // BP8
             await auth.closeAccount(principal.id, data.password);
             res.setHeader('set-cookie', cookie(''));
             return page(200, {
@@ -727,6 +737,8 @@ export function createGateway({
           });
         }
       }
+      if (billing && url.pathname.startsWith('/billing/'))
+        return await billing.handle({ req, url, principal, readBody, json, redirect });
       const isApi = url.pathname.startsWith('/api/');
       const isUpload = isWrite && url.pathname.startsWith('/api/files');
       // Refuse anonymous API writes before buffering any request body.
@@ -797,6 +809,16 @@ export function createGateway({
       } finally {
         if (isUpload && req.method === 'POST') activeUploads -= 1;
       }
+      // BP5: a scored plan is checked against the member's allowance before the app sees it.
+      let planLayouts = 0;
+      if (billing && principal && req.method === 'POST' && url.pathname === '/api/field-design') {
+        const asked = planRequest(body);
+        if (asked) {
+          const allowed = billing.mayPlan(principal.id, asked.layouts);
+          if (!allowed.ok) return json(allowed.status, { error: allowed.error, ...(allowed.pro ? { pro: allowed.pro } : {}) });
+          planLayouts = asked.layouts;
+        }
+      }
       // PC1-PC6: a signed-out visitor's public page comes from a short-lived cache.
       const cacheKey = pageCache?.key({
         method: req.method,
@@ -850,6 +872,8 @@ export function createGateway({
           res.setHeader(key, value);
       if (principal || url.pathname.startsWith('/api/'))
         res.setHeader('cache-control', 'private, no-store');
+      if (planLayouts && upstream.status >= 200 && upstream.status < 300)
+        billing.planAccepted(principal.id, planLayouts);
       applyPagePolicy(res);
       res.statusCode = upstream.status;
       if (upstream.body && req.method !== 'HEAD') {
@@ -918,6 +942,7 @@ export async function start() {
   const stopAppleRenewal = appleSecret?.start();
   const safety = createSafety(db);
   const push = createPush(db, { origin });
+  const billing = createBilling(db, { config: billingConfig(), origin });
   // Recovery must reconcile committed deletions before any request can reach
   // the app, including after restoring an older database beside a newer ledger.
   recoverErasureIntents(db, ledgerDirectory);
@@ -990,6 +1015,7 @@ export async function start() {
     safety,
     social,
     push,
+    billing,
     socialPreview: process.env.VERGE_SOCIAL_PREVIEW === '1',
     maintenanceHealthy: () => !maintenanceFailed,
     freeDiskBytes: async () => {
