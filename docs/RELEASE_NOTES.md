@@ -1,3 +1,10 @@
+## v0.11.0 — the regeneration story (deployed 8 December 2026, 22:53 UTC, commit `2dbb43f`)
+
+See the [receipt](history/RELEASE_REGENERATION_STORY_2026-12-08.md).
+
+- A new animated picture on the sign-in page and the home page: fruit and nut hedges, tree rows, a working woodlot and veins of woods left to grow old, joining into one landscape that neighbors share.
+- Design and Manage Pro, its plan documents and its AI design guide are in the code and switched off.
+
 ## v0.11.0 — try it without an account (deployed 8 December 2026, 01:41 UTC, commit `e263091`)
 
 See the [receipt](history/RELEASE_TRY_AND_POLICY_2026-12-08.md).
