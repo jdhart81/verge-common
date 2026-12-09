@@ -164,7 +164,7 @@ await test('HS1 one picture, under the headline; the older map and the band are 
   const section = home.slice(home.indexOf('className="hero wrap home-hero"'), home.indexOf('</section>'));
   assert.ok(section.indexOf('id="home-title"') > 0 && section.indexOf('id="home-title"') < section.indexOf('<RegenerationHero'), 'under the headline, in the first section');
   // the order of the top of the page: headline, the picture, then the lead and the first actions
-  const order = ['id="home-title"', '<RegenerationHero', 'className="home-hero-lead"', 't.heroIntroFirst', 't.planMyLand', 't.tryWithoutAccount', 't.woodlandCorridors'].map((mark) => section.indexOf(mark));
+  const order = ['id="home-title"', '<RegenerationHero', 'className="home-hero-lead"', 't.heroIntroFirst', 't.exploreCommunity', 't.tryWithoutAccount', 't.woodlandCorridors'].map((mark) => section.indexOf(mark));
   assert.ok(order.every((index) => index > 0));
   assert.deepEqual([...order].sort((a, b) => a - b), order);
   assert.match(css, /\.home-hero-copy \{\s+text-align: center;/);

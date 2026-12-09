@@ -13,6 +13,7 @@ import {
   rememberInvitation,
   validInvitation,
 } from '@/lib/invitation-handoff.mjs';
+import { JOIN_HELP, JOIN_REGISTER_PATH } from '@/lib/neighbor-loop.mjs';
 const invitationChanged = 'vergecommon-invitation-changed';
 function invitationStorage() {
   try {
@@ -32,13 +33,20 @@ function subscribeInvitation(onChange: () => void) {
 const readInvitation = () =>
   invitationForJoin(location.hash, invitationStorage());
 const serverInvitation = () => '';
-export function JoinCoop({ signedIn }: { signedIn: boolean }) {
+export function JoinCoop({
+  signedIn,
+  displayName = '',
+}: {
+  signedIn: boolean;
+  displayName?: string;
+}) {
   const invite = useSyncExternalStore(
     subscribeInvitation,
     readInvitation,
     serverInvitation,
   );
-  const [name, setName] = useState(''),
+  // NL3: the name already on the account, which the member can change for this co-op
+  const [name, setName] = useState(displayName.slice(0, 80)),
     [message, setMessage] = useState(''),
     [busy, setBusy] = useState(false),
     [done, setDone] = useState(false),
@@ -109,18 +117,27 @@ export function JoinCoop({ signedIn }: { signedIn: boolean }) {
         </p>
         {!signedIn || needsSignIn ? (
           <>
-            <Link
-              className="button primary"
-              target="_top"
-              href={invitationSignInPath}
-            >
-              Sign in
-            </Link>
+            <div className="actions">
+              <a
+                className="button primary"
+                target="_top"
+                href={JOIN_REGISTER_PATH}
+              >
+                Create an account
+              </a>
+              <Link
+                className="text-link"
+                target="_top"
+                href={invitationSignInPath}
+              >
+                Sign in
+              </Link>
+            </div>
             <p>
               {!invite
                 ? 'Open the complete invitation link shared by your steward to continue.'
                 : remembered
-                  ? 'Sign in or create an account in this tab. Your invitation will be waiting when you return. Save your recovery code if you create or recover an account.'
+                  ? JOIN_HELP
                   : 'Your browser could not keep the invitation in this tab. After signing in, reopen the original invitation link to continue.'}
             </p>
           </>
