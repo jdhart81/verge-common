@@ -780,9 +780,15 @@ export function createGateway({
       const isApi = url.pathname.startsWith('/api/');
       const isUpload = isWrite && url.pathname.startsWith('/api/files');
       // Refuse anonymous API writes before buffering any request body.
-      if (isWrite && isApi && !principal)
+      // IM2, IM5: the corridor map an invitation carries is read before joining, so it is the one
+      // API request a signed-out visitor may post. It writes nothing and is limited per visitor.
+      const isInvitationMap =
+        req.method === 'POST' && url.pathname === '/api/invitation-map';
+      if (isInvitationMap && !auth.rateLimit(`invmap:${client}`, 30, 10 * 60000))
+        return json(429, { error: 'Too many requests. Try again shortly.' });
+      if (isWrite && isApi && !principal && !isInvitationMap)
         return json(401, { error: 'Sign in first.' });
-      if (isWrite && isApi && !isUpload) {
+      if (isWrite && isApi && !isUpload && !isInvitationMap) {
         if (
           !auth.rateLimit(`cmd:m:${principal.id}`, 40, 60000) ||
           !auth.rateLimit(`cmd:h:${principal.id}`, 400, 3600000)

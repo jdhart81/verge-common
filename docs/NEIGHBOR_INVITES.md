@@ -62,3 +62,13 @@ On the "Bring in a neighbor" card a steward sees the co-op's mapped corridor net
 - A steward making an invitation may tick "Say why". The message then carries one fixed sentence: part of the corridor has no member's land on it yet, the neighbor's land may help join it, their land stays theirs and each owner agrees only for their own plot. It names no place, size or person.
 
 Not done: ranking a stretch by which links it would complete (the engine ranks recorded woodlots, in "Find the next woodlots"); an invitation made from one parcel; the same card in the iOS app.
+
+## The corridor map an invitation can carry
+
+A steward making a single-use invitation can choose to let that neighbor see the co-op's mapped corridor before joining. The choice is off unless the steward ticks it, and it is offered only once a second steward has reviewed a corridor map. The invited neighbor opens the link, draws the edges of their woods, and sees them against the corridor, with the share that lies on it and the ready corridor sketches. Rules are `IM1` to `IM7` in `lib/invitation-map.mjs`, tested in `tests/invitation-map.test.mjs`.
+
+- What is sent to the neighbor is the corridor shapes of the latest reviewed map and nothing else: no member, no parcel, no outline of anyone's land, no name and no draft map.
+- Only a live invitation opens it. A revoked, expired or used invitation, a wrong link, an invitation made without the choice and a co-op with no reviewed map all get the same answer.
+- The neighbor's outline stays in their browser. It is measured there and never sent, so looking tells the co-op nothing about where the neighbor's land is. They can keep the outline in the browser tab, and it is offered once when they add their land after joining.
+- Looking does not use the invitation up. This is the one request a signed-out visitor may post to the API; it writes nothing and is limited per visitor.
+- The words carry the standing limit: structural connectivity only, not a claim about wildlife movement.

@@ -20,7 +20,7 @@ type Props = {
   // DP1: offer an aerial photo under the outline, loaded only when asked for.
   photoToggle?: boolean;
   disabled: boolean;
-  focus: { point: Point; request: number } | null;
+  focus: { point: Point; request: number; zoom?: number } | null;
   onAdd: (point: Point) => void;
   onMove: (index: number, point: Point) => void;
   onSelect: (index: number) => void;
@@ -238,7 +238,7 @@ export function BoundaryMap(props: Props) {
     if (ready && props.focus)
       map.current?.flyTo({
         center: [props.focus.point[0], props.focus.point[1]],
-        zoom: 17,
+        zoom: props.focus.zoom ?? 17,
       });
   }, [props.focus, ready]);
 
