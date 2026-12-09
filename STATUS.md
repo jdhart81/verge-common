@@ -2,7 +2,9 @@
 
 ## Try it without an account — deployed 8 December 2026
 
-**Production runs v0.11.0, commit `13c5445b4d65b1b661c0ca705c24c619212e510d` on `main`, since 8 December 2026 at 23:46:54 UTC.** The home page has one animated picture, the regeneration story, under the headline with its title, six steps and captions; the sign-in page shows the same story. Design and Manage Pro, with plan documents and an AI design guide, is in the code and switched off until its Stripe settings are added. Receipt: [docs/history/RELEASE_ONE_PICTURE_2026-12-08.md](docs/history/RELEASE_ONE_PICTURE_2026-12-08.md).
+**Production runs v0.11.0, commit `078e608ea8191acad16ebf3bf732d166878fe38e` on `main`, since 9 December 2026 at 00:18:20 UTC.** The home page has one animated picture, the regeneration story, under the headline with its title, six steps and captions; the sign-in page shows the same story. Design and Manage Pro, with plan documents and an AI design guide, is in the code and switched off until its Stripe settings are added. Receipt: [docs/history/RELEASE_HOME_ORDER_2026-12-09.md](docs/history/RELEASE_HOME_ORDER_2026-12-09.md).
+
+**Deployed as commit `13c5445b4d65b1b661c0ca705c24c619212e510d` on `main` on 8 December 2026 at 23:46:54 UTC (since superseded by `078e608`, above).** The home page was reduced to one animated picture. Receipt: [docs/history/RELEASE_ONE_PICTURE_2026-12-08.md](docs/history/RELEASE_ONE_PICTURE_2026-12-08.md).
 
 **Deployed as commit `7a36a10e2a73be6f457cdd79be4bd8bdaff908cc` on `main` on 8 December 2026 at 23:19:23 UTC (since superseded by `13c5445`, above).** The regeneration story was kept below the skyline. Receipt: [docs/history/RELEASE_REGENERATION_SKYLINE_2026-12-08.md](docs/history/RELEASE_REGENERATION_SKYLINE_2026-12-08.md).
 

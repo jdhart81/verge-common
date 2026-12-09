@@ -1,3 +1,9 @@
+## v0.11.0 — the home page's top in a new order (deployed 9 December 2026, 00:18 UTC, commit `078e608`)
+
+See the [receipt](history/RELEASE_HOME_ORDER_2026-12-09.md).
+
+- The headline is centred and wide, the animated picture follows it, and the first actions sit under the picture.
+
 ## v0.11.0 — one picture on the home page (deployed 8 December 2026, 23:46 UTC, commit `13c5445`)
 
 See the [receipt](history/RELEASE_ONE_PICTURE_2026-12-08.md).
