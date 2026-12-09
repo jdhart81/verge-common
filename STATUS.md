@@ -2,7 +2,9 @@
 
 ## Try it without an account — deployed 8 December 2026
 
-**Production runs v0.11.0, commit `b97af8c2d4e14ba4ef0193d197e41a9156342365` on `main`, since 9 December 2026 at 01:00:56 UTC.** A member anywhere is told plainly what reaches their land: scored plans, the aerial photo and public stream lines are United States only, and woods sketches work everywhere. Design and Manage Pro, with plan documents and an AI design guide, is in the code and switched off until its Stripe settings are added. Receipt: [docs/history/RELEASE_WORLDWIDE_2026-12-09.md](docs/history/RELEASE_WORLDWIDE_2026-12-09.md).
+**Production runs v0.11.0, commit `ccf5f8b6c11f6fd8752bc6ece06230adee4ee389` on `main`, since 9 December 2026 at 02:34:47 UTC.** The path from one landowner to the next has no dead ends: an invitation offers account creation, a steward sees a waiting request as the next step, and the invited neighbor adds land by the short start. Design and Manage Pro, with plan documents and an AI design guide, is in the code and switched off until its Stripe settings are added. Receipt: [docs/history/RELEASE_NEIGHBOR_LOOP_2026-12-09.md](docs/history/RELEASE_NEIGHBOR_LOOP_2026-12-09.md).
+
+**Deployed as commit `b97af8c2d4e14ba4ef0193d197e41a9156342365` on `main` on 9 December 2026 at 01:00:56 UTC (since superseded by `ccf5f8b`, above).** A member anywhere is told plainly what reaches their land. Receipt: [docs/history/RELEASE_WORLDWIDE_2026-12-09.md](docs/history/RELEASE_WORLDWIDE_2026-12-09.md).
 
 **Deployed as commit `078e608ea8191acad16ebf3bf732d166878fe38e` on `main` on 9 December 2026 at 00:18:20 UTC (since superseded by `b97af8c`, above).** The home page's top was put in a new order. Receipt: [docs/history/RELEASE_HOME_ORDER_2026-12-09.md](docs/history/RELEASE_HOME_ORDER_2026-12-09.md).
 
