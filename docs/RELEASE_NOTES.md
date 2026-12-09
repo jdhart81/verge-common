@@ -1,3 +1,11 @@
+## v0.11.0 — clear about what works where (deployed 9 December 2026, 01:00 UTC, commit `b97af8c`)
+
+See the [receipt](history/RELEASE_WORLDWIDE_2026-12-09.md).
+
+- Land outside the United States: the app says up front that scored plans, the aerial photo and public stream lines do not reach it yet, and offers woods sketches, which work anywhere.
+- Sizes read in hectares first outside the United States.
+- A new member's co-op is no longer assumed to be in the United States.
+
 ## v0.11.0 — the home page's top in a new order (deployed 9 December 2026, 00:18 UTC, commit `078e608`)
 
 See the [receipt](history/RELEASE_HOME_ORDER_2026-12-09.md).
