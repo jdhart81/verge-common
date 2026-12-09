@@ -1,4 +1,8 @@
 import { billingConfig, createBilling, planRequest } from './billing.mjs';
+// BP9: the Pro buttons post to the gateway, which answers with a redirect to Stripe's own
+// checkout or customer portal. A browser holds a redirect after a form post to form-action,
+// so those two Stripe origins are allowed there while billing is on, and only then.
+export const STRIPE_FORM_ORIGINS = ['https://checkout.stripe.com', 'https://billing.stripe.com'];
 import { createGuide, guideConfig } from './guide.mjs';
 import { DOCUMENT_POLICY, findPlan, planDocument, proNeededPage } from './plan-document.mjs';
 import { applyPagePolicy } from './page-policy.mjs';
@@ -271,7 +275,7 @@ export function createGateway({
       res.writeHead(status, {
         'content-type': 'text/html; charset=utf-8',
         'cache-control': 'no-store',
-        'content-security-policy': `default-src 'none'; img-src ${base.origin}/brand/shared-canopy-logo-v1.png ${base.origin}/icons/; style-src 'unsafe-inline'; form-action 'self'${social ? ` ${(social.formActionOrigins ?? ['https://accounts.google.com', 'https://appleid.apple.com']).join(' ')}` : ''}; base-uri 'none'; frame-ancestors 'none'`,
+        'content-security-policy': `default-src 'none'; img-src ${base.origin}/brand/shared-canopy-logo-v1.png ${base.origin}/icons/; style-src 'unsafe-inline'; form-action 'self'${social ? ` ${(social.formActionOrigins ?? ['https://accounts.google.com', 'https://appleid.apple.com']).join(' ')}` : ''}${billing ? ` ${STRIPE_FORM_ORIGINS.join(' ')}` : ''}; base-uri 'none'; frame-ancestors 'none'`,
       });
       res.end(
         accountPage({

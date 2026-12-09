@@ -1,7 +1,8 @@
 // The app pages' Content-Security-Policy, on trial (self-hosted/page-policy.mjs):
 //  SP1 report-only by default; enforce and off by setting;
 //  SP2 HTML pages only, and never over a policy already there;
-//  SP3 scripts, frames, forms, plugins and base held to this site; only the map hosts besides;
+//  SP3 scripts, frames, forms, plugins and base held to this site; only the map hosts besides
+//      (and, for forms, Stripe's checkout and portal: BP9);
 //  SP4 the hosts named are exactly those the app's screens name.
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -39,12 +40,16 @@ await test('SP3 this site only, apart from the map hosts', () => {
   assert.deepEqual(rules['default-src'], ["'self'"]);
   assert.deepEqual(rules['script-src'], ["'self'", "'unsafe-inline'"]);
   assert.ok(!PAGE_POLICY.includes("'unsafe-eval'"));
-  for (const [rule, value] of [['object-src', "'none'"], ['base-uri', "'self'"], ['form-action', "'self'"], ['frame-ancestors', "'none'"]]) assert.deepEqual(rules[rule], [value]);
+  for (const [rule, value] of [['object-src', "'none'"], ['base-uri', "'self'"], ['frame-ancestors', "'none'"]]) assert.deepEqual(rules[rule], [value]);
+  // BP9: forms go to this site, plus Stripe's own checkout and portal that the Pro form is redirected to
+  assert.deepEqual(rules['form-action'], ["'self'", 'https://checkout.stripe.com', 'https://billing.stripe.com']);
+  const STRIPE = ['https://checkout.stripe.com', 'https://billing.stripe.com'];
   const outside = PAGE_POLICY.match(/https:\/\/[a-z0-9.-]+/g);
-  assert.deepEqual([...new Set(outside)].sort(), [...DATA_HOSTS].sort());
+  assert.deepEqual([...new Set(outside)].sort(), [...DATA_HOSTS, ...STRIPE].sort());
   assert.ok(!PAGE_POLICY.includes('*'));
   // outside hosts appear only for pictures and requests
-  for (const [rule, values] of Object.entries(rules)) if (!['img-src', 'connect-src'].includes(rule)) assert.ok(values.every((v) => !v.startsWith('https://')), rule);
+  for (const [rule, values] of Object.entries(rules)) if (!['img-src', 'connect-src', 'form-action'].includes(rule)) assert.ok(values.every((v) => !v.startsWith('https://')), rule);
+  assert.ok(rules['form-action'].filter((v) => v.startsWith('https://')).every((v) => STRIPE.includes(v)), 'forms reach only Stripe outside this site');
 });
 
 await test('SP4 the hosts are the ones the app’s screens name', () => {
