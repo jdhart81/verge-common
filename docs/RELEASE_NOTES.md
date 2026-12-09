@@ -1,3 +1,11 @@
+## v0.11.0 — see where your woods sit before you join (deployed 9 December 2026, 12:21 UTC, commit `11ba314`)
+
+See the [receipt](history/RELEASE_INVITATION_MAP_2026-12-09.md).
+
+- A steward can let an invited neighbor see the co-op's mapped corridor before joining.
+- The neighbor draws their woods and sees where they sit on it. The outline stays in their browser.
+- Only the reviewed corridor shapes are shown, never anyone's land. Structural connectivity only.
+
 ## v0.11.0 — from one neighbor to the next (deployed 9 December 2026, 02:34 UTC, commit `ccf5f8b`)
 
 See the [receipt](history/RELEASE_NEIGHBOR_LOOP_2026-12-09.md).

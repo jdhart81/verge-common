@@ -2,7 +2,9 @@
 
 ## Try it without an account — deployed 8 December 2026
 
-**Production runs v0.11.0, commit `ccf5f8b6c11f6fd8752bc6ece06230adee4ee389` on `main`, since 9 December 2026 at 02:34:47 UTC.** The path from one landowner to the next has no dead ends: an invitation offers account creation, a steward sees a waiting request as the next step, and the invited neighbor adds land by the short start. Design and Manage Pro, with plan documents and an AI design guide, is in the code and switched off until its Stripe settings are added. Receipt: [docs/history/RELEASE_NEIGHBOR_LOOP_2026-12-09.md](docs/history/RELEASE_NEIGHBOR_LOOP_2026-12-09.md).
+**Production runs v0.11.0, commit `11ba3141764116beb040dfe473b1967d99bfc5db` on `main`, since 9 December 2026 at 12:21:00 UTC.** An invitation can carry the co-op's mapped corridor, so an invited neighbor sees where their woods sit before joining. Receipt: [docs/history/RELEASE_INVITATION_MAP_2026-12-09.md](docs/history/RELEASE_INVITATION_MAP_2026-12-09.md).
+
+**Deployed as commit `ccf5f8b6c11f6fd8752bc6ece06230adee4ee389` on `main` on 9 December 2026 at 02:34:47 UTC (since superseded by `11ba314`, above).** The path from one landowner to the next has no dead ends: an invitation offers account creation, a steward sees a waiting request as the next step, and the invited neighbor adds land by the short start. Design and Manage Pro, with plan documents and an AI design guide, is in the code and switched off until its Stripe settings are added. Receipt: [docs/history/RELEASE_NEIGHBOR_LOOP_2026-12-09.md](docs/history/RELEASE_NEIGHBOR_LOOP_2026-12-09.md).
 
 **Deployed as commit `b97af8c2d4e14ba4ef0193d197e41a9156342365` on `main` on 9 December 2026 at 01:00:56 UTC (since superseded by `ccf5f8b`, above).** A member anywhere is told plainly what reaches their land. Receipt: [docs/history/RELEASE_WORLDWIDE_2026-12-09.md](docs/history/RELEASE_WORLDWIDE_2026-12-09.md).
 
