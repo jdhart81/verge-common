@@ -1,3 +1,11 @@
+## v0.11.0 — Design and Manage Pro is on (deployed 9 December 2026, 23:11 and 23:23 UTC, commits `9f5d94c` and `3a9a02d`)
+
+See the [receipt](history/RELEASE_PRO_ON_2026-12-09.md).
+
+- Design and Manage Pro can be bought from the account page: $20 a month through Stripe's own checkout.
+- Pro adds up to 10 scored layouts a month, a document to print for each kept plan, and an AI guide to ask about plans. The first scored plan stays free; sketches are always free.
+- Fixed on the first live try: the Pro button now reaches Stripe's checkout.
+
 ## v0.11.0 — see where your woods sit before you join (deployed 9 December 2026, 12:21 UTC, commit `11ba314`)
 
 See the [receipt](history/RELEASE_INVITATION_MAP_2026-12-09.md).

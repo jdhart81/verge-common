@@ -2,7 +2,11 @@
 
 ## Try it without an account — deployed 8 December 2026
 
-**Production runs v0.11.0, commit `11ba3141764116beb040dfe473b1967d99bfc5db` on `main`, since 9 December 2026 at 12:21:00 UTC.** An invitation can carry the co-op's mapped corridor, so an invited neighbor sees where their woods sit before joining. Receipt: [docs/history/RELEASE_INVITATION_MAP_2026-12-09.md](docs/history/RELEASE_INVITATION_MAP_2026-12-09.md).
+**Production runs v0.11.0, commit `3a9a02dff06b0deab01f479137955f0ef1cbd757` on `main`, since 9 December 2026 at 23:23:58 UTC.** Design and Manage Pro is switched on: checkout through Stripe, the scored-plan allowance, plan documents and the AI guide. The owner's own subscription was the first purchase. Receipt: [docs/history/RELEASE_PRO_ON_2026-12-09.md](docs/history/RELEASE_PRO_ON_2026-12-09.md).
+
+**Deployed as commit `9f5d94c9e66fa195020ae97dc1f4e2a4853b8e25` on `main` on 9 December 2026 at 23:11:34 UTC (since superseded by `3a9a02d`, above).** Pro switched on; its button was blocked by the page policy until `3a9a02d`.
+
+**Deployed as commit `11ba3141764116beb040dfe473b1967d99bfc5db` on `main` on 9 December 2026 at 12:21:00 UTC (since superseded by `9f5d94c`, above).** An invitation can carry the co-op's mapped corridor, so an invited neighbor sees where their woods sit before joining. Receipt: [docs/history/RELEASE_INVITATION_MAP_2026-12-09.md](docs/history/RELEASE_INVITATION_MAP_2026-12-09.md).
 
 **Deployed as commit `ccf5f8b6c11f6fd8752bc6ece06230adee4ee389` on `main` on 9 December 2026 at 02:34:47 UTC (since superseded by `11ba314`, above).** The path from one landowner to the next has no dead ends: an invitation offers account creation, a steward sees a waiting request as the next step, and the invited neighbor adds land by the short start. Design and Manage Pro, with plan documents and an AI design guide, is in the code and switched off until its Stripe settings are added. Receipt: [docs/history/RELEASE_NEIGHBOR_LOOP_2026-12-09.md](docs/history/RELEASE_NEIGHBOR_LOOP_2026-12-09.md).
 
