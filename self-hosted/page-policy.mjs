@@ -22,7 +22,8 @@ export const PAGE_POLICY = [
   "worker-src 'self' blob:",
   "object-src 'none'",
   "base-uri 'self'",
-  "form-action 'self'",
+  // BP9: the app's "See Design and Manage Pro" form is redirected to Stripe's checkout
+  "form-action 'self' https://checkout.stripe.com https://billing.stripe.com",
   "frame-ancestors 'none'",
 ].join('; ');
 

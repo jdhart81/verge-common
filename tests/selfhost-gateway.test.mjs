@@ -1098,3 +1098,19 @@ await test('agent commands draw on the same per-account command budget as the br
   });
   assert.equal(browser.status, 429);
 });
+
+await test('BP9: the account page lets the Pro buttons reach Stripe, only while billing is on', async (t) => {
+  const { STRIPE_FORM_ORIGINS } = await import('../self-hosted/server.mjs');
+  const formAction = async (gatewayOptions) => {
+    const f = await fixture(t, {}, gatewayOptions);
+    const policy = (await f.request('/account')).headers.get('content-security-policy');
+    return policy.split(';').map((v) => v.trim()).find((v) => v.startsWith('form-action'));
+  };
+  const on = await formAction({ billing: { summary: () => ({ pro: false, hasCustomer: false, layoutsThisMonth: 0, layoutsPerMonth: 10 }), handle: async () => {} } });
+  for (const origin of STRIPE_FORM_ORIGINS) assert.ok(on.split(/\s+/).includes(origin), `${origin} allowed with billing on`);
+  assert.deepEqual(STRIPE_FORM_ORIGINS, ['https://checkout.stripe.com', 'https://billing.stripe.com']);
+  const off = await formAction({});
+  assert.doesNotMatch(off, /stripe/, 'no Stripe origin while billing is off');
+  const { PAGE_POLICY } = await import('../self-hosted/page-policy.mjs');
+  assert.match(PAGE_POLICY, /form-action 'self' https:\/\/checkout\.stripe\.com https:\/\/billing\.stripe\.com/);
+});
