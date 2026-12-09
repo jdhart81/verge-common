@@ -103,6 +103,13 @@ import { LocalHelpersPanel } from '@/components/local-helpers-panel';
 import { LivingLand } from '@/components/living-land';
 import { SharePicture } from '@/components/share-picture';
 import { NextStepCard } from '@/components/next-step-card';
+import { nextStep } from '@/lib/next-step.mjs';
+import {
+  inviteLine,
+  landingCoop,
+  needsOwnLand,
+  workspaceSearch,
+} from '@/lib/neighbor-loop.mjs';
 import { FieldDesignPanel } from '@/components/field-design-panel';
 import { InviteNeighbor } from '@/components/invite-neighbor';
 type NamedRecord = {
@@ -676,10 +683,18 @@ export function NetworkApp({
     history.replaceState(
       null,
       '',
-      `${location.pathname}${id ? `?coop=${encodeURIComponent(id)}` : ''}`,
+      `${location.pathname}${afterSave && !id ? '' : workspaceSearch(id)}`,
     );
     void load(id);
   };
+  // NL1: a member with one co-op goes straight into it unless they asked for the list.
+  useEffect(() => {
+    if (mode !== 'workspace' || !signedIn || !mineLoaded) return;
+    const id = landingCoop({ mine, selected, search: location.search });
+    if (id) queueMicrotask(() => chooseCoop(id));
+    // chooseCoop is recreated on every render; the values it reads are listed here
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [mode, signedIn, mineLoaded, mine, selected]);
   async function mutate(op: string, payload: CommandPayload): Promise<boolean> {
     if (mutationInFlight.current)
       throw new Error('Wait for the current save to finish.');
@@ -1852,10 +1867,7 @@ export function NetworkApp({
 
             <section className="panel mt-5">
               <h2>People in the commons</h2>
-              <p className="small">
-                Invite people by sharing the public co-op link. No invitations
-                are sent automatically.
-              </p>
+              <p className="small">{inviteLine(state.visibility)}</p>
               <p className="small">
                 Blocking hides your updates, replies and events from each other
                 inside this co-op, and prevents replies or event responses
@@ -2919,11 +2931,23 @@ export function NetworkApp({
             />
             <LivingLand state={state} />
             <SharePicture coopId={selected} state={state} />
-            <NextStepCard
-              state={state}
-              steward={steward}
-              onOpenTab={setWorkspaceTab}
-            />
+            {needsOwnLand(nextStep(state, { steward })) ? (
+              // NL5: the same short start a new member gets, inside the co-op they joined
+              <QuickStart
+                coop={{ id: selected, version: data.version }}
+                onDone={(coopId, planned) => {
+                  void load(coopId, '', true).then(() => {
+                    if (planned) setWorkspaceTab('design');
+                  });
+                }}
+              />
+            ) : (
+              <NextStepCard
+                state={state}
+                steward={steward}
+                onOpenTab={setWorkspaceTab}
+              />
+            )}
             <PendingWork
               state={state}
               steward={steward}

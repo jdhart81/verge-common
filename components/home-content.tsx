@@ -78,6 +78,12 @@ export function HomeContent({
               <br />
               {t.heroTitleSecond} <em>{t.heroTitleEmphasis}</em>
             </h1>
+            <div className="actions home-hero-first">
+              <a className="button primary" href={startLink}>
+                {publicPreview ? t.planFirstProject : t.planMyLand}
+                <ArrowRight size={18} aria-hidden="true" />
+              </a>
+            </div>
           </div>
           <RegenerationHero locale={locale} />
           <div className="home-hero-lead">

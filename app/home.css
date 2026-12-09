@@ -887,3 +887,9 @@
     padding: 8px 16px 16px;
   }
 }
+
+/* The first action sits under the headline, in the first view (HS5). */
+.home-hero .home-hero-first {
+  justify-content: center;
+  margin-top: 26px;
+}
