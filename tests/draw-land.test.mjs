@@ -33,7 +33,7 @@ await test('DP2 the note comes before the press, and the outline stays above the
   assert.match(PHOTO_BUTTON_NOTE, /US Geological Survey/);
   assert.match(PHOTO_BUTTON_NOTE, /internet address and the area you look at/);
   assert.match(PHOTO_BUTTON_NOTE, /Your outline is not sent/);
-  assert.match(map, /\{props\.photoToggle && !photo && \(\s*<p className="small" data-photo-note>\s*\{PHOTO_BUTTON_NOTE\}/);
+  assert.match(map, /\{props\.photoToggle && !photo && \(\s*<p className="small" data-photo-note>\s*\{photoOutside \? PHOTO_OUTSIDE : PHOTO_BUTTON_NOTE\}/);
   assert.match(map, /m\.addLayer\(\{ id: 'photo', type: 'raster', source: 'photo' \}, 'boundary-fill'\);/);
 });
 
@@ -67,7 +67,7 @@ await test('DP4 the member is told where they are', () => {
   assert.equal(drawWords(drawn(square.slice(0, 2))).text, '2 corners. Tap the next one.');
   const done = drawWords(drawn(square));
   assert.equal(done.ready, true);
-  assert.match(done.text, /^4 corners, about 3\d\.\d acres \(12\.\d hectares\)\. Drag a corner to move it, or tap to add another\.$/);
+  assert.match(done.text, /^4 corners, about 12\.\d hectares \(3\d\.\d acres\)\. Drag a corner to move it, or tap to add another\.$/);   // CV5: this test land is outside the United States
   const bow = drawWords(drawn([[0, 0], [1, 1], [1, 0], [0, 1]]));
   assert.equal(bow.ready, false);
   assert.match(bow.text, /^4 corners, but the shape is not usable yet\./);
@@ -79,7 +79,7 @@ await test('DP4 the member is told where they are', () => {
   assert.match(huge.text, /far larger than one piece of land\. Zoom in until you can see your land, then press Start again\.$/);
   assert.match(quickStart({ landName: 'x', geometry: JSON.parse(drawn([[-80, 40], [-78, 40], [-78, 42], [-80, 42]])), confirmed: true }).error, /far larger than one piece of land/);
   assert.equal(MAX_DRAWN_HECTARES, 20000);
-  assert.match(drawWords(drawn([[-40, 30], [-39.9999, 30], [-39.9999, 30.0001]])).text, /about 0\.\d\d acres/);
+  assert.match(drawWords(drawn([[-40, 30], [-39.9999, 30], [-39.9999, 30.0001]])).text, /\(0\.\d\d acres\)/);
   assert.match(screen, /\{words\.text\}/);
 });
 

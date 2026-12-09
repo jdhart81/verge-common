@@ -12,6 +12,21 @@ Verge Common is open-source infrastructure for locally governed conservation gro
 6. Record a selected program and methodology version, official reference, documented area threshold, compatibility assessment, and unresolved requirements. Only reviewed parcels enter this snapshot. A second steward reviews it. New land or rules require a new assessment.
 7. Use the payout illustration to discuss member shares, stewardship costs, and reserves. Enter the agreed policy in a proposal and hold a member vote. Actual allocations use adopted policy and reviewed settlement records.
 
+## What works where
+
+A co-op, its members, projects, events, votes, parcel records, outlines drawn on the street map, woods and hedge sketches, corridor maps drawn by hand, and satellite searches through Copernicus work for land anywhere in the world. Four things use United States public data and reach no further yet. The app says so at the point of use and sends nothing (`lib/coverage.mjs`, CV1 to CV6):
+
+| Feature | Reach today | Elsewhere |
+| ------- | ----------- | --------- |
+| Scored field and yard plans | The contiguous United States, with plant lists for three regions (Northeast, Central Plains, Northern Rockies valleys) | The choice explains this and cannot be started; woods sketches are offered instead |
+| Aerial photo under an outline | United States, from the US Geological Survey | The street map; the photo button says why |
+| Public stream lines for a corridor map | United States, from the US Geological Survey | Stream lines are drawn by hand |
+| Figures in a scored plan | Acres, feet and US dollars | Not shown, since scored plans are not made |
+
+Sizes are given in hectares first outside the United States and in acres first inside, always with both. A member who starts with land outside the United States gets a co-op whose country and currency come from their browser's region when it names another country; otherwise both are left for the member to set under the co-op's settings.
+
+Reaching further needs worldwide sources in the planning engine (elevation, climate, soil) and plant lists for each new region, reviewed by someone who knows that region. That is engine work in [contour-alley-designer](https://github.com/viridisconservation/contour-alley-designer), not a setting here.
+
 ## Currency and legal boundaries
 
 Each co-op has one accounting currency. Supported currencies come from the runtime's internationalization data. Zero, two, three, and other supported decimal precisions use integer minor units. Historical schema names such as `cents` and `grossCents` mean minor units of the co-op currency; for legacy co-ops the currency is USD. Currency becomes immutable after the first settlement, including rejected records. No FX conversion, mixed-currency aggregation, bank transfer, or tax calculation is performed.

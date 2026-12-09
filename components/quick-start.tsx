@@ -41,6 +41,7 @@ export function QuickStart({
       geometry,
       confirmed,
       outside,
+      locale: navigator.language,
     });
     if (!plan.ok) return setError(plan.error);
     setBusy(true);

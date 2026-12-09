@@ -1,4 +1,5 @@
 'use client';
+import { STREAMS_OUTSIDE, surveyCovers } from '@/lib/coverage.mjs';
 import {
   STREAMS_NOTICE,
   STREAM_SOURCE,
@@ -364,6 +365,11 @@ export function WoodlandMapEditor({
           throw new Error(
             'Map a woodlot or draw a core area first, so there is an area to fetch streams for.',
           );
+        // CV4: the Survey's stream lines cover the United States only; nothing is asked elsewhere
+        if (!surveyCovers([(box[0] + box[2]) / 2, (box[1] + box[3]) / 2])) {
+          setStreamsNote(STREAMS_OUTSIDE);
+          return;
+        }
         const pages = [];
         for (let page = 0; page < STREAM_SOURCE.maxPages; page++) {
           const response = await fetch(streamQuery(box, page));
