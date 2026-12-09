@@ -1,3 +1,11 @@
+## v0.11.0 — from one neighbor to the next (deployed 9 December 2026, 02:34 UTC, commit `ccf5f8b`)
+
+See the [receipt](history/RELEASE_NEIGHBOR_LOOP_2026-12-09.md).
+
+- An invited neighbor can create an account from the invitation, and adds their land with the same short start: name it, draw it, confirm.
+- A steward sees a waiting request to join as their next step.
+- A member with one co-op opens straight into it.
+
 ## v0.11.0 — clear about what works where (deployed 9 December 2026, 01:00 UTC, commit `b97af8c`)
 
 See the [receipt](history/RELEASE_WORLDWIDE_2026-12-09.md).
