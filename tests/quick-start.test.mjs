@@ -71,10 +71,12 @@ await test('QS3 no consent is assumed, and the outside-services choice is stored
 });
 
 await test('QS4 the screen says what is filled in for the member', () => {
-  for (const word of [/private co-op/, /only you in it/, /United States/, /US dollars/, /Nobody else sees your land/]) assert.match(QUICK_DEFAULTS, word);
+  for (const word of [/private co-op/, /only you in it/, /country and currency follow where your land is/, /you can change them/, /Nobody else sees your land/]) assert.match(QUICK_DEFAULTS, word);
   assert.match(screen, /\{QUICK_DEFAULTS\}/);
   const { payload } = good().steps[0];
-  assert.deepEqual([payload.country, payload.currency], ['US', 'USD']);
+  // the test land is outside the United States and no browser region is given, so nothing is assumed (CV6)
+  assert.deepEqual([payload.country, payload.currency], ['Not set yet', 'USD']);
+  assert.doesNotMatch(QUICK_DEFAULTS, /United States|dollars/);
 });
 
 await test('QS5 a failed step says how far it got and leads to what was made', async () => {

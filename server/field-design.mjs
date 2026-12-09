@@ -11,6 +11,7 @@
 //      result is an imported receipt with labels, and a service error keeps its reason;
 //  FS6 a job is pinned to the configured engine version, and a receipt for another job, version
 //      or layout list is refused.
+import { PLANS_OUTSIDE, plansCover } from '../lib/coverage.mjs';
 import { DomainError } from '../lib/domain-error.mjs';
 import { isSteward, membership } from '../lib/network.mjs';
 import { fullLineWords } from '../lib/plan-wait.mjs';
@@ -54,6 +55,7 @@ export function designableParcel(state, userId, parcelId) {
 // FS1, FS2: start building the site for a parcel. Returns { buildId, state }.
 export async function startSite(state, userId, input, { siteHost }) {
   const { parcel, boundary } = designableParcel(state, userId, input.parcelId);
+  if (!plansCover(boundary.geometry.coordinates[0])) throw new DomainError(PLANS_OUTSIDE, 422);   // CV3: before anything is asked of the services
   if (boundary.externalSearchAllowed !== true || boundary.consentRevokedAt)
     throw new DomainError('Elevation, climate and soil come from public services. Allow external services for this boundary first.', 403);
   if (!LAND_COVERS.includes(input.landCover)) throw new DomainError(`Choose what the land is today: ${LAND_COVERS.join(', ')}.`, 422);

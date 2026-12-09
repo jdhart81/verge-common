@@ -7,6 +7,7 @@ import { boundaryFeatures } from '@/lib/boundary-editor.mjs';
 import { browserTimeZone, mapStart } from '@/lib/map-start.mjs';
 import { PHOTO_SOURCE } from '@/lib/land-overlay.mjs';
 import { PHOTO_BUTTON_NOTE } from '@/lib/draw-land.mjs';
+import { PHOTO_OUTSIDE, surveyCovers } from '@/lib/coverage.mjs';
 
 type Point = number[];
 type Props = {
@@ -35,6 +36,7 @@ export function BoundaryMap(props: Props) {
   const [attempt, setAttempt] = useState(0);
   const [openedOn, setOpenedOn] = useState('');
   const [photo, setPhoto] = useState(false);
+  const [photoOutside, setPhotoOutside] = useState(false);
   useLayoutEffect(() => {
     latest.current = props;
   }, [props]);
@@ -268,7 +270,13 @@ export function BoundaryMap(props: Props) {
             variant={photo ? 'default' : 'outline'}
             aria-pressed={photo}
             disabled={!ready}
-            onClick={() => setPhoto(!photo)}
+            onClick={() => {
+              // CV4: no photo is asked for where the Survey has none
+              const centre = map.current?.getCenter();
+              const here = !!centre && surveyCovers([centre.lng, centre.lat]);
+              setPhotoOutside(!photo && !here);
+              if (photo || here) setPhoto(!photo);
+            }}
           >
             {photo ? 'Street map' : 'Aerial photo'}
           </Button>
@@ -290,7 +298,7 @@ export function BoundaryMap(props: Props) {
       </div>
       {props.photoToggle && !photo && (
         <p className="small" data-photo-note>
-          {PHOTO_BUTTON_NOTE}
+          {photoOutside ? PHOTO_OUTSIDE : PHOTO_BUTTON_NOTE}
         </p>
       )}
       {!ready && !error && (
