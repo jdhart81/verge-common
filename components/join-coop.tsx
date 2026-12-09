@@ -14,6 +14,7 @@ import {
   validInvitation,
 } from '@/lib/invitation-handoff.mjs';
 import { JOIN_HELP, JOIN_REGISTER_PATH } from '@/lib/neighbor-loop.mjs';
+import { InvitationMap } from '@/components/invitation-map';
 const invitationChanged = 'vergecommon-invitation-changed';
 function invitationStorage() {
   try {
@@ -223,6 +224,7 @@ export function JoinCoop({
             )}
           </form>
         )}
+        {!done && <InvitationMap invite={invite} />}
         <p role="alert">{message}</p>
         {message && !needsSignIn && (
           <p>

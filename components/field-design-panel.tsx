@@ -126,6 +126,7 @@ export function WoodsPlan({
   busy,
   solo = false,
   keepLabel = 'Keep this sketch',
+  wording = (text: string) => text,
 }: {
   ring: unknown;
   state: unknown;
@@ -134,6 +135,8 @@ export function WoodsPlan({
   // TP4: a visitor with no co-op is not told about a co-op's network.
   solo?: boolean;
   keepLabel?: string;
+  // IM6: an invited neighbor is not yet in the co-op, so the words say "this co-op"
+  wording?: (text: string) => string;
 }) {
   const made = useMemo(
     () =>
@@ -165,7 +168,7 @@ export function WoodsPlan({
       </p>
       {!solo && (
         <p className="notice" data-woods-network={made.network.state}>
-          {made.network.words}
+          {wording(made.network.words)}
         </p>
       )}
       <LandFromAbove ready={step.overlay} title={option.title} />
@@ -180,8 +183,8 @@ export function WoodsPlan({
               aria-pressed={option.id === o.id}
               onClick={() => setPicked(o.id)}
             >
-              <strong>{o.title}</strong>
-              <span className="small">{o.summary}</span>
+              <strong>{wording(o.title)}</strong>
+              <span className="small">{wording(o.summary)}</span>
               <span className="plan-figure-line">
                 {s.widthM === null ? 'On the mapped network' : `${s.widthM} m wide`}
                 , {Math.round(s.share * 1000) / 10}% of the woods

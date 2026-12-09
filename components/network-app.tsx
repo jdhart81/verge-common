@@ -1,4 +1,5 @@
 'use client';
+import { MAP_SHOWN } from '@/lib/invitation-map.mjs';
 import { coopTabs, shownTabs } from '@/lib/coop-tabs.mjs';
 import { QuickStart } from '@/components/quick-start';
 import { BrandLogo } from '@/components/brand-logo';
@@ -233,6 +234,7 @@ type Workspace = Omit<CommunityState, 'projects' | 'members' | 'tasks'> &
     invitations?: {
       id: string;
       label: string;
+      map?: boolean;
       revoked: boolean;
       used: boolean;
       expiresAt: number;
@@ -1851,6 +1853,7 @@ export function NetworkApp({
                           : i.expiresAt <= now
                             ? 'Expired'
                             : `Expires ${date(i.expiresAt)}`}
+                      {i.map ? ` · ${MAP_SHOWN}` : ''}
                     </span>
                     {!i.used && !i.revoked && (
                       <Button

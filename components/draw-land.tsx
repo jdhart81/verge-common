@@ -18,11 +18,18 @@ export function DrawLand({
   value,
   onChange,
   disabled,
+  start = null,
 }: {
   value: string;
   onChange: (value: string) => void;
   disabled: boolean;
+  // IM7: where the map opens, when the page already knows a place to begin
+  start?: [number, number] | null;
 }) {
+  const focus = useMemo(
+    () => (start ? { point: start, request: 1, zoom: 13 } : null),
+    [start],
+  );
   const [map, setMap] = useState(false);
   const points = useMemo(() => corners(value).points, [value]);
   const words = drawWords(value);
@@ -46,7 +53,7 @@ export function DrawLand({
             drawing
             photoToggle
             disabled={disabled}
-            focus={null}
+            focus={focus}
             onAdd={(point) => onChange(withCorner(value, point))}
             onMove={(index, point) =>
               onChange(movedCorner(value, index, point))

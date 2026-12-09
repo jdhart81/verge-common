@@ -34,7 +34,11 @@ export async function POST(request: Request) {
         user,
         {
           op: 'create_invitation',
-          payload: { label: data.label, tokenHash: await digest(token) },
+          payload: {
+            label: data.label,
+            tokenHash: await digest(token),
+            map: data.map === true,
+          },
           requestId: crypto.randomUUID(),
         },
         row.version,

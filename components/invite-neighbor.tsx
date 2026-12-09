@@ -10,6 +10,7 @@ import {
   inviteWays,
 } from '@/lib/neighbor-invite.mjs';
 import { inviteNext } from '@/lib/open-stretches.mjs';
+import { MAP_CHOICE } from '@/lib/invitation-map.mjs';
 
 type Next = {
   result: { mapped: boolean; stretches: unknown[] };
@@ -56,6 +57,8 @@ export function InviteNeighbor({
     [state, steward],
   );
   const [corridor, setCorridor] = useState(false);
+  // IM1: off unless the steward chooses it for this invitation
+  const [showMap, setShowMap] = useState(false);
   const [label, setLabel] = useState('');
   const [message, setMessage] = useState<Message | null>(null);
   const [busy, setBusy] = useState(false);
@@ -70,7 +73,12 @@ export function InviteNeighbor({
       const response = await fetch('/api/invitations', {
         method: 'POST',
         headers: { 'content-type': 'application/json' },
-        body: JSON.stringify({ action: 'create', id: coopId, label }),
+        body: JSON.stringify({
+          action: 'create',
+          id: coopId,
+          label,
+          map: showMap,
+        }),
       });
       const result = (await response.json()) as {
         error?: string;
@@ -269,6 +277,16 @@ export function InviteNeighbor({
                   />{' '}
                   Say why: their land may help join the corridor. The message
                   names no place.
+                </label>
+              )}
+              {next?.result.mapped && (
+                <label className="invite-next-why" data-invite-map>
+                  <input
+                    type="checkbox"
+                    checked={showMap}
+                    onChange={(e) => setShowMap(e.target.checked)}
+                  />{' '}
+                  {MAP_CHOICE}
                 </label>
               )}
               <Button type="submit" disabled={busy || disabled}>
