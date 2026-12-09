@@ -69,60 +69,55 @@ export function HomeContent({
       </header>
       <main id="main">
         <section className="hero wrap home-hero" aria-labelledby="home-title">
-          <div className="hero-grid">
-            <div className="home-hero-copy">
-              <p className="eyebrow">
-                <span className="signal" aria-hidden="true" /> {t.heroEyebrow}
-              </p>
-              <h1 id="home-title">
-                {t.heroTitleFirst}
-                <br />
-                {t.heroTitleSecond}{' '}<em>{t.heroTitleEmphasis}</em>
-              </h1>
-            </div>
-            <div className="home-hero-lead">
-              <p className="intro">
-                {t.heroIntroFirst}
-                <br />
-                {t.heroIntroSecond}
-              </p>
-              <div className="actions">
-                <a className="button primary" href={startLink}>
-                  {publicPreview ? t.planFirstProject : t.planMyLand}
-                  <ArrowRight size={18} aria-hidden="true" />
-                </a>
-                <Link
-                  className="text-link"
-                  href={publicPreview ? '#how-it-works' : '/network/'}
-                >
-                  {publicPreview ? t.seeHowItWorks : t.exploreCommunity}
-                  <ArrowUpRight size={17} aria-hidden="true" />
-                </Link>
-              </div>
-              <p className="home-try">
-                {t.justLooking}{' '}
-                <Link href="/try/">{t.tryWithoutAccount}</Link>
-              </p>
-              <p className="home-try">
-                <Link
-                  href={
-                    publicPreview
-                      ? 'https://vergecommon.com/woodland/'
-                      : '/woodland/'
-                  }
-                >
-                  {t.woodlandCorridors} →
-                </Link>
-              </p>
-              <p className="fine home-pilot">
-                <span aria-hidden="true" />{' '}
-                {publicPreview
-                  ? t.contributorPreview
-                  : t.publicBeta}
-              </p>
-            </div>
+          <div className="home-hero-copy">
+            <p className="eyebrow">
+              <span className="signal" aria-hidden="true" /> {t.heroEyebrow}
+            </p>
+            <h1 id="home-title">
+              {t.heroTitleFirst}
+              <br />
+              {t.heroTitleSecond} <em>{t.heroTitleEmphasis}</em>
+            </h1>
           </div>
           <RegenerationHero locale={locale} />
+          <div className="home-hero-lead">
+            <p className="intro">
+              {t.heroIntroFirst}
+              <br />
+              {t.heroIntroSecond}
+            </p>
+            <div className="actions">
+              <a className="button primary" href={startLink}>
+                {publicPreview ? t.planFirstProject : t.planMyLand}
+                <ArrowRight size={18} aria-hidden="true" />
+              </a>
+              <Link
+                className="text-link"
+                href={publicPreview ? '#how-it-works' : '/network/'}
+              >
+                {publicPreview ? t.seeHowItWorks : t.exploreCommunity}
+                <ArrowUpRight size={17} aria-hidden="true" />
+              </Link>
+            </div>
+            <p className="home-try">
+              {t.justLooking} <Link href="/try/">{t.tryWithoutAccount}</Link>
+            </p>
+            <p className="home-try">
+              <Link
+                href={
+                  publicPreview
+                    ? 'https://vergecommon.com/woodland/'
+                    : '/woodland/'
+                }
+              >
+                {t.woodlandCorridors} →
+              </Link>
+            </p>
+            <p className="fine home-pilot">
+              <span aria-hidden="true" />{' '}
+              {publicPreview ? t.contributorPreview : t.publicBeta}
+            </p>
+          </div>
         </section>
         <div className="home-principles">
           <div className="wrap">
@@ -152,9 +147,7 @@ export function HomeContent({
                 <em>{t.stepsTitleSecond}</em>
               </h2>
             </div>
-            <p>
-              {t.stepsIntro}
-            </p>
+            <p>{t.stepsIntro}</p>
           </div>
           <ol className="home-steps">
             <li>
@@ -163,9 +156,7 @@ export function HomeContent({
                 <MapPin aria-hidden="true" />
               </div>
               <h3>{t.stepOneTitle}</h3>
-              <p>
-                {t.stepOneDescription}
-              </p>
+              <p>{t.stepOneDescription}</p>
             </li>
             <li>
               <div className="home-step-top">
@@ -173,9 +164,7 @@ export function HomeContent({
                 <Users aria-hidden="true" />
               </div>
               <h3>{t.stepTwoTitle}</h3>
-              <p>
-                {t.stepTwoDescription}
-              </p>
+              <p>{t.stepTwoDescription}</p>
             </li>
             <li>
               <div className="home-step-top">
@@ -183,9 +172,7 @@ export function HomeContent({
                 <BookOpen aria-hidden="true" />
               </div>
               <h3>{t.stepThreeTitle}</h3>
-              <p>
-                {t.stepThreeDescription}
-              </p>
+              <p>{t.stepThreeDescription}</p>
             </li>
           </ol>
         </section>
@@ -267,16 +254,12 @@ export function HomeContent({
                 <br />
                 <em>{t.commonTitleSecond}</em>
               </h2>
-              <p>
-                {t.commonIntro}
-              </p>
+              <p>{t.commonIntro}</p>
               <Link
                 className="text-link"
                 href={publicPreview ? '/demo/' : '/network/'}
               >
-                {publicPreview
-                  ? t.tryLocalPlanner
-                  : t.findCommonGround}
+                {publicPreview ? t.tryLocalPlanner : t.findCommonGround}
                 <ArrowRight size={18} aria-hidden="true" />
               </Link>
             </div>
@@ -285,25 +268,19 @@ export function HomeContent({
                 <dt>
                   <Users size={21} aria-hidden="true" /> {t.conversationTitle}
                 </dt>
-                <dd>
-                  {t.conversationDescription}
-                </dd>
+                <dd>{t.conversationDescription}</dd>
               </div>
               <div>
                 <dt>
                   <ShieldCheck size={21} aria-hidden="true" /> {t.shareTitle}
                 </dt>
-                <dd>
-                  {t.shareDescription}
-                </dd>
+                <dd>{t.shareDescription}</dd>
               </div>
               <div>
                 <dt>
                   <BookOpen size={21} aria-hidden="true" /> {t.decideTitle}
                 </dt>
-                <dd>
-                  {t.decideDescription}
-                </dd>
+                <dd>{t.decideDescription}</dd>
               </div>
             </dl>
           </div>
@@ -319,9 +296,7 @@ export function HomeContent({
               <br />
               {t.questionsTitleSecond}
             </h2>
-            <p>
-              {t.questionsIntro}
-            </p>
+            <p>{t.questionsIntro}</p>
           </div>
           <div className="home-faq">
             <details>
@@ -329,36 +304,28 @@ export function HomeContent({
                 {t.landQuestion}
                 <Plus size={20} aria-hidden="true" />
               </summary>
-              <p>
-                {t.landAnswer}
-              </p>
+              <p>{t.landAnswer}</p>
             </details>
             <details>
               <summary>
                 {t.poolingQuestion}
                 <Plus size={20} aria-hidden="true" />
               </summary>
-              <p>
-                {t.poolingAnswer}
-              </p>
+              <p>{t.poolingAnswer}</p>
             </details>
             <details>
               <summary>
                 {t.nonprofitQuestion}
                 <Plus size={20} aria-hidden="true" />
               </summary>
-              <p>
-                {t.nonprofitAnswer}
-              </p>
+              <p>{t.nonprofitAnswer}</p>
             </details>
             <details>
               <summary>
                 {t.carbonQuestion}
                 <Plus size={20} aria-hidden="true" />
               </summary>
-              <p>
-                {t.carbonAnswer}
-              </p>
+              <p>{t.carbonAnswer}</p>
             </details>
             <details>
               <summary>
@@ -366,9 +333,13 @@ export function HomeContent({
                 <Plus size={20} aria-hidden="true" />
               </summary>
               <p>
-                {publicPreview ? t.availableIntroPreview : t.availableIntroHosted}{' '}
+                {publicPreview
+                  ? t.availableIntroPreview
+                  : t.availableIntroHosted}{' '}
                 {t.availableCapabilities}{' '}
-                {publicPreview ? t.availableOutroPreview : t.availableOutroHosted}{' '}
+                {publicPreview
+                  ? t.availableOutroPreview
+                  : t.availableOutroHosted}{' '}
                 <a href={docs + '/docs/FEATURE_ACCEPTANCE.md'}>
                   {t.featureStatusLink}
                 </a>
@@ -396,9 +367,7 @@ export function HomeContent({
             <div>
               <p className="eyebrow">{t.fundingEyebrow}</p>
               <h2 id="funding-title">{t.fundingTitle}</h2>
-              <p>
-                {t.fundingDescription}
-              </p>
+              <p>{t.fundingDescription}</p>
             </div>
             <Link className="button home-funding-link" href="/support-project/">
               {t.supportProject}
@@ -419,18 +388,14 @@ export function HomeContent({
               <em>{t.invitationTitleSecond}</em>
             </h2>
             <div className="home-invitation-bottom">
-              <p>
-                {t.invitationDescription}
-              </p>
+              <p>{t.invitationDescription}</p>
               <a className="button primary" href={startLink}>
                 {publicPreview ? t.startLocalPlan : t.startCommunity}
                 <ArrowRight size={18} aria-hidden="true" />
               </a>
             </div>
             <div className="home-contributor">
-              <span>
-                {t.contributorMessage}
-              </span>
+              <span>{t.contributorMessage}</span>
               <a href={docs + '/CONTRIBUTING.md'}>
                 {t.contributeToVergeCommon}
                 <ArrowUpRight size={16} aria-hidden="true" />
