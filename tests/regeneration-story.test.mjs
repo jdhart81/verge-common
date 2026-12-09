@@ -163,6 +163,12 @@ await test('HS1 one picture, under the headline; the older map and the band are 
   assert.equal(home.split('<RegenerationHero').length, 2, 'the story is on the page once');
   const section = home.slice(home.indexOf('className="hero wrap home-hero"'), home.indexOf('</section>'));
   assert.ok(section.indexOf('id="home-title"') > 0 && section.indexOf('id="home-title"') < section.indexOf('<RegenerationHero'), 'under the headline, in the first section');
+  // the order of the top of the page: headline, the picture, then the lead and the first actions
+  const order = ['id="home-title"', '<RegenerationHero', 'className="home-hero-lead"', 't.heroIntroFirst', 't.planMyLand', 't.tryWithoutAccount', 't.woodlandCorridors'].map((mark) => section.indexOf(mark));
+  assert.ok(order.every((index) => index > 0));
+  assert.deepEqual([...order].sort((a, b) => a - b), order);
+  assert.match(css, /\.home-hero-copy \{\s+text-align: center;/);
+  assert.doesNotMatch(section, /hero-grid/);
   assert.match(hero, /regenerationStory\(\{ shape: 'wide', ids: 'home' \}\)/);
   assert.doesNotMatch(hero, /'use client'/, 'the picture is drawn on the server, not shipped as script');
   assert.doesNotMatch(home, /ConservationLandscape|RegenerationBand/);

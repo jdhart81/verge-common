@@ -687,14 +687,39 @@
 }
 
 /* The story picture under the headline (components/regeneration-hero.tsx, story-steps.tsx). */
-.home-hero .hero-grid {
-  align-items: center;
+/* Headline centred and wide, the picture, then the lead and the first actions (HS1). */
+.home-hero-copy {
+  text-align: center;
+  max-width: none;
 }
-.home-hero-lead .intro {
-  margin-top: 0;
+.home-hero .home-hero-copy h1 {
+  font-size: clamp(38px, 6.4vw, 92px);
+  letter-spacing: -0.045em;
+  line-height: 1.04;
+  margin: 0;
+}
+.home-hero .home-hero-copy .eyebrow {
+  justify-content: center;
+  margin-bottom: 22px;
+}
+.home-hero-lead {
+  max-width: 760px;
+  margin: 44px auto 0;
+  text-align: center;
+}
+.home-hero .home-hero-lead .intro {
+  max-width: none;
+  margin: 0 0 26px;
+  font-size: 19px;
+}
+.home-hero .home-hero-lead .actions {
+  justify-content: center;
+}
+.home-hero-lead .home-pilot {
+  justify-content: center;
 }
 .home-story {
-  margin: 44px 0 0;
+  margin: 40px 0 0;
   border: 1px solid #c9d4cb;
   border-radius: 18px;
   overflow: hidden;
