@@ -2,6 +2,8 @@
 
 [![Check](https://github.com/jdhart81/verge-common/actions/workflows/check.yml/badge.svg)](https://github.com/jdhart81/verge-common/actions/workflows/check.yml) [![OpenSSF Scorecard](https://api.scorecard.dev/projects/github.com/jdhart81/verge-common/badge)](https://scorecard.dev/viewer/?uri=github.com/jdhart81/verge-common) [![VergeCommon MCP server on Glama](https://glama.ai/mcp/servers/jdhart81/verge-common/badges/score.svg)](https://glama.ai/mcp/servers/jdhart81/verge-common) [![VergeCommon hosted MCP connector on Glama](https://glama.ai/mcp/connectors/io.github.jdhart81/vergecommon/badges/score.svg)](https://glama.ai/mcp/connectors/io.github.jdhart81/vergecommon)
 
+**Part of [Viridis Conservation](https://viridisconservation.com).** Read the research findings at [viridisconservation.com/research](https://viridisconservation.com/research).
+
 ## What if conservation could be an open-source project?
 
 **Enter VergeCommon: open tools for people caring for the places they share.**
