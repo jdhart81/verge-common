@@ -23,6 +23,9 @@ import {
   type CommunityEvent,
 } from '@/components/community-board';
 import { allocateCents } from '@/lib/allocation.mjs';
+import { LINK_HELP, linkUrl, linkWords } from '@/lib/valley-link.mjs';
+import { noticeCard } from '@/lib/print-card.mjs';
+import { PrintCard, type Card } from '@/components/print-card';
 import { coopInviteCard } from '@/lib/share-card.mjs';
 import { allocationReconciliation } from '@/lib/allocation-reconciliation.mjs';
 import { startWorkspaceRefresh } from '@/lib/workspace-refresh.mjs';
@@ -204,6 +207,7 @@ type Workspace = Omit<CommunityState, 'projects' | 'members' | 'tasks'> &
     financialRecordsRedactedAt?: number;
     country: string;
     currency: string;
+    link?: string;
     projects: Project[];
     members: Member[];
     parcels: Parcel[];
@@ -329,6 +333,7 @@ type PublicCoop = {
   updates: CommunityState['updates'];
   events?: CommunityEvent[];
   memberCount: number;
+  link?: string;
 };
 type WorkspaceSummary = {
   id: string;
@@ -823,8 +828,14 @@ export function NetworkApp({
       setNotice(card.text);
     }
   }
+  // VL6: the short link when the co-op has one, else the public page
+  const shortLink = data?.coop?.link ?? data?.state?.link;
+  const publicUrl = () =>
+    shortLink
+      ? linkUrl(location.origin, shortLink)
+      : `${location.origin}/network/?coop=${selected}`;
   async function copyLink() {
-    const url = `${location.origin}/network/?coop=${selected}`;
+    const url = publicUrl();
     try {
       await navigator.clipboard.writeText(url);
       setNotice(
@@ -2692,7 +2703,20 @@ export function NetworkApp({
                     <Copy />
                     Copy invite card
                   </Button>
+                  <PrintCard
+                    card={
+                      typeof window === 'undefined'
+                        ? null
+                        : (noticeCard(data.coop, publicUrl(), now) as Card)
+                    }
+                    label="Print a notice"
+                  />
                 </div>
+                {data.coop.link && (
+                  <p className="small" data-valley-link>
+                    Short link: {linkWords(location.origin, data.coop.link)}
+                  </p>
+                )}
                 <div className="network-columns">
                   <section>
                     <PublicEvents
@@ -3310,6 +3334,26 @@ export function NetworkApp({
                       onSubmit={(p) => mutate('update_coop', p)}
                       disabled={busy || state.visibility === 'archived'}
                     />
+                  ) : null}
+                  {steward ? (
+                    <div className="mt-5" data-valley-link-form>
+                      <ActionForm
+                        title="Short link"
+                        fields={[
+                          field('link', 'Short link (vergecommon.com/v/...)', undefined, {
+                            value: state.link ?? '',
+                            max: 40,
+                            optional: true,
+                          }),
+                        ]}
+                        submit="Save short link"
+                        onSubmit={(p) => mutate('set_link', p)}
+                        disabled={busy || state.visibility === 'archived'}
+                      />
+                      <p className="small mt-2">
+                        {LINK_HELP} It works only while the profile is public.
+                      </p>
+                    </div>
                   ) : (
                     <p>Your stewards manage the co-op profile.</p>
                   )}

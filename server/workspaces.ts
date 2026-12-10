@@ -1,3 +1,4 @@
+import { LINK_TAKEN } from '@/lib/valley-link.mjs';
 import { getD1 } from '@/db/d1';
 import { attachmentExistsGuard } from '@/server/evidence-uploads.mjs';
 import { workspaceCapacityIssue } from '@/lib/workspace-capacity.mjs';
@@ -208,6 +209,16 @@ async function commandOnce(
   // domain check reserves its upper bound, and this also protects future fields.
   const capacityIssue = workspaceCapacityIssue(state, next, user, input);
   if (capacityIssue) throw new DomainError(capacityIssue, 409);
+  // VL2: one co-op per short link.
+  if (input.op === 'set_link' && next.link) {
+    const taken = await getD1()
+      .prepare(
+        "SELECT id FROM workspaces WHERE id != ? AND json_extract(state_json, '$.link') = ? LIMIT 1",
+      )
+      .bind(id, next.link)
+      .first<{ id: string }>();
+    if (taken) throw new DomainError(LINK_TAKEN, 409);
+  }
   const attachedAsset =
     input.op === 'submit_evidence'
       ? ((input.payload.asset as { id?: string } | undefined)?.id ?? null)
