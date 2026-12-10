@@ -1,3 +1,11 @@
+## v0.11.0 — one valley at a time (deployed 10 December 2026, 00:10 UTC, commit `c205ab7`)
+
+See the [receipt](history/RELEASE_VALLEY_2026-12-10.md) and [docs/GROWTH.md](GROWTH.md).
+
+- A public co-op can have a short link, such as vergecommon.com/v/mad-river, set by a steward under Settings.
+- Print a single-use invitation as a card with a scan code, or a notice for a library or store board.
+- A landowner's plan stays theirs until they share it: stewards no longer see or remove an unshared plan.
+
 ## v0.11.0 — Design and Manage Pro is on (deployed 9 December 2026, 23:11 and 23:23 UTC, commits `9f5d94c` and `3a9a02d`)
 
 See the [receipt](history/RELEASE_PRO_ON_2026-12-09.md).
