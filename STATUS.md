@@ -2,7 +2,9 @@
 
 ## Try it without an account — deployed 8 December 2026
 
-**Production runs v0.11.0, commit `3a9a02dff06b0deab01f479137955f0ef1cbd757` on `main`, since 9 December 2026 at 23:23:58 UTC.** Design and Manage Pro is switched on: checkout through Stripe, the scored-plan allowance, plan documents and the AI guide. The owner's own subscription was the first purchase. Receipt: [docs/history/RELEASE_PRO_ON_2026-12-09.md](docs/history/RELEASE_PRO_ON_2026-12-09.md).
+**Production runs v0.11.0, commit `c205ab76f44a70178496328d0e6b9d392568d477` on `main`, since 10 December 2026 at 00:10:58 UTC.** Short links for public co-ops, printed invitation cards and notices, weekly counts, and plans that stay the landowner's until shared (docs/GROWTH.md). Receipt: [docs/history/RELEASE_VALLEY_2026-12-10.md](docs/history/RELEASE_VALLEY_2026-12-10.md).
+
+**Deployed as commit `3a9a02dff06b0deab01f479137955f0ef1cbd757` on `main` on 9 December 2026 at 23:23:58 UTC (since superseded by `c205ab7`, above).** Design and Manage Pro is switched on: checkout through Stripe, the scored-plan allowance, plan documents and the AI guide. The owner's own subscription was the first purchase. Receipt: [docs/history/RELEASE_PRO_ON_2026-12-09.md](docs/history/RELEASE_PRO_ON_2026-12-09.md).
 
 **Deployed as commit `9f5d94c9e66fa195020ae97dc1f4e2a4853b8e25` on `main` on 9 December 2026 at 23:11:34 UTC (since superseded by `3a9a02d`, above).** Pro switched on; its button was blocked by the page policy until `3a9a02d`.
 
