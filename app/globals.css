@@ -1930,3 +1930,59 @@ fieldset.crew-chips legend {
   width: 100%;
   box-sizing: border-box;
 }
+
+/* Paper for the offline loop (components/print-card.tsx, PC1-PC4): the sheet is shown only
+   while printing, and while it prints it is the only thing on the page. */
+.print-sheet {
+  display: none;
+}
+@media print {
+  body.is-printing > *:not(.print-sheet) {
+    display: none !important;
+  }
+  body.is-printing .print-sheet {
+    display: block;
+    max-width: 5.5in;
+    margin: 0 auto;
+    padding: 0.4in 0.3in;
+    color: #000;
+    background: #fff;
+    font-size: 12pt;
+    line-height: 1.45;
+  }
+  .print-sheet h1 {
+    font-size: 20pt;
+    line-height: 1.2;
+    margin: 0 0 0.12in;
+  }
+  .print-sheet.is-notice h1 {
+    font-size: 28pt;
+  }
+  .print-sheet p {
+    margin: 0 0 0.1in;
+  }
+  .print-sheet .print-region {
+    font-size: 14pt;
+  }
+  .print-sheet .print-ask {
+    margin-top: 0.2in;
+    font-weight: 600;
+  }
+  .print-sheet .print-code img {
+    width: 1.9in;
+    height: 1.9in;
+  }
+  .print-sheet.is-notice .print-code img {
+    width: 2.6in;
+    height: 2.6in;
+  }
+  .print-sheet .print-link {
+    font-family: ui-monospace, monospace;
+    font-size: 11pt;
+    word-break: break-all;
+  }
+  .print-sheet .print-foot {
+    margin-top: 0.2in;
+    font-size: 9.5pt;
+  }
+}

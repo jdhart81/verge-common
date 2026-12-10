@@ -1,3 +1,4 @@
+import { createValleyLinks, isLinkPath } from './valley-links.mjs';
 import { billingConfig, createBilling, planRequest } from './billing.mjs';
 // BP9: the Pro buttons post to the gateway, which answers with a redirect to Stripe's own
 // checkout or customer portal. A browser holds a redirect after a form post to form-action,
@@ -131,6 +132,8 @@ export function createGateway({
   billing = null,
   // The design guide for Pro members (guide.mjs), or null when it has no key or billing is off.
   guide = null,
+  // Short links to public co-op pages (valley-links.mjs), or null.
+  valleyLinks = null,
 }) {
   const sharedProjects = createSharedProjects({
     root: sharedProjectsDir,
@@ -357,6 +360,8 @@ export function createGateway({
       // Shared project pages need no account: answered here, never forwarded, no cookies.
       if (isSharePath(req.url, url.pathname))
         return await sharedProjects.handle(req, res);
+      // Valley links need no account either: answered here, never forwarded, no cookies (VL5).
+      if (valleyLinks && isLinkPath(url.pathname)) return valleyLinks.handle(req, res);
       const principal = auth.authenticate(req.headers);
       if (req.headers.authorization && !principal)
         return json(401, { error: 'Token expired, revoked or invalid.' });
@@ -991,6 +996,7 @@ export async function start() {
   const safety = createSafety(db);
   const push = createPush(db, { origin });
   const billing = createBilling(db, { config: billingConfig(), origin });
+  const valleyLinks = createValleyLinks(db);
   const guide = createGuide(db, { config: guideConfig(), billing, origin });
   // Recovery must reconcile committed deletions before any request can reach
   // the app, including after restoring an older database beside a newer ledger.
@@ -1056,6 +1062,7 @@ export async function start() {
   });
   const mcpStats = mcpStatsFromEnv({ dataDir });
   const { server } = createGateway({
+    valleyLinks,
     origin,
     upstreamPort: internal.port,
     mcpStats,

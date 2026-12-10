@@ -11,6 +11,8 @@ import {
 } from '@/lib/neighbor-invite.mjs';
 import { inviteNext } from '@/lib/open-stretches.mjs';
 import { MAP_CHOICE } from '@/lib/invitation-map.mjs';
+import { invitationCard } from '@/lib/print-card.mjs';
+import { PrintCard, type Card } from '@/components/print-card';
 
 type Next = {
   result: { mapped: boolean; stretches: unknown[] };
@@ -61,6 +63,8 @@ export function InviteNeighbor({
   const [showMap, setShowMap] = useState(false);
   const [label, setLabel] = useState('');
   const [message, setMessage] = useState<Message | null>(null);
+  // PC1: a paper card for the invitation just made; none for the public page
+  const [card, setCard] = useState<Card | null>(null);
   const [busy, setBusy] = useState(false);
   const [said, setSaid] = useState('');
   const canShare =
@@ -86,15 +90,14 @@ export function InviteNeighbor({
       };
       if (!response.ok || !result.link)
         throw new Error(result.error ?? 'The invitation could not be made.');
-      setMessage(
-        inviteMessage({
-          coopName,
-          link: location.origin + result.link,
-          kind: 'invitation',
-          expiresAt: Date.now() + 7 * 86400000,
-          reason: corridor ? 'corridor' : undefined,
-        }) as Message,
-      );
+      const made = {
+        coopName,
+        link: location.origin + result.link,
+        expiresAt: Date.now() + 7 * 86400000,
+        reason: corridor ? 'corridor' : undefined,
+      };
+      setMessage(inviteMessage({ ...made, kind: 'invitation' }) as Message);
+      setCard(invitationCard({ ...made, showsMap: showMap }) as Card);
       setLabel('');
       onCreated();
     } catch (e) {
@@ -105,6 +108,7 @@ export function InviteNeighbor({
   }
   function publicPage() {
     setSaid('');
+    setCard(null);
     setMessage(
       inviteMessage({
         coopName,
@@ -231,11 +235,13 @@ export function InviteNeighbor({
             >
               Copy the message
             </Button>
+            <PrintCard card={card} label="Print a card" />
             <button
               type="button"
               className="crew-link"
               onClick={() => {
                 setMessage(null);
+                setCard(null);
                 setSaid('');
               }}
             >

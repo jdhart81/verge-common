@@ -204,7 +204,7 @@ await test('FD10 a design stays with its parcel until the owner shares it, and a
   const parcelId = f.run('record_parcel', { projectId, name: 'North field', landReference: 'Synthetic lot', areaSquareMetres: 30000, consentReference: 'Owner consent on file' }, { id: 'landowner' });
   const id = f.run('save_field_design', { parcelId, jobId: receipt.job_id, layoutId: 'hedge-5' }, { id: 'landowner' }, { fieldDesign: savedDesign(imported, 'hedge-5') });
   assert.equal(memberView(f.s, 'landowner').state.fieldDesigns.length, 1);
-  assert.equal(memberView(f.s, 'owner').state.fieldDesigns[0].parcelId, parcelId);                          // the founding steward
+  assert.deepEqual(memberView(f.s, 'owner').state.fieldDesigns, []);                                       // FD12: the steward too, until shared
   assert.deepEqual(memberView(f.s, 'neighbour').state.fieldDesigns, []);
   assert.throws(() => f.run('share_field_design', { id, shared: true }, { id: 'neighbour' }), /Only the member who recorded this land/);
   f.run('share_field_design', { id, shared: true }, { id: 'landowner' });
@@ -243,4 +243,28 @@ await test('FD11 a design a steward saves is a proposal until the landowner acce
   assert.deepEqual(memberView(f.s, 'neighbour').state.fieldDesigns.map((x) => x.id), [proposed]);
   f.run('remove_field_design', { id: proposed }, { id: 'owner' });                                   // a steward may withdraw a proposal
   assert.deepEqual(f.s.fieldDesigns.map((x) => x.id), [own]);
+});
+
+await test('FD12 a steward neither sees nor removes a landowner\'s plan until it is shared', () => {
+  const f = coop();
+  const projectId = f.run('create_project', { name: 'Hedges', summary: 'Synthetic', region: 'Synthetic region', kind: 'ecohedge' });
+  f.run('member_status', { id: f.run('request_membership', { name: 'Landowner' }, { id: 'landowner' }), status: 'active' });
+  const parcelId = f.run('record_parcel', { projectId, name: 'North field', landReference: 'Synthetic lot', areaSquareMetres: 30000, consentReference: 'Owner consent on file' }, { id: 'landowner' });
+  const save = (layoutId, actor) => f.run('save_field_design', { parcelId, jobId: receipt.job_id, layoutId }, actor, { fieldDesign: savedDesign(imported, layoutId) });
+  const own = save('hedge-5', { id: 'landowner' });
+  const proposal = save('contour-30', { id: 'owner' });
+  // the steward still sees the land, to review it, and their own proposal, but not the landowner's own plan
+  assert.ok(memberView(f.s, 'owner').state.parcels.some((p) => p.id === parcelId));
+  assert.deepEqual(memberView(f.s, 'owner').state.fieldDesigns.map((x) => x.id), [proposal]);
+  assert.deepEqual(memberView(f.s, 'landowner').state.fieldDesigns.map((x) => x.id).toSorted((a, b) => a.localeCompare(b)), [own, proposal].toSorted((a, b) => a.localeCompare(b)));
+  assert.throws(() => f.run('remove_field_design', { id: own }, { id: 'owner' }), /belongs to the landowner until they share it/);
+  // shared: the steward sees it whole, with its land, and may take it down
+  f.run('share_field_design', { id: own, shared: true }, { id: 'landowner' });
+  const seen = memberView(f.s, 'owner').state.fieldDesigns.find((x) => x.id === own);
+  assert.equal(seen.parcelId, parcelId);
+  f.run('remove_field_design', { id: own }, { id: 'owner' });
+  assert.deepEqual(f.s.fieldDesigns.map((x) => x.id), [proposal]);
+  // a steward withdraws their own proposal, shared or not; the landowner removes anything on their land
+  f.run('remove_field_design', { id: proposal }, { id: 'owner' });
+  assert.deepEqual(f.s.fieldDesigns, []);
 });
