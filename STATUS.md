@@ -1,5 +1,9 @@
 # VergeCommon — current status
 
+## Unreleased: neighbors bring neighbors — not deployed
+
+Open joins (OJ1-OJ11), invite on join (WJ1-WJ4), member cards (PC5) and town posts (TP1-TP4) are in review and not deployed. The join policy lives in each co-op's versioned state; there is no SQL migration, and every existing co-op stays on approval. See docs/GROWTH.md.
+
 ## Try it without an account — deployed 8 December 2026
 
 **Production runs v0.11.0, commit `c205ab76f44a70178496328d0e6b9d392568d477` on `main`, since 10 December 2026 at 00:10:58 UTC.** Short links for public co-ops, printed invitation cards and notices, weekly counts, and plans that stay the landowner's until shared (docs/GROWTH.md). Receipt: [docs/history/RELEASE_VALLEY_2026-12-10.md](docs/history/RELEASE_VALLEY_2026-12-10.md).

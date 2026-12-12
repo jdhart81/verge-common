@@ -16,6 +16,7 @@ import {
 } from '@/server/workspaces';
 import { woodlandEnabled } from '@/lib/woodland-config.mjs';
 import { WOODLAND_OPS } from '@/lib/woodland.mjs';
+import { joinedStatus } from '@/lib/join-policy.mjs';
 import { submitCheckContext } from '@/server/woodland-analysis.mjs';
 export const dynamic = 'force-dynamic';
 const features = () => ({ woodland: woodlandEnabled(), fieldDesign: !!fieldDesignConfig() });
@@ -195,8 +196,11 @@ export async function POST(request: Request) {
         context = await submitCheckContext(current.state, user, data);
     }
     const result = await command(data.id, user, data, data.version, context);
-    if (data.op === 'request_membership' || data.op === 'leave')
-      return json({ saved: true });
+    // OJ3: an open co-op takes the person in at once; the client opens it instead of a
+    // "request sent" screen (NL1). Only the caller's own status is returned.
+    if (data.op === 'request_membership')
+      return json({ saved: true, status: joinedStatus(result.state, user.id) });
+    if (data.op === 'leave') return json({ saved: true });
     return json({
       ...memberView(result.state, user.id),
       version: result.version,

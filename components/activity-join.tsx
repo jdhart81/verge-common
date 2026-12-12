@@ -5,6 +5,7 @@ import { BrowserReminders } from '@/components/browser-reminders';
 import { Button } from '@/components/ui/button';
 import { ControlLabel } from '@/components/ui/label';
 import { Input } from '@/components/ui/input';
+import { joinButton } from '@/lib/join-policy.mjs';
 const subscribeSource = (change: () => void) => {
   window.addEventListener('popstate', change);
   return () => window.removeEventListener('popstate', change);
@@ -17,10 +18,13 @@ export function ActivityJoin({
   coopId,
   path,
   signedIn,
+  policy,
 }: {
   coopId: string;
   path: string;
   signedIn: boolean;
+  // OJ8: 'open' only when the public projection says so
+  policy?: string;
 }) {
   const referral = useSyncExternalStore(subscribeSource, sourceNow, () => '');
   const returnPath = referral ? `${path}?ref=${referral}` : path;
@@ -100,11 +104,13 @@ export function ActivityJoin({
           const v = (await r.json()) as {
             state?: unknown;
             membershipStatus?: string;
+            status?: string;
             error?: string;
           };
           if (!r.ok)
             throw new Error(v.error || 'Your request could not be saved.');
-          setStatus('pending');
+          // OJ3: an open co-op takes the person straight in
+          setStatus(v.status === 'active' ? 'active' : 'pending');
         } catch (e) {
           setMessage((e as Error).message);
         } finally {
@@ -123,7 +129,11 @@ export function ActivityJoin({
         </p>
       )}
       <Button type="submit" disabled={busy}>
-        {busy ? 'Saving…' : 'Request to join this activity’s co-op'}
+        {busy
+          ? 'Saving…'
+          : policy === 'open'
+            ? `${joinButton(policy)} this activity’s co-op`
+            : 'Request to join this activity’s co-op'}
       </Button>
       <p role="alert">{message}</p>
     </form>

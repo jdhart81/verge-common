@@ -107,7 +107,8 @@ import { LocalHelpersPanel } from '@/components/local-helpers-panel';
 import { LivingLand } from '@/components/living-land';
 import { SharePicture } from '@/components/share-picture';
 import { NextStepCard } from '@/components/next-step-card';
-import { nextStep } from '@/lib/next-step.mjs';
+import { inviteOpened, localStore, nextStep } from '@/lib/next-step.mjs';
+import { joinButton } from '@/lib/join-policy.mjs';
 import {
   inviteLine,
   landingCoop,
@@ -208,6 +209,7 @@ type Workspace = Omit<CommunityState, 'projects' | 'members' | 'tasks'> &
     country: string;
     currency: string;
     link?: string;
+    joinPolicy?: 'open';
     projects: Project[];
     members: Member[];
     parcels: Parcel[];
@@ -334,6 +336,8 @@ type PublicCoop = {
   events?: CommunityEvent[];
   memberCount: number;
   link?: string;
+  // OJ8: present only for a public, open, moderated, unrestricted co-op
+  joinPolicy?: 'open';
 };
 type WorkspaceSummary = {
   id: string;
@@ -547,6 +551,13 @@ const select = (
   items: NamedRecord[],
   key: keyof NamedRecord = 'name',
 ): Field => field(name, title, 'select', { options: options(items, key) });
+// D: the steward's choice of who can join (lib/join-policy.mjs, OJ1-OJ2), in plain words
+const JOIN_POLICY_CHOICES = [
+  { value: 'approval', label: 'A steward approves each request' },
+  { value: 'open', label: 'Anyone, straight away (you can remove people)' },
+];
+const JOIN_POLICY_HELP =
+  'Straight away lets neighbors in without waiting, up to 20 a day; past that, requests wait for you. You can remove anyone, and a private co-op always asks.';
 const choices = (name: string, title: string, values: string[]): Field =>
   field(name, title, 'select', {
     options: values.map((v) => ({ value: v, label: label(v) })),
@@ -745,7 +756,12 @@ export function NetworkApp({
       if (op === 'create') {
         chooseCoop(result.id, true);
       } else if (op === 'request_membership') {
-        setNotice('Request saved. A steward will review your membership.');
+        // OJ3, NL1: an open co-op takes the person straight in, so open it
+        if ((result as { status?: string }).status === 'active') {
+          chooseCoop(selected, true);
+          setNotice('You joined. Welcome to the co-op.');
+        } else
+          setNotice('Request saved. A steward will review your membership.');
       } else if (op === 'leave') {
         chooseCoop('', true);
       } else {
@@ -2766,13 +2782,17 @@ export function NetworkApp({
                   <aside className="panel">
                     {signedIn ? (
                       <ActionForm
-                        title="Ask to join"
+                        title={joinButton(data.coop.joinPolicy) as string}
                         fields={[
                           field('name', 'Your public member name', undefined, {
                             max: 80,
                           }),
                         ]}
-                        submit="Request membership"
+                        submit={
+                          data.coop.joinPolicy === 'open'
+                            ? 'Join'
+                            : 'Request membership'
+                        }
                         onSubmit={(p) => mutate('request_membership', p)}
                         disabled={busy}
                       />
@@ -2793,7 +2813,10 @@ export function NetworkApp({
                       </>
                     )}
                     <p className="small mt-5">
-                      Membership is approved by the co-op’s stewards. These are
+                      {data.coop.joinPolicy === 'open'
+                        ? 'Anyone can join this co-op straight away, and its stewards can remove people.'
+                        : 'Membership is approved by the co-op’s stewards.'}{' '}
+                      These are
                       software participation records, not automatic legal co-op
                       membership or investment rights.
                     </p>
@@ -2958,7 +2981,13 @@ export function NetworkApp({
             />
             <LivingLand state={state} />
             <SharePicture coopId={selected} state={state} />
-            {needsOwnLand(nextStep(state, { steward })) ? (
+            {needsOwnLand(
+              nextStep(state, {
+                steward,
+                isOwner: !!data.isOwner,
+                inviteOpened: inviteOpened(localStore(), selected),
+              }),
+            ) ? (
               // NL5: the same short start a new member gets, inside the co-op they joined
               <QuickStart
                 coop={{ id: selected, version: data.version }}
@@ -2972,6 +3001,8 @@ export function NetworkApp({
               <NextStepCard
                 state={state}
                 steward={steward}
+                isOwner={!!data.isOwner}
+                coopId={selected}
                 onOpenTab={setWorkspaceTab}
               />
             )}
@@ -3353,6 +3384,25 @@ export function NetworkApp({
                       <p className="small mt-2">
                         {LINK_HELP} It works only while the profile is public.
                       </p>
+                      {state.visibility === 'public' && (
+                        <div className="mt-5" data-join-policy-form>
+                          <ActionForm
+                            title="Who can join"
+                            fields={[
+                              {
+                                ...field('policy', 'Who can join', 'select', {
+                                  options: JOIN_POLICY_CHOICES,
+                                }),
+                                value: state.joinPolicy === 'open' ? 'open' : 'approval',
+                              },
+                            ]}
+                            submit="Save who can join"
+                            onSubmit={(p) => mutate('set_join_policy', p)}
+                            disabled={busy}
+                          />
+                          <p className="small mt-2">{JOIN_POLICY_HELP}</p>
+                        </div>
+                      )}
                     </div>
                   ) : (
                     <p>Your stewards manage the co-op profile.</p>

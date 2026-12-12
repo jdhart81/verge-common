@@ -59,6 +59,7 @@ export function JoinCoop({
     id: string;
   } | null>(null);
   const [joinedId, setJoinedId] = useState('');
+  const [joinedActive, setJoinedActive] = useState(false);
   useEffect(() => {
     if (!invite) return;
     let active = true;
@@ -112,9 +113,9 @@ export function JoinCoop({
         </h1>
         {preview?.id === invite.split('.')[0] && <p>{preview.summary}</p>}
         <p>
-          This single-use invitation lets you request membership in a private or
-          public group. A steward reviews your request before you can see
-          private records.
+          This single-use invitation lets you join a private or public group.
+          A steward reviews your request before you can see private records,
+          unless the co-op lets people join straight away.
         </p>
         {!signedIn || needsSignIn ? (
           <>
@@ -145,7 +146,9 @@ export function JoinCoop({
         ) : done ? (
           <>
             <output>
-              Your request is saved. A steward can now approve it.
+              {joinedActive
+                ? 'You’re in. Open the co-op to see what it is working on.'
+                : 'Your request is saved. A steward can now approve it.'}
             </output>
             <Link
               className="button primary"
@@ -153,7 +156,7 @@ export function JoinCoop({
             >
               Open this co-op
             </Link>
-            <BrowserReminders />
+            {!joinedActive && <BrowserReminders />}
           </>
         ) : (
           <form
@@ -181,7 +184,7 @@ export function JoinCoop({
                     requestId: requestId.current.value,
                   }),
                 });
-                const v: { error?: string } = await r.json();
+                const v: { error?: string; status?: string } = await r.json();
                 if (r.status === 401) {
                   setRemembered(
                     rememberInvitation(invitationStorage(), invite),
@@ -199,6 +202,8 @@ export function JoinCoop({
                 history.replaceState(null, '', '/join/');
                 window.dispatchEvent(new Event(invitationChanged));
                 setJoinedId(id);
+                // OJ3: an open co-op takes the person straight in
+                setJoinedActive(v.status === 'active');
                 setDone(true);
               } catch (e) {
                 setMessage((e as Error).message);
