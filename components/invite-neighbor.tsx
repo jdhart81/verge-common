@@ -1,17 +1,22 @@
 'use client';
 // "Bring in a neighbor": the member shares a link themselves, through their own device or by
 // copying it (lib/neighbor-invite.mjs, IV1-IV4). The software sends nothing.
-import { useId, useMemo, useState } from 'react';
+import { useEffect, useId, useMemo, useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import {
   inviteMessage,
   inviteText,
   inviteWays,
+  shareLink,
 } from '@/lib/neighbor-invite.mjs';
+import { joinPolicy } from '@/lib/join-policy.mjs';
+import { memberSides, sidesLine } from '@/lib/corridor-sides.mjs';
+import { memberPostWays, publicFacts, townPost } from '@/lib/town-post.mjs';
+import { localStore, markInviteOpened } from '@/lib/next-step.mjs';
 import { inviteNext } from '@/lib/open-stretches.mjs';
 import { MAP_CHOICE } from '@/lib/invitation-map.mjs';
-import { invitationCard } from '@/lib/print-card.mjs';
+import { invitationCard, memberCard } from '@/lib/print-card.mjs';
 import { PrintCard, type Card } from '@/components/print-card';
 
 type Next = {
@@ -58,6 +63,16 @@ export function InviteNeighbor({
     () => inviteNext(state, { steward }) as Next,
     [state, steward],
   );
+  // WJ3: the words follow the co-op's join policy
+  const policy = joinPolicy(state) as string;
+  // WJ4: worked out here from the reviewed corridor and this member's own outline only
+  const sides = useMemo(() => sidesLine(memberSides(state)) as string, [state]);
+  const posts = memberPostWays(state) as { memberCard: boolean; townPost: boolean };
+  const [post, setPost] = useState('');
+  // WJ1: once shown here, the "invite your neighbors" step does not come back in this browser
+  useEffect(() => {
+    markInviteOpened(localStore(), coopId);
+  }, [coopId]);
   const [corridor, setCorridor] = useState(false);
   // IM1: off unless the steward chooses it for this invitation
   const [showMap, setShowMap] = useState(false);
@@ -95,6 +110,7 @@ export function InviteNeighbor({
         link: location.origin + result.link,
         expiresAt: Date.now() + 7 * 86400000,
         reason: corridor ? 'corridor' : undefined,
+        policy,
       };
       setMessage(inviteMessage({ ...made, kind: 'invitation' }) as Message);
       setCard(invitationCard({ ...made, showsMap: showMap }) as Card);
@@ -106,16 +122,43 @@ export function InviteNeighbor({
       setBusy(false);
     }
   }
+  // WJ2: the short link when the co-op has one, else the public page
+  const memberLink = () =>
+    shareLink(location.origin, {
+      id: coopId,
+      link: (state as { link?: string } | null)?.link,
+    }) as string;
   function publicPage() {
     setSaid('');
-    setCard(null);
+    setPost('');
+    const link = memberLink();
     setMessage(
-      inviteMessage({
-        coopName,
-        link: `${location.origin}/network/?coop=${encodeURIComponent(coopId)}`,
-        kind: 'public',
-      }) as Message,
+      inviteMessage({ coopName, link, kind: 'public', policy }) as Message,
     );
+    // PC5: a card any member of a public co-op can print
+    setCard(
+      posts.memberCard
+        ? (memberCard({ coopName, url: link, policy }) as Card)
+        : null,
+    );
+  }
+  function townPostText() {
+    setSaid('');
+    // TP1, TP2: from the public facts and the link only; the member posts it themselves
+    const facts = publicFacts(state);
+    if (!facts) {
+      setSaid('This co-op has nothing public to post yet.');
+      return;
+    }
+    setPost(townPost(facts, memberLink()) as string);
+  }
+  async function copyPost() {
+    try {
+      await navigator.clipboard.writeText(post);
+      setSaid('Copied. Paste it into your town forum under your own name.');
+    } catch {
+      setSaid('Select the text above and copy it.');
+    }
   }
   async function share() {
     if (!message) return;
@@ -209,6 +252,42 @@ export function InviteNeighbor({
           )}
           <p className="small">{next.words.detail}</p>
           <p className="small">Only stewards see this map.</p>
+        </section>
+      )}
+
+      {sides && (
+        <p className="small" data-corridor-sides>
+          {sides}
+        </p>
+      )}
+
+      {post && (
+        <section className="crew-ask" data-town-post>
+          <p className="crew-question">Post this in your town forum</p>
+          <p className="small">
+            Front Porch Forum, Nextdoor or your town list: you post it under
+            your own name. VergeCommon posts nothing.
+          </p>
+          <textarea
+            readOnly
+            aria-label="Your town post"
+            className="town-post"
+            rows={7}
+            value={post}
+            onFocus={(e) => e.target.select()}
+          />
+          <div className="crew-chips">
+            <Button type="button" onClick={() => void copyPost()}>
+              Copy the post
+            </Button>
+            <button
+              type="button"
+              className="crew-link"
+              onClick={() => setPost('')}
+            >
+              Done
+            </button>
+          </div>
         </section>
       )}
 
@@ -308,6 +387,17 @@ export function InviteNeighbor({
               onClick={publicPage}
             >
               Share the co-op’s public page
+            </button>
+          )}
+          {posts.townPost && !post && (
+            <button
+              type="button"
+              className="crew-add"
+              disabled={disabled}
+              onClick={townPostText}
+              data-town-post-button
+            >
+              Write a post for your town forum
             </button>
           )}
           {ways.askSteward && (

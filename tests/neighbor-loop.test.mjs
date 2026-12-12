@@ -70,7 +70,7 @@ await test('NL4 a steward’s next step is a waiting request to join, before any
 await test('NL5 a member with no land in a co-op gets the short start there', async () => {
   assert.equal(needsOwnLand({ id: 'project' }), true);
   assert.equal(needsOwnLand({ id: 'land' }), true);
-  for (const other of [null, undefined, { id: 'outline' }, { id: 'plan' }, { id: 'neighbor' }, { id: 'request' }]) assert.equal(needsOwnLand(other), false);
+  for (const other of [null, undefined, { id: 'outline' }, { id: 'plan' }, { id: 'neighbor' }, { id: 'request' }, { id: 'invite' }]) assert.equal(needsOwnLand(other), false);
   const plan = quickStart({ landName: 'Bea’s woods', geometry, confirmed: true, joined: true });
   assert.deepEqual(plan.steps.map((step) => step.op), ['create_project', 'record_parcel', 'save_boundary'], 'no new co-op is made');
   assert.deepEqual(quickStart({ landName: 'x', geometry, confirmed: true }).steps.map((step) => step.op), ['create', 'create_project', 'record_parcel', 'save_boundary']);
@@ -90,7 +90,8 @@ await test('NL5 a member with no land in a co-op gets the short start there', as
   assert.doesNotMatch(Object.values(JOINED_PROGRESS).join(' '), /private co-op was made/);
   assert.match(QUICK_JOINED, /added to this co-op.*Only you and the stewards see it\./);
   assert.notEqual(QUICK_JOINED, QUICK_DEFAULTS);
-  assert.match(app, /\{needsOwnLand\(nextStep\(state, \{ steward \}\)\) \? \(/);
+  // WJ1: the same step the card shows, with the invite-on-join inputs (owner, this browser)
+  assert.match(app, /\{needsOwnLand\(\s*nextStep\(state, \{\s*steward,\s*isOwner: !!data\.isOwner,\s*inviteOpened: inviteOpened\(localStore\(\), selected\),\s*\}\),\s*\) \? \(/);
   assert.match(app, /coop=\{\{ id: selected, version: data\.version \}\}/);
   const screen = await read('components/quick-start.tsx');
   assert.match(screen, /\{coop \? QUICK_JOINED : QUICK_DEFAULTS\}/);

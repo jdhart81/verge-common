@@ -101,6 +101,8 @@ export function createSafety(db, now = Date.now) {
             // operator review must lift it. Membership/privacy stays intact.
             state.operatorRestriction = { reportId: id, restrictedAt: now() };
             state.visibility = state.visibility === 'archived' ? 'archived' : 'private';
+            // OJ2 (lib/join-policy.mjs): a restriction puts the co-op back to approval
+            delete state.joinPolicy;
           } else {
             const collection = collections[row.kind];
             if (!collection || row.kind === 'project') fail('Use restrict for a co-op or project concern.');

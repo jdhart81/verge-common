@@ -88,10 +88,16 @@ export default async function Activity({ params }: Props) {
           </>
         )}
         <ShareActivity path={a.path} title={a.title} referral={referral} />
-        <ActivityJoin coopId={coopId} path={a.path} signedIn={!!user} />
+        <ActivityJoin
+          coopId={coopId}
+          path={a.path}
+          signedIn={!!user}
+          policy={a.coop.joinPolicy}
+        />
         <p className="small">
-          A steward reviews membership before private meeting instructions and
-          records become available.
+          {a.coop.joinPolicy === 'open'
+            ? 'Anyone can join this co-op straight away; its stewards can remove people.'
+            : 'A steward reviews membership before private meeting instructions and records become available.'}
         </p>
         <Link href={`/network/?coop=${coopId}`} prefetch={false}>
           More from this co-op →

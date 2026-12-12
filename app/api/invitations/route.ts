@@ -9,6 +9,7 @@ import {
   DomainError,
 } from '@/server/workspaces';
 import { requireSteward } from '@/lib/network.mjs';
+import { joinedStatus } from '@/lib/join-policy.mjs';
 export const dynamic = 'force-dynamic';
 async function digest(token: string) {
   return Array.from(
@@ -51,7 +52,7 @@ export async function POST(request: Request) {
       !/^[0-9a-f-]{72}$/.test(data.token)
     )
       throw new DomainError('Invalid invitation.');
-    await command(
+    const accepted = await command(
       data.id,
       user,
       {
@@ -61,7 +62,8 @@ export async function POST(request: Request) {
       },
       row.version,
     );
-    return json({ saved: true });
+    // OJ3: the caller's own status, so an open join opens the co-op (NL1)
+    return json({ saved: true, status: joinedStatus(accepted.state, user.id) });
   } catch (e) {
     return failure(e);
   }

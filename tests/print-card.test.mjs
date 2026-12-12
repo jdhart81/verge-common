@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
-import { CARD_FOOT, MAP_LINE, invitationCard, noticeCard, scanCode, typedLink } from '../lib/print-card.mjs';
+import { CARD_FOOT, MAP_LINE, MEMBER_CARD_LINE, invitationCard, memberCard, noticeCard, scanCode, typedLink } from '../lib/print-card.mjs';
 import { inviteMessage } from '../lib/neighbor-invite.mjs';
 import { NOT_SET } from '../lib/coverage.mjs';
 
@@ -59,4 +59,25 @@ await test('PC4 the words keep the house rules', () => {
     noticeCard({ name: 'A', region: 'B', summary: 'C', events: [] }, 'https://vergecommon.com/v/a', NOW),
   ]);
   assert.doesNotMatch(all, /certif|proven|guarantee|carbon credit|\bAI\b|income|habitat for/i);
+});
+
+await test('PC5 a member card: the co-op name, one line, the link as words and a scan code; nothing about people, land or place', async () => {
+  const url = 'https://vergecommon.com/v/test-valley';
+  const card = memberCard({ coopName: '  Test   Valley Woods ', url, policy: 'open', members: ['PRIVATE PERSON'], parcels: [{ name: 'PRIVATE FIELD' }], region: 'PRIVATE VALLEY' });
+  assert.deepEqual(Object.keys(card).sort(), ['ask', 'foot', 'kind', 'lines', 'title', 'url', 'words']);
+  assert.equal(card.kind, 'member');
+  assert.equal(card.title, 'Test Valley Woods');
+  assert.deepEqual(card.lines, [MEMBER_CARD_LINE]);
+  assert.equal(card.url, url);
+  assert.equal(card.words, 'vergecommon.com/v/test-valley');
+  assert.equal(card.ask, 'See the co-op and join:');
+  assert.equal(memberCard({ coopName: 'X', url }).ask, 'See the co-op and ask to join:');
+  assert.equal(card.foot, CARD_FOOT);
+  assert.doesNotMatch(JSON.stringify(card), /PRIVATE/);
+  assert.doesNotMatch(JSON.stringify(card), /certif|proven|guarantee|carbon credit|\bAI\b|income|habitat for/i);
+  // PC3: the scan code is made from exactly the printed link
+  assert.equal(await scanCode(card.url), await scanCode(url));
+  const screen = await readFile(new URL('../components/invite-neighbor.tsx', import.meta.url), 'utf8');
+  assert.match(screen, /memberCard\(\{ coopName, url: link, policy \}\)/, 'the card uses the same link as the message');
+  assert.match(screen, /posts\.memberCard/, 'offered only where TP4 allows');
 });

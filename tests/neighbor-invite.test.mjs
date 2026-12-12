@@ -6,7 +6,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { inviteMessage, inviteText, inviteWays } from '../lib/neighbor-invite.mjs';
+import { JOIN_WORDS, inviteMessage, inviteText, inviteWays, shareLink } from '../lib/neighbor-invite.mjs';
 
 await test('IV2 IV4 each member is offered only what the co-op allows', () => {
   assert.deepEqual(inviteWays({ visibility: 'private' }, { steward: true }), { invitation: true, publicPage: false, askSteward: false });
@@ -47,4 +47,38 @@ await test('IV1 the screen shares through the device or by copying, and never se
   assert.doesNotMatch(card, /mailto:|sms:|sendEmail|\/api\/(email|sms|messages)/);
   const calls = [...card.matchAll(/fetch\(\s*'([^']+)'/g)].map((m) => m[1]);
   assert.deepEqual(calls, ['/api/invitations'], 'the only request creates the one-time invitation');
+});
+
+await test('WJ2 every member of a public co-op shares its short link when it has one, else the public page', () => {
+  assert.equal(shareLink('https://vergecommon.com', { id: 'c1', link: 'test-valley' }), 'https://vergecommon.com/v/test-valley');
+  assert.equal(shareLink('https://vergecommon.com/anything', { id: 'c1' }), 'https://vergecommon.com/network/?coop=c1');
+  assert.equal(shareLink('https://vergecommon.com', { id: 'c1', link: 'Bad Link' }), 'https://vergecommon.com/network/?coop=c1');
+  assert.throws(() => shareLink('https://vergecommon.com', {}), /public co-op/);
+  for (const steward of [true, false]) assert.equal(inviteWays({ visibility: 'public' }, { steward }).publicPage, true);
+  const card = readFileSync(new URL('../components/invite-neighbor.tsx', import.meta.url), 'utf8');
+  assert.match(card, /shareLink\(location\.origin/);
+  assert.doesNotMatch(card, /\/network\/\?coop=\$\{/, 'no hand-built public link');
+  assert.match(card, /navigator\.share/);
+  assert.match(card, /Copy the message/);
+  assert.match(card, /<PrintCard card=\{card\}/);
+});
+
+await test('WJ3 the words are truthful for the join policy and still name only the co-op and the link', () => {
+  const link = 'https://vergecommon.com/v/test-valley';
+  const open = inviteMessage({ coopName: 'Test Valley Woods', link, kind: 'public', policy: 'open' });
+  const asks = inviteMessage({ coopName: 'Test Valley Woods', link, kind: 'public', policy: 'approval' });
+  assert.equal(open.text, `Test Valley Woods is a group of neighbors looking after our woods together on VergeCommon. ${JOIN_WORDS.open} Your land stays yours, and joining commits you to nothing.`);
+  assert.match(open.text, /you can join straight away/);
+  assert.doesNotMatch(open.text, /steward approves/);
+  assert.match(asks.text, /a steward approves each request/);
+  assert.doesNotMatch(asks.text, /straight away/);
+  assert.equal(inviteMessage({ coopName: 'X', link, kind: 'public' }).text, inviteMessage({ coopName: 'X', link, kind: 'public', policy: 'approval' }).text, 'absent means approval');
+  const single = inviteMessage({ coopName: 'X', link: 'https://vergecommon.com/join/', kind: 'invitation', policy: 'open' });
+  assert.match(single.text, /You can join straight away, and joining commits you to nothing\./);
+  for (const m of [open, asks, single]) {
+    assert.deepEqual(Object.keys(m).sort(), ['text', 'title', 'url']);
+    assert.doesNotMatch(m.text, /guarantee|certif|earn|income|carbon|acre|hectare/i);
+  }
+  const stuffed = inviteMessage({ coopName: 'Test Valley Woods', link, kind: 'public', policy: 'open', region: 'PRIVATE VALLEY', members: ['PRIVATE PERSON'] });
+  assert.doesNotMatch(JSON.stringify(stuffed), /PRIVATE/);
 });

@@ -7,7 +7,7 @@
 import test from 'node:test';
 import { readFileSync } from 'node:fs';
 import assert from 'node:assert/strict';
-import { nextStep } from '../lib/next-step.mjs';
+import { INVITE_STEP, JUST_JOINED_MS, inviteOpened, justJoined, markInviteOpened, nextStep } from '../lib/next-step.mjs';
 import { FIRST_KINDS } from '../lib/local-helpers-view.mjs';
 
 const member = (i) => ({ id: `m${i}`, status: 'active', name: `PRIVATE PERSON ${i}` });
@@ -71,4 +71,37 @@ await test('NS3 NS4 an archived co-op has no step, and reading a step changes no
   const before = JSON.stringify(view);
   nextStep(view, { steward: true });
   assert.equal(JSON.stringify(view), before);
+});
+
+await test('WJ1 right after joining a public co-op, the next step is to invite the neighbors next to your land', () => {
+  const now = Date.parse('2026-12-11T12:00:00Z');
+  const me = { id: 'm1', status: 'active', isYou: true, joinedAt: now - 60_000, approvedAt: now - 60_000, name: 'PRIVATE PERSON' };
+  const view = { visibility: 'public', region: 'PRIVATE VALLEY', members: [me, member(2), { id: 'x', status: 'pending' }], parcels: [], projects: [{ id: 'j', name: 'PRIVATE PROJECT' }], helpers: [] };
+  const step = nextStep(view, { now });
+  assert.deepEqual(step, { ...INVITE_STEP });
+  assert.equal(step.title, 'Invite the neighbors next to your land');
+  assert.equal(step.tab, 'members', 'it opens the Bring in a neighbor card');
+  assert.doesNotMatch(JSON.stringify(step), /PRIVATE/, 'NS2');
+  // NS1 order: a steward's waiting request comes first; land comes after the invite step
+  assert.equal(nextStep(view, { now, steward: true }).id, 'request');
+  // only right after joining, only in a public co-op, never for the founding steward, and not once opened here
+  assert.equal(nextStep(view, { now: now + JUST_JOINED_MS }).id, 'land');
+  assert.equal(nextStep({ ...view, visibility: 'private' }, { now }).id, 'land');
+  assert.equal(nextStep(view, { now, isOwner: true }).id, 'land');
+  assert.equal(nextStep(view, { now, inviteOpened: true }).id, 'land');
+  assert.equal(nextStep({ ...view, members: [{ ...me, status: 'pending' }] }, { now }).id, 'land');
+  assert.equal(nextStep({ ...view, visibility: 'archived' }, { now }), null);
+  assert.equal(justJoined({ ...view, members: [{ ...me, approvedAt: undefined, joinedAt: now - 1000 }] }, { now }), true, 'an open join uses joinedAt');
+  // NS4: following it records nothing in the co-op; this browser only remembers it showed the card
+  const store = new Map();
+  const storage = { getItem: (k) => store.get(k) ?? null, setItem: (k, v) => store.set(k, v) };
+  assert.equal(inviteOpened(storage, 'c1'), false);
+  markInviteOpened(storage, 'c1');
+  assert.equal(inviteOpened(storage, 'c1'), true);
+  assert.equal(inviteOpened(storage, 'c2'), false);
+  const broken = { getItem: () => { throw new Error('no storage'); }, setItem: () => { throw new Error('no storage'); } };
+  assert.equal(inviteOpened(broken, 'c1'), false);
+  assert.doesNotThrow(() => markInviteOpened(broken, 'c1'));
+  const card = readFileSync(new URL('../components/invite-neighbor.tsx', import.meta.url), 'utf8');
+  assert.match(card, /markInviteOpened\(localStore\(\), coopId\)/);
 });
