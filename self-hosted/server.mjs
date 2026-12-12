@@ -1,4 +1,5 @@
 import { createValleyLinks, isLinkPath } from './valley-links.mjs';
+import { funnelKey } from '../lib/viral-loop.mjs';
 import { billingConfig, createBilling, planRequest } from './billing.mjs';
 // BP9: the Pro buttons post to the gateway, which answers with a redirect to Stripe's own
 // checkout or customer portal. A browser holds a redirect after a form post to form-action,
@@ -362,6 +363,11 @@ export function createGateway({
         return await sharedProjects.handle(req, res);
       // Valley links need no account either: answered here, never forwarded, no cookies (VL5).
       if (valleyLinks && isLinkPath(url.pathname)) return valleyLinks.handle(req, res);
+      // VG5: a try of the woods sketch adds one to a daily count of its kind; nothing else is kept.
+      if (valleyLinks) {
+        const tryKind = funnelKey(req.method, url.pathname, url.search);
+        if (tryKind) valleyLinks.count(tryKind);
+      }
       const principal = auth.authenticate(req.headers);
       if (req.headers.authorization && !principal) {
         // #80: a stale or bad token at /mcp is refused here, before the MCP handler, so it is

@@ -4,7 +4,7 @@ import { getChatGPTUser } from '@/app/chatgpt-auth';
 import { getPublicActivity, ownShareSource } from '@/server/public-activity';
 import { ActivityJoin } from '@/components/activity-join';
 import { ShareActivity } from '@/components/share-activity';
-import { BrandLogo } from '@/components/brand-logo';
+import { SiteFooter, SiteHeader } from '@/components/site-chrome';
 export const dynamic = 'force-dynamic';
 type Props = { params: Promise<{ coopId: string; kind: string; id: string }> };
 export async function generateMetadata({ params }: Props) {
@@ -48,11 +48,10 @@ export default async function Activity({ params }: Props) {
   const user = await getChatGPTUser();
   const referral = user ? await ownShareSource(coopId, user.userId) : undefined;
   return (
-    <main className="wrap network">
-      <Link className="brand" href="/network/">
-        <BrandLogo />
-      </Link>
-      <section className="panel mt-8">
+    <>
+    <SiteHeader signedIn={!!user} />
+    <main className="wrap network" id="main">
+      <section className="panel">
         <p className="eyebrow">
           {a.coop.name} · {a.coop.region}
         </p>
@@ -104,5 +103,7 @@ export default async function Activity({ params }: Props) {
         </Link>
       </section>
     </main>
+    <SiteFooter updates />
+    </>
   );
 }

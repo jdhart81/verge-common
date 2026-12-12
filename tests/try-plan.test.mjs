@@ -28,7 +28,8 @@ await test('TP1 no account, and no request carries the outline', () => {
 
 await test('TP2 nothing is stored until the visitor keeps the sketch', () => {
   assert.equal((screen.match(/sessionStorage/g) ?? []).length, 1);
-  assert.match(screen, /onKeep=\{\(\) => \{\s*stashOutline\(outline, window\.sessionStorage\);\s*window\.location\.assign\(TRY_SIGNUP\);/);
+  // VG2 (lib/viral-loop.mjs): from a co-op, keeping goes to that co-op's page instead of the plain sign-up
+  assert.match(screen, /onKeep=\{\(\) => \{\s*stashOutline\(outline, window\.sessionStorage\);[\s\S]*?window\.location\.assign\([\s\S]*?: TRY_SIGNUP,\s*\);/);
   assert.doesNotMatch(screen, /localStorage|document\.cookie/);
   const s = storage();
   assert.equal(stashOutline(drawn(square.slice(0, 2)), s), false, 'an unfinished outline is not kept');

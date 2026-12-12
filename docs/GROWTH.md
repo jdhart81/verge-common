@@ -14,6 +14,10 @@ The software supports that loop with these pieces. None of them tracks a person.
 | Invite on join | Right after joining a public co-op, a member's next step is to invite the neighbors next to their land, with a ready message, the short link, the share sheet and a printable card. When their own outline and the corridor map are reviewed, the card says which sides of their land the corridor runs on past | `lib/next-step.mjs` WJ1, `lib/neighbor-invite.mjs` WJ2 and WJ3, `lib/corridor-sides.mjs` WJ4 |
 | Member card | Any member of a public co-op prints a card: the co-op's name, one line, the short link and a scan code | `lib/print-card.mjs`, PC5 |
 | Town post | Any member of a public co-op copies a ready post for their own town forum, made from the public page and the short link. The member posts it under their own name; the app posts nothing | `lib/town-post.mjs`, TP1 to TP4 |
+| Try from a co-op page | Every public co-op page offers "Try it on your woods". A visitor sketches their woods with no account, then "Join <co-op> with this land" takes them through sign-up and into the co-op with the outline ready | `lib/viral-loop.mjs`, VG1, VG2, VG4 |
+| Show a neighbor | After any sketch, ready words and a link send the next neighbor to the same two-minute try. The visitor shares it; the app posts nothing | `lib/viral-loop.mjs`, VG3 |
+| Try counts | Tries per day, how many came from a shared link and how many from a co-op page, in the weekly counts as `tries`. One number per kind per day; no cookie, address or person | `lib/viral-loop.mjs`, VG5 |
+| Agents | An agent asking what VergeCommon can do is given the try page as the next step for a landowner | `lib/viral-loop.mjs`, VG6 |
 
 A landowner's own plan stays theirs: a steward sees and reviews the land, but sees a plan only once the landowner shares it, and cannot remove one that is not shared (FD12).
 
@@ -43,3 +47,14 @@ Where a town has its own neighborhood forum, the post comes from a member who li
 A co-op stops depending on one person when the people already in it bring the next ones. Stewards can choose **Who can join**: a steward approves each request (the default, and the only choice for a private co-op), or anyone can join straight away. Either way the founding steward can appoint co-stewards, and any steward can approve or remove ordinary members.
 
 The words a member sends always say which it is: "you can join straight away" or "a steward approves each request". The corridor-sides line on a member's card reads only the reviewed corridor map and that member's own outline, so it never shows where anyone else's land is or where the open stretches are; those stay with stewards.
+
+## The neighbor-to-neighbor loop
+
+A corridor exists only when the land next door joins, so every landowner has a reason to bring in particular neighbors. The loop puts that reason in front of each visitor:
+
+1. A neighbor hears about the co-op (a town post, a printed notice, a shared link) and opens its page.
+2. They try it on their woods: two minutes, no account, nothing about the land sent.
+3. They join the co-op with that land, or show the next neighbor the same try.
+4. Inside, their next step is to invite the neighbors next to their land (WJ1).
+
+**The number to watch is new members per member.** It is the people who joined after a shared try or an invitation, divided by the members who were there to share. Above one, a valley grows without the founder; below one, it needs more posts and notices. The weekly counts give the parts: `tries.fromShare`, `tries.fromCoopPage`, accounts and invitations accepted.

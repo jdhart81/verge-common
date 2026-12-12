@@ -111,6 +111,7 @@ import { SharePicture } from '@/components/share-picture';
 import { NextStepCard } from '@/components/next-step-card';
 import { inviteOpened, localStore, nextStep } from '@/lib/next-step.mjs';
 import { joinButton } from '@/lib/join-policy.mjs';
+import { tryPath } from '@/lib/viral-loop.mjs';
 import {
   inviteLine,
   landingCoop,
@@ -756,6 +757,17 @@ export function NetworkApp({
       } else if (op === 'request_membership') {
         // OJ3, NL1: an open co-op takes the person straight in, so open it
         if ((result as { status?: string }).status === 'active') {
+          if (mode === 'network') {
+            // From the public page the co-op opens in the workspace, where the short start
+            // waits with any land sketched before joining (NL5, VG2).
+            const inside = `/workspace/${workspaceSearch(selected)}`;
+            try {
+              (window.top ?? window).location.assign(inside);
+            } catch {
+              window.location.assign(inside);
+            }
+            return true;
+          }
           chooseCoop(selected, true);
           setNotice('You joined. Welcome to the co-op.');
         } else
@@ -2747,6 +2759,22 @@ export function NetworkApp({
                     )}
                   </section>
                   <aside className="panel">
+                    {/* VG4 (lib/viral-loop.mjs): every public co-op page starts the two-minute try */}
+                    <section className="mb-6" data-try-from-coop>
+                      <h2>Try it on your woods</h2>
+                      <p>
+                        Draw the edges of your woods and see where old woods
+                        could grow back. No account needed, and nothing about
+                        your land is sent.
+                      </p>
+                      <a
+                        className="button outline-button"
+                        href={tryPath({ coopId: selected }) as string}
+                        target="_top"
+                      >
+                        Try it on your woods
+                      </a>
+                    </section>
                     {signedIn ? (
                       <ActionForm
                         title={joinButton(data.coop.joinPolicy) as string}
@@ -2765,7 +2793,7 @@ export function NetworkApp({
                       />
                     ) : (
                       <>
-                        <h2>Take part</h2>
+                        <h2>{joinButton(data.coop.joinPolicy) as string}</h2>
                         <p>
                           Join to help with projects, record observations, and
                           participate in co-op decisions.
@@ -2775,7 +2803,9 @@ export function NetworkApp({
                           href={`/signin-with-chatgpt?return_to=${encodeURIComponent(`/network/?coop=${selected}`)}`}
                           target="_top"
                         >
-                          Sign in to request access
+                          {data.coop.joinPolicy === 'open'
+                            ? 'Sign in to join'
+                            : 'Sign in to ask to join'}
                         </a>
                       </>
                     )}

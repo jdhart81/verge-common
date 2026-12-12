@@ -285,7 +285,8 @@ await test('D stewards choose who can join; the button says Join or Ask to join;
   assert.match(app, /'A steward approves each request'/);
   assert.match(app, /mutate\('set_join_policy', p\)/);
   assert.match(app, /title=\{joinButton\(data\.coop\.joinPolicy\) as string\}/);
-  assert.match(app, /status === 'active'\) \{\s*chooseCoop\(selected, true\);/);
+  // from the public page the co-op opens in the workspace; inside the workspace it is chosen
+  assert.match(app, /status === 'active'\) \{\s*if \(mode === 'network'\) \{[\s\S]*?const inside = `\/workspace\/\$\{workspaceSearch\(selected\)\}`;[\s\S]*?\}\s*chooseCoop\(selected, true\);/);
   const activity = await readFile(new URL('../components/activity-join.tsx', import.meta.url), 'utf8');
   assert.match(activity, /joinButton\(policy\)/);
   assert.match(activity, /v\.status === 'active' \? 'active' : 'pending'/);

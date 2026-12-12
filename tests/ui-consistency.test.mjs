@@ -31,8 +31,10 @@ await test('UC1 one header: every page but the home page uses SiteHeader with th
   // only the shared header and the home page's translated header draw a site header
   const headers = sources.filter((f) => /<header className="nav\b/.test(read(f)));
   assert.deepEqual(headers.toSorted((a, b) => a.localeCompare(b)), ['components/home-content.tsx', 'components/site-chrome.tsx']);
-  for (const page of ['components/information-page.tsx', 'components/network-app.tsx', 'components/join-coop.tsx', 'components/coop-workbench.tsx', 'app/demo/page.tsx', 'app/try/page.tsx'])
+  for (const page of ['components/information-page.tsx', 'components/network-app.tsx', 'components/join-coop.tsx', 'components/coop-workbench.tsx', 'app/demo/page.tsx', 'app/try/page.tsx', 'app/activity/[coopId]/[kind]/[id]/page.tsx'])
     assert.match(read(page), /<SiteHeader\b/, page);
+  // no page draws the logo on its own
+  assert.deepEqual(sources.filter((f) => /<BrandLogo \/>/.test(read(f))).toSorted((a, b) => a.localeCompare(b)), ['components/home-content.tsx', 'components/site-chrome.tsx']);
   assert.match(read('app/app/page.tsx'), /<InformationPage\b/, '/app uses the information page, so the shared header');
   // the phone's bottom bar uses the same words
   const shell = read('components/app-shell.tsx');

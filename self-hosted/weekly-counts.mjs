@@ -8,6 +8,7 @@
 //  WC3 "this week" is the seven days before the run; the totals are counted the same way each
 //      week, so one week compares with the next;
 //  WC4 a woodlot is joined by exactly the test the corridor uses (parcelConsentIsCurrent).
+import { FUNNEL_KEYS } from '../lib/viral-loop.mjs';
 import { DatabaseSync } from 'node:sqlite';
 import { resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
@@ -36,9 +37,15 @@ export function weeklyCounts(db, { now = Date.now(), coopId = null } = {}) {
     ? db
         .prepare('SELECT link, SUM(visits) AS visits FROM link_visits WHERE day > ? GROUP BY link ORDER BY link')
         .all(day)
-        .filter((r) => !coopId || states.some((s) => s.link === r.link))
         .map((r) => ({ link: r.link, visits: Number(r.visits) }))
     : [];
+  // VG5 (lib/viral-loop.mjs): tries of the woods sketch are counted by kind, apart from links.
+  const funnel = new Set(Object.values(FUNNEL_KEYS));
+  const linkVisits = visits.filter((r) => !funnel.has(r.link) && (!coopId || states.some((s) => s.link === r.link)));
+  const count = (key) => visits.find((r) => r.link === key)?.visits ?? 0;
+  const tries = coopId
+    ? null // a try is not tied to one co-op in the counts
+    : { all: count(FUNNEL_KEYS.plain) + count(FUNNEL_KEYS.share) + count(FUNNEL_KEYS.coop), fromShare: count(FUNNEL_KEYS.share), fromCoopPage: count(FUNNEL_KEYS.coop) };
   const accounts = coopId
     ? null // an account is not tied to one co-op; members are the co-op's measure
     : {
@@ -55,7 +62,8 @@ export function weeklyCounts(db, { now = Date.now(), coopId = null } = {}) {
   return {
     week: { from: new Date(since).toISOString(), to: new Date(now).toISOString() },
     scope: coopId ? { coop: coopId } : 'all co-ops',
-    linkVisits: visits,
+    linkVisits,
+    tries,
     accounts,
     landDrawn: {
       total: sum((s) => parcels(s).filter(drawn).length),

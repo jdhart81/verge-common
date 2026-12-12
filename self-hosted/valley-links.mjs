@@ -3,6 +3,7 @@
 // VL3: anything else under /v/ is the same plain 404. VL5: no cookie is set or read, and no
 // address, browser or person is stored; the count is a number per link per day.
 import { LINK_PREFIX, linkFromPath, publicPagePath } from '../lib/valley-link.mjs';
+import { FUNNEL_KEYS } from '../lib/viral-loop.mjs';
 
 export const LINK_HEADERS = Object.freeze({
   'cache-control': 'no-store',
@@ -48,6 +49,13 @@ export function createValleyLinks(db, { now = Date.now } = {}) {
         ).run(link, day());
       res.writeHead(302, { ...LINK_HEADERS, location: publicPagePath(coopId) });
       return res.end();
+    },
+    /** VG5 (lib/viral-loop.mjs): one more for this kind of try today. Only fixed kinds are kept. */
+    count(key) {
+      if (!Object.values(FUNNEL_KEYS).includes(key)) return;
+      db.prepare(
+        'INSERT INTO link_visits (link, day, visits) VALUES (?, ?, 1) ON CONFLICT(link, day) DO UPDATE SET visits = visits + 1',
+      ).run(key, day());
     },
     /** Visits per link over the last `days` days, for the weekly counts. */
     visits(days = 7) {

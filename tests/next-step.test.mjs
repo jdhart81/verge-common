@@ -76,7 +76,11 @@ await test('NS3 NS4 an archived co-op has no step, and reading a step changes no
 await test('WJ1 right after joining a public co-op, the next step is to invite the neighbors next to your land', () => {
   const now = Date.parse('2026-12-11T12:00:00Z');
   const me = { id: 'm1', status: 'active', isYou: true, joinedAt: now - 60_000, approvedAt: now - 60_000, name: 'PRIVATE PERSON' };
-  const view = { visibility: 'public', region: 'PRIVATE VALLEY', members: [me, member(2), { id: 'x', status: 'pending' }], parcels: [], projects: [{ id: 'j', name: 'PRIVATE PROJECT' }], helpers: [] };
+  const view = { visibility: 'public', region: 'PRIVATE VALLEY', members: [me, member(2), { id: 'x', status: 'pending' }], parcels: [{ id: 'p1', mine: true, status: 'recorded', boundaries: [] }], projects: [{ id: 'j', name: 'PRIVATE PROJECT' }], helpers: [] };
+  // a new member with no land of their own adds it first (NL5, VG2)
+  assert.notEqual(nextStep({ ...view, parcels: [] }, { now })?.id, 'invite');
+  assert.notEqual(nextStep({ ...view, parcels: [{ id: 'p2', mine: false, status: 'recorded' }] }, { now })?.id, 'invite');
+  assert.notEqual(nextStep({ ...view, parcels: [{ id: 'p1', mine: true, status: 'withdrawn' }] }, { now })?.id, 'invite');
   const step = nextStep(view, { now });
   assert.deepEqual(step, { ...INVITE_STEP });
   assert.equal(step.title, 'Invite the neighbors next to your land');
@@ -85,11 +89,11 @@ await test('WJ1 right after joining a public co-op, the next step is to invite t
   // NS1 order: a steward's waiting request comes first; land comes after the invite step
   assert.equal(nextStep(view, { now, steward: true }).id, 'request');
   // only right after joining, only in a public co-op, never for the founding steward, and not once opened here
-  assert.equal(nextStep(view, { now: now + JUST_JOINED_MS }).id, 'land');
-  assert.equal(nextStep({ ...view, visibility: 'private' }, { now }).id, 'land');
-  assert.equal(nextStep(view, { now, isOwner: true }).id, 'land');
-  assert.equal(nextStep(view, { now, inviteOpened: true }).id, 'land');
-  assert.equal(nextStep({ ...view, members: [{ ...me, status: 'pending' }] }, { now }).id, 'land');
+  assert.notEqual(nextStep(view, { now: now + JUST_JOINED_MS })?.id, 'invite');
+  assert.notEqual(nextStep({ ...view, visibility: 'private' }, { now })?.id, 'invite');
+  assert.notEqual(nextStep(view, { now, isOwner: true })?.id, 'invite');
+  assert.notEqual(nextStep(view, { now, inviteOpened: true })?.id, 'invite');
+  assert.notEqual(nextStep({ ...view, members: [{ ...me, status: 'pending' }] }, { now })?.id, 'invite');
   assert.equal(nextStep({ ...view, visibility: 'archived' }, { now }), null);
   assert.equal(justJoined({ ...view, members: [{ ...me, approvedAt: undefined, joinedAt: now - 1000 }] }, { now }), true, 'an open join uses joinedAt');
   // NS4: following it records nothing in the co-op; this browser only remembers it showed the card

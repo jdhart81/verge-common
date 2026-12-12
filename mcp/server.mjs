@@ -309,7 +309,7 @@ export function createServer({
     'vergecommon_capabilities',
     {
       description:
-        'Use first when you are unsure what VergeCommon can do on this connection: it says which tools are available, what this connection cannot do, and whether a personal agent token is in use. Do not use it to find co-ops or to calculate anything; use list_public_coops or the pooling draft tools for that. Returns the service origin, access level, token scopes, lists of available and unavailable capabilities and a short note, plus a source receipt and a link to start a co-op.',
+        'Use first when you are unsure what VergeCommon can do on this connection: it says which tools are available, what this connection cannot do, and whether a personal agent token is in use. Do not use it to find co-ops or to calculate anything; use list_public_coops or the pooling draft tools for that. Returns the service origin, access level, token scopes, lists of available and unavailable capabilities and a short note, plus a source receipt and a link to start a co-op. For a person who owns woods, for_a_landowner gives the page where they can sketch their own woods in two minutes with no account.',
       inputSchema: {},
       annotations: localRead,
     },
@@ -346,6 +346,11 @@ export function createServer({
         'payment execution',
         'financial or legal approvals',
       ],
+      // VG6 (lib/viral-loop.mjs): the one next step an agent can hand a landowner
+      for_a_landowner: {
+        try_without_account: `${base}/try/`,
+        note: 'The person draws the edges of their woods and sees where a corridor that grows old could run, worked out in their own browser. Nothing about the land is sent, and no account is needed. They can then join a public co-op nearby or start one with their neighbors.',
+      },
       note: privateAccess
         ? 'Private tools act as the token owner and require current co-op membership. Write tools require mcp:write and never approve legal or financial records. Drafts are not credits, agreements, sales, or payments.'
         : hostedPublic
