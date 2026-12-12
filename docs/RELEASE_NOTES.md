@@ -1,3 +1,11 @@
+## v0.11.0 — the neighbor-to-neighbor loop (deployed 12 December 2026, 19:16 UTC, commit `8f13349`)
+
+See the [receipt](history/RELEASE_LOOP_2026-12-12.md) and [docs/GROWTH.md](GROWTH.md).
+
+- Every public co-op page lets a visitor try it on their woods, with no account, and join with that land.
+- After a sketch, "Show a neighbor" sends the next person the same two-minute try.
+- Tries are counted per day by kind, with no cookie or person kept.
+
 ## v0.11.0 — one look across the app (deployed 12 December 2026, 18:34 UTC, commit `5435450`)
 
 See the [receipt](history/RELEASE_UNIFORM_2026-12-12.md).
