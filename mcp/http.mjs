@@ -43,6 +43,66 @@ function reject(res, status, message, headers = {}) {
 
 const MAX_COUNTED_RESPONSE_BYTES = 1_100_000;
 
+/**
+ * Why a request failed, for the usage counter (mcp/stats.mjs ERROR_KINDS). It
+ * reads only what this server itself sent: the HTTP status and the JSON-RPC
+ * error code and message of the reply. Nothing a client chose is returned.
+ */
+export function errorKind(status, reply) {
+  const error = reply?.error;
+  const message = String(error?.message ?? '');
+  const code = error?.code;
+  if (status === 401) return 'unauthorized';
+  if (status === 403) return /mcp:read|token/i.test(message) ? 'unauthorized' : 'other';
+  if (status === 405) return 'method_not_allowed';
+  if (status === 406) return 'not_acceptable';
+  if (status === 413) return 'too_large';
+  if (status === 415) return 'wrong_content_type';
+  if (status >= 500) return 'internal_error';
+  if (status === 400) {
+    if (/unsupported protocol version/i.test(message)) return 'unsupported_protocol_version';
+    if (/session id/i.test(message)) return 'session_id_sent';
+    if (/invalid json|parse error/i.test(message) || code === -32700) return 'bad_json';
+    return 'other';
+  }
+  if (status >= 400) return 'other';
+  if (error) {
+    if (code === -32601) return 'method_not_found';
+    if (/tool .* not found|unknown tool/i.test(message)) return 'unknown_tool';
+    if (code === -32602) return 'invalid_params';
+    if (code === -32700) return 'bad_json';
+    if (code === -32603) return 'internal_error';
+    return 'other';
+  }
+  if (reply?.result?.isError === true) {
+    const text = (reply.result.content ?? [])
+      .map((c) => (typeof c?.text === 'string' ? c.text : ''))
+      .join(' ');
+    if (/tool .* not found|unknown tool/i.test(text)) return 'unknown_tool';
+    if (/input validation error|invalid arguments/i.test(text)) return 'invalid_params';
+    return 'tool_error';
+  }
+  return 'other';
+}
+
+// Clients that ask only for JSON (or say nothing) are answered in JSON. The
+// SDK insists on both types even though this endpoint never streams, so the
+// header is completed here; any other Accept (text/html) still gets 406.
+const BOTH = 'application/json, text/event-stream';
+export function completeAccept(req) {
+  const accept = req.headers.accept;
+  const value = typeof accept === 'string' ? accept.trim() : '';
+  const json = /application\/json/i.test(value);
+  const stream = /text\/event-stream/i.test(value);
+  if (!(value === '' || value === '*/*' || (json && !stream))) return false;
+  req.headers.accept = BOTH;
+  const raw = req.rawHeaders;
+  for (let i = raw.length - 2; i >= 0; i -= 2)
+    if (String(raw[i]).toLowerCase() === 'accept') raw.splice(i, 2);
+  raw.push('Accept', BOTH);
+  return true;
+}
+
 // Watches one request for the usage counter without touching its response:
 // res.end is passed exactly what it was given, and the body is only parsed
 // after the response has closed. Any failure here is swallowed.
@@ -91,10 +151,12 @@ function watchRequest(stats, statsClient, req, res, anonymous) {
     setImmediate(() => {
       try {
         let error = res.statusCode >= 400 || !res.writableFinished;
-        if (!error && sent.length && sentBytes <= MAX_COUNTED_RESPONSE_BYTES) {
+        let reply;
+        if (sent.length && sentBytes <= MAX_COUNTED_RESPONSE_BYTES) {
           try {
-            const reply = JSON.parse(Buffer.concat(sent).toString('utf8'));
-            error = Boolean(reply?.error) || reply?.result?.isError === true;
+            reply = JSON.parse(Buffer.concat(sent).toString('utf8'));
+            if (!error)
+              error = Boolean(reply?.error) || reply?.result?.isError === true;
           } catch {
             // Not JSON (or a stream): counted by status only.
           }
@@ -105,7 +167,18 @@ function watchRequest(stats, statsClient, req, res, anonymous) {
           method: seen.method,
           tool: seen.tool,
           error,
+          errorKind: error
+            ? res.writableFinished
+              ? errorKind(res.statusCode, reply)
+              : 'other'
+            : undefined,
           rateLimited: res.statusCode === 429,
+          detail:
+            req.method === 'GET'
+              ? 'http_get'
+              : req.method === 'DELETE'
+                ? 'http_delete'
+                : undefined,
         });
       } catch {
         // Counting never affects a request.
@@ -292,10 +365,12 @@ export function createHttpHandler({
         void server.close();
       });
       await server.connect(transport);
+      completeAccept(req);
       await transport.handleRequest(req, res, body);
     } catch (error) {
       if (!res.headersSent) {
-        const status = [400, 401, 403, 413].includes(error?.status)
+        // 429 (a command budget, for example) is passed through as 429, not 500.
+        const status = [400, 401, 403, 413, 429].includes(error?.status)
           ? error.status
           : 500;
         reject(
@@ -304,7 +379,11 @@ export function createHttpHandler({
           status === 500
             ? 'MCP request could not be completed.'
             : error.message,
-          status === 413 ? { connection: 'close' } : {},
+          status === 413
+            ? { connection: 'close' }
+            : status === 429
+              ? { 'retry-after': '60' }
+              : {},
         );
       }
       await server?.close();

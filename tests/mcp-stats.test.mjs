@@ -16,6 +16,8 @@ import { InMemoryTransport } from '@modelcontextprotocol/sdk/inMemory.js';
 import { createHttpHandler } from '../mcp/http.mjs';
 import { createServer } from '../mcp/server.mjs';
 import {
+  DETAIL_METHODS,
+  ERROR_KINDS,
   KNOWN_TOOLS,
   STATS_FILE,
   createMcpStats,
@@ -266,6 +268,11 @@ await test('distinct clients use a daily in-memory salt; keys, hashes, tokens, a
     'token',
     'distinct_clients',
     ...KNOWN_TOOLS,
+    // fixed names added with error kinds; still no client-chosen string
+    'error_kinds',
+    'method_detail',
+    ...ERROR_KINDS,
+    ...DETAIL_METHODS,
   ]);
   for (const s of strings)
     assert.ok(
@@ -522,8 +529,10 @@ await test('GET /mcp/stats serves read-only aggregate counts; VERGE_MCP_STATS=0 
     'anonymous',
     'date',
     'distinct_clients',
+    'error_kinds',
     'errors',
     'initialize',
+    'method_detail',
     'other_methods',
     'rate_limited',
     'requests',

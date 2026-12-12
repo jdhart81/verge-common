@@ -363,8 +363,13 @@ export function createGateway({
       // Valley links need no account either: answered here, never forwarded, no cookies (VL5).
       if (valleyLinks && isLinkPath(url.pathname)) return valleyLinks.handle(req, res);
       const principal = auth.authenticate(req.headers);
-      if (req.headers.authorization && !principal)
+      if (req.headers.authorization && !principal) {
+        // #80: a stale or bad token at /mcp is refused here, before the MCP handler, so it is
+        // counted here as an unauthorized error. Only the count; nothing about the request.
+        if (mcpStats && url.pathname === '/mcp')
+          mcpStats.record({ client, anonymous: false, error: true, errorKind: 'unauthorized' });
         return json(401, { error: 'Token expired, revoked or invalid.' });
+      }
       if (url.pathname.startsWith('/auth/social/')) {
         if (!social)
           return json(404, { error: 'Social sign-in is not configured.' });

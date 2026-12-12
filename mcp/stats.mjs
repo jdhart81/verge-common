@@ -12,6 +12,13 @@
 //   atomically (temporary file, then rename). The last 90 days are kept.
 // - A missing, unreadable or read-only data directory falls back to memory.
 // - Recording never throws, so counting can never fail or change a request.
+// - Each day's error_kinds has exactly the fixed ERROR_KINDS keys and sums to
+//   that day's errors. A kind is chosen by the server from its own status codes
+//   and messages (mcp/http.mjs); an unknown kind, or none, counts as "other".
+//   Days saved before error kinds existed fold their errors into "other".
+// - method_detail counts only the fixed DETAIL_METHODS names. Any other method
+//   a client sends is not named anywhere: no client-chosen string reaches the
+//   file or /mcp/stats.
 import { createHmac, randomBytes } from 'node:crypto';
 import { readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs';
 import { resolve } from 'node:path';
@@ -34,6 +41,35 @@ export const KNOWN_TOOLS = Object.freeze([
   'apply_coop_command',
 ]);
 const METHODS = ['initialize', 'tools/list', 'tools/call'];
+// Why a request failed, as the server classified it. Fixed keys, in this order.
+export const ERROR_KINDS = Object.freeze([
+  'method_not_allowed',
+  'not_acceptable',
+  'unsupported_protocol_version',
+  'session_id_sent',
+  'bad_json',
+  'too_large',
+  'wrong_content_type',
+  'method_not_found',
+  'unknown_tool',
+  'invalid_params',
+  'tool_error',
+  'internal_error',
+  'unauthorized',
+  'other',
+]);
+// Methods (and HTTP verbs) counted one by one inside other_methods.
+export const DETAIL_METHODS = Object.freeze([
+  'notifications/initialized',
+  'ping',
+  'resources/list',
+  'resources/templates/list',
+  'prompts/list',
+  'logging/setLevel',
+  'http_get',
+  'http_delete',
+]);
+const zeros = (keys) => Object.fromEntries(keys.map((key) => [key, 0]));
 // Bounds memory if the endpoint is flooded; beyond this the count is a floor.
 const MAX_DAILY_CLIENTS = 50_000;
 const DAY = /^\d{4}-\d{2}-\d{2}$/;
@@ -52,6 +88,8 @@ function emptyDay() {
     anonymous: 0,
     token: 0,
     distinct_clients: 0,
+    error_kinds: zeros(ERROR_KINDS),
+    method_detail: zeros(DETAIL_METHODS),
   };
 }
 
@@ -74,6 +112,12 @@ function cleanDay(value) {
     const n = count(value.tools?.[name]);
     if (n) day.tools[name] = n;
   }
+  for (const key of ERROR_KINDS) day.error_kinds[key] = count(value.error_kinds?.[key]);
+  for (const key of DETAIL_METHODS) day.method_detail[key] = count(value.method_detail?.[key]);
+  // Keep error_kinds summing to errors: unclassified (older) errors are "other".
+  const classified = ERROR_KINDS.reduce((sum, key) => sum + day.error_kinds[key], 0);
+  if (classified > day.errors) day.errors = classified;
+  else day.error_kinds.other += day.errors - classified;
   return day;
 }
 
@@ -189,7 +233,9 @@ export function createMcpStats({
     method,
     tool,
     error = false,
+    errorKind,
     rateLimited = false,
+    detail,
   } = {}) {
     try {
       const day = dayFor(now());
@@ -202,7 +248,18 @@ export function createMcpStats({
         const name = KNOWN_TOOLS.includes(tool) ? tool : 'other';
         day.tools[name] = (day.tools[name] ?? 0) + 1;
       }
-      if (error) day.errors += 1;
+      if (error) {
+        day.errors += 1;
+        const kind = ERROR_KINDS.includes(errorKind) ? errorKind : 'other';
+        day.error_kinds[kind] += 1;
+      }
+      // Only the fixed names are counted; anything else is not named at all.
+      const named = DETAIL_METHODS.includes(detail)
+        ? detail
+        : DETAIL_METHODS.includes(method)
+          ? method
+          : null;
+      if (named) day.method_detail[named] += 1;
       if (rateLimited) day.rate_limited += 1;
       if (client !== undefined && todayClients.size < MAX_DAILY_CLIENTS) {
         todayClients.add(
@@ -238,6 +295,8 @@ export function createMcpStats({
         anonymous: d.anonymous,
         token: d.token,
         distinct_clients: d.distinct_clients,
+        error_kinds: { ...d.error_kinds },
+        method_detail: { ...d.method_detail },
       }));
     return {
       service: 'vergecommon',

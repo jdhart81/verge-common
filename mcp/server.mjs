@@ -1,5 +1,10 @@
 import { readFileSync } from 'node:fs';
 import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
+import {
+  ListPromptsRequestSchema,
+  ListResourceTemplatesRequestSchema,
+  ListResourcesRequestSchema,
+} from '@modelcontextprotocol/sdk/types.js';
 import { z } from 'zod';
 import { exampleCooperative, scenarioPacket } from '../lib/cooperative.mjs';
 import { previewTreatmentCheck } from '../lib/woodland.mjs';
@@ -279,13 +284,27 @@ export function createServer({
   hostedPublic = false,
 } = {}) {
   const base = serviceOrigin(origin);
-  const server = new McpServer({
-    name: 'vergecommon',
-    version: '0.1.0',
-    title: 'VergeCommon',
-    websiteUrl: 'https://vergecommon.com/',
-    icons: SERVER_ICONS,
-  });
+  const server = new McpServer(
+    {
+      name: 'vergecommon',
+      version: '0.1.0',
+      title: 'VergeCommon',
+      websiteUrl: 'https://vergecommon.com/',
+      icons: SERVER_ICONS,
+    },
+    // Many clients ask for resources and prompts right after tools/list. This server has
+    // none, so it says so with empty lists rather than "method not found".
+    { capabilities: { resources: {}, prompts: {} } },
+  );
+  server.server.setRequestHandler(ListResourcesRequestSchema, () => ({
+    resources: [],
+  }));
+  server.server.setRequestHandler(ListResourceTemplatesRequestSchema, () => ({
+    resourceTemplates: [],
+  }));
+  server.server.setRequestHandler(ListPromptsRequestSchema, () => ({
+    prompts: [],
+  }));
   server.registerTool(
     'vergecommon_capabilities',
     {
