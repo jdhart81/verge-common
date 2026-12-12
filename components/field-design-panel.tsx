@@ -604,10 +604,7 @@ export function FieldDesignPanel({
   return (
     <section className="crew" aria-label="Plan my land" data-field-design={stage}>
       <header className="crew-head">
-        <div>
-          <p className="crew-kicker">Plan my land</p>
-          <h3>{land ? land.name : 'A plan for your land'}</h3>
-        </div>
+        <div>{land && <h3>{land.name}</h3>}</div>
         {stage !== 'land' && (
           <button type="button" className="crew-link" onClick={restart}>
             Start over

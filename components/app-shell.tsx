@@ -37,16 +37,17 @@ export function AppShell() {
     try {
       await prompt.prompt();
       const choice = await prompt.userChoice;
-      setMessage(choice.outcome === 'accepted' ? 'Installation requested. Follow your browser’s instructions.' : 'You can keep using Verge Common in your browser.');
-    } catch { setMessage('Use your browser’s menu to install Verge Common.'); }
+      setMessage(choice.outcome === 'accepted' ? 'Installation requested. Follow your browser’s instructions.' : 'You can keep using VergeCommon in your browser.');
+    } catch { setMessage('Use your browser’s menu to install VergeCommon.'); }
     setPrompt(null);
   }
   return <>
     {offline && <output className="connection-note">You’re offline. Reconnect before saving changes; unsent changes are not queued.</output>}
-    {prompt && !installed && <aside className="install-note"><span>Keep your community close.</span><button onClick={install}>Install Verge Common</button><button aria-label="Dismiss install suggestion" onClick={() => setPrompt(null)}>Later</button></aside>}
+    {prompt && !installed && <aside className="install-note"><span>Keep your community close.</span><button onClick={install}>Install VergeCommon</button><button aria-label="Dismiss install suggestion" onClick={() => setPrompt(null)}>Later</button></aside>}
     {message && <output className="connection-note">{message}<button onClick={() => setMessage('')} aria-label="Dismiss installation message">×</button></output>}
     <nav className="mobile-app-nav" aria-label="App navigation">
-      <Link href="/network/"><Compass size={21} aria-hidden="true"/>Discover</Link>
+      {/* UC1: the same words as the header (lib/site-nav.mjs MAIN_NAV) */}
+      <Link href="/network/"><Compass size={21} aria-hidden="true"/>Find a co-op</Link>
       <Link href="/workspace/"><Users size={21} aria-hidden="true"/>My co-ops</Link>
       <Link href="/app/"><Smartphone size={21} aria-hidden="true"/>{installed ? 'App help' : 'Get the app'}</Link>
     </nav>

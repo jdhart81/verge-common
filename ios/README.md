@@ -1,4 +1,4 @@
-# Verge Common for iPhone and iPad
+# VergeCommon for iPhone and iPad
 
 Native SwiftUI conservation client, targeting iOS 17+, with public community discovery, native account creation, sign-in and recovery, native member workspaces and a local field journal. Advanced governance, land mapping and financial workflows use the shared website. This is an unsigned development candidate, not a TestFlight or App Store release.
 

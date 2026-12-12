@@ -1,6 +1,6 @@
 ## What problem does this solve?
 
-## What changes for someone using Verge Common?
+## What changes for someone using VergeCommon?
 
 ## Validation
 

@@ -1,8 +1,7 @@
 'use client';
-import { BrandLogo } from '@/components/brand-logo';
+import { SiteFooter, SiteHeader } from '@/components/site-chrome';
 import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
-import Link from 'next/link';
-import { ArrowLeft, Sprout, Download, Copy, Plus, Trash2 } from 'lucide-react';
+import { Sprout, Download, Copy, Plus, Trash2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
@@ -171,15 +170,7 @@ function Planner({ ready }: { ready: boolean }) {
       <a className="skip" href="#main">
         Skip to planner
       </a>
-      <header className="nav">
-        <Link className="brand" href="/">
-          <BrandLogo />
-        </Link>
-        <Link className="text-link" href="/">
-          <ArrowLeft size={16} />
-          About the project
-        </Link>
-      </header>
+      <SiteHeader />
       <main id="main" className="wrap planner">
         <p className="eyebrow">COMMUNITY EDITION / LOCAL PLANNER</p>
         <h1>A place to start.</h1>
@@ -382,6 +373,7 @@ function Planner({ ready }: { ready: boolean }) {
           </a>
         </p>
       </main>
+      <SiteFooter />
     </>
   );
 }

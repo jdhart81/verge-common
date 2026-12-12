@@ -146,11 +146,6 @@ export function MonitoringBoard({
   } catch {}
   return (
     <section>
-      <h2>Map and monitor your land</h2>
-      <p>
-        Review a boundary, find satellite scenes, and record what you observe on
-        the ground.
-      </p>
       <div>
         <ControlLabel htmlFor={parcelSelectId}>Private parcel</ControlLabel>
         <NativeSelect

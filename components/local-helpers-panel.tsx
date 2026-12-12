@@ -431,15 +431,10 @@ export function LocalHelpersPanel({
   return (
     <section className="crew" aria-label="Make it last" data-local-helpers>
       <header className="crew-head">
-        <div>
-          <p className="crew-kicker">Make it last</p>
-          <h3>Your land’s crew</h3>
-        </div>
         <span className="crew-count">
           {screen.seatsFilled} of {screen.seatsTotal} seats
         </span>
       </header>
-      <p>A plan lasts when local people stand behind it. Fill the seats.</p>
 
       <ul className="crew-seats">
         {screen.crew.map((seat) => (

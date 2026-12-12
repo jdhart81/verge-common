@@ -1,7 +1,7 @@
 {
   "id": "/",
-  "name": "Verge Common",
-  "short_name": "Verge",
+  "name": "VergeCommon",
+  "short_name": "VergeCommon",
   "description": "Join a local conservation co-op, care for a place, and organize with your community.",
   "lang": "en",
   "start_url": "/network/",

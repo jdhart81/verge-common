@@ -94,7 +94,6 @@ export function MissionTools({
   const report = state.participation;
   return (
     <section className="mt-6">
-      <h2>Participation and continuing care</h2>
       <BrowserReminders />
       {!!state.notices?.length && (
         <section className="notice mt-5">

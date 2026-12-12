@@ -153,7 +153,7 @@ await test('I1 every missing configuration disables pages, API and link predicat
   );
   for (const file of [
     'components/home-content.tsx',
-    'components/information-page.tsx',
+    'components/site-chrome.tsx',
     'app/support-project/page.tsx',
   ]) {
     assert.match(

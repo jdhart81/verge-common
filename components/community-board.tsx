@@ -324,10 +324,6 @@ export function CommunityBoard({
   }
   return (
     <section>
-      <h2>Your local circle</h2>
-      <p>
-        Plan the next workday, ask a question, and keep each other up to date.
-      </p>
       <div className="network-meta">
         <span>
           {state.members.filter((m) => m.status === 'active').length} active
