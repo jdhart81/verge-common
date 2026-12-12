@@ -1,7 +1,7 @@
-.information-nav .brand {
+.site-header .brand {
   flex-shrink: 0;
 }
-.information-nav nav a {
+.site-header nav a {
   display: inline-flex;
   align-items: center;
   gap: 6px;
@@ -89,16 +89,16 @@
   min-height: 44px;
 }
 @media (max-width: 720px) {
-  .information-nav {
-    flex-wrap: wrap;
-    gap: 8px;
+  /* UC1: on a phone the header is the logo and the account link on one line; the main links
+     are in the bar at the bottom (globals.css). */
+  .site-header {
+    flex-wrap: nowrap;
+    gap: 12px;
+    min-height: 0;
   }
-  .information-nav nav {
-    gap: 22px;
-    justify-content: start;
-  }
-  .information-nav nav > a:first-child {
-    display: inline-flex;
+  .site-header nav {
+    gap: 16px;
+    justify-content: end;
   }
   .information-main {
     padding-top: 38px;

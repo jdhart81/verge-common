@@ -1,5 +1,6 @@
 import type { Metadata } from 'next';
 import { TryPlan } from '@/components/try-plan';
+import { SiteFooter, SiteHeader } from '@/components/site-chrome';
 
 export const metadata: Metadata = {
   title: 'Try it on your woods · VergeCommon',
@@ -9,8 +10,12 @@ export const metadata: Metadata = {
 
 export default function TryPage() {
   return (
-    <main className="network" id="main">
-      <TryPlan />
-    </main>
+    <>
+      <SiteHeader />
+      <main className="wrap network" id="main">
+        <TryPlan />
+      </main>
+      <SiteFooter updates />
+    </>
   );
 }

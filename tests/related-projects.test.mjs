@@ -81,7 +81,7 @@ await test('both public footers render the related projects from the one module'
     home,
     /<RelatedProjects\s+label=\{t\.relatedProjects\}\s+servicesLabel=\{t\.viridisServices\}/,
   );
-  const info = await read('components/information-page.tsx');
+  const info = await read('components/site-chrome.tsx');
   assert.match(info, /<RelatedProjects \/>/);
   for (const [name, text] of [
     ['home', home],

@@ -224,7 +224,6 @@ export function WoodlandPanel({
   if (!woodland.length)
     return (
       <section>
-        <h2>Woodland corridors</h2>
         <p>
           Create a project with the type “Woodland (DFM corridors)” to map
           the old-growth corridor and check every harvest plan around it.
@@ -253,7 +252,6 @@ export function WoodlandPanel({
   };
   return (
     <section className="woodland-panel">
-      <h2>Woodland corridors</h2>
       <p>
         {NO_CUT_RULE} A plan that takes crown trees in the corridor or
         breaks a link between core areas is blocked, with no override. The check is structural: it does not establish species

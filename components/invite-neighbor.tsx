@@ -182,10 +182,7 @@ export function InviteNeighbor({
   return (
     <section className="crew mb-6" aria-label="Bring in a neighbor" data-invite>
       <header className="crew-head">
-        <div>
-          <p className="crew-kicker">Grow the co-op</p>
-          <h3>Bring in a neighbor</h3>
-        </div>
+        <h3>Bring in a neighbor</h3>
       </header>
       <p>
         One more piece of land is where a corridor begins. You send the link

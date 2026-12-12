@@ -1,8 +1,10 @@
 'use client';
+import { plainLabel } from '@/lib/site-nav.mjs';
+import { TabHeader } from '@/components/tab-header';
+import { SiteFooter, SiteHeader } from '@/components/site-chrome';
 import { MAP_SHOWN } from '@/lib/invitation-map.mjs';
 import { coopTabs, shownTabs } from '@/lib/coop-tabs.mjs';
 import { QuickStart } from '@/components/quick-start';
-import { BrandLogo } from '@/components/brand-logo';
 import type { WoodlandState } from '@/components/woodland-panel';
 import {
   currencies,
@@ -379,12 +381,8 @@ type Field = {
   step?: string;
 };
 const date = (n: number) => new Date(n).toLocaleDateString();
-const label = (s: string) =>
-  s === 'grassland'
-    ? 'Grassland & meadow (pollinators)'
-    : s === 'woodland'
-      ? 'Woodland (DFM corridors)'
-      : s.replaceAll('_', ' ');
+// UC5 (lib/site-nav.mjs): values from the records in plain words.
+const label = (s: string) => plainLabel(s) as string;
 const TAB_LABELS: Record<string, string> = {
   community: 'Community',
   start: 'Get started',
@@ -908,7 +906,6 @@ export function NetworkApp({
           <>
             <div className="network-columns">
               <section>
-                <h2>Your organizing group</h2>
                 {state.organization ? (
                   <OrganizationCard organization={state.organization} />
                 ) : (
@@ -1072,7 +1069,7 @@ export function NetworkApp({
                 <p className="small mt-4">
                   Profiles are self-reported. Public profiles appear only when
                   the co-op itself is public. No affiliation is independently
-                  verified by Verge Common.
+                  verified by VergeCommon.
                 </p>
               </aside>
             </div>
@@ -1095,12 +1092,6 @@ export function NetworkApp({
       case 'pooling':
         return (
           <>
-            <h2>Bring compatible parcels into one pathway</h2>
-            <p>
-              Reviewed parcels can be assessed together for a selected program
-              and methodology. An area total is a planning measure, not a
-              carbon-credit approval.
-            </p>
             {steward && (
               <CooperativeParcelMap
                 key={selected}
@@ -2582,35 +2573,11 @@ export function NetworkApp({
       <a className="skip" href="#main">
         Skip to content
       </a>
-      <header className="nav">
-        <Link className="brand" href="/" prefetch={false} target="_top">
-          <BrandLogo />
-        </Link>
-        <nav aria-label="Main navigation">
-          <Link href="/app/" prefetch={false} target="_top">
-            Get the app
-          </Link>
-          <Link href="/network/" prefetch={false} target="_top">
-            Discover
-          </Link>
-          <Link href="/workspace/" target="_top" prefetch={false}>
-            My co-ops
-          </Link>
-          {signedIn ? (
-            <Link href="/account" target="_top" prefetch={false}>
-              Account
-            </Link>
-          ) : (
-            <Link
-              href="/signin-with-chatgpt?return_to=/workspace/"
-              target="_top"
-              prefetch={false}
-            >
-              Sign in
-            </Link>
-          )}
-        </nav>
-      </header>
+      <SiteHeader
+        signedIn={signedIn}
+        top
+        signInHref="/signin-with-chatgpt?return_to=/workspace/"
+      />
       <main id="main" className="wrap network">
         <div className="section-head">
           <div>
@@ -2957,7 +2924,7 @@ export function NetworkApp({
             </div>
             <p className="small">
               Saved workspace · version {data.version}. Registry and bank
-              actions happen outside Verge Common; reviewed records document
+              actions happen outside VergeCommon; reviewed records document
               those external actions.
             </p>
             <p className="small">
@@ -3084,6 +3051,7 @@ export function NetworkApp({
               </button>
               {data.features?.woodland && (
                 <TabsContent value="woodland">
+                  <TabHeader tab="woodland" label={tabLabel('woodland')} />
                   <Suspense fallback={<p>Loading woodland tools…</p>}>
                     <WoodlandPanel
                       key={selected}
@@ -3100,6 +3068,7 @@ export function NetworkApp({
                 </TabsContent>
               )}
               <TabsContent value="design">
+                <TabHeader tab="design" label={tabLabel('design')} />
                   <FieldDesignPanel
                     fields={!!data.features?.fieldDesign}
                     key={selected}
@@ -3119,6 +3088,7 @@ export function NetworkApp({
                   />
               </TabsContent>
               <TabsContent value="helpers">
+                <TabHeader tab="helpers" label={tabLabel('helpers')} />
                 <LocalHelpersPanel
                   state={state}
                   steward={steward}
@@ -3127,6 +3097,7 @@ export function NetworkApp({
                 />
               </TabsContent>
               <TabsContent value="care">
+                <TabHeader tab="care" label={tabLabel('care')} />
                 <MissionTools
                   state={state}
                   steward={steward}
@@ -3139,6 +3110,7 @@ export function NetworkApp({
                 />
               </TabsContent>
               <TabsContent value="community">
+                <TabHeader tab="community" label={tabLabel('community')} />
                 <CommunityBoard
                   coopId={selected}
                   memberId={data.memberId}
@@ -3163,11 +3135,7 @@ export function NetworkApp({
                 />
               </TabsContent>
               <TabsContent value="start">
-                <h2>Your next steps</h2>
-                <p>
-                  Start with people and a place. Build the shared records as
-                  your group grows.
-                </p>
+                <TabHeader tab="start" label={tabLabel('start')} />
                 <div className="network-grid">
                   {[
                     [
@@ -3245,43 +3213,48 @@ export function NetworkApp({
                 </p>
               </TabsContent>
               <TabsContent value="organizations">
+                <TabHeader tab="organizations" label={tabLabel('organizations')} />
                 {renderWorkspacePanel('organizations')}
               </TabsContent>
               <TabsContent value="monitoring">
+                <TabHeader tab="monitoring" label={tabLabel('monitoring')} />
                 {renderWorkspacePanel('monitoring')}
               </TabsContent>
               <TabsContent value="pooling">
+                <TabHeader tab="pooling" label={tabLabel('pooling')} />
                 {renderWorkspacePanel('pooling')}
               </TabsContent>
               <TabsContent value="projects">
+                <TabHeader tab="projects" label={tabLabel('projects')} />
                 {renderWorkspacePanel('projects')}
               </TabsContent>
               <TabsContent value="parcels">
+                <TabHeader tab="parcels" label={tabLabel('parcels')} />
                 {renderWorkspacePanel('parcels')}
               </TabsContent>
               <TabsContent value="members">
+                <TabHeader tab="members" label={tabLabel('members')} />
                 {renderWorkspacePanel('members')}
               </TabsContent>
               <TabsContent value="agreements">
+                <TabHeader tab="agreements" label={tabLabel('agreements')} />
                 {renderWorkspacePanel('agreements')}
               </TabsContent>
               <TabsContent value="evidence">
+                <TabHeader tab="evidence" label={tabLabel('evidence')} />
                 {renderWorkspacePanel('evidence')}
               </TabsContent>
               <TabsContent value="governance">
+                <TabHeader tab="governance" label={tabLabel('governance')} />
                 {renderWorkspacePanel('governance')}
               </TabsContent>
               <TabsContent value="ledger">
+                <TabHeader tab="ledger" label={tabLabel('ledger')} />
                 {renderWorkspacePanel('ledger')}
               </TabsContent>
               <TabsContent value="history">
+                <TabHeader tab="history" label={tabLabel('history')} />
                 <section className="panel mt-5">
-                  <h2>Application audit history</h2>
-                  <p className="small">
-                    Changes are appended with a sequence and linked hashes. This
-                    is an application audit trail, not independently notarized
-                    proof.
-                  </p>
                   {[...state.audit].reverse().map((a) => (
                     <div className="audit-row" key={a.id}>
                       <strong>
@@ -3299,6 +3272,7 @@ export function NetworkApp({
                 </section>
               </TabsContent>
               <TabsContent value="settings">
+                <TabHeader tab="settings" label={tabLabel('settings')} />
                 {steward && (
                   <section className="panel mb-6">
                     <ActionForm
@@ -3449,7 +3423,7 @@ export function NetworkApp({
           <Empty>
             <h2>{data.name}</h2>
             <p>
-              Your membership status is {label(data.membershipStatus)}. A
+              Your membership status is {label(data.membershipStatus).toLowerCase()}. A
               steward manages access.
             </p>
             {data.activity && (
@@ -3526,6 +3500,7 @@ export function NetworkApp({
           </div>
         )}
       </main>
+      <SiteFooter />
     </>
   );
 }
@@ -3819,7 +3794,7 @@ function Ledger({
   return (
     <>
       <div className="notice mt-5">
-        External records only. Verge Common does not issue credits, execute
+        External records only. VergeCommon does not issue credits, execute
         registry transfers, or send payments. Stewards record and independently
         review supporting receipts. Amounts below come from those records.
       </div>

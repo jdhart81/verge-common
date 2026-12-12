@@ -1,5 +1,5 @@
 'use client';
-import { BrandLogo } from '@/components/brand-logo';
+import { SiteFooter, SiteHeader } from '@/components/site-chrome';
 import { ControlLabel } from '@/components/ui/label';
 import { useEffect, useState, useSyncExternalStore, useRef } from 'react';
 import Link from 'next/link';
@@ -100,11 +100,10 @@ export function JoinCoop({
     return () => window.removeEventListener('hashchange', remember);
   }, []);
   return (
-    <main className="wrap network">
-      <Link className="brand" href="/network/">
-        <BrandLogo />
-      </Link>
-      <section className="panel mt-8">
+    <>
+    <SiteHeader signedIn={signedIn} top />
+    <main className="wrap network" id="main">
+      <section className="panel">
         <p className="eyebrow">A PLACE FOR YOU</p>
         <h1>
           {preview?.id === invite.split('.')[0]
@@ -239,5 +238,7 @@ export function JoinCoop({
         )}
       </section>
     </main>
+    <SiteFooter />
+    </>
   );
 }

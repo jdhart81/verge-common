@@ -1,25 +1,29 @@
 import Link from 'next/link';
-import { BrandLogo } from '@/components/brand-logo';
+import { InformationPage } from '@/components/information-page';
+
+export const metadata = {
+  title: 'Get the app · VergeCommon',
+  description:
+    'Find a conservation co-op or bring your neighbors together around a place that matters. Add VergeCommon to your home screen.',
+};
+
+// UC1: the same header, type and footer as every other page.
 export default function AppHome() {
   return (
-    <main className="app-start">
-      <Link href="/" className="app-wordmark brand">
-        <BrandLogo />
-      </Link>
-      <h1>
-        Your community.
-        <br />A place to care for.
-      </h1>
-      <p>
-        Find a conservation co-op or bring your neighbors together around a
-        place that matters.
-      </p>
-      <div className="app-start-actions">
-        <Link href="/network/">Find a co-op</Link>
-        <Link href="/workspace/">Open or start my co-op</Link>
+    <InformationPage
+      title="Your community. A place to care for."
+      intro="Find a conservation co-op or bring your neighbors together around a place that matters."
+    >
+      <div className="actions">
+        <Link className="button primary" href="/network/">
+          Find a co-op
+        </Link>
+        <Link className="button outline-button" href="/workspace/">
+          Open or start my co-op
+        </Link>
       </div>
       <section aria-labelledby="install-title">
-        <h2 id="install-title">Add Verge to your home screen</h2>
+        <h2 id="install-title">Add VergeCommon to your home screen</h2>
         <p>
           Open this site in your phone’s browser. If an Install button appears,
           tap it. You can also use the steps below.
@@ -60,12 +64,12 @@ export default function AppHome() {
             Organize an activity, record what happened, and plan the next one.
           </li>
         </ol>
+        <p>
+          <a href="https://github.com/jdhart81/verge-common">
+            Run your own community edition or contribute on GitHub ↗
+          </a>
+        </p>
       </section>
-      <p>
-        <a href="https://github.com/jdhart81/verge-common">
-          Run your own community edition or contribute on GitHub ↗
-        </a>
-      </p>
-    </main>
+    </InformationPage>
   );
 }

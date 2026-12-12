@@ -1,8 +1,8 @@
 'use client';
-import { BrandLogo } from '@/components/brand-logo';
+import { SiteFooter, SiteHeader } from '@/components/site-chrome';
 import { useMemo, useState } from 'react';
 import Link from 'next/link';
-import { ArrowLeft, Download, Plus, Trash2 } from 'lucide-react';
+import { Download, Plus, Trash2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Tabs, TabsList, TabsTrigger, TabsContent } from '@/components/ui/tabs';
@@ -71,15 +71,7 @@ export function CoopWorkbench() {
       <a className="skip" href="#main">
         Skip to workbench
       </a>
-      <header className="nav">
-        <Link className="brand" href="/">
-          <BrandLogo />
-        </Link>
-        <Link href="/" className="text-link">
-          <ArrowLeft size={16} />
-          The mission
-        </Link>
-      </header>
+      <SiteHeader />
       <main id="main" className="wrap planner coop">
         <div className="section-head">
           <div>
@@ -638,6 +630,7 @@ export function CoopWorkbench() {
           remains available alongside the cooperative workbench.
         </p>
       </main>
+      <SiteFooter />
     </>
   );
 }
