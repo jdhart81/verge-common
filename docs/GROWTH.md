@@ -58,3 +58,13 @@ A corridor exists only when the land next door joins, so every landowner has a r
 4. Inside, their next step is to invite the neighbors next to their land (WJ1).
 
 **The number to watch is new members per member.** It is the people who joined after a shared try or an invitation, divided by the members who were there to share. Above one, a valley grows without the founder; below one, it needs more posts and notices. The weekly counts give the parts: `tries.fromShare`, `tries.fromCoopPage`, accounts and invitations accepted.
+
+## Every landowner can start their town's co-op
+
+A landowner who comes alone used to end in a private co-op that nobody else could find or join. The short start now asks one question, with neither answer picked for them: **start a public co-op for my town or valley**, or **keep it to myself for now**. Choosing public makes "<Town> Woods", public, open to neighbors straight away, with a short link `/v/<town>-woods` when that name is free; their land and name stay private exactly as for any member. Their next step is to invite the neighbors next to their land, so the loop above starts from the first visitor instead of from a founder Viridis has to find.
+
+A member who joined an existing co-op is never asked; they add land to that co-op as before.
+
+## Being found without anyone posting
+
+Each public co-op page has its own title and description (its name, region and introduction; nothing else) so a search for woods in that town can land on it, and `/sitemap-coops.xml` lists every public co-op whose profile passed moderation and that has no operator restriction. `robots.txt` and `llms.txt` point to it, and `llms.txt` tells agents that a landowner's first step is the no-account try.

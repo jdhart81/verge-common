@@ -5,3 +5,4 @@ Disallow: /workspace
 Disallow: /join
 
 Sitemap: https://vergecommon.com/sitemap.xml
+Sitemap: https://vergecommon.com/sitemap-coops.xml

@@ -1,6 +1,25 @@
+import type { Metadata } from 'next';
 import { getChatGPTUser } from '@/app/chatgpt-auth';
 import { NetworkApp } from '@/components/network-app';
+import { publicCoopMeta } from '@/server/public-coop';
 export const dynamic = 'force-dynamic';
+
+type Props = {
+  searchParams: Promise<Record<string, string | string[] | undefined>>;
+};
+
+// GS6 (lib/findable.mjs): a public co-op's page has its own title and description.
+export async function generateMetadata({ searchParams }: Props): Promise<Metadata> {
+  const meta = await publicCoopMeta((await searchParams).coop);
+  if (!meta) return {};
+  return {
+    title: meta.title,
+    description: meta.description,
+    alternates: { canonical: meta.path },
+    openGraph: { title: meta.title, description: meta.description, url: meta.path, type: 'website' },
+  };
+}
+
 export default async function Network() {
   const user = await getChatGPTUser();
   return <NetworkApp mode="network" signedIn={!!user} />;

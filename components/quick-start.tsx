@@ -9,6 +9,10 @@ import {
   QUICK_DEFAULTS,
   QUICK_JOINED,
   QUICK_OUTSIDE,
+  SHARE_PLACE,
+  SHARE_PRIVATE,
+  SHARE_PUBLIC,
+  SHARE_QUESTION,
   quickStart,
   runQuickStart,
 } from '@/lib/quick-start.mjs';
@@ -30,6 +34,9 @@ export function QuickStart({
   );
   const [confirmed, setConfirmed] = useState(false);
   const [outside, setOutside] = useState(false);
+  // GS1: a landowner starting alone chooses; neither answer is picked for them
+  const [share, setShare] = useState<'' | 'public' | 'private'>('');
+  const [place, setPlace] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
 
@@ -47,6 +54,7 @@ export function QuickStart({
       outside,
       locale: navigator.language,
       joined: !!coop,
+      share: !coop && share === 'public' ? { place } : null,
     });
     if (!plan.ok) return setError(plan.error);
     setBusy(true);
@@ -116,13 +124,60 @@ export function QuickStart({
         />
         <span>{QUICK_OUTSIDE}</span>
       </label>
-      <p className="small">{coop ? QUICK_JOINED : QUICK_DEFAULTS}</p>
+      {!coop && (
+        <fieldset className="quick-start-share" data-quick-share>
+          <legend>{SHARE_QUESTION}</legend>
+          <label className="quick-start-check">
+            <input
+              type="radio"
+              name="share"
+              value="public"
+              checked={share === 'public'}
+              disabled={busy}
+              onChange={() => setShare('public')}
+            />
+            <span>{SHARE_PUBLIC}</span>
+          </label>
+          {share === 'public' && (
+            <label className="quick-start-field">
+              <span>{SHARE_PLACE}</span>
+              <input
+                name="place"
+                value={place}
+                maxLength={60}
+                placeholder="Moretown"
+                disabled={busy}
+                onChange={(event) => setPlace(event.target.value)}
+              />
+            </label>
+          )}
+          <label className="quick-start-check">
+            <input
+              type="radio"
+              name="share"
+              value="private"
+              checked={share === 'private'}
+              disabled={busy}
+              onChange={() => setShare('private')}
+            />
+            <span>{SHARE_PRIVATE}</span>
+          </label>
+        </fieldset>
+      )}
+      <p className="small">
+        {coop ? QUICK_JOINED : share === 'public' ? '' : QUICK_DEFAULTS}
+      </p>
       {error && (
         <p className="form-error" role="alert">
           {error}
         </p>
       )}
-      <Button type="button" className="h-11" disabled={busy} onClick={start}>
+      <Button
+        type="button"
+        className="h-11"
+        disabled={busy || (!coop && !share)}
+        onClick={start}
+      >
         {busy ? 'Setting up…' : 'Show me plans for my land'}
       </Button>
     </section>

@@ -88,10 +88,11 @@ await test('WJ1 right after joining a public co-op, the next step is to invite t
   assert.doesNotMatch(JSON.stringify(step), /PRIVATE/, 'NS2');
   // NS1 order: a steward's waiting request comes first; land comes after the invite step
   assert.equal(nextStep(view, { now, steward: true }).id, 'request');
-  // only right after joining, only in a public co-op, never for the founding steward, and not once opened here
+  // only right after joining, only in a public co-op, and not once opened here
   assert.notEqual(nextStep(view, { now: now + JUST_JOINED_MS })?.id, 'invite');
   assert.notEqual(nextStep({ ...view, visibility: 'private' }, { now })?.id, 'invite');
-  assert.notEqual(nextStep(view, { now, isOwner: true })?.id, 'invite');
+  // GS5: a founder who started a public co-op with their own land is the first to invite
+  assert.equal(nextStep(view, { now, isOwner: true })?.id, 'invite');
   assert.notEqual(nextStep(view, { now, inviteOpened: true })?.id, 'invite');
   assert.notEqual(nextStep({ ...view, members: [{ ...me, status: 'pending' }] }, { now })?.id, 'invite');
   assert.equal(nextStep({ ...view, visibility: 'archived' }, { now }), null);

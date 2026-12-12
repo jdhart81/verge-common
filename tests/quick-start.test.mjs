@@ -22,7 +22,8 @@ const good = (extra = {}) => quickStart({ landName: '  Back   woods ', geometry,
 
 await test('QS1 the screen asks for a name, an outline and one confirmation', () => {
   const inputs = [...screen.matchAll(/name="([a-zA-Z]+)"/g)].map((m) => m[1]);
-  assert.deepEqual(inputs, ['landName', 'confirmed', 'outside']);
+  // GS1 adds the public-or-private choice and the town name for a landowner starting alone
+  assert.deepEqual(inputs, ['landName', 'confirmed', 'outside', 'share', 'place', 'share']);
   assert.match(screen, /<DrawLand value=\{outline\} onChange=\{setOutline\}/);
   assert.equal(quickStart({ landName: ' ', geometry, confirmed: true }).error, 'Give your land a name.');
   assert.match(quickStart({ landName: 'x', geometry: null, confirmed: true }).error, /^Draw the outline of your land first\./);
@@ -72,7 +73,7 @@ await test('QS3 no consent is assumed, and the outside-services choice is stored
 
 await test('QS4 the screen says what is filled in for the member', () => {
   for (const word of [/private co-op/, /only you in it/, /country and currency follow where your land is/, /you can change them/, /Nobody else sees your land/]) assert.match(QUICK_DEFAULTS, word);
-  assert.match(screen, /\{coop \? QUICK_JOINED : QUICK_DEFAULTS\}/);
+  assert.match(screen, /\{coop \? QUICK_JOINED : share === 'public' \? '' : QUICK_DEFAULTS\}/);
   const { payload } = good().steps[0];
   // the test land is outside the United States and no browser region is given, so nothing is assumed (CV6)
   assert.deepEqual([payload.country, payload.currency], ['Not set yet', 'USD']);
