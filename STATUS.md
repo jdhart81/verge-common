@@ -2,7 +2,9 @@
 
 ## Try it without an account — deployed 8 December 2026
 
-**Production runs v0.11.0, commit `7017eb135c2468334c38efd4c001df071405f6bc` on `main`, since 12 December 2026 at 01:56:17 UTC.** Open joins chosen by a public co-op's stewards, invite on join with corridor sides, member cards and town posts (docs/GROWTH.md); MCP answers JSON-only clients, lists empty resources and prompts, and counts errors by kind. Receipt: [docs/history/RELEASE_GROWTH_2026-12-12.md](docs/history/RELEASE_GROWTH_2026-12-12.md).
+**Production runs v0.11.0, commit `5435450af1770189ddc4cab816ae0966ab8463ce` on `main`, since 12 December 2026 at 18:34 UTC.** One header, footer and vocabulary across the app, and every co-op tab opens the same way (UC1-UC7, `lib/site-nav.mjs`). Receipt: [docs/history/RELEASE_UNIFORM_2026-12-12.md](docs/history/RELEASE_UNIFORM_2026-12-12.md).
+
+**Deployed as commit `7017eb135c2468334c38efd4c001df071405f6bc` on `main` on 12 December 2026 at 01:56:17 UTC (since superseded by `5435450`, above).** Open joins chosen by a public co-op's stewards, invite on join with corridor sides, member cards and town posts (docs/GROWTH.md); MCP answers JSON-only clients, lists empty resources and prompts, and counts errors by kind. Receipt: [docs/history/RELEASE_GROWTH_2026-12-12.md](docs/history/RELEASE_GROWTH_2026-12-12.md).
 
 **Deployed as commit `c205ab76f44a70178496328d0e6b9d392568d477` on `main` on 10 December 2026 at 00:10:58 UTC (since superseded by `7017eb1`, above).** Short links for public co-ops, printed invitation cards and notices, weekly counts, and plans that stay the landowner's until shared. Receipt: [docs/history/RELEASE_VALLEY_2026-12-10.md](docs/history/RELEASE_VALLEY_2026-12-10.md).
 

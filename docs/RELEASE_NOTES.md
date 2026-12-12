@@ -1,3 +1,10 @@
+## v0.11.0 — one look across the app (deployed 12 December 2026, 18:34 UTC, commit `5435450`)
+
+See the [receipt](history/RELEASE_UNIFORM_2026-12-12.md).
+
+- Every page has the same header and footer, the same words ("Find a co-op", "Sign in", "VergeCommon") and the same type and colors.
+- Every co-op tab opens the same way, and record values read as plain words.
+
 ## v0.11.0 — neighbors bring neighbors (deployed 12 December 2026, 01:56 UTC, commit `7017eb1`)
 
 See the [receipt](history/RELEASE_GROWTH_2026-12-12.md) and [docs/GROWTH.md](GROWTH.md).
