@@ -2,7 +2,9 @@
 
 ## Try it without an account — deployed 8 December 2026
 
-**Production runs v0.11.0, commit `5435450af1770189ddc4cab816ae0966ab8463ce` on `main`, since 12 December 2026 at 18:34 UTC.** One header, footer and vocabulary across the app, and every co-op tab opens the same way (UC1-UC7, `lib/site-nav.mjs`). Receipt: [docs/history/RELEASE_UNIFORM_2026-12-12.md](docs/history/RELEASE_UNIFORM_2026-12-12.md).
+**Production runs v0.11.0, commit `8f133492219372b976ead89536e5fa9cb0f0b3b5` on `main`, since 12 December 2026 at 19:16 UTC.** The neighbor-to-neighbor loop: try it on your woods from a co-op page, join with that land, show a neighbor; tries counted per day (VG1-VG6, `lib/viral-loop.mjs`). Receipt: [docs/history/RELEASE_LOOP_2026-12-12.md](docs/history/RELEASE_LOOP_2026-12-12.md).
+
+**Deployed as commit `5435450af1770189ddc4cab816ae0966ab8463ce` on `main` on 12 December 2026 at 18:34 UTC (since superseded by `8f13349`, above).** One header, footer and vocabulary across the app, and every co-op tab opens the same way (UC1-UC7, `lib/site-nav.mjs`). Receipt: [docs/history/RELEASE_UNIFORM_2026-12-12.md](docs/history/RELEASE_UNIFORM_2026-12-12.md).
 
 **Deployed as commit `7017eb135c2468334c38efd4c001df071405f6bc` on `main` on 12 December 2026 at 01:56:17 UTC (since superseded by `5435450`, above).** Open joins chosen by a public co-op's stewards, invite on join with corridor sides, member cards and town posts (docs/GROWTH.md); MCP answers JSON-only clients, lists empty resources and prompts, and counts errors by kind. Receipt: [docs/history/RELEASE_GROWTH_2026-12-12.md](docs/history/RELEASE_GROWTH_2026-12-12.md).
 
