@@ -94,7 +94,7 @@ await test('NL5 a member with no land in a co-op gets the short start there', as
   assert.match(app, /\{needsOwnLand\(\s*nextStep\(state, \{\s*steward,\s*isOwner: !!data\.isOwner,\s*inviteOpened: inviteOpened\(localStore\(\), selected\),\s*\}\),\s*\) \? \(/);
   assert.match(app, /coop=\{\{ id: selected, version: data\.version \}\}/);
   const screen = await read('components/quick-start.tsx');
-  assert.match(screen, /\{coop \? QUICK_JOINED : QUICK_DEFAULTS\}/);
+  assert.match(screen, /\{coop \? QUICK_JOINED : share === 'public' \? '' : QUICK_DEFAULTS\}/);
   assert.match(screen, /joined: !!coop,/);
 });
 

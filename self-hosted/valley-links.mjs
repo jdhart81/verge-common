@@ -4,6 +4,9 @@
 // address, browser or person is stored; the count is a number per link per day.
 import { LINK_PREFIX, linkFromPath, publicPagePath } from '../lib/valley-link.mjs';
 import { FUNNEL_KEYS } from '../lib/viral-loop.mjs';
+import { coopSitemap } from '../lib/findable.mjs';
+
+export const SITEMAP_PATH = '/sitemap-coops.xml';
 
 export const LINK_HEADERS = Object.freeze({
   'cache-control': 'no-store',
@@ -49,6 +52,24 @@ export function createValleyLinks(db, { now = Date.now } = {}) {
         ).run(link, day());
       res.writeHead(302, { ...LINK_HEADERS, location: publicPagePath(coopId) });
       return res.end();
+    },
+    /** GS7 (lib/findable.mjs): the sitemap of findable public co-ops. Read-only. */
+    sitemap(req, res, origin) {
+      if (!['GET', 'HEAD'].includes(req.method)) {
+        res.writeHead(405, { ...LINK_HEADERS, allow: 'GET, HEAD' });
+        return res.end();
+      }
+      const rows = db
+        .prepare("SELECT id, state_json, updated_at FROM workspaces WHERE visibility = 'public'")
+        .all()
+        .map((row) => ({ id: row.id, state: JSON.parse(row.state_json), updatedAt: Number(row.updated_at) }));
+      const body = coopSitemap(rows, origin);
+      res.writeHead(200, {
+        'content-type': 'application/xml; charset=utf-8',
+        'cache-control': 'public, max-age=3600',
+        'x-content-type-options': 'nosniff',
+      });
+      return res.end(req.method === 'HEAD' ? undefined : body);
     },
     /** VG5 (lib/viral-loop.mjs): one more for this kind of try today. Only fixed kinds are kept. */
     count(key) {
