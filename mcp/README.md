@@ -28,7 +28,13 @@ A generic client configuration (exact field names vary by client):
 }
 ```
 
-This release uses personal API tokens, not OAuth. Clients that require OAuth discovery and do not support bearer tokens cannot connect directly. `GET /mcp` returns 405 because the stateless server does not maintain a standalone event stream. Normal initialization and tool calls use POST. A browser visit to that URL is not a connectivity test.
+This release uses personal API tokens, not OAuth. Clients that require OAuth discovery and do not support bearer tokens cannot connect directly. Normal initialization and tool calls use POST.
+
+The server is stateless and keeps no standalone event stream, so `GET /mcp` with `Accept: text/event-stream` (an MCP client probing for SSE) and `DELETE /mcp` answer 405 with `Allow: POST`. Any other `GET` or `HEAD` is a person or a link checker: with `Accept: text/html` it gets a short static page (no scripts, no external resources, `cache-control: public, max-age=300`, a strict content security policy) that explains the endpoint and links here; with `application/json`, `*/*` or no Accept it gets the same discovery JSON as `/.well-known/mcp.json`. A browser visit is still not a connectivity test.
+
+### Protocol versions
+
+The server speaks the protocol versions of the MCP SDK it ships with (`SUPPORTED_PROTOCOL_VERSIONS`, latest `LATEST_PROTOCOL_VERSION`; 2025-11-25 with SDK 1.32.2). `initialize` negotiates in the body as usual: a client asking for a newer version is answered with the latest supported one. Because the endpoint is stateless, every later request also carries an `MCP-Protocol-Version` header. When that header is a well-formed date (`YYYY-MM-DD`) later than the latest supported version, the server settles it to the latest supported version before the SDK sees it and says so in the response header `MCP-Protocol-Version`. A missing or supported value is left alone; a malformed value, one longer than 32 characters, or a version older than the oldest supported one is still refused with 400.
 
 ## Tools
 
@@ -118,10 +124,11 @@ The hosted endpoint keeps aggregate counts so the operator can see whether agent
 
 Only the counts are written, atomically, to `mcp-stats.json` in the data directory (`VERGE_DATA_DIR`, the writable `/data` mount in the container), keeping 90 days. If that directory is missing or read-only the counts stay in memory. `GET /mcp/stats` returns the last 30 days as JSON, counts only. `VERGE_MCP_STATS=0` turns off counting and that endpoint. Distinct clients can over-count after a restart within a day, and the uptime monitor's anonymous `initialize` and `tools/list` every 15 minutes are included. A request the gateway refuses for an invalid, expired or revoked token is counted as an `unauthorized` error; requests refused by the gateway's general rate limit are not counted.
 
-Each day also has two added objects (the fields above are unchanged):
+Each day also has three added objects (the fields above are unchanged):
 
 - `error_kinds`: why requests failed, with fixed keys that always sum to `errors`: `method_not_allowed` (405), `not_acceptable` (406), `unsupported_protocol_version`, `session_id_sent`, `bad_json`, `too_large` (413), `wrong_content_type` (415), `method_not_found`, `unknown_tool`, `invalid_params`, `tool_error` (a tool result marked `isError`), `internal_error` (5xx), `unauthorized` (401, or a token without `mcp:read`) and `other` (including 429 and errors on days saved before error kinds existed). The server chooses the kind from its own status codes and messages.
-- `method_detail`: counts of `notifications/initialized`, `ping`, `resources/list`, `resources/templates/list`, `prompts/list`, `logging/setLevel`, and `http_get` / `http_delete` (GET and DELETE, which stay 405). These are also counted in `other_methods`.
+- `method_detail`: counts of `notifications/initialized`, `ping`, `resources/list`, `resources/templates/list`, `prompts/list`, `logging/setLevel`, `http_get` (every GET), `http_delete` (every DELETE, which stays 405) and `http_get_page` (the GETs answered with the browser page or discovery JSON; a subset of `http_get` and never an error). These are also counted in `other_methods`.
+- `adjustments`: requests the server repaired before the SDK saw them: `protocol_version_settled` (a newer `MCP-Protocol-Version` header settled to the latest supported version) and `accept_completed` (an Accept header completed as described below). Fixed keys only; the version strings and Accept values themselves are never counted or kept. Days saved before this field existed read as 0.
 
 No client-chosen string reaches the file or `/mcp/stats`: a method, tool or kind the server does not name is counted under `other` or not named at all.
 
