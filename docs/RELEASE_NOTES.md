@@ -1,10 +1,11 @@
-## Unreleased — neighbors bring neighbors (not deployed)
+## v0.11.0 — neighbors bring neighbors (deployed 12 December 2026, 01:56 UTC, commit `7017eb1`)
 
-Merged code waits for the owner's decision to deploy; merging does not deploy. See [docs/GROWTH.md](GROWTH.md).
+See the [receipt](history/RELEASE_GROWTH_2026-12-12.md) and [docs/GROWTH.md](GROWTH.md).
 
 - A public co-op's stewards can let neighbors join straight away, up to 20 a day, and remove anyone. Private co-ops always ask.
 - Right after joining, a member is asked to invite the neighbors next to their land, with a ready message, the short link, a printable card and, where the maps allow, which sides of their land the corridor runs on past.
 - Any member of a public co-op can print a card or copy a ready post for their own town forum. The app posts nothing.
+- Agents whose clients ask only for JSON are no longer turned away at `/mcp`, and the usage counts now say why requests fail.
 
 ## v0.11.0 — one valley at a time (deployed 10 December 2026, 00:10 UTC, commit `c205ab7`)
 

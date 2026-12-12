@@ -10,9 +10,9 @@ The Members tab opens with one card, **Bring in a neighbor** (`lib/neighbor-invi
 - IV2. A member is offered only what the co-op allows. A steward makes a single-use invitation (seven days, and a steward still approves the request). Any member of a public co-op can share its public page. In a private co-op, a member who is not a steward is told to ask one.
 - IV3. The message holds the co-op's name and the link, and says truthfully what the link does. It holds nothing about land, members or place. The steward's private reminder is never part of it.
 - IV4. An archived co-op invites nobody.
-- WJ2. Every member of a public co-op gets a ready message, a copy button, the share sheet and a printable card, all with the co-op's short link when it has one (not yet deployed).
-- WJ3. The message says truthfully how joining works in this co-op: straight away, or a steward approves each request (not yet deployed).
-- WJ4. When a member's own outline and the corridor map are reviewed, the card can say which sides of their land the corridor runs on past. It is worked out in their browser from those two shapes only, so it shows nothing of anyone else's land and nothing of the open stretches (not yet deployed).
+- WJ2. Every member of a public co-op gets a ready message, a copy button, the share sheet and a printable card, all with the co-op's short link when it has one.
+- WJ3. The message says truthfully how joining works in this co-op: straight away, or a steward approves each request.
+- WJ4. When a member's own outline and the corridor map are reviewed, the card can say which sides of their land the corridor runs on past. It is worked out in their browser from those two shapes only, so it shows nothing of anyone else's land and nothing of the open stretches.
 
 ## Why
 

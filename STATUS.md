@@ -1,12 +1,10 @@
 # VergeCommon — current status
 
-## Unreleased: neighbors bring neighbors — not deployed
-
-Open joins (OJ1-OJ11), invite on join (WJ1-WJ4), member cards (PC5) and town posts (TP1-TP4) are in review and not deployed. The join policy lives in each co-op's versioned state; there is no SQL migration, and every existing co-op stays on approval. See docs/GROWTH.md.
-
 ## Try it without an account — deployed 8 December 2026
 
-**Production runs v0.11.0, commit `c205ab76f44a70178496328d0e6b9d392568d477` on `main`, since 10 December 2026 at 00:10:58 UTC.** Short links for public co-ops, printed invitation cards and notices, weekly counts, and plans that stay the landowner's until shared (docs/GROWTH.md). Receipt: [docs/history/RELEASE_VALLEY_2026-12-10.md](docs/history/RELEASE_VALLEY_2026-12-10.md).
+**Production runs v0.11.0, commit `7017eb135c2468334c38efd4c001df071405f6bc` on `main`, since 12 December 2026 at 01:56:17 UTC.** Open joins chosen by a public co-op's stewards, invite on join with corridor sides, member cards and town posts (docs/GROWTH.md); MCP answers JSON-only clients, lists empty resources and prompts, and counts errors by kind. Receipt: [docs/history/RELEASE_GROWTH_2026-12-12.md](docs/history/RELEASE_GROWTH_2026-12-12.md).
+
+**Deployed as commit `c205ab76f44a70178496328d0e6b9d392568d477` on `main` on 10 December 2026 at 00:10:58 UTC (since superseded by `7017eb1`, above).** Short links for public co-ops, printed invitation cards and notices, weekly counts, and plans that stay the landowner's until shared. Receipt: [docs/history/RELEASE_VALLEY_2026-12-10.md](docs/history/RELEASE_VALLEY_2026-12-10.md).
 
 **Deployed as commit `3a9a02dff06b0deab01f479137955f0ef1cbd757` on `main` on 9 December 2026 at 23:23:58 UTC (since superseded by `c205ab7`, above).** Design and Manage Pro is switched on: checkout through Stripe, the scored-plan allowance, plan documents and the AI guide. The owner's own subscription was the first purchase. Receipt: [docs/history/RELEASE_PRO_ON_2026-12-09.md](docs/history/RELEASE_PRO_ON_2026-12-09.md).
 
