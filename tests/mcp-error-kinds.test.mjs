@@ -129,7 +129,7 @@ await test('2 public and token servers declare resources and prompts and list no
 await test('3 every error is counted under one fixed kind, and the kinds sum to the errors', async (t) => {
   const h = await hosted(t);
   const steps = [
-    ['method_not_allowed', () => raw(h.port, { method: 'GET' }), 405],
+    ['method_not_allowed', () => raw(h.port, { method: 'GET', headers: { accept: 'text/event-stream' } }), 405],
     ['method_not_allowed', () => raw(h.port, { method: 'DELETE' }), 405],
     ['not_acceptable', () => h.send('initialize', INIT, { accept: 'text/html' }), 406],
     ['unsupported_protocol_version', () => h.send('tools/list', {}, { 'mcp-protocol-version': '1999-01-01' }), 400],
@@ -228,10 +228,10 @@ await test('5 a 429 thrown inside the handler is passed through as 429, not 500'
   assert.match(JSON.parse(r.text).error.message, /very quickly/);
 });
 
-await test('6 GET and DELETE stay 405 with Allow: POST', async (t) => {
+await test('6 an SSE GET and DELETE stay 405 with Allow: POST', async (t) => {
   const h = await hosted(t);
   for (const method of ['GET', 'DELETE']) {
-    const r = await raw(h.port, { method });
+    const r = await raw(h.port, { method, headers: { accept: 'text/event-stream' } });
     assert.equal(r.status, 405);
     assert.equal(r.headers.allow, 'POST');
   }

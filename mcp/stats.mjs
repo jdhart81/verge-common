@@ -19,6 +19,12 @@
 // - method_detail counts only the fixed DETAIL_METHODS names. Any other method
 //   a client sends is not named anywhere: no client-chosen string reaches the
 //   file or /mcp/stats.
+// - adjustments counts only the fixed ADJUSTMENTS names: requests the server
+//   repaired before the SDK saw them (a newer protocol version settled to the
+//   latest supported one, an Accept header completed). The values themselves
+//   (version strings, Accept values) are never counted or kept.
+// - method_detail.http_get_page counts GETs answered with the browser page or
+//   discovery JSON; it is a subset of http_get, which still counts every GET.
 import { createHmac, randomBytes } from 'node:crypto';
 import { readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs';
 import { resolve } from 'node:path';
@@ -68,6 +74,12 @@ export const DETAIL_METHODS = Object.freeze([
   'logging/setLevel',
   'http_get',
   'http_delete',
+  'http_get_page',
+]);
+// Requests the server repaired before handing them to the SDK. Fixed keys.
+export const ADJUSTMENTS = Object.freeze([
+  'protocol_version_settled',
+  'accept_completed',
 ]);
 const zeros = (keys) => Object.fromEntries(keys.map((key) => [key, 0]));
 // Bounds memory if the endpoint is flooded; beyond this the count is a floor.
@@ -90,6 +102,7 @@ function emptyDay() {
     distinct_clients: 0,
     error_kinds: zeros(ERROR_KINDS),
     method_detail: zeros(DETAIL_METHODS),
+    adjustments: zeros(ADJUSTMENTS),
   };
 }
 
@@ -114,6 +127,7 @@ function cleanDay(value) {
   }
   for (const key of ERROR_KINDS) day.error_kinds[key] = count(value.error_kinds?.[key]);
   for (const key of DETAIL_METHODS) day.method_detail[key] = count(value.method_detail?.[key]);
+  for (const key of ADJUSTMENTS) day.adjustments[key] = count(value.adjustments?.[key]);
   // Keep error_kinds summing to errors: unclassified (older) errors are "other".
   const classified = ERROR_KINDS.reduce((sum, key) => sum + day.error_kinds[key], 0);
   if (classified > day.errors) day.errors = classified;
@@ -236,6 +250,7 @@ export function createMcpStats({
     errorKind,
     rateLimited = false,
     detail,
+    adjustments,
   } = {}) {
     try {
       const day = dayFor(now());
@@ -254,12 +269,21 @@ export function createMcpStats({
         day.error_kinds[kind] += 1;
       }
       // Only the fixed names are counted; anything else is not named at all.
-      const named = DETAIL_METHODS.includes(detail)
-        ? detail
-        : DETAIL_METHODS.includes(method)
-          ? method
-          : null;
-      if (named) day.method_detail[named] += 1;
+      // detail may be one name or a list (a page GET is http_get and http_get_page).
+      const details = (Array.isArray(detail) ? detail : [detail]).filter(
+        (name) => DETAIL_METHODS.includes(name),
+      );
+      // A JSON-RPC method can only name a JSON-RPC key, never an http_* one.
+      if (
+        !details.length &&
+        DETAIL_METHODS.includes(method) &&
+        !String(method).startsWith('http_')
+      )
+        details.push(method);
+      for (const name of new Set(details)) day.method_detail[name] += 1;
+      if (Array.isArray(adjustments))
+        for (const name of new Set(adjustments))
+          if (ADJUSTMENTS.includes(name)) day.adjustments[name] += 1;
       if (rateLimited) day.rate_limited += 1;
       if (client !== undefined && todayClients.size < MAX_DAILY_CLIENTS) {
         todayClients.add(
@@ -297,6 +321,7 @@ export function createMcpStats({
         distinct_clients: d.distinct_clients,
         error_kinds: { ...d.error_kinds },
         method_detail: { ...d.method_detail },
+        adjustments: { ...d.adjustments },
       }));
     return {
       service: 'vergecommon',

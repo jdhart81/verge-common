@@ -1,4 +1,8 @@
 import { StreamableHTTPServerTransport } from '@modelcontextprotocol/sdk/server/streamableHttp.js';
+import {
+  LATEST_PROTOCOL_VERSION,
+  SUPPORTED_PROTOCOL_VERSIONS,
+} from '@modelcontextprotocol/sdk/types.js';
 import { createServer, serviceOrigin } from './server.mjs';
 
 const MAX_REQUEST_BYTES = 100_000;
@@ -103,11 +107,110 @@ export function completeAccept(req) {
   return true;
 }
 
+// The SDK refuses (400) any MCP-Protocol-Version header it does not list. On a
+// stateless endpoint every request stands alone, so a client on a newer spec is
+// refused on tools/list and tools/call even though initialize already settles
+// it on the latest version. A well-formed date later than the latest supported
+// version is settled down to the latest, the same as initialize; the client is
+// told through the response header. Anything else (absent, supported, older
+// than supported, malformed, too long) is left for the SDK to answer as before.
+const PROTOCOL_HEADER = 'mcp-protocol-version';
+const PROTOCOL_DATE = /^\d{4}-\d{2}-\d{2}$/;
+export function settleProtocolVersion(req, res) {
+  const value = req.headers[PROTOCOL_HEADER];
+  if (typeof value !== 'string') return false;
+  if (SUPPORTED_PROTOCOL_VERSIONS.includes(value)) return false;
+  if (value.length > 32 || !PROTOCOL_DATE.test(value)) return false;
+  if (!(value > LATEST_PROTOCOL_VERSION)) return false;
+  req.headers[PROTOCOL_HEADER] = LATEST_PROTOCOL_VERSION;
+  const raw = req.rawHeaders;
+  for (let i = raw.length - 2; i >= 0; i -= 2)
+    if (String(raw[i]).toLowerCase() === PROTOCOL_HEADER) raw.splice(i, 2);
+  raw.push('MCP-Protocol-Version', LATEST_PROTOCOL_VERSION);
+  res?.setHeader('MCP-Protocol-Version', LATEST_PROTOCOL_VERSION);
+  return true;
+}
+
+const escapeHtml = (value) =>
+  String(value).replace(
+    /[&<>"']/g,
+    (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c],
+  );
+
+/** The short static page a person sees when they open /mcp in a browser. */
+export function mcpBrowserPage(origin = 'https://vergecommon.com') {
+  const meta = mcpDiscovery(origin);
+  const endpoint = escapeHtml(meta.endpoint);
+  const home = escapeHtml(`${serviceOrigin(origin)}/`);
+  const docs = escapeHtml(meta.documentation);
+  return `<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>VergeCommon MCP endpoint</title>
+<style>
+body{font:16px/1.5 system-ui,-apple-system,Segoe UI,sans-serif;max-width:40rem;margin:3rem auto;padding:0 1.25rem;color:#1d2b22;background:#f7f8f4}
+h1{font-size:1.5rem;margin:0 0 .75rem}
+code,pre{font:14px/1.45 ui-monospace,SFMono-Regular,Menlo,monospace;background:#e9ede4;border-radius:6px}
+code{padding:.1rem .3rem}
+pre{padding:.85rem 1rem;overflow-x:auto}
+a{color:#2f6b3f}
+</style>
+</head>
+<body>
+<main>
+<h1>VergeCommon MCP endpoint</h1>
+<p>This address is VergeCommon's Model Context Protocol endpoint for AI agents. It is not a web page to browse: agents connect to it over Streamable HTTP with POST requests.</p>
+<p>Endpoint: <code>${endpoint}</code></p>
+<p>The public discovery and planning tools need no token. Private co-op tools need a personal agent token sent as <code>Authorization: Bearer &lt;token&gt;</code>.</p>
+<p>Example client configuration (field names vary by client):</p>
+<pre>{ "mcpServers": {
+    "vergecommon": {
+      "type": "http", "url": "${endpoint}" }
+} }</pre>
+<p><a href="${home}">VergeCommon home</a> · <a href="${docs}">MCP guide on GitHub</a></p>
+</main>
+</body>
+</html>
+`;
+}
+
+const PAGE_POLICY =
+  "default-src 'none'; style-src 'unsafe-inline'; base-uri 'none'; frame-ancestors 'none'";
+
+// GET/HEAD from a person or link checker (anything but an SSE probe) gets the
+// page or the discovery JSON. Returns false when the request is not one.
+function answerVisit(req, res, base) {
+  if (req.method !== 'GET' && req.method !== 'HEAD') return false;
+  const accept = typeof req.headers.accept === 'string' ? req.headers.accept : '';
+  if (/text\/event-stream/i.test(accept)) return false;
+  if (/text\/html/i.test(accept)) {
+    res.writeHead(200, {
+      'content-type': 'text/html; charset=utf-8',
+      'cache-control': 'public, max-age=300',
+      'content-security-policy': PAGE_POLICY,
+      'x-content-type-options': 'nosniff',
+    });
+    res.end(req.method === 'HEAD' ? undefined : mcpBrowserPage(base));
+    return true;
+  }
+  res.writeHead(200, {
+    'content-type': 'application/json',
+    'cache-control': 'public, max-age=300',
+    'x-content-type-options': 'nosniff',
+  });
+  res.end(
+    req.method === 'HEAD' ? undefined : JSON.stringify(mcpDiscovery(base)),
+  );
+  return true;
+}
+
 // Watches one request for the usage counter without touching its response:
 // res.end is passed exactly what it was given, and the body is only parsed
 // after the response has closed. Any failure here is swallowed.
 function watchRequest(stats, statsClient, req, res, anonymous) {
-  const seen = {};
+  const seen = { adjustments: [] };
   let client;
   const sent = [];
   let sentBytes = 0;
@@ -175,10 +278,13 @@ function watchRequest(stats, statsClient, req, res, anonymous) {
           rateLimited: res.statusCode === 429,
           detail:
             req.method === 'GET'
-              ? 'http_get'
+              ? seen.page
+                ? ['http_get', 'http_get_page']
+                : 'http_get'
               : req.method === 'DELETE'
                 ? 'http_delete'
                 : undefined,
+          adjustments: seen.adjustments,
         });
       } catch {
         // Counting never affects a request.
@@ -248,7 +354,7 @@ export function createHttpHandler({
     throw new Error('Anonymous hosted MCP requires a rate limiter.');
 
   return async function handleMcp(req, res) {
-    let seen = {};
+    let seen = { adjustments: [] };
     if (stats)
       try {
         seen = watchRequest(
@@ -261,12 +367,16 @@ export function createHttpHandler({
           ),
         );
       } catch {
-        seen = {};
+        seen = { adjustments: [] };
       }
     res.setHeader('cache-control', 'private, no-store');
     res.setHeader('x-content-type-options', 'nosniff');
     if (req.headers.origin !== undefined && req.headers.origin !== base)
       return reject(res, 403, 'Origin is not allowed.');
+    if (answerVisit(req, res, base)) {
+      seen.page = true;
+      return;
+    }
     if (req.method !== 'POST')
       return reject(
         res,
@@ -365,7 +475,9 @@ export function createHttpHandler({
         void server.close();
       });
       await server.connect(transport);
-      completeAccept(req);
+      if (completeAccept(req)) seen.adjustments.push('accept_completed');
+      if (settleProtocolVersion(req, res))
+        seen.adjustments.push('protocol_version_settled');
       await transport.handleRequest(req, res, body);
     } catch (error) {
       if (!res.headersSent) {

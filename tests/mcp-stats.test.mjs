@@ -16,6 +16,7 @@ import { InMemoryTransport } from '@modelcontextprotocol/sdk/inMemory.js';
 import { createHttpHandler } from '../mcp/http.mjs';
 import { createServer } from '../mcp/server.mjs';
 import {
+  ADJUSTMENTS,
   DETAIL_METHODS,
   ERROR_KINDS,
   KNOWN_TOOLS,
@@ -273,6 +274,9 @@ await test('distinct clients use a daily in-memory salt; keys, hashes, tokens, a
     'method_detail',
     ...ERROR_KINDS,
     ...DETAIL_METHODS,
+    // fixed names added with adjustments; still no client-chosen string
+    'adjustments',
+    ...ADJUSTMENTS,
   ]);
   for (const s of strings)
     assert.ok(
@@ -526,6 +530,7 @@ await test('GET /mcp/stats serves read-only aggregate counts; VERGE_MCP_STATS=0 
   assert.equal(body.persisted, true);
   assert.equal(body.days.length, 1);
   assert.deepEqual(Object.keys(body.days[0]).sort(), [
+    'adjustments',
     'anonymous',
     'date',
     'distinct_clients',
@@ -567,4 +572,157 @@ await test('GET /mcp/stats serves read-only aggregate counts; VERGE_MCP_STATS=0 
   const hidden = await gatewayRequest(off.port, '/mcp/stats');
   assert.equal(hidden.status, 404);
   assert.deepEqual(readdirSync(off.dir), []);
+});
+
+// --- adjustments and http_get_page (fix/mcp-version-and-page) ---
+// S1 a settled version counts adjustments.protocol_version_settled, never an error.
+// S2 refused versions still count as unsupported_protocol_version errors.
+// S3 page answers count http_get and http_get_page, never errors; an SSE GET is
+//    http_get only and stays a method_not_allowed error.
+// S4 no made-up version string or Accept value reaches the file or /mcp/stats.
+// S5 old fields keep their values; days saved before adjustments read 0.
+await test('S1-S3 adjustments and page visits are counted under fixed keys, not as errors', async (t) => {
+  const stats = createMcpStats({ now: () => start });
+  const h = await hosted(t, stats);
+  const day = () => stats.snapshot().days[0];
+  assert.deepEqual(ADJUSTMENTS, ['protocol_version_settled', 'accept_completed']);
+  const settled = await h.rpc('tools/list', undefined, {
+    'mcp-protocol-version': '2026-06-30',
+  });
+  assert.equal(settled.status, 200);
+  await settled.text();
+  await until(() => day()?.requests === 1);
+  assert.deepEqual(day().adjustments, {
+    protocol_version_settled: 1,
+    accept_completed: 0,
+  });
+  assert.equal(day().errors, 0);
+  for (const version of ['garbage', '2023-01-01', 'y'.repeat(40)]) {
+    const refused = await h.rpc('tools/list', undefined, {
+      'mcp-protocol-version': version,
+    });
+    assert.equal(refused.status, 400);
+    await refused.text();
+  }
+  await until(() => day().requests === 4);
+  assert.equal(day().errors, 3);
+  assert.equal(day().error_kinds.unsupported_protocol_version, 3);
+  assert.equal(day().adjustments.protocol_version_settled, 1);
+  // Accept completion is counted when the server fills in the header.
+  const jsonOnly = await h.rpc('tools/list', undefined, { accept: 'application/json' });
+  assert.equal(jsonOnly.status, 200);
+  await jsonOnly.text();
+  await until(() => day().requests === 5);
+  // The helper sends both types, so only this request needed completing.
+  assert.equal(day().adjustments.accept_completed, 1);
+  for (const accept of ['text/html', 'application/json', '*/*']) {
+    const visit = await fetch(h.endpoint, { headers: { accept } });
+    assert.equal(visit.status, 200, accept);
+    await visit.text();
+  }
+  const sse = await fetch(h.endpoint, { headers: { accept: 'text/event-stream' } });
+  assert.equal(sse.status, 405);
+  await sse.text();
+  await until(() => day().requests === 9);
+  assert.equal(day().method_detail.http_get, 4);
+  assert.equal(day().method_detail.http_get_page, 3);
+  assert.equal(day().errors, 4);
+  assert.equal(day().error_kinds.method_not_allowed, 1);
+  assert.equal(
+    Object.values(day().error_kinds).reduce((a, b) => a + b, 0),
+    day().errors,
+  );
+  // A JSON-RPC method named like an HTTP detail key is not counted as a GET.
+  const spoof = await h.rpc('http_get_page', {});
+  await spoof.text();
+  await until(() => day().requests === 10);
+  assert.equal(day().method_detail.http_get, 4);
+  assert.equal(day().method_detail.http_get_page, 3);
+});
+
+await test('S4 a made-up version string and Accept value never reach the stats file or /mcp/stats', async (t) => {
+  const dir = temporary(t);
+  const stats = createMcpStats({ file: join(dir, STATS_FILE), now: () => start });
+  const h = await hosted(t, stats);
+  const version = '2099-12-31';
+  const badVersion = 'zz-made-up-version-zz';
+  const accept = 'application/x-made-up-accept-value';
+  for (const headers of [
+    { 'mcp-protocol-version': version },
+    { 'mcp-protocol-version': badVersion },
+    { accept: `application/json; ${accept}` },
+  ]) {
+    const r = await h.rpc('tools/list', undefined, headers);
+    await r.text();
+  }
+  const visit = await fetch(h.endpoint, { headers: { accept } });
+  await visit.text();
+  await until(() => stats.snapshot().days[0]?.requests === 4);
+  stats.flush();
+  const file = readFileSync(join(dir, STATS_FILE), 'utf8');
+  const served = JSON.stringify(stats.snapshot());
+  for (const secret of [version, badVersion, 'made-up', 'x-made-up', '2025-11-25'])
+    for (const text of [file, served])
+      assert.equal(text.includes(secret), false, secret);
+});
+
+await test('S5 existing fields keep their values; days saved before adjustments read as 0', async (t) => {
+  const dir = temporary(t);
+  const file = join(dir, STATS_FILE);
+  writeFileSync(
+    file,
+    JSON.stringify({
+      version: 1,
+      days: {
+        '2026-11-06': {
+          requests: 3,
+          methods: { initialize: 1, 'tools/list': 1, 'tools/call': 0, other: 1 },
+          tools: {},
+          errors: 1,
+          rate_limited: 0,
+          anonymous: 3,
+          token: 0,
+          distinct_clients: 1,
+          error_kinds: { method_not_allowed: 1 },
+          method_detail: { http_get: 1 },
+          adjustments: { protocol_version_settled: 2, made_up: 9 },
+        },
+        '2026-11-05': { requests: 1, errors: 0 },
+      },
+    }),
+  );
+  const stats = createMcpStats({ file, now: () => start });
+  const [old, older] = [
+    stats.snapshot().days.find((d) => d.date === '2026-11-06'),
+    stats.snapshot().days.find((d) => d.date === '2026-11-05'),
+  ];
+  assert.deepEqual(old.adjustments, { protocol_version_settled: 2, accept_completed: 0 });
+  assert.deepEqual(older.adjustments, { protocol_version_settled: 0, accept_completed: 0 });
+  assert.equal(old.method_detail.http_get, 1);
+  assert.equal(old.method_detail.http_get_page, 0);
+  assert.equal(old.error_kinds.method_not_allowed, 1);
+  assert.equal(old.errors, 1);
+  // The same requests produce the same old fields as before this change.
+  const h = await hosted(t, stats);
+  const init = await h.initialize();
+  await init.text();
+  const list = await h.rpc('tools/list');
+  await list.text();
+  const del = await fetch(h.endpoint, { method: 'DELETE' });
+  await del.text();
+  await until(() => stats.snapshot().days.at(-1).requests === 3);
+  const today = stats.snapshot().days.at(-1);
+  assert.equal(today.date, '2026-11-07');
+  assert.equal(today.initialize, 1);
+  assert.equal(today.tools_list, 1);
+  assert.equal(today.other_methods, 1);
+  assert.equal(today.errors, 1);
+  assert.equal(today.error_kinds.method_not_allowed, 1);
+  assert.equal(today.method_detail.http_delete, 1);
+  assert.equal(today.method_detail.http_get, 0);
+  assert.deepEqual(Object.keys(today).slice(0, 13), [
+    'date', 'requests', 'initialize', 'tools_list', 'tool_calls', 'other_methods',
+    'errors', 'rate_limited', 'anonymous', 'token', 'distinct_clients',
+    'error_kinds', 'method_detail',
+  ]);
 });
