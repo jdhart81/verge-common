@@ -1,3 +1,9 @@
+## v0.11.0 — the app grows itself (deployed 12 December 2026, 20:04 UTC, commit `16743e1`)
+
+- A landowner starting alone chooses whether to start a public co-op for their town or valley; nothing is preselected. Public makes "<Town> Woods", open to neighbors straight away, with a short link when free. Their land and name stay private.
+- A founder with land in a public co-op is offered the invite step first.
+- Each public co-op page has its own title and description; `/sitemap-coops.xml` lists public co-ops, and `robots.txt` and `llms.txt` point to it.
+
 ## v0.11.0 — the neighbor-to-neighbor loop (deployed 12 December 2026, 19:16 UTC, commit `8f13349`)
 
 See the [receipt](history/RELEASE_LOOP_2026-12-12.md) and [docs/GROWTH.md](GROWTH.md).
