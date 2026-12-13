@@ -206,6 +206,23 @@ export function createGateway({
       });
     return result;
   };
+  // The public MCP tools (list_public_coops, get_public_coop) read the public
+  // co-op list from this same service. A container cannot always reach its own
+  // public address (on 12 December production timed out connecting to it), so
+  // that one public read goes straight to the app. Invariants: only GET
+  // /api/network on this origin; no principal, cookie or authorization header is
+  // forwarded; redirects are refused; the caller's timeout signal is kept.
+  const publicFetch = async (input, init = {}) => {
+    const url = new URL(String(input));
+    if (url.origin !== base.origin || url.pathname !== '/api/network')
+      throw new Error('Public discovery reads only the public co-op list.');
+    return fetch(`http://127.0.0.1:${upstreamPort}/api/network${url.search}`, {
+      method: 'GET',
+      headers: verifiedHeaders(null, { accept: 'application/json' }),
+      redirect: 'error',
+      signal: init.signal ?? AbortSignal.timeout(10000),
+    });
+  };
   const networkClient = (req) =>
     clientKey(
       process.env.VERGE_TRUST_CADDY === '1'
@@ -214,6 +231,7 @@ export function createGateway({
     );
   const mcp = createHttpHandler({
     origin,
+    fetcher: publicFetch,
     stats: mcpStats,
     statsClient: networkClient,
     authenticate: (req) => auth.authenticate(req.headers),

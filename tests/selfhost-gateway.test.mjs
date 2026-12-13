@@ -1114,3 +1114,47 @@ await test('BP9: the account page lets the Pro buttons reach Stripe, only while 
   const { PAGE_POLICY } = await import('../self-hosted/page-policy.mjs');
   assert.match(PAGE_POLICY, /form-action 'self' https:\/\/checkout\.stripe\.com https:\/\/billing\.stripe\.com/);
 });
+
+// PF1 the hosted public MCP tools read /api/network from the app directly, not
+//     through the service's public address (unreachable from inside a container:
+//     the origin here, vergecommon.test, does not resolve at all).
+// PF2 no cookie, authorization or principal header is forwarded on that read.
+await test('PF1-PF2 hosted public MCP tools read the public co-op list from the app, without credentials', async (t) => {
+  const f = await fixture(t);
+  const call = (name, args, headers = {}) =>
+    f.request('/mcp', {
+      method: 'POST',
+      headers: {
+        accept: 'application/json, text/event-stream',
+        'content-type': 'application/json',
+        cookie: 'session=should-not-travel',
+        ...headers,
+      },
+      body: JSON.stringify({
+        jsonrpc: '2.0',
+        id: 1,
+        method: 'tools/call',
+        params: { name, arguments: args },
+      }),
+    });
+  const before = f.seen.length;
+  const listed = await call('list_public_coops', { limit: 3 });
+  assert.equal(listed.status, 200);
+  const result = (await listed.json()).result;
+  assert.notEqual(result.isError, true, JSON.stringify(result.content));
+  const hits = f.seen.slice(before).filter((s) => s.path === '/api/network');
+  assert.equal(hits.length, 1);
+  assert.equal(hits[0].headers.authorization, undefined);
+  assert.equal(hits[0].headers.cookie, undefined);
+  assert.equal(hits[0].actor, undefined);
+  assert.equal(hits[0].headers['x-forwarded-host'], new URL(origin).host);
+  const one = await call('get_public_coop', {
+    id: '07b82539-8a73-44a1-a888-2ae685c2ee9b',
+  });
+  assert.equal(one.status, 200);
+  await one.text();
+  assert.equal(
+    f.seen.slice(before).filter((s) => s.path === '/api/network').length,
+    2,
+  );
+});
