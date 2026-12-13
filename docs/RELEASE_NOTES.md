@@ -1,3 +1,7 @@
+## v0.11.0 — MCP stats count unimplemented standard methods (deployed 13 December 2026, 13:47 UTC, commit `3c68035`)
+
+- `/mcp/stats` shows how often agents ask for standard MCP features the server does not offer yet (completions, resource subscriptions, tasks), so the next feature can follow real demand. No method name outside that fixed list is ever kept.
+
 ## v0.11.0 — hosted public MCP tools work again (deployed 13 December 2026, 00:49 UTC, commit `ff4adf0`)
 
 - `list_public_coops` and `get_public_coop` on the hosted endpoint no longer time out: the public co-op list is read from the app inside the server, with no credentials forwarded.
