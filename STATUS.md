@@ -2,7 +2,9 @@
 
 ## Try it without an account — deployed 8 December 2026
 
-**Production runs v0.11.0, commit `2be60f6092b2a0996230f1408f02def922f88b6e` on `main`, since 12 December 2026 at 23:59 UTC.** The hosted MCP endpoint serves agents on newer protocol versions (a newer `MCP-Protocol-Version` header is settled to the latest supported one) and answers a browser visit with a short page instead of 405; `/mcp/stats` counts both (`mcp/http.mjs`, `mcp/stats.mjs`). Receipt: [docs/history/RELEASE_MCP_VERSION_2026-12-12.md](docs/history/RELEASE_MCP_VERSION_2026-12-12.md).
+**Production runs v0.11.0, commit `ff4adf02a89c37f3000ceec7aeadd99e7fc6a98e` on `main`, since 13 December 2026 at 00:49 UTC.** The hosted public MCP tools `list_public_coops` and `get_public_coop` answer again: the gateway reads the public co-op list from the app directly instead of through the service's public address, which the container cannot reach (`self-hosted/server.mjs`). Receipt: [docs/history/RELEASE_PUBLIC_TOOLS_2026-12-13.md](docs/history/RELEASE_PUBLIC_TOOLS_2026-12-13.md).
+
+**Deployed as commit `2be60f6092b2a0996230f1408f02def922f88b6e` on `main` on 12 December 2026 at 23:59 UTC (since superseded by `ff4adf0`, above).** The hosted MCP endpoint serves agents on newer protocol versions (a newer `MCP-Protocol-Version` header is settled to the latest supported one) and answers a browser visit with a short page instead of 405; `/mcp/stats` counts both (`mcp/http.mjs`, `mcp/stats.mjs`). Receipt: [docs/history/RELEASE_MCP_VERSION_2026-12-12.md](docs/history/RELEASE_MCP_VERSION_2026-12-12.md).
 
 **Deployed as commit `16743e1f19936071cb6f2aafbe5c919991a74b96` on `main` on 12 December 2026 at 20:04 UTC (since superseded by `2be60f6`, above).** The app grows itself: any landowner starting alone can choose to start a public, open co-op for their town or valley, with their land private, and invites first; each public co-op page has its own title and description, and `/sitemap-coops.xml` lists them (GS1-GS7, `lib/quick-start.mjs`, `lib/findable.mjs`). Receipt: [docs/history/RELEASE_ITSELF_2026-12-12.md](docs/history/RELEASE_ITSELF_2026-12-12.md).
 

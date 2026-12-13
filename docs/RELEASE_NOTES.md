@@ -1,3 +1,7 @@
+## v0.11.0 — hosted public MCP tools work again (deployed 13 December 2026, 00:49 UTC, commit `ff4adf0`)
+
+- `list_public_coops` and `get_public_coop` on the hosted endpoint no longer time out: the public co-op list is read from the app inside the server, with no credentials forwarded.
+
 ## v0.11.0 — MCP serves newer protocol versions (deployed 12 December 2026, 23:59 UTC, commit `2be60f6`)
 
 - An agent whose client speaks a protocol version newer than the server's latest is no longer refused after `initialize`: a well-formed newer `MCP-Protocol-Version` header is settled to the latest supported version and the response says so.
