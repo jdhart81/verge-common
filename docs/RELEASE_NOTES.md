@@ -1,3 +1,9 @@
+## v0.11.0 — MCP serves newer protocol versions (deployed 12 December 2026, 23:59 UTC, commit `2be60f6`)
+
+- An agent whose client speaks a protocol version newer than the server's latest is no longer refused after `initialize`: a well-formed newer `MCP-Protocol-Version` header is settled to the latest supported version and the response says so.
+- Opening `https://vergecommon.com/mcp` in a browser shows a short page about the endpoint instead of an error; JSON clients get the discovery document. MCP clients probing for a stream still get 405.
+- `/mcp/stats` adds `adjustments` and `method_detail.http_get_page`; existing fields are unchanged.
+
 ## v0.11.0 — the app grows itself (deployed 12 December 2026, 20:04 UTC, commit `16743e1`)
 
 - A landowner starting alone chooses whether to start a public co-op for their town or valley; nothing is preselected. Public makes "<Town> Woods", open to neighbors straight away, with a short link when free. Their land and name stay private.
