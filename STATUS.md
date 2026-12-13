@@ -2,7 +2,9 @@
 
 ## Try it without an account — deployed 8 December 2026
 
-**Production runs v0.11.0, commit `16743e1f19936071cb6f2aafbe5c919991a74b96` on `main`, since 12 December 2026 at 20:04 UTC.** The app grows itself: any landowner starting alone can choose to start a public, open co-op for their town or valley, with their land private, and invites first; each public co-op page has its own title and description, and `/sitemap-coops.xml` lists them (GS1-GS7, `lib/quick-start.mjs`, `lib/findable.mjs`). Receipt: [docs/history/RELEASE_ITSELF_2026-12-12.md](docs/history/RELEASE_ITSELF_2026-12-12.md).
+**Production runs v0.11.0, commit `2be60f6092b2a0996230f1408f02def922f88b6e` on `main`, since 12 December 2026 at 23:59 UTC.** The hosted MCP endpoint serves agents on newer protocol versions (a newer `MCP-Protocol-Version` header is settled to the latest supported one) and answers a browser visit with a short page instead of 405; `/mcp/stats` counts both (`mcp/http.mjs`, `mcp/stats.mjs`). Receipt: [docs/history/RELEASE_MCP_VERSION_2026-12-12.md](docs/history/RELEASE_MCP_VERSION_2026-12-12.md).
+
+**Deployed as commit `16743e1f19936071cb6f2aafbe5c919991a74b96` on `main` on 12 December 2026 at 20:04 UTC (since superseded by `2be60f6`, above).** The app grows itself: any landowner starting alone can choose to start a public, open co-op for their town or valley, with their land private, and invites first; each public co-op page has its own title and description, and `/sitemap-coops.xml` lists them (GS1-GS7, `lib/quick-start.mjs`, `lib/findable.mjs`). Receipt: [docs/history/RELEASE_ITSELF_2026-12-12.md](docs/history/RELEASE_ITSELF_2026-12-12.md).
 
 **Deployed as commit `8f133492219372b976ead89536e5fa9cb0f0b3b5` on `main` on 12 December 2026 at 19:16 UTC (since superseded by `16743e1`, above).** The neighbor-to-neighbor loop: try it on your woods from a co-op page, join with that land, show a neighbor; tries counted per day (VG1-VG6, `lib/viral-loop.mjs`). Receipt: [docs/history/RELEASE_LOOP_2026-12-12.md](docs/history/RELEASE_LOOP_2026-12-12.md).
 
