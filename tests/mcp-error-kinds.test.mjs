@@ -172,11 +172,30 @@ await test('3 method detail counts only the fixed names, including GET and DELET
   for (const method of ['ping', 'resources/list', 'resources/templates/list', 'prompts/list', 'logging/setLevel']) await h.send(method, method === 'logging/setLevel' ? { level: 'info' } : {});
   await raw(h.port, { method: 'GET' });
   await raw(h.port, { method: 'DELETE' });
-  await until(() => h.day()?.requests === 9);
+  // Standard methods this server does not implement: each answers -32601 and
+  // is counted under its exact name (and as method_not_found).
+  const unimplemented = [
+    ['completion/complete', { ref: { type: 'ref/prompt', name: 'x' }, argument: { name: 'a', value: '' } }],
+    ['resources/subscribe', { uri: 'x://y' }],
+    ['resources/unsubscribe', { uri: 'x://y' }],
+    ['tasks/get', { taskId: 't' }],
+    ['tasks/result', { taskId: 't' }],
+    ['tasks/list', {}],
+    ['tasks/cancel', { taskId: 't' }],
+  ];
+  for (const [method, params] of unimplemented) {
+    const r = await h.send(method, params);
+    assert.equal(JSON.parse(r.text).error.code, -32601, method);
+  }
+  // A made-up method lands in method_not_found but in no detail key.
+  await h.send('tasks/made-up', {});
+  await until(() => h.day()?.requests === 17);
   assert.deepEqual(Object.keys(h.day().method_detail), DETAIL_METHODS);
   assert.deepEqual(h.day().method_detail, Object.fromEntries(DETAIL_METHODS.map((k) => [k, 1])));
+  // 7 above + logging/setLevel (also unimplemented) + the made-up method
+  assert.equal(h.day().error_kinds.method_not_found, 9);
   assert.equal(h.day().initialize, 1, 'existing fields keep their meaning');
-  assert.equal(h.day().other_methods, 8);
+  assert.equal(h.day().other_methods, 16);
 });
 
 await test('4 a stale token refused by the gateway is counted as unauthorized (#80)', async (t) => {

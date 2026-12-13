@@ -75,6 +75,16 @@ export const DETAIL_METHODS = Object.freeze([
   'http_get',
   'http_delete',
   'http_get_page',
+  // Standard MCP client requests this server does not implement (it answers
+  // -32601). Counted under these exact names only, so method_not_found can be
+  // traced to a spec feature without keeping any client-chosen string.
+  'completion/complete',
+  'resources/subscribe',
+  'resources/unsubscribe',
+  'tasks/get',
+  'tasks/result',
+  'tasks/list',
+  'tasks/cancel',
 ]);
 // Requests the server repaired before handing them to the SDK. Fixed keys.
 export const ADJUSTMENTS = Object.freeze([
