@@ -57,16 +57,19 @@ export function errorKind(status, reply) {
   const message = String(error?.message ?? '');
   const code = error?.code;
   if (status === 401) return 'unauthorized';
-  if (status === 403) return /mcp:read|token/i.test(message) ? 'unauthorized' : 'other';
+  if (status === 403)
+    return /mcp:read|token/i.test(message) ? 'unauthorized' : 'other';
   if (status === 405) return 'method_not_allowed';
   if (status === 406) return 'not_acceptable';
   if (status === 413) return 'too_large';
   if (status === 415) return 'wrong_content_type';
   if (status >= 500) return 'internal_error';
   if (status === 400) {
-    if (/unsupported protocol version/i.test(message)) return 'unsupported_protocol_version';
+    if (/unsupported protocol version/i.test(message))
+      return 'unsupported_protocol_version';
     if (/session id/i.test(message)) return 'session_id_sent';
-    if (/invalid json|parse error/i.test(message) || code === -32700) return 'bad_json';
+    if (/invalid json|parse error/i.test(message) || code === -32700)
+      return 'bad_json';
     return 'other';
   }
   if (status >= 400) return 'other';
@@ -83,7 +86,8 @@ export function errorKind(status, reply) {
       .map((c) => (typeof c?.text === 'string' ? c.text : ''))
       .join(' ');
     if (/tool .* not found|unknown tool/i.test(text)) return 'unknown_tool';
-    if (/input validation error|invalid arguments/i.test(text)) return 'invalid_params';
+    if (/input validation error|invalid arguments/i.test(text))
+      return 'invalid_params';
     return 'tool_error';
   }
   return 'other';
@@ -134,7 +138,10 @@ export function settleProtocolVersion(req, res) {
 const escapeHtml = (value) =>
   String(value).replace(
     /[&<>"']/g,
-    (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c],
+    (c) =>
+      ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[
+        c
+      ],
   );
 
 /** The short static page a person sees when they open /mcp in a browser. */
@@ -183,7 +190,8 @@ const PAGE_POLICY =
 // page or the discovery JSON. Returns false when the request is not one.
 function answerVisit(req, res, base) {
   if (req.method !== 'GET' && req.method !== 'HEAD') return false;
-  const accept = typeof req.headers.accept === 'string' ? req.headers.accept : '';
+  const accept =
+    typeof req.headers.accept === 'string' ? req.headers.accept : '';
   if (/text\/event-stream/i.test(accept)) return false;
   if (/text\/html/i.test(accept)) {
     res.writeHead(200, {
@@ -253,12 +261,17 @@ function watchRequest(stats, statsClient, req, res, anonymous) {
   res.once('close', () => {
     setImmediate(() => {
       try {
-        let error = res.statusCode >= 400 || !res.writableFinished;
+        // An SSE probe answered 405 is the spec-normal reply, not a failure.
+        const probe =
+          seen.sseProbe === true &&
+          res.statusCode === 405 &&
+          res.writableFinished;
+        let error = !probe && (res.statusCode >= 400 || !res.writableFinished);
         let reply;
         if (sent.length && sentBytes <= MAX_COUNTED_RESPONSE_BYTES) {
           try {
             reply = JSON.parse(Buffer.concat(sent).toString('utf8'));
-            if (!error)
+            if (!error && !probe)
               error = Boolean(reply?.error) || reply?.result?.isError === true;
           } catch {
             // Not JSON (or a stream): counted by status only.
@@ -280,7 +293,9 @@ function watchRequest(stats, statsClient, req, res, anonymous) {
             req.method === 'GET'
               ? seen.page
                 ? ['http_get', 'http_get_page']
-                : 'http_get'
+                : probe
+                  ? ['http_get', 'http_get_sse_probe']
+                  : 'http_get'
               : req.method === 'DELETE'
                 ? 'http_delete'
                 : undefined,
@@ -377,13 +392,23 @@ export function createHttpHandler({
       seen.page = true;
       return;
     }
-    if (req.method !== 'POST')
+    if (req.method !== 'POST') {
+      // A GET that asks for an SSE stream: still 405 (this endpoint offers no
+      // stream), but counted as a probe rather than an error.
+      if (
+        req.method === 'GET' &&
+        /text\/event-stream/i.test(
+          typeof req.headers.accept === 'string' ? req.headers.accept : '',
+        )
+      )
+        seen.sseProbe = true;
       return reject(
         res,
         405,
         'This stateless MCP endpoint accepts POST requests.',
         { allow: 'POST' },
       );
+    }
     // Browser sessions do not authorize agent access. Reject duplicate or
     // malformed credentials rather than letting different parsers disagree.
     const authorization = req.headers.authorization;

@@ -9,8 +9,9 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { Client } from '@modelcontextprotocol/sdk/client/index.js';
 import { InMemoryTransport } from '@modelcontextprotocol/sdk/inMemory.js';
+import { SUPPORTED_PROTOCOL_VERSIONS } from '@modelcontextprotocol/sdk/types.js';
 import { completeAccept, createHttpHandler, errorKind } from '../mcp/http.mjs';
-import { createServer } from '../mcp/server.mjs';
+import { DISCOVER_INSTRUCTIONS, createServer, serverDiscovery } from '../mcp/server.mjs';
 import { DETAIL_METHODS, ERROR_KINDS, STATS_FILE, createMcpStats, mcpStatsFromEnv } from '../mcp/stats.mjs';
 import { createAuth } from '../self-hosted/auth.mjs';
 import { createGateway } from '../self-hosted/server.mjs';
@@ -129,7 +130,8 @@ await test('2 public and token servers declare resources and prompts and list no
 await test('3 every error is counted under one fixed kind, and the kinds sum to the errors', async (t) => {
   const h = await hosted(t);
   const steps = [
-    ['method_not_allowed', () => raw(h.port, { method: 'GET', headers: { accept: 'text/event-stream' } }), 405],
+    // (An SSE GET is a probe, not an error: see test 8.)
+    ['method_not_allowed', () => raw(h.port, { method: 'PUT', headers: { accept: 'text/event-stream' } }), 405],
     ['method_not_allowed', () => raw(h.port, { method: 'DELETE' }), 405],
     ['not_acceptable', () => h.send('initialize', INIT, { accept: 'text/html' }), 406],
     ['unsupported_protocol_version', () => h.send('tools/list', {}, { 'mcp-protocol-version': '1999-01-01' }), 400],
@@ -172,6 +174,11 @@ await test('3 method detail counts only the fixed names, including GET and DELET
   for (const method of ['ping', 'resources/list', 'resources/templates/list', 'prompts/list', 'logging/setLevel']) await h.send(method, method === 'logging/setLevel' ? { level: 'info' } : {});
   await raw(h.port, { method: 'GET' });
   await raw(h.port, { method: 'DELETE' });
+  // An SSE probe is also a GET: it adds one to http_get, so that key is checked
+  // separately below.
+  await raw(h.port, { method: 'GET', headers: { accept: 'text/event-stream' } });
+  await h.send('server/discover', {});
+  await h.send('subscriptions/listen', {});
   // Standard methods this server does not implement: each answers -32601 and
   // is counted under its exact name (and as method_not_found).
   const unimplemented = [
@@ -189,13 +196,16 @@ await test('3 method detail counts only the fixed names, including GET and DELET
   }
   // A made-up method lands in method_not_found but in no detail key.
   await h.send('tasks/made-up', {});
-  await until(() => h.day()?.requests === 17);
+  await until(() => h.day()?.requests === 20);
   assert.deepEqual(Object.keys(h.day().method_detail), DETAIL_METHODS);
-  assert.deepEqual(h.day().method_detail, Object.fromEntries(DETAIL_METHODS.map((k) => [k, 1])));
-  // 7 above + logging/setLevel (also unimplemented) + the made-up method
-  assert.equal(h.day().error_kinds.method_not_found, 9);
+  assert.deepEqual(
+    h.day().method_detail,
+    Object.fromEntries(DETAIL_METHODS.map((k) => [k, k === 'http_get' ? 2 : 1])),
+  );
+  // 7 above + logging/setLevel (also unimplemented) + subscriptions/listen + the made-up method
+  assert.equal(h.day().error_kinds.method_not_found, 10);
   assert.equal(h.day().initialize, 1, 'existing fields keep their meaning');
-  assert.equal(h.day().other_methods, 16);
+  assert.equal(h.day().other_methods, 19);
 });
 
 await test('4 a stale token refused by the gateway is counted as unauthorized (#80)', async (t) => {
@@ -281,6 +291,132 @@ await test('7 privacy: a made-up method and tool name never reach the stats or t
   assert.equal(day.error_kinds.unknown_tool, 1);
   assert.equal(day.error_kinds.other, 1);
   assert.equal(day.tool_calls.other, 1);
+});
+
+const META_2026 = { _meta: { 'io.modelcontextprotocol/protocolVersion': '2026-07-28' } };
+
+await test('8 D1-D3 server/discover lists the SDK versions with no token, whatever version the client says', async (t) => {
+  const h = await hosted(t);
+  const expected = {
+    supportedVersions: [...SUPPORTED_PROTOCOL_VERSIONS],
+    capabilities: { tools: {}, resources: {}, prompts: {} },
+    instructions: DISCOVER_INSTRUCTIONS,
+    ttlMs: 300000,
+    cacheScope: 'public',
+  };
+  assert.deepEqual(serverDiscovery(), expected);
+  assert.ok(!expected.supportedVersions.includes('2026-07-28'), 'this server does not speak 2026-07-28');
+  const cases = [
+    [{ 'mcp-protocol-version': '2026-07-28' }, META_2026],
+    [{}, undefined],
+    [{}, {}],
+    [{ 'mcp-protocol-version': '2025-11-25' }, { _meta: { 'io.modelcontextprotocol/protocolVersion': '2025-11-25' } }],
+  ];
+  for (const [headers, params] of cases) {
+    const r = await h.send('server/discover', params, headers);
+    assert.equal(r.status, 200, JSON.stringify(headers));
+    const body = JSON.parse(r.text);
+    assert.deepEqual(body.result, expected, JSON.stringify(headers));
+    assert.equal(body.result.capabilities.tools.listChanged, undefined);
+    assert.ok(!r.text.includes('io.modelcontextprotocol'), 'params are never echoed');
+  }
+  await until(() => h.day()?.requests === cases.length);
+  assert.equal(h.day().method_detail['server/discover'], cases.length);
+  assert.equal(h.day().errors, 0);
+  assert.equal(h.day().anonymous, cases.length);
+  assert.equal(h.day().adjustments.protocol_version_settled, 1);
+  // The anonymous limit still applies to it.
+  const limited = await h.send('server/discover', META_2026, { 'x-test-limit': 'over' });
+  assert.equal(limited.status, 429);
+  // A token caller gets the same answer.
+  const withToken = await h.send('server/discover', META_2026, { authorization: 'Bearer agent-token' });
+  assert.deepEqual(JSON.parse(withToken.text).result, expected);
+});
+
+await test('9 D4 subscriptions/listen stays unanswered (-32601) and is counted by name', async (t) => {
+  const h = await hosted(t);
+  const r = await h.send('subscriptions/listen', META_2026, { 'mcp-protocol-version': '2026-07-28' });
+  assert.equal(r.status, 200);
+  assert.equal(JSON.parse(r.text).error.code, -32601);
+  await until(() => h.day()?.requests === 1);
+  assert.equal(h.day().method_detail['subscriptions/listen'], 1);
+  assert.equal(h.day().error_kinds.method_not_found, 1);
+  assert.equal(h.day().errors, 1);
+});
+
+await test('10 D5 an SSE probe is still 405 with the same body, counted as a GET and not an error; DELETE and others stay errors', async (t) => {
+  const h = await hosted(t);
+  const refusal = { jsonrpc: '2.0', error: { code: -32000, message: 'This stateless MCP endpoint accepts POST requests.' }, id: null };
+  for (const accept of ['text/event-stream', 'application/json, text/event-stream', 'TEXT/EVENT-STREAM']) {
+    const r = await raw(h.port, { method: 'GET', headers: { accept } });
+    assert.equal(r.status, 405, accept);
+    assert.equal(r.headers.allow, 'POST');
+    assert.deepEqual(JSON.parse(r.text), refusal);
+  }
+  await until(() => h.day()?.requests === 3);
+  assert.equal(h.day().errors, 0);
+  assert.equal(h.day().method_detail.http_get, 3);
+  assert.equal(h.day().method_detail.http_get_sse_probe, 3);
+  assert.equal(h.day().error_kinds.method_not_allowed, 0);
+  // DELETE, PUT and HEAD asking for a stream are still method_not_allowed errors.
+  for (const method of ['DELETE', 'PUT', 'HEAD']) {
+    const r = await raw(h.port, { method, headers: { accept: 'text/event-stream' } });
+    assert.equal(r.status, 405, method);
+  }
+  await until(() => h.day().requests === 6);
+  assert.equal(h.day().errors, 3);
+  assert.equal(h.day().error_kinds.method_not_allowed, 3);
+  assert.equal(h.day().method_detail.http_delete, 1);
+  assert.equal(h.day().method_detail.http_get_sse_probe, 3);
+  // A probe from a foreign Origin is refused 403 first, and that is an error.
+  const foreign = await raw(h.port, { method: 'GET', headers: { accept: 'text/event-stream', origin: 'https://evil.example' } });
+  assert.equal(foreign.status, 403);
+  await until(() => h.day().requests === 7);
+  assert.equal(h.day().errors, 4);
+  assert.equal(h.day().method_detail.http_get_sse_probe, 3);
+  assert.equal(h.day().method_detail.http_get, 4);
+  // Page visits are unchanged: http_get and http_get_page, never a probe.
+  const page = await raw(h.port, { method: 'GET', headers: { accept: 'text/html' } });
+  assert.equal(page.status, 200);
+  await until(() => h.day().requests === 8);
+  assert.equal(h.day().method_detail.http_get_page, 1);
+  assert.equal(h.day().method_detail.http_get_sse_probe, 3);
+  assert.equal(Object.values(h.day().error_kinds).reduce((a, b) => a + b, 0), h.day().errors);
+});
+
+await test('11 D6 security is unchanged for server/discover: foreign Origin 403, bad token 401, never a downgrade', async (t) => {
+  const h = await hosted(t);
+  const foreign = await h.send('server/discover', META_2026, { origin: 'https://evil.example' });
+  assert.equal(foreign.status, 403);
+  for (const authorization of ['Bearer wrong', 'Basic abc', 'Bearer ']) {
+    const r = await h.send('server/discover', META_2026, { authorization });
+    assert.equal(r.status, 401, authorization);
+    assert.ok(!r.text.includes('supportedVersions'));
+  }
+  const session = await h.send('server/discover', META_2026, { 'mcp-session-id': 'abc' });
+  assert.equal(session.status, 400);
+});
+
+await test('12 D7 privacy: a made-up method, clientInfo name and version string never reach the stats or the file', async (t) => {
+  const dir = mkdtempSync(join(tmpdir(), 'mcp-kinds-'));
+  t.after(() => rmSync(dir, { recursive: true, force: true }));
+  const file = join(dir, STATS_FILE);
+  const stats = createMcpStats({ file });
+  const h = await hosted(t, { stats });
+  const client = 'clientNameJq5Lw';
+  const version = '2031-02-03';
+  const odd = 'versionTokenPz9Kd';
+  await h.send('server/discover', { _meta: { 'io.modelcontextprotocol/protocolVersion': version, 'io.modelcontextprotocol/clientInfo': { name: client, version: odd } } }, { 'mcp-protocol-version': version });
+  await h.send('server/discover', { _meta: { 'io.modelcontextprotocol/protocolVersion': odd } }, { 'mcp-protocol-version': odd });
+  await h.send('subscriptions/madeUpRh6', META_2026);
+  await h.send('initialize', { ...INIT, clientInfo: { name: client, version: odd } });
+  await until(() => stats.snapshot().days[0]?.requests === 4);
+  stats.flush();
+  const shown = JSON.stringify(stats.snapshot());
+  const saved = readFileSync(file, 'utf8');
+  for (const forbidden of [client, version, odd, 'madeUpRh6', '2026-07-28', 'io.modelcontextprotocol'])
+    for (const [where, text] of [['snapshot', shown], ['file', saved]])
+      assert.ok(!text.includes(forbidden), `${where} contains ${forbidden}`);
 });
 
 await test('3 older saved days fold their errors into "other", so the kinds always sum to the errors', (t) => {

@@ -4,10 +4,34 @@ import {
   ListPromptsRequestSchema,
   ListResourceTemplatesRequestSchema,
   ListResourcesRequestSchema,
+  SUPPORTED_PROTOCOL_VERSIONS,
 } from '@modelcontextprotocol/sdk/types.js';
 import { z } from 'zod';
 import { exampleCooperative, scenarioPacket } from '../lib/cooperative.mjs';
 import { previewTreatmentCheck } from '../lib/woodland.mjs';
+
+// MCP 2026-07-28 server/discover. The v1 SDK has no schema for it, so it is
+// declared here; params are optional and may carry anything.
+const DiscoverRequestSchema = z.object({
+  method: z.literal('server/discover'),
+  params: z.object({}).loose().optional(),
+});
+export const DISCOVER_INSTRUCTIONS =
+  'The public discovery and planning tools need no token; private co-op tools need a personal agent token. Start with vergecommon_capabilities to see what this connection can do.';
+/**
+ * The server/discover result (a CacheableResult). supportedVersions comes from
+ * the SDK, so it lists exactly the revisions this server speaks. No
+ * listChanged: a stateless endpoint cannot push notifications.
+ */
+export function serverDiscovery() {
+  return {
+    supportedVersions: [...SUPPORTED_PROTOCOL_VERSIONS],
+    capabilities: { tools: {}, resources: {}, prompts: {} },
+    instructions: DISCOVER_INSTRUCTIONS,
+    ttlMs: 300_000,
+    cacheScope: 'public',
+  };
+}
 
 const MAX_RESPONSE_BYTES = 1_000_000;
 // Name, release and license come from package.json, so an answer's receipt
@@ -305,6 +329,13 @@ export function createServer({
   server.server.setRequestHandler(ListPromptsRequestSchema, () => ({
     prompts: [],
   }));
+  // Clients on MCP 2026-07-28 ask server/discover before anything else. This
+  // server does not speak that revision, so it lists the versions it does speak
+  // and the client falls back to one of them. Any params (the 2026 _meta keys)
+  // are accepted and never read or echoed.
+  server.server.setRequestHandler(DiscoverRequestSchema, () =>
+    serverDiscovery(),
+  );
   server.registerTool(
     'vergecommon_capabilities',
     {

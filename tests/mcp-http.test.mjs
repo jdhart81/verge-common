@@ -10,6 +10,7 @@ import {
   settleProtocolVersion,
 } from '../mcp/http.mjs';
 import { createMcpStats } from '../mcp/stats.mjs';
+import { SUPPORTED_PROTOCOL_VERSIONS } from '@modelcontextprotocol/sdk/types.js';
 
 const aliceCoop = 'eeaa247d-7e59-45d4-a0ce-68a5ae582bc0';
 const bobCoop = '881f895d-441c-45a4-b84b-797ae7dd1774';
@@ -506,4 +507,34 @@ await test('P1-P2 a browser visit gets a static page or discovery JSON; SSE prob
   const badToken = await listTools(f, '2026-06-30', { authorization: 'Bearer missing' });
   assert.equal(badToken.status, 401);
   await badToken.text();
+});
+
+await test('D8 server/discover answers token callers the same, and a bad token is still 401', async (t) => {
+  const f = await fixture(t);
+  const message = {
+    jsonrpc: '2.0',
+    id: 1,
+    method: 'server/discover',
+    params: { _meta: { 'io.modelcontextprotocol/protocolVersion': '2026-07-28' } },
+  };
+  const ok = await f.post(message, { 'mcp-protocol-version': '2026-07-28' });
+  assert.equal(ok.status, 200);
+  const body = await ok.json();
+  assert.deepEqual(body.result.supportedVersions, [...SUPPORTED_PROTOCOL_VERSIONS]);
+  assert.deepEqual(body.result.capabilities, { tools: {}, resources: {}, prompts: {} });
+  assert.equal(body.result.ttlMs, 300000);
+  assert.equal(body.result.cacheScope, 'public');
+  for (const authorization of ['Bearer missing', 'Bearer app-only']) {
+    const refused = await f.post(message, { authorization });
+    assert.ok([401, 403].includes(refused.status), authorization);
+    await refused.text();
+  }
+  // Anonymous access stays off unless the integration opts in.
+  const anonymous = await fetch(f.endpoint, {
+    method: 'POST',
+    headers: { accept: 'application/json', 'content-type': 'application/json' },
+    body: JSON.stringify(message),
+  });
+  assert.equal(anonymous.status, 401);
+  await anonymous.text();
 });

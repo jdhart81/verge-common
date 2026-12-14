@@ -25,6 +25,10 @@
 //   (version strings, Accept values) are never counted or kept.
 // - method_detail.http_get_page counts GETs answered with the browser page or
 //   discovery JSON; it is a subset of http_get, which still counts every GET.
+// - method_detail.http_get_sse_probe counts GETs whose Accept asks for
+//   text/event-stream, answered 405 (no SSE stream offered). Also a subset of
+//   http_get. From the release that added it, these probes are not errors;
+//   days counted before then keep them under method_not_allowed.
 import { createHmac, randomBytes } from 'node:crypto';
 import { readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs';
 import { resolve } from 'node:path';
@@ -85,6 +89,14 @@ export const DETAIL_METHODS = Object.freeze([
   'tasks/result',
   'tasks/list',
   'tasks/cancel',
+  // MCP 2026-07-28. server/discover is answered (with the versions this server
+  // speaks); subscriptions/listen is not, since 2026-07-28 is not advertised.
+  'server/discover',
+  'subscriptions/listen',
+  // A GET asking for an SSE stream (Accept: text/event-stream). It is answered
+  // 405 as the transport spec requires and counted here, not as an error. A
+  // subset of http_get.
+  'http_get_sse_probe',
 ]);
 // Requests the server repaired before handing them to the SDK. Fixed keys.
 export const ADJUSTMENTS = Object.freeze([
@@ -135,11 +147,17 @@ function cleanDay(value) {
     const n = count(value.tools?.[name]);
     if (n) day.tools[name] = n;
   }
-  for (const key of ERROR_KINDS) day.error_kinds[key] = count(value.error_kinds?.[key]);
-  for (const key of DETAIL_METHODS) day.method_detail[key] = count(value.method_detail?.[key]);
-  for (const key of ADJUSTMENTS) day.adjustments[key] = count(value.adjustments?.[key]);
+  for (const key of ERROR_KINDS)
+    day.error_kinds[key] = count(value.error_kinds?.[key]);
+  for (const key of DETAIL_METHODS)
+    day.method_detail[key] = count(value.method_detail?.[key]);
+  for (const key of ADJUSTMENTS)
+    day.adjustments[key] = count(value.adjustments?.[key]);
   // Keep error_kinds summing to errors: unclassified (older) errors are "other".
-  const classified = ERROR_KINDS.reduce((sum, key) => sum + day.error_kinds[key], 0);
+  const classified = ERROR_KINDS.reduce(
+    (sum, key) => sum + day.error_kinds[key],
+    0,
+  );
   if (classified > day.errors) day.errors = classified;
   else day.error_kinds.other += day.errors - classified;
   return day;

@@ -626,8 +626,10 @@ await test('S1-S3 adjustments and page visits are counted under fixed keys, not 
   await until(() => day().requests === 9);
   assert.equal(day().method_detail.http_get, 4);
   assert.equal(day().method_detail.http_get_page, 3);
-  assert.equal(day().errors, 4);
-  assert.equal(day().error_kinds.method_not_allowed, 1);
+  // The SSE probe is still refused 405, but counted as a probe, not an error.
+  assert.equal(day().method_detail.http_get_sse_probe, 1);
+  assert.equal(day().errors, 3);
+  assert.equal(day().error_kinds.method_not_allowed, 0);
   assert.equal(
     Object.values(day().error_kinds).reduce((a, b) => a + b, 0),
     day().errors,
@@ -725,4 +727,54 @@ await test('S5 existing fields keep their values; days saved before adjustments 
     'errors', 'rate_limited', 'anonymous', 'token', 'distinct_clients',
     'error_kinds', 'method_detail',
   ]);
+});
+
+await test('S6 past days are never rewritten; the new keys are additive and read as 0 on old days', async (t) => {
+  const dir = temporary(t);
+  const file = join(dir, STATS_FILE);
+  // A day saved before this release, when SSE probes counted as errors.
+  const past = {
+    requests: 50,
+    methods: { initialize: 10, 'tools/list': 8, 'tools/call': 2, other: 30 },
+    tools: { vergecommon_capabilities: 2 },
+    errors: 40,
+    rate_limited: 0,
+    anonymous: 50,
+    token: 0,
+    distinct_clients: 9,
+    error_kinds: { method_not_allowed: 34, method_not_found: 6 },
+    method_detail: { http_get: 34, ping: 3 },
+    adjustments: { protocol_version_settled: 6, accept_completed: 1 },
+  };
+  writeFileSync(file, JSON.stringify({ version: 1, days: { '2026-11-06': past } }));
+  const stats = createMcpStats({ file, now: () => start });
+  const h = await hosted(t, stats);
+  const discover = await h.rpc('server/discover', {});
+  await discover.text();
+  const probe = await fetch(h.endpoint, { headers: { accept: 'text/event-stream' } });
+  assert.equal(probe.status, 405);
+  await probe.text();
+  await until(() => stats.snapshot().days.at(-1).requests === 2);
+  stats.flush();
+  const saved = JSON.parse(readFileSync(file, 'utf8')).days['2026-11-06'];
+  for (const key of ['requests', 'errors', 'rate_limited', 'anonymous', 'token', 'distinct_clients'])
+    assert.equal(saved[key], past[key], key);
+  assert.deepEqual(saved.methods, past.methods);
+  assert.deepEqual(saved.tools, past.tools);
+  assert.deepEqual(saved.adjustments, past.adjustments);
+  assert.equal(saved.error_kinds.method_not_allowed, 34, 'past probes stay counted as they were');
+  assert.equal(saved.error_kinds.method_not_found, 6);
+  assert.equal(Object.values(saved.error_kinds).reduce((a, b) => a + b, 0), saved.errors);
+  assert.equal(saved.method_detail.http_get, 34);
+  assert.equal(saved.method_detail.ping, 3);
+  for (const key of ['server/discover', 'subscriptions/listen', 'http_get_sse_probe'])
+    assert.equal(saved.method_detail[key], 0, key);
+  // Every earlier key is still present, in its earlier order, before the new ones.
+  assert.deepEqual(DETAIL_METHODS.slice(-3), ['server/discover', 'subscriptions/listen', 'http_get_sse_probe']);
+  const today = stats.snapshot().days.at(-1);
+  assert.equal(today.method_detail['server/discover'], 1);
+  assert.equal(today.method_detail.http_get, 1);
+  assert.equal(today.method_detail.http_get_sse_probe, 1);
+  assert.equal(today.errors, 0);
+  assert.equal(today.other_methods, 2);
 });
