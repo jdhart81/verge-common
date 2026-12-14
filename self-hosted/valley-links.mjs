@@ -4,6 +4,7 @@
 // address, browser or person is stored; the count is a number per link per day.
 import { LINK_PREFIX, linkFromPath, publicPagePath } from '../lib/valley-link.mjs';
 import { FUNNEL_KEYS } from '../lib/viral-loop.mjs';
+import { STEP_DAILY_CAP, STEP_MAX_BYTES, isStepKey } from '../lib/step-counts.mjs';
 import { coopSitemap } from '../lib/findable.mjs';
 
 export const SITEMAP_PATH = '/sitemap-coops.xml';
@@ -77,6 +78,35 @@ export function createValleyLinks(db, { now = Date.now } = {}) {
       db.prepare(
         'INSERT INTO link_visits (link, day, visits) VALUES (?, ?, 1) ON CONFLICT(link, day) DO UPDATE SET visits = visits + 1',
       ).run(key, day());
+    },
+    /**
+     * SC3, SC4 (lib/step-counts.mjs): POST /count/step adds one to a fixed step's count for
+     * today, up to STEP_DAILY_CAP. Only the key is read; no cookie, header or address is used.
+     */
+    async step(req, res) {
+      const done = (status, extra = {}) => {
+        res.writeHead(status, { ...LINK_HEADERS, ...extra });
+        res.end();
+      };
+      if (req.method !== 'POST') return done(405, { allow: 'POST' });
+      if (Number(req.headers?.['content-length'] ?? 0) > STEP_MAX_BYTES) return done(413);
+      const chunks = [];
+      let size = 0;
+      try {
+        for await (const chunk of req.iterator ? req.iterator({ destroyOnReturn: false }) : req) {
+          size += chunk.length;
+          if (size > STEP_MAX_BYTES) return done(413);
+          chunks.push(Buffer.from(chunk));
+        }
+      } catch {
+        return done(400);
+      }
+      const key = Buffer.concat(chunks).toString('utf8').trim();
+      if (isStepKey(key))
+        db.prepare(
+          'INSERT INTO link_visits (link, day, visits) VALUES (?, ?, 1) ON CONFLICT(link, day) DO UPDATE SET visits = visits + 1 WHERE visits < ?',
+        ).run(key, day(), STEP_DAILY_CAP);
+      return done(204);
     },
     /** Visits per link over the last `days` days, for the weekly counts. */
     visits(days = 7) {

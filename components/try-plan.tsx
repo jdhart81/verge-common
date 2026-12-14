@@ -1,11 +1,13 @@
 'use client';
 
 // Try it without an account (lib/try-plan.mjs, TP1 to TP5), and the neighbor-to-neighbor loop
-// around it (lib/viral-loop.mjs, VG1 to VG3).
-import { useState } from 'react';
-import { DrawLand } from '@/components/draw-land';
+// around it (lib/viral-loop.mjs, VG1 to VG3). Each step reached is counted once by name only
+// (lib/step-counts.mjs, SC1 to SC3).
+import { useEffect, useState } from 'react';
+import { CountDrawSteps, DrawLand } from '@/components/draw-land';
 import { WoodsPlan } from '@/components/field-design-panel';
 import { Button } from '@/components/ui/button';
+import { STEP_KEYS, countStep } from '@/lib/step-counts.mjs';
 import {
   TRY_KEEP_NOTE,
   TRY_SCOPE,
@@ -32,6 +34,10 @@ export function TryPlan({
   const [outline, setOutline] = useState('');
   const [said, setSaid] = useState('');
   const ring = tryRing(outline);
+  // SC1: the page ran in a real browser (link previews and crawlers run no script)
+  useEffect(() => {
+    countStep(STEP_KEYS.seen);
+  }, []);
 
 
   // VG3: the visitor shares the try themselves; nothing is sent by this page.
@@ -64,7 +70,9 @@ export function TryPlan({
           ? `Draw the edges of your woods and see where a corridor that grows old could run, together with ${coop.name}.`
           : 'Draw the edges of your woods and see where a corridor that grows old could run.'}
       </p>
-      <DrawLand value={outline} onChange={setOutline} disabled={false} />
+      <CountDrawSteps.Provider value>
+        <DrawLand value={outline} onChange={setOutline} disabled={false} />
+      </CountDrawSteps.Provider>
       {ring && (
         <WoodsPlan
           ring={ring}
@@ -78,6 +86,7 @@ export function TryPlan({
           }
           onKeep={() => {
             stashOutline(outline, window.sessionStorage);
+            countStep(STEP_KEYS.keep);
             // VG2: back to the co-op's page to join; the outline waits in this tab only
             window.location.assign(
               coop

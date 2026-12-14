@@ -6,7 +6,17 @@ import { Button } from '@/components/ui/button';
 import { boundaryFeatures } from '@/lib/boundary-editor.mjs';
 import { browserTimeZone, mapStart } from '@/lib/map-start.mjs';
 import { PHOTO_SOURCE } from '@/lib/land-overlay.mjs';
-import { PHOTO_BUTTON_NOTE } from '@/lib/draw-land.mjs';
+import {
+  LOCATE_LABEL,
+  LOCATE_NOTE,
+  LOCATE_UNAVAILABLE,
+  LOCATE_ZOOM,
+  MARKER_DOT_PX,
+  PHOTO_BUTTON_NOTE,
+  TOUCH_TARGET_PX,
+  tapAddsCorner,
+  tapGate,
+} from '@/lib/draw-land.mjs';
 import { PHOTO_OUTSIDE, surveyCovers } from '@/lib/coverage.mjs';
 
 type Point = number[];
@@ -19,6 +29,11 @@ type Props = {
   drawing: boolean;
   // DP1: offer an aerial photo under the outline, loaded only when asked for.
   photoToggle?: boolean;
+  // PH1 to PH3 (lib/draw-land.mjs): taps add corners only zoomed in and only as single taps,
+  // and a "Go to my location" button sits under the map.
+  tapToDraw?: boolean;
+  // PH1: told true when a tap is refused for the zoom, false once zoomed in far enough.
+  onZoomHint?: (shown: boolean) => void;
   disabled: boolean;
   focus: { point: Point; request: number; zoom?: number } | null;
   onAdd: (point: Point) => void;
@@ -37,6 +52,7 @@ export function BoundaryMap(props: Props) {
   const [openedOn, setOpenedOn] = useState('');
   const [photo, setPhoto] = useState(false);
   const [photoOutside, setPhotoOutside] = useState(false);
+  const [locateFailed, setLocateFailed] = useState(false);
   useLayoutEffect(() => {
     latest.current = props;
   }, [props]);
@@ -45,6 +61,13 @@ export function BoundaryMap(props: Props) {
     let cancelled = false;
     let instance: LibreMap | null = null;
     let resize: ResizeObserver | null = null;
+    // PH2: a tap is held briefly so a double-tap or a pinch never drops a corner.
+    const gate = tapGate({
+      onTap: (point: Point) => {
+        if (!cancelled && latest.current.drawing && !latest.current.disabled)
+          latest.current.onAdd(point);
+      },
+    });
     const slowMessage =
       'The background map is taking too long to load. You can keep editing coordinates, retry, or turn off the map.';
     const loadingTimeout = setTimeout(() => {
@@ -142,7 +165,27 @@ export function BoundaryMap(props: Props) {
         });
         instance.on('click', (event) => {
           if (!latest.current.drawing || latest.current.disabled) return;
-          latest.current.onAdd([event.lngLat.wrap().lng, event.lngLat.lat]);
+          const point = [event.lngLat.wrap().lng, event.lngLat.lat];
+          if (!latest.current.tapToDraw) return latest.current.onAdd(point);
+          // PH1: below DRAW_MIN_ZOOM a tap only says to zoom in
+          if (!instance || !tapAddsCorner({ zoom: instance.getZoom() })) {
+            gate.cancel();
+            latest.current.onZoomHint?.(true);
+            return;
+          }
+          gate.tap(point);
+        });
+        // PH2: a double-tap, a pinch or a second finger drops the tap being held
+        instance.on('dblclick', () => gate.cancel());
+        instance.on('zoomstart', (event) => {
+          if (event.originalEvent) gate.cancel();
+        });
+        instance.on('touchstart', (event) => {
+          if (event.originalEvent.touches.length > 1) gate.cancel();
+        });
+        instance.on('zoomend', () => {
+          if (instance && tapAddsCorner({ zoom: instance.getZoom() }))
+            latest.current.onZoomHint?.(false);
         });
         resize = new ResizeObserver(() => instance?.resize());
         resize.observe(container.current);
@@ -156,6 +199,7 @@ export function BoundaryMap(props: Props) {
     })();
     return () => {
       cancelled = true;
+      gate.cancel();
       clearTimeout(loadingTimeout);
       resize?.disconnect();
       markers.current.forEach((marker) => marker.remove());
@@ -179,12 +223,15 @@ export function BoundaryMap(props: Props) {
     void import('maplibre-gl').then(({ Marker }) => {
       if (cancelled) return;
       markers.current = props.points.map((point, index) => {
+        // PH4: a finger-sized hit area around the same small dot
         const button = document.createElement('button');
         button.type = 'button';
-        button.textContent = String(index + 1);
         button.setAttribute('aria-label', `Select corner ${index + 1}`);
-        button.style.cssText =
-          'width:28px;height:28px;border-radius:50%;background:#fff;color:#193628;border:2px solid #193628;font-size:12px;font-weight:bold;cursor:pointer';
+        button.style.cssText = `width:${TOUCH_TARGET_PX}px;height:${TOUCH_TARGET_PX}px;display:grid;place-items:center;padding:0;border:0;background:transparent;cursor:pointer`;
+        const dot = document.createElement('span');
+        dot.textContent = String(index + 1);
+        dot.style.cssText = `width:${MARKER_DOT_PX}px;height:${MARKER_DOT_PX}px;box-sizing:border-box;display:grid;place-items:center;border-radius:50%;background:#fff;color:#193628;border:2px solid #193628;font-size:12px;font-weight:bold`;
+        button.appendChild(dot);
         button.addEventListener('click', (event) => {
           event.stopPropagation();
           latest.current.onSelect(index);
@@ -246,7 +293,7 @@ export function BoundaryMap(props: Props) {
     <div className="mt-4">
       <div
         ref={container}
-        className="h-[420px] w-full overflow-hidden rounded-xl border"
+        className="boundary-map-canvas w-full overflow-hidden rounded-xl border"
         aria-label="Private parcel boundary map"
       />
       <div className="flex flex-wrap gap-2 mt-2">
@@ -296,6 +343,41 @@ export function BoundaryMap(props: Props) {
           </Button>
         )}
       </div>
+      {props.tapToDraw && (
+        <div className="draw-land-locate" data-locate>
+          {/* PH3: the browser asks for the location only after this press; it is never sent */}
+          <Button
+            type="button"
+            variant="outline"
+            className="draw-land-locate-button"
+            disabled={!ready}
+            onClick={() => {
+              setLocateFailed(false);
+              if (!navigator.geolocation) return setLocateFailed(true);
+              navigator.geolocation.getCurrentPosition(
+                (position) =>
+                  map.current?.flyTo({
+                    center: [
+                      position.coords.longitude,
+                      position.coords.latitude,
+                    ],
+                    zoom: LOCATE_ZOOM,
+                  }),
+                () => setLocateFailed(true),
+                { enableHighAccuracy: true, timeout: 15000, maximumAge: 60000 },
+              );
+            }}
+          >
+            {LOCATE_LABEL}
+          </Button>
+          <p className="small">{LOCATE_NOTE}</p>
+          {locateFailed && (
+            <output className="small block" data-locate-failed>
+              {LOCATE_UNAVAILABLE}
+            </output>
+          )}
+        </div>
+      )}
       {props.photoToggle && !photo && (
         <p className="small" data-photo-note>
           {photoOutside ? PHOTO_OUTSIDE : PHOTO_BUTTON_NOTE}
