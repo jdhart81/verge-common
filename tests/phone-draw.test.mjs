@@ -134,7 +134,7 @@ await test('PH7 the drawing, map-start, try and short-start tests still pass unc
   // a clean environment: inside node --test, a child run reports to the parent and exits 0
   const env = { ...process.env };
   delete env.NODE_TEST_CONTEXT;
-  const run = spawnSync(process.execPath, ['--test', ...files], { cwd: new URL('..', import.meta.url), encoding: 'utf8', env });
+  const run = spawnSync(process.execPath, ['--test', '--test-reporter=tap', ...files], { cwd: new URL('..', import.meta.url), encoding: 'utf8', env });
   assert.match(run.stdout, /# fail 0/);
   assert.equal(run.status, 0, run.stdout + run.stderr);
   // the too-large words are still there for a tap made before zooming in
