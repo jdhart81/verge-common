@@ -2,7 +2,9 @@
 
 ## Try it without an account — deployed 8 December 2026
 
-**Production runs v0.11.0, commit `3c680357bcc4cf5f62afe37f233963007828e20b` on `main`, since 13 December 2026 at 13:47 UTC.** `/mcp/stats` `method_detail` also counts the standard MCP requests the server does not implement (`completion/complete`, `resources/subscribe`, `resources/unsubscribe`, `tasks/*`), under fixed names only, to explain the rise in `method_not_found` (`mcp/stats.mjs`). Receipt: [docs/history/RELEASE_MCP_METHODS_2026-12-13.md](docs/history/RELEASE_MCP_METHODS_2026-12-13.md).
+**Production runs v0.11.0, commit `3f98c4031ec5e6ad03fa5e2179b2e637d26f5393` on `main`, since 14 December 2026 at 01:44 UTC.** The hosted MCP endpoint answers `server/discover` (MCP 2026-07-28) with the protocol versions it speaks, so newer clients fall back instead of failing, and SSE probes (`GET` with `Accept: text/event-stream`, still 405) count under `method_detail.http_get_sse_probe` instead of as errors (`mcp/server.mjs`, `mcp/http.mjs`). Receipt: [docs/history/RELEASE_MCP_DISCOVER_2026-12-14.md](docs/history/RELEASE_MCP_DISCOVER_2026-12-14.md).
+
+**Deployed as commit `3c680357bcc4cf5f62afe37f233963007828e20b` on `main` on 13 December 2026 at 13:47 UTC (since superseded by `3f98c40`, above).** `/mcp/stats` `method_detail` also counts the standard MCP requests the server does not implement (`completion/complete`, `resources/subscribe`, `resources/unsubscribe`, `tasks/*`), under fixed names only, to explain the rise in `method_not_found` (`mcp/stats.mjs`). Receipt: [docs/history/RELEASE_MCP_METHODS_2026-12-13.md](docs/history/RELEASE_MCP_METHODS_2026-12-13.md).
 
 **Deployed as commit `ff4adf02a89c37f3000ceec7aeadd99e7fc6a98e` on `main` on 13 December 2026 at 00:49 UTC (since superseded by `3c68035`, above).** The hosted public MCP tools `list_public_coops` and `get_public_coop` answer again: the gateway reads the public co-op list from the app directly instead of through the service's public address, which the container cannot reach (`self-hosted/server.mjs`). Receipt: [docs/history/RELEASE_PUBLIC_TOOLS_2026-12-13.md](docs/history/RELEASE_PUBLIC_TOOLS_2026-12-13.md).
 
