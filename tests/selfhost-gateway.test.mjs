@@ -7,6 +7,8 @@ import { StreamableHTTPClientTransport } from '@modelcontextprotocol/sdk/client/
 import { createAuth } from '../self-hosted/auth.mjs';
 import { createGateway } from '../self-hosted/server.mjs';
 import { invitationSignInPath } from '../lib/invitation-handoff.mjs';
+import { createValleyLinks } from '../self-hosted/valley-links.mjs';
+import { STEP_KEYS, STEP_PATH } from '../lib/step-counts.mjs';
 
 const origin = 'https://vergecommon.test';
 const password = 'A careful gateway password 123!';
@@ -1156,5 +1158,33 @@ await test('PF1-PF2 hosted public MCP tools read the public co-op list from the 
   assert.equal(
     f.seen.slice(before).filter((s) => s.path === '/api/network').length,
     2,
+  );
+});
+
+await test('SC4 SC5 a step count is answered at the gateway, never forwarded, and sets no cookie', async (t) => {
+  const counts = new DatabaseSync(':memory:');
+  t.after(() => counts.close());
+  const valleyLinks = createValleyLinks(counts);
+  const f = await fixture(t, {}, { valleyLinks });
+  const before = f.seen.length;
+  const step = (body, extra = {}) =>
+    f.request(STEP_PATH, {
+      method: 'POST',
+      headers: { origin, 'content-type': 'text/plain', ...extra },
+      body,
+    });
+  // signed out and signed in are counted the same way
+  for (const extra of [{}, { cookie: cookieFor(f.alice) }]) {
+    const response = await step(STEP_KEYS.map, extra);
+    assert.equal(response.status, 204);
+    assert.equal(response.headers.get('set-cookie'), null);
+  }
+  assert.equal((await step('step:made-up')).status, 204);
+  assert.equal((await step('x'.repeat(65))).status, 413);
+  assert.equal((await f.request(STEP_PATH)).status, 405);
+  assert.equal(f.seen.length, before, 'nothing reached the app');
+  assert.deepEqual(
+    counts.prepare('SELECT link, visits FROM link_visits').all().map((r) => ({ ...r })),
+    [{ link: STEP_KEYS.map, visits: 2 }],
   );
 });

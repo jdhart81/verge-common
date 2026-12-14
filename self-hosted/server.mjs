@@ -1,5 +1,6 @@
 import { SITEMAP_PATH, createValleyLinks, isLinkPath } from './valley-links.mjs';
 import { funnelKey } from '../lib/viral-loop.mjs';
+import { STEP_PATH } from '../lib/step-counts.mjs';
 import { billingConfig, createBilling, planRequest } from './billing.mjs';
 // BP9: the Pro buttons post to the gateway, which answers with a redirect to Stripe's own
 // checkout or customer portal. A browser holds a redirect after a form post to form-action,
@@ -383,6 +384,9 @@ export function createGateway({
       if (valleyLinks && isLinkPath(url.pathname)) return valleyLinks.handle(req, res);
       // GS7: the sitemap of public co-ops, read from the records here, never forwarded.
       if (valleyLinks && url.pathname === SITEMAP_PATH) return valleyLinks.sitemap(req, res, origin);
+      // SC4 (lib/step-counts.mjs): a step of the try or the short start adds one to its daily
+      // count. Answered here before authentication, never forwarded, no cookie read or set.
+      if (valleyLinks && url.pathname === STEP_PATH) return await valleyLinks.step(req, res);
       // VG5: a try of the woods sketch adds one to a daily count of its kind; nothing else is kept.
       if (valleyLinks) {
         const tryKind = funnelKey(req.method, url.pathname, url.search);

@@ -1,7 +1,8 @@
 'use client';
 
 // The short start (lib/quick-start.mjs, QS1 to QS6): name the land, draw it, confirm, go.
-import { useState } from 'react';
+// Shown and done are each counted once by name only (lib/step-counts.mjs, SC1 to SC3).
+import { useEffect, useState } from 'react';
 import { DrawLand } from '@/components/draw-land';
 import { Button } from '@/components/ui/button';
 import {
@@ -17,6 +18,7 @@ import {
   runQuickStart,
 } from '@/lib/quick-start.mjs';
 import { takeOutline } from '@/lib/try-plan.mjs';
+import { STEP_KEYS, countStep } from '@/lib/step-counts.mjs';
 
 export function QuickStart({
   onDone,
@@ -39,6 +41,9 @@ export function QuickStart({
   const [place, setPlace] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
+  useEffect(() => {
+    countStep(STEP_KEYS.qsShown);
+  }, []);
 
   const start = async () => {
     let geometry: unknown = null;
@@ -77,6 +82,7 @@ export function QuickStart({
       coop,
     );
     setBusy(false);
+    if (result.ok && result.id) countStep(STEP_KEYS.qsDone);
     if (!result.ok) setError(result.message);
     if (result.id) onDone(result.id, result.ok);
   };
