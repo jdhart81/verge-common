@@ -1,6 +1,6 @@
 # Release: phone drawing that works, and a count for every step — 14 December 2026
 
-**Not deployed.** This describes the draft pull request on branch `phone-draw-and-step-counts`. Merging does not deploy; deployment is an owner decision recorded in STATUS.md and here when it happens.
+**Deployed 14 December 2026 at 23:38:08 UTC**, on the owner's instruction ("merge and deploy", then "do what is needed"). The deployed commit is `e3ed64867a06fb8c824fff8c23ac3b1d8bffc3a3`, the merge of [PR #233](https://github.com/jdhart81/verge-common/pull/233) on `main`.
 
 ## Why
 
@@ -38,3 +38,34 @@ No SQL migration: this uses the existing `link_visits` table. No environment cha
 ## Reading the numbers
 
 `try` (page loads) minus `step:try-seen` is roughly the previews, crawlers and script-less loads. From `step:try-seen` to `step:qs-done`, each drop shows where people stop. A large `step:zoom-hint` against a small `step:first-corner` would mean the zoom-in step itself is losing people.
+
+## Deployment receipt
+
+| Item                | Value |
+| ------------------- | ----- |
+| Source commit       | `e3ed64867a06fb8c824fff8c23ac3b1d8bffc3a3` on `main` |
+| Previous production | `3f98c4031ec5e6ad03fa5e2179b2e637d26f5393` on `main` |
+| Source archive      | codeload tarball, SHA-256 `f5f37c20541af933b1ae6f28c4ad45c22609b5e4a3263c87b969037df12a6b5c` (5,717,395 bytes), computed independently and matched against the server's download before the image was built |
+| Image               | `vergecommon:20261214-phonedraw-e3ed648`, `sha256:600ed54125cd302bc3d30ba37c5fd44f993cd5ba9ff2c7674b2f8e4d8af90aab`, built on the server; the container was started from the image ID |
+| Version reported    | `/healthz` reports `0.11.0`, commit `e3ed64867a06fb8c824fff8c23ac3b1d8bffc3a3` and `appleClientSecret.status` `ok` |
+| Settings            | Only the image and `VERGE_BUILD_COMMIT` changed (36 other env names unchanged). Mounts, networks and limits identical. `VERGE_WOODLAND_DFM` carried over unchanged |
+| Switch window       | Old container stopped and new one started at 23:38:08 UTC; healthy at the new commit within seconds. One writer before and after |
+| Rollback container  | `vergecommon-pre-phonedraw-20261214T233650Z` (the `3f98c40` image), stopped, restart policy `no` |
+| Data backups        | `/backups/2026-12-14T23-36-51-821Z-a1kFkO` at prep, `/backups/2026-12-14T23-38-07-488Z-Sjq50z` just before the switch and `/backups/2026-12-14T23-39-10-089Z-3udK3u` after it; all three restore checks passed (database integrity ok, production unchanged) |
+| Server receipt      | `/opt/vergecommon/deployments/phonedraw-20261214T233650Z/` (root only) |
+| Release script      | `/root/v0162-phonedraw.sh`, a copy of `/root/v0161-discover.sh` with the expected production commit set to `3f98c40` and the run name changed to `phonedraw` |
+| Schema              | No migration; step counts use the existing `link_visits` table |
+| MCP Registry        | Not republished |
+| Server disk         | 71% used before and after; the `pre-methods` rollback copy and its image were removed after the checks passed |
+
+## Checks
+
+- **Before release:** `npm test` 918 tests, all pass; lint and typecheck clean; `build:selfhost` builds; CI green on #233 (head `9288edc`).
+- **Stage (isolated, no network, empty data):** healthy at `e3ed648`; anonymous `tools/list` 200 with only the five public tools; `/woodland/` open.
+- **On production, from outside:** `POST /count/step` with an unknown key returns 204 and stores nothing; `GET /count/step` returns 405; an 80-byte body returns 413; no `Set-Cookie` on the answer; `/try/` returns 200; `/woodland/` reports `data-woodland-open="yes"`, as before the switch.
+- **Weekly counts, read-only in the new container:** `steps` lists the nine `step:*` keys in funnel order, all 0 at the switch.
+- **Launch gate:** `node scripts/launch-gate.mjs --expect-commit e3ed64867a06fb8c824fff8c23ac3b1d8bffc3a3`: 25 pass, 0 fail, 9 manual, 0 skipped.
+
+## Rollback
+
+On the server: `bash /root/v0162-phonedraw.sh rollback 20261214T233650Z`. It restores `vergecommon-pre-phonedraw-20261214T233650Z`, which runs `3f98c40`. The earlier `bash /root/v0161-discover.sh rollback 20261214T014038Z` (to `3c68035`) still works; the `pre-methods` copy (`ff4adf0`) was removed.
