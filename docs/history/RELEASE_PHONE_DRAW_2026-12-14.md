@@ -69,3 +69,11 @@ No SQL migration: this uses the existing `link_visits` table. No environment cha
 ## Rollback
 
 On the server: `bash /root/v0162-phonedraw.sh rollback 20261214T233650Z`. It restores `vergecommon-pre-phonedraw-20261214T233650Z`, which runs `3f98c40`. The earlier `bash /root/v0161-discover.sh rollback 20261214T014038Z` (to `3c68035`) still works; the `pre-methods` copy (`ff4adf0`) was removed.
+
+## Production baseline
+
+**Completed 15 December 2026 at 03:45:41 UTC, observed live (`2026-12-15T03:45:41.963Z`).** Observed from outside the server by the nightly monitor ([run 49457546083](https://github.com/jdhart81/verge-common/actions/runs/49457546083)): `/healthz` reported status ok, version 0.11.0, commit `e3ed64867a06fb8c824fff8c23ac3b1d8bffc3a3` and `appleClientSecret` status ok. In the same run the full launch gate gave 24 pass and 9 manual; its one failure, BL-01, was the stale baseline (`3c68035`) that this section replaces ([issue 235](https://github.com/jdhart81/verge-common/issues/235)).
+
+| Item            | Result                                     |
+| --------------- | ------------------------------------------ |
+| Reviewed source | `e3ed64867a06fb8c824fff8c23ac3b1d8bffc3a3` |
