@@ -909,7 +909,10 @@ export function WoodlandSpinePanel({
             <ul>
               {loops.result.unresolved.map((u, i) => (
                 <li key={i} className="small">
-                  Still parting {pairs(u.separates)}: {u.reason}
+                  Still parting {pairs(u.separates)}:{' '}
+                  {/limit of \d+ proposed links? was reached/.test(u.reason)
+                    ? 'not tried in this run. Ask again once this link is in the reviewed layers.'
+                    : u.reason}
                 </li>
               ))}
             </ul>

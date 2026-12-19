@@ -889,7 +889,7 @@ export function WoodlandMapEditor({
                     >
                       {CORE_CHOICES.map((v) => (
                         <NativeSelectOption key={v} value={v}>
-                          {v.replace(/-/g, ' ')}
+                          {v}
                         </NativeSelectOption>
                       ))}
                     </NativeSelect>
@@ -945,7 +945,7 @@ export function WoodlandMapEditor({
                     >
                       {LINK_KINDS.map((v: string) => (
                         <NativeSelectOption key={v} value={v}>
-                          {v}
+                          {v.replace(/-/g, ' ')}
                         </NativeSelectOption>
                       ))}
                     </NativeSelect>

@@ -2,6 +2,8 @@
 // project. Three synthetic identities on the DFM watershed fixture; no hosted writes.
 //   VERGE_WOODLAND_DFM=1 npm run start:selfhost   (PORT=3001, VERGE_ORIGIN=http://localhost:3001)
 //   VERGE_TEST_ORIGIN=http://localhost:3001 node tests/browser-woodland-spine.mjs
+// Without Chrome installed: VERGE_BROWSER_CHANNEL=bundled (Playwright's own Chromium), and
+// VERGE_PLAYWRIGHT_MODULE=/path/to/playwright/index.mjs when playwright is not a dependency here.
 import assert from 'node:assert/strict';
 import { mkdir, writeFile } from 'node:fs/promises';
 import { resolve } from 'node:path';
@@ -46,7 +48,12 @@ const pkg = round7(
 const pkgText = JSON.stringify(pkg);
 assert.ok(pkgText.length < 100000, `${pkgText.length} bytes`);
 
-const browser = await chromium.launch({ headless: true, channel: 'chrome' });
+// VERGE_BROWSER_CHANNEL=bundled uses Playwright's own Chromium where Chrome is not installed.
+const channel = process.env.VERGE_BROWSER_CHANNEL || 'chrome';
+const browser = await chromium.launch({
+  headless: true,
+  ...(channel === 'bundled' ? {} : { channel }),
+});
 const contexts = await Promise.all(
   Array.from({ length: 3 }, () =>
     browser.newContext({ viewport: { width: 1440, height: 1100 } }),
@@ -230,6 +237,16 @@ try {
   await editor.locator('[data-spine-settings] summary').click();
   assert.equal(await editor.getByLabel('Order 3 width (m)', { exact: true }).inputValue(), '180');
   mark('WS6 imported spine lines redraft into 14 corridors and keep imported stand ages and widths');
+  // AT1: a link can follow any line the engine takes, not only a ridge, valley or saddle.
+  await editor.getByLabel('Drawing layer', { exact: true }).selectOption('connectors');
+  await editor.getByLabel('Select feature', { exact: true }).selectOption({ index: 1 });
+  const kindMenu = editor.locator('select[id$="-kind"]');
+  const kinds = await kindMenu.locator('option').allInnerTexts();
+  assert.equal(kinds.length, 16, kinds.join());
+  for (const k of ['ridge', 'saddle', 'shoreline', 'levee', 'hedgerow', 'right of way', 'planned'])
+    assert.ok(kinds.includes(k), k);
+  assert.equal(await kindMenu.inputValue(), 'saddle');
+  mark('AT1 the link-kind menu offers all sixteen kinds, in words');
   const problems = await editor.getByLabel('Draft problems', { exact: true }).locator('li').allInnerTexts().catch(() => []);
   assert.deepEqual(problems, [], 'the imported and redrafted layers have no problems');
   await steward.getByLabel('Layer notes', { exact: true }).fill('Synthetic watershed layers');
@@ -271,6 +288,29 @@ try {
   assert.equal(await climate.locator('tbody tr').count(), 4);
   await spine.screenshot({ path: out + '/steward-spine.png' });
   mark('WS7 steward runs network, frontier, outlook and climate analyses in the worker; next woodlot is Woodlot 4');
+  // SH1 to SH3: what the spine asks of each woodlot.
+  const shares = await runAnalysis(steward, 'See what the spine asks of each woodlot', 'shares');
+  assert.equal(await shares.locator('tbody tr').count(), 9);
+  await shares.getByText('The method designs toward 20 to 30 percent', { exact: false }).waitFor();
+  const shareText = await shares.innerText();
+  assert.match(shareText, /keep\s+\d+%\s+of the co-op’s\s+mapped woodlots standing/);
+  assert.match(shareText, /within the band|below the band|above the band/);
+  assert.ok(!/NaN|undefined/.test(shareText), shareText.slice(0, 300));
+  await shares.screenshot({ path: out + '/steward-shares.png' });
+  mark('SH1/SH2 a steward sees every woodlot’s kept share and the co-op’s against 20 to 30 percent');
+  // LO1 to LO3: one proposed loop, verified by the engine, inside the worker's deadline.
+  const loopStarted = Date.now();
+  const loop = await runAnalysis(steward, 'Propose a loop for the weakest point', 'loops');
+  const loopMs = Date.now() - loopStarted;
+  await loop.getByText('The engine proposes one link', { exact: false }).waitFor();
+  const loopText = await loop.innerText();
+  assert.match(loopText, /From\s+-?\d+\.\d{6}, -?\d+\.\d{6}\s+to\s+-?\d+\.\d{6}, -?\d+\.\d{6}\s+\(latitude, longitude\)/);
+  assert.match(loopText, /Nothing is committed by a proposal/);
+  assert.ok(!/NaN|undefined/.test(loopText), loopText.slice(0, 300));
+  assert.ok(loopMs < 25000, `a proposed loop took ${loopMs} ms; the worker stops at 25 s`);
+  console.log(`a proposed loop took ${loopMs} ms end to end`);
+  await loop.screenshot({ path: out + '/steward-loop.png' });
+  mark('LO1/LO2 a steward gets one proposed loop with its end points, inside the deadline');
 
   // The member sees the co-op total and their own woodlots, never the others' names or places.
   await open(member);
@@ -285,6 +325,14 @@ try {
     .getByText('counts planned join years only for woodlots you recorded', { exact: false })
     .waitFor();
   mark('WS8 a member sees the build-out total and only the woodlots they recorded, with counts for the rest');
+  // SH3: the member's shares card holds the total and their own two woodlots; LO3: no loop button.
+  const memberShares = await runAnalysis(member, 'See the share of land kept', 'shares');
+  assert.equal(await memberShares.locator('tbody tr').count(), 2);
+  const memberSharesText = await memberShares.innerText();
+  assert.ok(!/Woodlot [12356789]\b/.test(memberSharesText.replace(/Woodlot 4|Woodlot 5/g, '')), 'no other woodlot names');
+  await memberShares.getByText('You see the co-op total and the woodlots you recorded', { exact: false }).waitFor();
+  assert.equal(await member.locator('[data-woodland-spine]').getByRole('button', { name: 'Propose a loop for the weakest point', exact: true }).count(), 0);
+  mark('SH3/LO3 a member sees the total and their own woodlots, and is not offered loop proposals');
   await member.setViewportSize({ width: 390, height: 844 });
   await member.locator('[data-woodland-spine]').scrollIntoViewIfNeeded();
   assert.ok(
