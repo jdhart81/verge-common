@@ -20,6 +20,7 @@ import {
   CARE_TREE_VERSION,
   CHECK_INTERVAL_YEARS,
   PROTECTION_KINDS,
+  PROTECTION_TERMS,
   careDecision,
   careLadder,
 } from '@/lib/woodland-care.mjs';
@@ -48,7 +49,12 @@ export type CareParcel = {
     };
     checks?: { date: string; crownTreesStanding: boolean; note?: string }[];
   };
-  protection?: { kind: string; holder: string; source: string };
+  protection?: {
+    kind: string;
+    holder: string;
+    source: string;
+    term?: { permanent?: boolean; years?: number; startYear?: number };
+  };
 };
 
 const STEPS: [string, string][] = [
@@ -56,7 +62,7 @@ const STEPS: [string, string][] = [
   ['agreed', 'Care agreed'],
   ['confirmed', 'Forester confirmed'],
   ['checked', 'Checked on the ground'],
-  ['protected', 'Protected for good'],
+  ['protected', 'Protected'],
 ];
 const today = () => new Date().toISOString().slice(0, 10);
 const paths = CARE_PATHS as Record<string, string>;
@@ -99,6 +105,15 @@ function Woodlot({
     kind: parcel.protection?.kind ?? 'easement',
     holder: parcel.protection?.holder ?? '',
     source: parcel.protection?.source ?? '',
+    term: parcel.protection?.term
+      ? parcel.protection.term.permanent
+        ? 'permanent'
+        : 'years'
+      : 'unrecorded',
+    termYears: String(parcel.protection?.term?.years ?? ''),
+    startYear: String(
+      parcel.protection?.term?.startYear ?? new Date().getUTCFullYear(),
+    ),
   });
   const ladder = careLadder(parcel, { joined });
   const complete = CARE_QUESTIONS.every((q) => answers[q.key]);
@@ -141,8 +156,8 @@ function Woodlot({
                     : `Walk it and record what you see, at least every ${CHECK_INTERVAL_YEARS} years and after any work.`)}
                 {key === 'protected' &&
                   (parcel.protection
-                    ? `${kinds[parcel.protection.kind] ?? parcel.protection.kind}, held by ${parcel.protection.holder}. Source: ${parcel.protection.source}.`
-                    : 'Record an easement, covenant, land trust or Reserve Forestland enrollment. That is what makes the care last.')}
+                    ? `${kinds[parcel.protection.kind] ?? parcel.protection.kind}, held by ${parcel.protection.holder}. ${ladder.protectionTerm === 'permanent' ? 'For good.' : ladder.protectionTerm === 'running' ? `Until ${ladder.protectionEndsYear}.` : ladder.protectionTerm === 'ended' ? `Its term ended in ${ladder.protectionEndsYear}: record what protects it now.` : 'How long it lasts is not recorded.'} Source: ${parcel.protection.source}.`
+                    : 'Record an easement, covenant, land trust or Reserve Forestland enrollment, and how long it lasts. That is what makes the care last.')}
               </span>
             </li>
           );
@@ -432,7 +447,16 @@ function Woodlot({
               void run(() =>
                 mutate('set_woodlot_protection', {
                   parcelId: parcel.id,
-                  ...protection,
+                  kind: protection.kind,
+                  holder: protection.holder,
+                  source: protection.source,
+                  term: protection.term,
+                  ...(protection.term === 'years'
+                    ? {
+                        termYears: Number(protection.termYears),
+                        startYear: Number(protection.startYear),
+                      }
+                    : {}),
                 }),
               );
             }}
@@ -479,6 +503,57 @@ function Woodlot({
                 setProtection((p) => ({ ...p, source: e.target.value }))
               }
             />
+            <ControlLabel htmlFor={`${id}-p-term`}>
+              How long it lasts
+            </ControlLabel>
+            <NativeSelect
+              className="w-full"
+              id={`${id}-p-term`}
+              value={protection.term}
+              onChange={(e) =>
+                setProtection((p) => ({ ...p, term: e.target.value }))
+              }
+            >
+              {Object.entries(PROTECTION_TERMS).map(([value, label]) => (
+                <NativeSelectOption key={value} value={value}>
+                  {label}
+                </NativeSelectOption>
+              ))}
+            </NativeSelect>
+            {protection.term === 'years' && (
+              <>
+                <ControlLabel htmlFor={`${id}-p-years`}>
+                  Number of years
+                </ControlLabel>
+                <Input
+                  id={`${id}-p-years`}
+                  type="number"
+                  inputMode="numeric"
+                  min={1}
+                  max={1000}
+                  required
+                  value={protection.termYears}
+                  onChange={(e) =>
+                    setProtection((p) => ({ ...p, termYears: e.target.value }))
+                  }
+                />
+                <ControlLabel htmlFor={`${id}-p-start`}>
+                  Year it started
+                </ControlLabel>
+                <Input
+                  id={`${id}-p-start`}
+                  type="number"
+                  inputMode="numeric"
+                  min={1800}
+                  max={new Date().getUTCFullYear()}
+                  required
+                  value={protection.startYear}
+                  onChange={(e) =>
+                    setProtection((p) => ({ ...p, startYear: e.target.value }))
+                  }
+                />
+              </>
+            )}
             <div className="actions">
               <Button type="submit" variant="outline" disabled={disabled}>
                 Save
@@ -534,7 +609,7 @@ export function WoodlandCarePanel({
       <p className="small">
         A corridor grows back into old growth one woodlot at a time. For each
         woodlot: agree its care, have a forester confirm it, check it on the
-        ground, and record what protects it for good.
+        ground, and record what protects it and for how long.
         {!steward && ' You see your own woodlots only.'}
       </p>
       <ul className="corridor-progress-rows">

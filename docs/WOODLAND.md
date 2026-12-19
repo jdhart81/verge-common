@@ -76,7 +76,7 @@ The map says where the corridor runs. Old-growth care says what each owner will 
    Every path keeps the crown trees and leaves dead and fallen wood. Each action names the treatment a plan would record for it (`invasive-removal`, `restoration-planting`, `light-thinning`), so the care and the plan check use the same words.
 3. **Forester confirmed.** A forester walks the stretch and confirms the care fits the ground, or asks for changes. A steward who is not the woodlot's recorder records it: the forester's name, the visit date and a source such as a letter or plan. New answers remove a confirmation of the old ones.
 4. **Checked on the ground.** A dated check that says whether the crown trees are still standing. It is due again after 5 years.
-5. **Protected for good.** What holds the land: a conservation easement, a deed covenant, ownership by a land trust, or Reserve Forestland enrollment in Vermont's Current Use program, with who holds it and a source.
+5. **Protected.** What holds the land: a conservation easement, a deed covenant, ownership by a land trust, or Reserve Forestland enrollment in Vermont's Current Use program, with who holds it and a source. The owner can also state how long it lasts: for good, or a number of years from a start year. The ladder then reads "for good", "until 2056" or "how long it lasts is not recorded"; a protection whose term has ended no longer counts, and the step opens again (OG7). Enrollment programs and contracts usually run for a term, an easement usually for good, and the page does not guess which.
 
 **What it is and is not.**
 
@@ -85,7 +85,7 @@ The map says where the corridor runs. Old-growth care says what each owner will 
 - These records change no corridor check, spine analysis or consent. A woodlot without them behaves exactly as before.
 - They live on the woodlot record, so only its recorder and stewards see them. When a member deletes their account their woodlots go, with everything recorded on them.
 
-The rules are OG1 to OG6 in `lib/woodland-care.mjs`, tested in `tests/woodland-care.test.mjs`. Commands: `record_woodlot_care`, `confirm_woodlot_care`, `record_woodlot_check`, `set_woodlot_protection`.
+The rules are OG1 to OG7 in `lib/woodland-care.mjs`, tested in `tests/woodland-care.test.mjs`. Commands: `record_woodlot_care`, `confirm_woodlot_care`, `record_woodlot_check`, `set_woodlot_protection`.
 
 ## Corridor progress
 

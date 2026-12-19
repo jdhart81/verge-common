@@ -56,7 +56,7 @@ The product ties the points together as a ladder each woodlot climbs: **mapped â
 
 These are open, in order of how much they matter to a buyer.
 
-1. **Binding protection.** The research assumes the corridor stays. Each woodlot can now record what protects it (easement, covenant, land trust, Reserve Forestland), as the owner states it. The product verifies none of it.
+1. **Binding protection.** The research assumes the corridor stays. Each woodlot can now record what protects it (easement, covenant, land trust, Reserve Forestland), as the owner states it. The product verifies none of it. Since 19 December 2026 the record can also say how long the protection lasts (for good, or a term of years), and a protection whose term has run out no longer counts as protected. On dendriticforest.com the engine calls a stretch "committed" only with an instrument and a term; here "committed" still means reviewed consent. The two words are not yet reconciled: doing so renames a term the engine itself uses in two senses, and is the owner's call.
 2. **Monitoring.** The manuscript proposes GPS geofencing and satellite monitoring to watch the corridor. Neither is built. A dated field check per woodlot and a recorded forester confirmation stand in for them ([Old-growth care](WOODLAND.md#old-growth-care)); both are recorded as stated.
 3. **The care questions are a draft.** The decision tree behind "care agreed" has not been reviewed by a forester.
 4. **Widths.** The manuscript calibrates 150 m (small mammals) to 300 m (wide-ranging carnivores). The engine takes whatever width the co-op records with its source and does not compare it with those figures.
