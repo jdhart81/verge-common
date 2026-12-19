@@ -211,6 +211,11 @@ export default function PrivacyPage() {
           drawn locally. When a steward fetches an area’s public streams as
           first corridor lines, the steward’s browser sends the Geological
           Survey a rounded box around the area, larger than the land itself.
+          When a steward reads stream lines from elevation instead, the
+          steward’s browser asks Amazon’s public Terrain Tiles for the
+          elevation map tiles that cover the area. Amazon receives the
+          steward’s IP address and which tiles, each several kilometres
+          across; the streams are worked out in the browser.
         </p>
         <p>
           Where Design and Manage Pro is offered, payment is taken by Stripe
