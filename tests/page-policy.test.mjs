@@ -10,6 +10,7 @@ import { readFileSync } from 'node:fs';
 import { DATA_HOSTS, MAP_HOSTS, PAGE_POLICY, applyPagePolicy, policyHeader } from '../self-hosted/page-policy.mjs';
 import { PHOTO_SOURCE } from '../lib/land-overlay.mjs';
 import { STREAM_SOURCE } from '../lib/public-streams.mjs';
+import { ELEVATION_SOURCE } from '../lib/public-elevation.mjs';
 
 const response = (headers = {}) => { const h = new Map(Object.entries(headers)); return { getHeader: (k) => h.get(k), setHeader: (k, v) => h.set(k, v), h }; };
 
@@ -56,5 +57,8 @@ await test('SP4 the hosts are the ones the app’s screens name', () => {
   assert.ok(MAP_HOSTS.includes(`https://${PHOTO_SOURCE.host}`));
   assert.ok(DATA_HOSTS.includes(`https://${STREAM_SOURCE.host}`));
   assert.ok(readFileSync(new URL('../components/boundary-map.tsx', import.meta.url), 'utf8').includes('https://tiles.openfreemap.org/'));
-  assert.equal(DATA_HOSTS.length, 3);
+  assert.ok(DATA_HOSTS.includes(ELEVATION_SOURCE.host));
+  // One bucket's own host name, not all of Amazon S3.
+  assert.equal(ELEVATION_SOURCE.host, 'https://elevation-tiles-prod.s3.amazonaws.com');
+  assert.equal(DATA_HOSTS.length, 4);
 });

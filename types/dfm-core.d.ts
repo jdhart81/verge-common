@@ -7,6 +7,10 @@ declare module '@viridis/dfm-core' {
     input: unknown,
   ): import('../components/woodland-map-editor').Preview;
   /** Draft spine corridors from stream and ridge/valley/saddle lines (since dfm-core 0.2.0). */
+  export function linesFromElevation(
+    grid: unknown,
+    options?: Record<string, unknown>,
+  ): unknown;
   export function deriveSpine(input: unknown): {
     engine: string;
     inputChecksum: string | null;

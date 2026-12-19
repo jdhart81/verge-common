@@ -9,6 +9,14 @@ import {
   streamsNote,
   withFetchedStreams,
 } from '@/lib/public-streams.mjs';
+import {
+  ELEVATION_NOTICE,
+  elevationNote,
+  elevationPlan,
+  gridFromTiles,
+  streamsFromElevation,
+  withElevationStreams,
+} from '@/lib/public-elevation.mjs';
 import { rerouteAround, rerouteWords } from '@/lib/corridor-reroute.mjs';
 import { lazy, Suspense, useId, useState } from 'react';
 import { Button } from '@/components/ui/button';
@@ -352,6 +360,73 @@ export function WoodlandMapEditor({
     });
   // WS6: the engine drafts corridors along the spine lines; a steward reviews them like any
   // retained corridor and submits the layers for another steward's review.
+  // EL1-EL6: stream lines read off public elevation, for ground the Survey's streams do not
+  // cover. The browser fetches the map tiles; the engine reads them here, on this device.
+  const readElevation = () =>
+    attempt(async () => {
+      setChecking(true);
+      try {
+        const plan = elevationPlan([
+          ...parcels,
+          ...Object.values(draft.layers).flat(),
+        ]);
+        if (!plan)
+          throw new Error(
+            'Map a woodlot or draw a core area first, so there is an area to read elevation for.',
+          );
+        const decoded = new Map<
+          string,
+          { width: number; height: number; data: Uint8ClampedArray }
+        >();
+        await Promise.all(
+          plan.tiles.map(async (tile: { z: number; x: number; y: number; url: string }) => {
+            const response = await fetch(tile.url);
+            if (!response.ok)
+              throw new Error(
+                'The elevation tiles did not answer. Try again later.',
+              );
+            // Elevation is in the exact pixel values: no color conversion, no alpha blending.
+            const bitmap = await createImageBitmap(await response.blob(), {
+              colorSpaceConversion: 'none',
+              premultiplyAlpha: 'none',
+            });
+            const canvas = document.createElement('canvas');
+            canvas.width = bitmap.width;
+            canvas.height = bitmap.height;
+            const context = canvas.getContext('2d', {
+              willReadFrequently: true,
+            });
+            if (!context)
+              throw new Error('This browser could not read the elevation tiles.');
+            context.drawImage(bitmap, 0, 0);
+            decoded.set(
+              `${tile.z}/${tile.x}/${tile.y}`,
+              context.getImageData(0, 0, bitmap.width, bitmap.height),
+            );
+          }),
+        );
+        const core = await import('@viridis/dfm-core');
+        const made = streamsFromElevation(
+          gridFromTiles(plan, decoded),
+          core.linesFromElevation,
+          { cellM: plan.cellM },
+        );
+        if (made.status === 'ok' && made.streams.length)
+          edit({
+            ...draft,
+            layers: {
+              ...draft.layers,
+              streams: withElevationStreams(
+                draft.layers.streams ?? [],
+                made.streams,
+              ) as WoodlandFeature[],
+            },
+          });
+        setStreamsNote(elevationNote(made));
+      } finally {
+        setChecking(false);
+      }
+    });
   // PS1-PS6: the area's streams from the US Geological Survey, as a draft the steward still reviews.
   const fetchStreams = () =>
     attempt(async () => {
@@ -1500,6 +1575,18 @@ export function WoodlandMapEditor({
               Fetch public streams
             </Button>
           )}
+          {mode === 'layers' && (
+            <Button
+              type="button"
+              variant="outline"
+              disabled={disabled || checking}
+              title={ELEVATION_NOTICE}
+              data-read-elevation
+              onClick={() => void readElevation()}
+            >
+              Read streams from elevation
+            </Button>
+          )}
           {mode === 'layers' && declined.length > 0 && (
             <Button
               type="button"
@@ -1583,6 +1670,12 @@ export function WoodlandMapEditor({
       {mode === 'layers' && (
         <p className="small" data-streams-notice>
           {streamsNote_ || `Fetch public streams: ${STREAMS_NOTICE}`}
+        </p>
+      )}
+      {mode === 'layers' && !streamsNote_ && (
+        <p className="small" data-elevation-notice>
+          Read streams from elevation: {ELEVATION_NOTICE} Use it where no
+          stream map covers your land, or to compare.
         </p>
       )}
       {mode === 'layers' && rerouteNote && (

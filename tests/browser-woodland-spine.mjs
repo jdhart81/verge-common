@@ -7,6 +7,7 @@
 import assert from 'node:assert/strict';
 import { mkdir, writeFile } from 'node:fs/promises';
 import { resolve } from 'node:path';
+import { deflateSync, crc32 } from 'node:zlib';
 import { deriveSpine, toLandscapePackage } from '@viridis/dfm-core';
 import { watershed, withAges, PARCELS } from './dfm-watershed-fixture.mjs';
 const { chromium } = await import(
@@ -65,6 +66,30 @@ const errors = [],
   consoleErrors = [],
   external = [],
   passed = [];
+const TILE_ADDRESS = /^https:\/\/elevation-tiles-prod\.s3\.amazonaws\.com\/terrarium\/(\d+)\/(\d+)\/(\d+)\.png$/;
+const tileRequests = [];
+/** A synthetic terrarium tile: ground falling south, with a valley every 0.02 degrees of longitude. */
+function elevationTile(z, x, y) {
+  const n = 2 ** z, size = 256, raw = Buffer.alloc(size * (1 + size * 3));
+  for (let py = 0; py < size; py++) {
+    raw[py * (1 + size * 3)] = 0;
+    for (let px = 0; px < size; px++) {
+      const lon = ((x + (px + 0.5) / size) / n) * 360 - 180;
+      const lat = (Math.atan(Math.sinh(Math.PI * (1 - (2 * (y + (py + 0.5) / size)) / n))) * 180) / Math.PI;
+      const across = Math.abs((((lon * 50) % 1) + 1) % 1 - 0.5);
+      const v = 500 + lat * 3000 + across * 400 + 32768, i = py * (1 + size * 3) + 1 + px * 3;
+      raw[i] = Math.floor(v / 256) % 256; raw[i + 1] = Math.floor(v) % 256; raw[i + 2] = Math.floor((v % 1) * 256);
+    }
+  }
+  const chunk = (type, data) => {
+    const head = Buffer.alloc(4), tail = Buffer.alloc(4), body = Buffer.concat([Buffer.from(type), data]);
+    head.writeUInt32BE(data.length); tail.writeUInt32BE(crc32(body));
+    return Buffer.concat([head, body, tail]);
+  };
+  const ihdr = Buffer.alloc(13);
+  ihdr.writeUInt32BE(size, 0); ihdr.writeUInt32BE(size, 4); ihdr[8] = 8; ihdr[9] = 2;
+  return Buffer.concat([Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]), chunk('IHDR', ihdr), chunk('IDAT', deflateSync(raw)), chunk('IEND', Buffer.alloc(0))]);
+}
 const coop = crypto.randomUUID();
 let created = false;
 for (const page of pages) {
@@ -73,7 +98,10 @@ for (const page of pages) {
     if (m.type() === 'error') consoleErrors.push(m.text());
   });
   page.on('request', (r) => {
-    if (!/^(?:data|blob):/.test(r.url()) && !r.url().startsWith(base))
+    // EL1: elevation tiles are the one outside request this check makes, answered here by a
+    // synthetic tile (see elevationTile); each is kept so its address can be checked.
+    if (TILE_ADDRESS.test(r.url())) tileRequests.push(r.url());
+    else if (!/^(?:data|blob):/.test(r.url()) && !r.url().startsWith(base))
       external.push(r.url());
   });
 }
@@ -368,6 +396,33 @@ try {
   const stored = (await state(member)).state.parcels.find((x) => x.protection);
   assert.deepEqual(stored.protection.term, { years: 30, startYear });
   mark('OG7 a member records a 30-year protection on their own woodlot and the ladder reads its end year');
+  // EL1-EL5: stream lines read off public elevation, with the tiles answered here.
+  await steward.route(TILE_ADDRESS, (route) => {
+    const [, z, x, y] = TILE_ADDRESS.exec(route.request().url());
+    return route.fulfill({ status: 200, contentType: 'image/png', headers: { 'access-control-allow-origin': '*' }, body: elevationTile(+z, +x, +y) });
+  });
+  await open(steward);
+  const layersEditor = steward.locator('[data-woodland-editor="layers"]');
+  const before = (await state(steward)).state.woodlandLayers.at(-1).layers.streams.length;
+  await layersEditor.locator('[data-elevation-notice]').getByText('Nothing about your co-op, its woodlots or its members is sent', { exact: false }).waitFor();
+  await layersEditor.locator('[data-read-elevation]').click();
+  const elevationSaid = layersEditor.locator('[data-streams-notice]');
+  await elevationSaid.getByText('read from public elevation', { exact: false }).waitFor({ timeout: 60_000 });
+  const said = await elevationSaid.innerText();
+  assert.match(said, /^(\d+) stream lines? read from public elevation, up to stream order \d+\./);
+  assert.match(said, /not surveyed: check them on the ground/);
+  const added = Number(/^(\d+)/.exec(said)[1]);
+  assert.ok(added >= 2, said);
+  await layersEditor.getByText(`streams: ${before + added} / 400`, { exact: false }).waitFor();
+  const tiles = tileRequests.length;
+  assert.ok(tiles >= 1 && tiles <= 12, String(tiles));
+  // Read again: the lines read before are replaced, not added to (EL5).
+  await layersEditor.locator('[data-read-elevation]').click();
+  await steward.waitForTimeout(3000);
+  await layersEditor.getByText(`streams: ${before + added} / 400`, { exact: false }).waitFor();
+  // Nothing was saved by reading: the stored layers are as they were (EL6).
+  assert.equal((await state(steward)).state.woodlandLayers.at(-1).layers.streams.length, before);
+  mark(`EL1-EL6 ${added} stream lines read from ${tiles} mocked elevation tiles, replaced on a second read, nothing saved`);
   assert.deepEqual(errors, []);
   assert.deepEqual(consoleErrors, []);
   assert.deepEqual(external, []);

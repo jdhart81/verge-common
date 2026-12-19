@@ -80,7 +80,8 @@ await test('CV4 the photo and the stream lines are asked for only where the Surv
   assert.ok(guard > 0 && guard < fetchAt, 'the area is checked before the Survey is asked');
   assert.match(editor.slice(guard, fetchAt), /setStreamsNote\(STREAMS_OUTSIDE\);\s+return;/);
   assert.match(PHOTO_OUTSIDE, /United States only\. The street map works everywhere\.$/);
-  assert.match(STREAMS_OUTSIDE, /United States only\. Draw the stream lines yourself/);
+  // Outside the Survey's reach the steward is pointed to the elevation reading, then to drawing.
+  assert.match(STREAMS_OUTSIDE, /United States only\. Use “Read streams from elevation” for a draft, draw the stream lines yourself/);
 });
 
 await test('CV5 hectares first outside the United States, acres first inside, always both', () => {

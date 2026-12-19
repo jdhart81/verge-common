@@ -10,7 +10,8 @@
 //  SP4 the hosts named are exactly those the app's own code names, so a new outside service
 //      cannot be added to a screen without this list, and its test, changing.
 export const MAP_HOSTS = Object.freeze(['https://tiles.openfreemap.org', 'https://basemap.nationalmap.gov']);
-export const DATA_HOSTS = Object.freeze([...MAP_HOSTS, 'https://hydro.nationalmap.gov']);
+// The last is the public Terrain Tiles bucket alone (lib/public-elevation.mjs), not all of Amazon S3.
+export const DATA_HOSTS = Object.freeze([...MAP_HOSTS, 'https://hydro.nationalmap.gov', 'https://elevation-tiles-prod.s3.amazonaws.com']);
 
 export const PAGE_POLICY = [
   "default-src 'self'",

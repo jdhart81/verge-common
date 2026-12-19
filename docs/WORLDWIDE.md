@@ -20,7 +20,7 @@ A co-op, its members, projects, events, votes, parcel records, outlines drawn on
 | ------- | ----------- | --------- |
 | Scored field and yard plans | The contiguous United States, with plant lists for three regions (Northeast, Central Plains, Northern Rockies valleys) | The choice explains this and cannot be started; woods sketches are offered instead |
 | Aerial photo under an outline | United States, from the US Geological Survey | The street map; the photo button says why |
-| Public stream lines for a corridor map | United States, from the US Geological Survey | Stream lines are drawn by hand |
+| Public stream lines for a corridor map | United States, from the US Geological Survey | **Read streams from elevation** drafts them from public terrain tiles, between 80° north and south; a steward checks them on the ground, or draws them by hand |
 | Figures in a scored plan | Acres, feet and US dollars | Not shown, since scored plans are not made |
 
 Sizes are given in hectares first outside the United States and in acres first inside, always with both. A member who starts with land outside the United States gets a co-op whose country and currency come from their browser's region when it names another country; otherwise both are left for the member to set under the co-op's settings.
