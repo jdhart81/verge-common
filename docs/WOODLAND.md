@@ -45,6 +45,16 @@ A design made on [dendriticforest.com](https://dendriticforest.com/studio/open/)
 - **Proposed loops (HO3).** Links the engine proposed arrive as `planned` links still marked `proposed`, named `loop-1` and so on. They are a line on a map to walk, not a route, and nothing is committed by importing them.
 - **What does not come across (HO4).** Woodlots and their consent are recorded here, per holder, never imported. Treatment units are uploaded as a plan. A water polygon with a hole (a lake with an island) must be redrawn. The import notes name each of these.
 
+## A proposed loop for the weakest point
+
+"Test the network" shows where one disturbance would part core areas. "Propose a loop for the weakest point", for stewards, asks the engine (dfm-core `placeLoops`) for one link that would fix the worst of them. Rules LO1 to LO3 are in `lib/woodland-spine.mjs`, tested in `tests/woodland-loops.test.mjs`.
+
+- **Verified before it is shown (LO2).** The engine adds the link, runs the network analysis again, and offers it only if a weak point is gone or more core pairs survive any single disturbance.
+- **One at a time (LO1).** Each run proposes at most one link and spends at most two re-tests, to stay inside the analysis worker's 25-second deadline. On a large or slow run the answer can still be "the analysis took too long"; nothing is lost by asking again later. A steward draws the link as kind `planned`, another steward reviews the layers, and the next run proposes the next one.
+- **A line, not a route.** A proposal is the shortest straight link around the weak stretch. No terrain, land cover or ownership went into it. Walk it and redraw it. Nothing is committed by a proposal.
+- **Stewards only (LO3).** A proposal names the woodlots it crosses and whether each has reviewed consent, which other members do not see. No treatment plan applies.
+- **Not yet:** the link is not drawn on the map or added to the draft for you; the card gives its two end points to draw between.
+
 ## What the spine asks of each woodlot
 
 "See what the spine asks of each woodlot" on the Woodland tab reports, for each woodlot, the ground the mapped corridor and core areas keep standing and its share of the woodlot, and the same for the co-op as a whole, against the method's design band of 20 to 30 percent. The figures are dfm-core's `parcelShares`; the rules are SH1 to SH3 in `lib/woodland-spine.mjs`, tested in `tests/woodland-shares.test.mjs`.
