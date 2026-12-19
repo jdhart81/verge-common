@@ -121,6 +121,27 @@ type SharesResult = Base & {
   /** Members other than stewards get the co-op total and their own woodlots (SH3). */
   parcelsForStewards?: boolean;
 };
+type LoopsFigures = {
+  robustPairs: number | null;
+  totalPairs: number;
+  singlePointsOfFailure: number | null;
+};
+type LoopsResult = Base & {
+  before?: LoopsFigures;
+  after?: LoopsFigures;
+  proposals?: {
+    feature: { geometry: { coordinates: number[][] }; properties: { dfm_id: string } };
+    lengthM: number;
+    robustPairsGained: number;
+    separationsRemoved: number;
+    crosses: { parcel: string; consent: string }[];
+    needsConsent: string[];
+  }[];
+  unresolved?: { separates: Pair[]; reason: string }[];
+  trials?: number;
+  limitations?: string[];
+  loopsForStewards?: boolean;
+};
 type Analysis<R> = {
   kind: string;
   layersVersionId: string;
@@ -138,6 +159,7 @@ type Results = {
   climate?: Analysis<ClimateResult>;
   frontier?: Analysis<FrontierResult>;
   shares?: Analysis<SharesResult>;
+  loops?: Analysis<LoopsResult>;
 };
 type Kind = keyof Results;
 export type SpineLayers = {
@@ -152,6 +174,7 @@ const LABELS: Record<Kind, string> = {
   climate: 'Find climate routes',
   frontier: 'Find the next woodlots',
   shares: 'See what the spine asks of each woodlot',
+  loops: 'Propose a loop for the weakest point',
 };
 const CLIMATE_STATUS: Record<string, string> = {
   route: 'Route to a cooler core',
@@ -340,6 +363,7 @@ export function WoodlandSpinePanel({
   const appliesPlan = (kind: Kind) =>
     !!planId &&
     kind !== 'shares' &&
+    kind !== 'loops' &&
     (steward || kind === 'network' || kind === 'climate');
   const run = async (kind: Kind) => {
     setError('');
@@ -381,7 +405,7 @@ export function WoodlandSpinePanel({
       setError(e instanceof Error ? e.message : String(e));
     }
   };
-  const { network, outlook, climate, frontier, shares } = results;
+  const { network, outlook, climate, frontier, shares, loops } = results;
   const percent = (v: number) => `${Math.round(v * 100)}%`;
   const bandWord = (b?: string) =>
     b === 'below' ? 'below the band' : b === 'above' ? 'above the band' : b === 'within' ? 'within the band' : '';
@@ -460,14 +484,16 @@ export function WoodlandSpinePanel({
         </>
       )}
       <div className="actions mt-3">
-        {(Object.keys(LABELS) as Kind[]).map((kind) => (
+        {(Object.keys(LABELS) as Kind[])
+          .filter((kind) => kind !== 'loops' || steward)
+          .map((kind) => (
           <Button
             key={kind}
             type="button"
             variant={results[kind] ? 'outline' : 'default'}
             disabled={
               !!running ||
-              (kind === 'network' && !lines) ||
+              ((kind === 'network' || kind === 'loops') && !lines) ||
               (kind === 'climate' && !temps)
             }
             onClick={() => void run(kind)}
@@ -815,6 +841,80 @@ export function WoodlandSpinePanel({
               : ''}
           </p>
           <Notes result={shares.result} extra={shares.warnings} />
+        </article>
+      )}
+
+      {loops && (
+        <article
+          className="network-card mt-4"
+          aria-label="Proposed loop"
+          data-spine-result="loops"
+          data-status={loops.result.status}
+        >
+          <h3>A loop for the weakest point</h3>
+          <p className="muted small">{context(loops)}</p>
+          {loops.result.before && loops.result.after && (
+            <p>
+              {loops.result.proposals?.length ? (
+                <>
+                  The engine proposes one link,{' '}
+                  <strong>{loops.result.proposals[0].lengthM} m</strong> long.
+                  With it,{' '}
+                  {loops.result.after.singlePointsOfFailure} place(s) are left
+                  where one disturbance would part core areas (
+                  {loops.result.before.singlePointsOfFailure} now), and{' '}
+                  {loops.result.after.robustPairs} of{' '}
+                  {loops.result.after.totalPairs} core-area pairs stay linked
+                  after any single one ({loops.result.before.robustPairs} now).
+                </>
+              ) : loops.result.before.singlePointsOfFailure ? (
+                <>
+                  No link the engine tried removed a weak point (
+                  {loops.result.trials} re-test(s) run).
+                </>
+              ) : (
+                <>
+                  No single disturbance parts any pair of core areas, so no
+                  loop is proposed.
+                </>
+              )}
+            </p>
+          )}
+          {(loops.result.proposals ?? []).map((p, i) => {
+            const c = p.feature.geometry.coordinates;
+            const at = (q: number[]) =>
+              `${q[1].toFixed(6)}, ${q[0].toFixed(6)}`;
+            return (
+              <div key={i}>
+                <p className="small">
+                  From <code>{at(c[0])}</code> to{' '}
+                  <code>{at(c[c.length - 1])}</code> (latitude, longitude).{' '}
+                  {p.crosses.length
+                    ? p.needsConsent.length
+                      ? `It crosses ${names(p.needsConsent)} with no reviewed consent: those holders would need to be asked.`
+                      : 'It stays on woodlots with reviewed consent.'
+                    : 'It crosses no recorded woodlot.'}
+                </p>
+                <p className="small">
+                  To use it: in Draw corridor layers, add a link of kind
+                  “planned” between those two points, save, and have another
+                  steward review it. Then ask again for the next one. It is a
+                  straight line on a map, not a route on the ground: walk it
+                  and redraw it first. Nothing is committed by a proposal.
+                </p>
+              </div>
+            );
+          })}
+          {!!loops.result.unresolved?.length && (
+            <ul>
+              {loops.result.unresolved.map((u, i) => (
+                <li key={i} className="small">
+                  Still parting {pairs(u.separates)}: {u.reason}
+                </li>
+              ))}
+            </ul>
+          )}
+          <Notes result={loops.result} extra={loops.warnings} />
         </article>
       )}
 
