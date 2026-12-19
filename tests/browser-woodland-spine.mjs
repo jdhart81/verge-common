@@ -353,6 +353,21 @@ try {
     .click();
   await member.getByText('Woodlot 5 · planned 2031', { exact: false }).waitFor();
   mark('WS9 a member sets a planned join year on their own woodlot from the spine panel');
+  // OG7: the member records what protects their own woodlot and for how long.
+  const protect = member.locator('details').filter({ has: member.locator('summary', { hasText: 'Record what protects it' }) }).first();
+  await protect.locator('summary').click();
+  await protect.getByLabel('Who holds it', { exact: true }).fill('Synthetic Land Trust');
+  await protect.getByLabel('Source (deed, enrollment or agreement)', { exact: true }).fill('Synthetic agreement');
+  assert.equal(await protect.getByLabel('How long it lasts', { exact: true }).inputValue(), 'unrecorded');
+  await protect.getByLabel('How long it lasts', { exact: true }).selectOption('years');
+  await protect.getByLabel('Number of years', { exact: true }).fill('30');
+  const startYear = Number(await protect.getByLabel('Year it started', { exact: true }).inputValue());
+  assert.equal(startYear, new Date().getUTCFullYear());
+  await protect.getByRole('button', { name: 'Save', exact: true }).click();
+  await member.getByText(`Until ${startYear + 30}.`, { exact: false }).first().waitFor();
+  const stored = (await state(member)).state.parcels.find((x) => x.protection);
+  assert.deepEqual(stored.protection.term, { years: 30, startYear });
+  mark('OG7 a member records a 30-year protection on their own woodlot and the ladder reads its end year');
   assert.deepEqual(errors, []);
   assert.deepEqual(consoleErrors, []);
   assert.deepEqual(external, []);

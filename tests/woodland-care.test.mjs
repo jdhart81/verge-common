@@ -13,6 +13,8 @@ import {
   CARE_TREE_VERSION,
   CHECK_INTERVAL_YEARS,
   PROTECTION_KINDS,
+  PROTECTION_TERMS,
+  protectionTerm,
   careDecision,
   careLadder,
   cleanCareAnswers,
@@ -487,4 +489,45 @@ await test('OG6 care records change nothing else, follow the woodlot’s privacy
     undefined,
   );
   assert.ok(!JSON.stringify(gone).includes('A. Forester'));
+});
+
+await test('OG7 how long protection lasts is recorded as stated; "protected" means recorded and not run out', () => {
+  const f = coop();
+  const set = (extra = {}) =>
+    f.run('set_woodlot_protection', { parcelId: f.mine, kind: 'easement', holder: 'Example Land Trust', source: 'Recorded easement, book 12 page 34', ...extra }, member);
+  assert.deepEqual(Object.keys(PROTECTION_TERMS), ['permanent', 'years', 'unrecorded']);
+  const year = new Date(NOW).getUTCFullYear();
+  // No term stated: stored and counted exactly as before, and never called "for good".
+  set();
+  assert.equal(f.parcel(f.mine).protection.term, undefined);
+  let ladder = careLadder(f.parcel(f.mine), { now: NOW });
+  assert.deepEqual([ladder.steps.protected, ladder.protectionTerm, ladder.protectionEndsYear], [true, 'unrecorded', null]);
+  set({ term: 'unrecorded' });
+  assert.equal(f.parcel(f.mine).protection.term, undefined);
+  // For good.
+  set({ term: 'permanent' });
+  assert.deepEqual(f.parcel(f.mine).protection.term, { permanent: true });
+  ladder = careLadder(f.parcel(f.mine), { now: NOW });
+  assert.deepEqual([ladder.steps.protected, ladder.protectionTerm], [true, 'permanent']);
+  // A term still running.
+  set({ term: 'years', termYears: 30, startYear: year - 5 });
+  assert.deepEqual(f.parcel(f.mine).protection.term, { years: 30, startYear: year - 5 });
+  ladder = careLadder(f.parcel(f.mine), { now: NOW });
+  assert.deepEqual([ladder.steps.protected, ladder.protectionTerm, ladder.protectionEndsYear], [true, 'running', year + 25]);
+  // A term that has ended: the step is open again and the ladder's next step can be it.
+  set({ term: 'years', termYears: 10, startYear: year - 10 });
+  ladder = careLadder(f.parcel(f.mine), { now: NOW });
+  assert.deepEqual([ladder.steps.protected, ladder.protectionTerm, ladder.protectionEndsYear], [false, 'ended', year]);
+  assert.deepEqual(protectionTerm(f.parcel(f.mine).protection, year - 1), { state: 'running', endsYear: year });
+  assert.deepEqual(protectionTerm(undefined, year), { state: 'none', endsYear: null });
+  // Refused: a term that is not a whole number of years, a start in the future, an unknown choice.
+  refuses(() => set({ term: 'years', termYears: 0, startYear: year }), /whole number of years from 1 to 1000/);
+  refuses(() => set({ term: 'years', termYears: 2.5, startYear: year }), /whole number of years/);
+  refuses(() => set({ term: 'years', termYears: 30, startYear: year + 1 }), /start year must be a year from 1800/);
+  refuses(() => set({ term: 'years', termYears: 30 }), /start year/);
+  refuses(() => set({ term: 'forever' }), /Choose how long the protection lasts/);
+  // Changing the kind without restating the term drops the term: it belonged to the old record.
+  set({ term: 'permanent' });
+  set({ kind: 'covenant' });
+  assert.equal(f.parcel(f.mine).protection.term, undefined);
 });
