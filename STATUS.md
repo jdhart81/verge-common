@@ -2,7 +2,9 @@
 
 ## Try it without an account — deployed 8 December 2026
 
-**Production runs v0.11.0, commit `2548822d3cb23ddf6227c8f1826458edd412d81c` on `main`, since 19 December 2026 at 17:52 UTC.** The day's three new woodland screens (shares, the link-kind menu, the proposed loop) pass the local browser check for steward and member, and a label that had landed on the wrong menu is fixed. Receipt: [docs/history/RELEASE_LINK_LABELS_2026-12-19.md](docs/history/RELEASE_LINK_LABELS_2026-12-19.md).
+**Production runs v0.11.0, commit `ea79da87dd2a5258d3fbed63160c7bc8eb34e2cb` on `main`, since 19 December 2026 at 18:36 UTC.** A woodlot's protection can record how long it lasts, for good or for a term of years, and the care ladder reads it; a protection whose term has ended no longer counts (OG7, `lib/woodland-care.mjs`). Receipt: [docs/history/RELEASE_PROTECTION_TERM_2026-12-19.md](docs/history/RELEASE_PROTECTION_TERM_2026-12-19.md).
+
+**Deployed as commit `2548822d3cb23ddf6227c8f1826458edd412d81c` on `main` on 19 December 2026 at 17:52 UTC (since superseded by `ea79da8`, above).** The day's three new woodland screens (shares, the link-kind menu, the proposed loop) pass the local browser check for steward and member, and a label that had landed on the wrong menu is fixed. Receipt: [docs/history/RELEASE_LINK_LABELS_2026-12-19.md](docs/history/RELEASE_LINK_LABELS_2026-12-19.md).
 
 **Deployed as commit `0c379f73678293374305379371afb66e6bfe7c03` on `main` on 19 December 2026 at 17:16 UTC (since superseded by `2548822`, above).** Stewards can ask the engine for one proposed loop for the weakest point of the spine, verified by the network analysis before it is shown (LO1 to LO3, `lib/woodland-spine.mjs`). The card was not opened in a browser before release, and a run's time on the server was not measured. Receipt: [docs/history/RELEASE_PROPOSED_LOOP_2026-12-19.md](docs/history/RELEASE_PROPOSED_LOOP_2026-12-19.md).
 
