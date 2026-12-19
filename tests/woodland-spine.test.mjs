@@ -73,9 +73,8 @@ await test('WS1 the vendored engine is the npm pack of dfm-core 0.4.0 with the u
   assert.equal(pkg.name, '@viridisconservation/dfm-core');
   assert.equal(pkg.version, '0.4.0');
   assert.equal(ENGINE_VERSION, 'dfm-connectivity-0.4.0');
-  // Woodland projects offer the forest link kinds; the engine also takes flat-land ones.
-  assert.deepEqual([...LINK_KINDS], ['ridge', 'valley', 'saddle', 'planned']);
-  assert.ok(LINK_KINDS.every((k) => SPINE_LINK_KINDS.includes(k)));
+  // AT1: woodland projects offer every link kind the engine takes, in the engine's order.
+  assert.deepEqual([...LINK_KINDS], [...SPINE_LINK_KINDS]);
   // A plan checked by the 0.1.0 connectivity engine keeps its meaning: the same input gives the
   // same result and checksum (scripts/dfm-contract-fixture.mjs before this engine).
   const { package: stored, stored: check } = JSON.parse(
@@ -228,7 +227,7 @@ await test('WS4 optional spine settings are kept only when set and validated wit
   );
   assert.match(
     problems({ connectors: [core({ kind: 'bridge' })] }, {}),
-    /ridge, valley or saddle/,
+    /choose what the link follows \(ridge, valley, saddle, slope/,
   );
   assert.equal(problems(watershedLayers().layers, watershedLayers().params), '');
 });

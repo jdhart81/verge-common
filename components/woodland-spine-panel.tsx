@@ -482,7 +482,7 @@ export function WoodlandSpinePanel({
       </div>
       {!lines && (
         <p className="small">
-          A steward adds streams and ridge, valley or saddle links to the
+          A steward adds streams and links (over a ridge or saddle, or along a shoreline, hedgerow or other line) to the
           layers to test the spine as a network.
         </p>
       )}

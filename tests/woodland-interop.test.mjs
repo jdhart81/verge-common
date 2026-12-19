@@ -141,13 +141,13 @@ await test('WS12 an upload says what it leaves out, so nothing in a package is d
   newer.layers.exits = [
     { type: 'Feature', geometry: { type: 'Point', coordinates: [0.001, 0.001] }, properties: { dfm_id: 'exit-north', temp_c: 5 } },
   ];
-  newer.params.gapCrossingM = 40;
-  newer.params.gapCrossingSource = 'Synthetic dispersal study';
+  newer.params.focalGuilds = ['woodland salamanders'];
+  newer.params.retainedShareBand = [0.2, 0.3];
   newer.layers.retained[0].properties.width_estimated = true;
   const notes = importNotes(newer, 'layers');
   assert.equal(notes.length, 3);
   assert.match(notes[0], /the exits layer, which VergeCommon does not use yet/);
-  assert.match(notes[1], /^Settings VergeCommon does not use yet: gapCrossingM, gapCrossingSource\./);
+  assert.match(notes[1], /^Settings VergeCommon does not use yet: focalGuilds, retainedShareBand\./);
   assert.match(notes[2], /^Feature properties VergeCommon does not keep: width_estimated\./);
   // What VergeCommon writes, it reads back with nothing to report; plain GeoJSON is not a package.
   const own = toLandscapePackage({ ...fromLandscapePackage(workspacePackage), boundary: [], treatments: [] });
