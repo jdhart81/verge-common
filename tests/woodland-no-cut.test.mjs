@@ -280,10 +280,12 @@ await test('NC3 a failed plan an old override returned to review cannot be appro
 
 await test('NC4 crown trees are never cut: single-tree selection cannot be permitted; light thinning and blowdown removal can', () => {
   assert.deepEqual([...CROWN_CUT_INTENSITIES], ['single-tree-selection']);
+  // From dfm-core 0.4.0 the engine refuses a crown-tree cut inside a corridor itself, so it is
+  // no longer among its light treatments. VergeCommon's own rule stays: stricter, never looser.
   for (const v of CROWN_CUT_INTENSITIES)
     assert.ok(
-      LIGHT_INTENSITIES.includes(v),
-      `${v} is an engine light treatment`,
+      !LIGHT_INTENSITIES.includes(v),
+      `${v} is not an engine light treatment from 0.4.0`,
     );
   const care = corridorCareIntensities([...LIGHT_INTENSITIES]);
   assert.deepEqual(

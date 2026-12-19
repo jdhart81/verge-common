@@ -145,6 +145,10 @@ export async function woodlandAnalysis(state, userId, data, options) {
   )
     throw new DomainError('Choose a treatment plan.');
   const steward = isSteward(state, userId);
+  if (data.planId != null && kind === 'shares')
+    throw new DomainError(
+      'Shares are of the corridor as mapped; no treatment plan applies to them.',
+    );
   if (data.planId != null && !steward && (kind === 'outlook' || kind === 'frontier'))
     throw new DomainError(
       'Only stewards can apply a treatment plan to the outlook or the build-out. Apply it to the network or climate routes instead.',

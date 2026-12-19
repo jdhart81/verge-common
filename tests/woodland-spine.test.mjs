@@ -1,4 +1,4 @@
-// The old-growth spine in woodland projects (dfm-core 0.3.0; the native old-growth records it
+// The old-growth spine in woodland projects (dfm-core 0.4.0; the native old-growth records it
 // adds are tested in tests/woodland-native.test.mjs). Each test names the invariant it
 // checks: WS1–WS5 in lib/woodland.mjs and lib/woodland-input.mjs, WS4/WS8/WS9/WS11 in
 // lib/woodland-spine.mjs, WS7/WS10 in server/woodland-analysis.mjs and
@@ -46,19 +46,21 @@ import {
 import { watershed, withAges } from './dfm-watershed-fixture.mjs';
 
 const pair = (a, b) => ({ a, b });
-// npm pack of hdfm-framework packages/dfm-core 0.3.0 at f4e22b1 (native old growth: stand
-// origin, native composition and native-only planting, on top of 0.2.0's spine).
-const PACKED_0_3_0_SHA256 =
-  '764ba7329a320f244f8638b38a992f8e5af0c2f12f1cd26bbaee632253136514';
+// npm pack of hdfm-framework packages/dfm-core 0.4.0 (branch engine/release-0.4.0): on top of
+// 0.3.0, the crown-tree refusal, commitment terms, owner shares, lines from elevation, loop
+// proposals and the terrain link kinds. The package is named @viridisconservation/dfm-core and is
+// installed here under @viridis/dfm-core, the name this repository imports.
+const PACKED_0_4_0_SHA256 =
+  'bbfda2404c016cd7887e4650f94a478f49755e2c5ed9a59f6fd149270ce1e226';
 
-await test('WS1 the vendored engine is the npm pack of dfm-core 0.3.0 with the unchanged connectivity check', async () => {
+await test('WS1 the vendored engine is the npm pack of dfm-core 0.4.0 with the unchanged connectivity check', async () => {
   const tgz = await readFile(
-    new URL('../vendor/viridis-dfm-core-0.3.0.tgz', import.meta.url),
+    new URL('../vendor/viridisconservation-dfm-core-0.4.0.tgz', import.meta.url),
   );
   assert.equal(
     createHash('sha256').update(tgz).digest('hex'),
-    PACKED_0_3_0_SHA256,
-    'vendor/ must hold the exact npm pack of hdfm-framework packages/dfm-core 0.3.0',
+    PACKED_0_4_0_SHA256,
+    'vendor/ must hold the exact npm pack of hdfm-framework packages/dfm-core 0.4.0',
   );
   const pkg = JSON.parse(
     await readFile(
@@ -68,8 +70,9 @@ await test('WS1 the vendored engine is the npm pack of dfm-core 0.3.0 with the u
       ),
     ),
   );
-  assert.equal(pkg.version, '0.3.0');
-  assert.equal(ENGINE_VERSION, 'dfm-connectivity-0.3.0');
+  assert.equal(pkg.name, '@viridisconservation/dfm-core');
+  assert.equal(pkg.version, '0.4.0');
+  assert.equal(ENGINE_VERSION, 'dfm-connectivity-0.4.0');
   // Woodland projects offer the forest link kinds; the engine also takes flat-land ones.
   assert.deepEqual([...LINK_KINDS], ['ridge', 'valley', 'saddle', 'planned']);
   assert.ok(LINK_KINDS.every((k) => SPINE_LINK_KINDS.includes(k)));

@@ -379,11 +379,13 @@ await test('NO5 (c) a 0.2.0-style package without the new records gives the same
   // Every analysis and the corridor check: identical apart from the engine version names.
   const same = (now, then, kind) => {
     assert.match(then.engine, /^dfm-(connectivity|spine|outlook)-0\.2\.0$/);
-    assert.equal(now.engine, then.engine.replace('0.2.0', '0.3.0'), kind);
+    assert.equal(now.engine, then.engine.replace('0.2.0', '0.4.0'), kind);
     assert.deepEqual({ ...now, engine: null }, { ...then, engine: null }, kind);
   };
-  for (const kind of SPINE_ANALYSES)
+  // The analyses 0.2.0 had; later ones (shares, from 0.4.0) have no earlier result to equal.
+  for (const kind of SPINE_ANALYSES.filter((k) => before.results[k]))
     same(analyse(f, kind), before.results[kind], kind);
+  assert.deepEqual(Object.keys(before.results).sort(), ['check', 'climate', 'frontier', 'network', 'outlook']);
   const { geometry: _geometry, ...check } = checkConnectivitySync(
     woodlandCheckInput(
       version.layers,

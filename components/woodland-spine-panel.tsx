@@ -103,6 +103,24 @@ type FrontierResult = Base & {
   /** Members other than stewards get the co-op total only (WS8). */
   frontierForStewards?: boolean;
 };
+type SharesRow = {
+  parcel: string;
+  consent: string;
+  areaM2: number;
+  keptM2: number;
+  spineM2: number;
+  workingM2: number;
+  share: number;
+  band?: 'below' | 'within' | 'above';
+};
+type SharesResult = Base & {
+  parcels?: SharesRow[];
+  total?: Omit<SharesRow, 'parcel' | 'consent'> & { parcels: number };
+  parameters?: { retainedShareBand?: number[]; retainedShareBandSource?: string };
+  limitations?: string[];
+  /** Members other than stewards get the co-op total and their own woodlots (SH3). */
+  parcelsForStewards?: boolean;
+};
 type Analysis<R> = {
   kind: string;
   layersVersionId: string;
@@ -119,6 +137,7 @@ type Results = {
   outlook?: Analysis<OutlookResult>;
   climate?: Analysis<ClimateResult>;
   frontier?: Analysis<FrontierResult>;
+  shares?: Analysis<SharesResult>;
 };
 type Kind = keyof Results;
 export type SpineLayers = {
@@ -132,6 +151,7 @@ const LABELS: Record<Kind, string> = {
   outlook: 'Project the years ahead',
   climate: 'Find climate routes',
   frontier: 'Find the next woodlots',
+  shares: 'See what the spine asks of each woodlot',
 };
 const CLIMATE_STATUS: Record<string, string> = {
   route: 'Route to a cooler core',
@@ -318,7 +338,9 @@ export function WoodlandSpinePanel({
   // WS8: the outlook and build-out depend on woodlot consents, so only stewards apply a plan
   // to them; network and climate results never use consents.
   const appliesPlan = (kind: Kind) =>
-    !!planId && (steward || kind === 'network' || kind === 'climate');
+    !!planId &&
+    kind !== 'shares' &&
+    (steward || kind === 'network' || kind === 'climate');
   const run = async (kind: Kind) => {
     setError('');
     setRunning(kind);
@@ -359,7 +381,10 @@ export function WoodlandSpinePanel({
       setError(e instanceof Error ? e.message : String(e));
     }
   };
-  const { network, outlook, climate, frontier } = results;
+  const { network, outlook, climate, frontier, shares } = results;
+  const percent = (v: number) => `${Math.round(v * 100)}%`;
+  const bandWord = (b?: string) =>
+    b === 'below' ? 'below the band' : b === 'above' ? 'above the band' : b === 'within' ? 'within the band' : '';
   const context = (a: Analysis<Base>) =>
     `Reviewed layers ${a.layersVersionId.slice(0, 8)} · ${a.analysisYear}${
       a.planId
@@ -449,7 +474,9 @@ export function WoodlandSpinePanel({
           >
             {kind === 'frontier' && !steward
               ? 'See the committed spine'
-              : LABELS[kind]}
+              : kind === 'shares' && !steward
+                ? 'See the share of land kept'
+                : LABELS[kind]}
           </Button>
         ))}
       </div>
@@ -735,6 +762,59 @@ export function WoodlandSpinePanel({
               : ''}
           </p>
           <Notes result={frontier.result} extra={frontier.warnings} />
+        </article>
+      )}
+
+      {shares && (
+        <article
+          className="network-card mt-4"
+          aria-label="Share of land kept"
+          data-spine-result="shares"
+          data-status={shares.result.status}
+        >
+          <h3>What the spine asks of each woodlot</h3>
+          <p className="muted small">{context(shares)}</p>
+          {shares.result.total && (
+            <p>
+              The mapped corridor and core areas keep{' '}
+              <strong>{percent(shares.result.total.share)}</strong> of the co-op’s
+              mapped woodlots standing ({ha(shares.result.total.keptM2)} of{' '}
+              {ha(shares.result.total.areaM2)}), {bandWord(shares.result.total.band)}.
+              The method designs toward 20 to 30 percent. It is a target to
+              design toward, not a rule, and no woodlot is refused for being
+              outside it.
+            </p>
+          )}
+          {!!shares.result.parcels?.length && (
+            <Table
+              label="Ground kept in each woodlot"
+              nowrap={[0, 1, 2]}
+              head={[
+                'Woodlot',
+                'Kept standing',
+                'Share of the woodlot',
+                'Against 20 to 30 percent',
+                'Consent',
+              ]}
+              rows={shares.result.parcels.map((e) => [
+                label(e.parcel),
+                `${ha(e.keptM2)} of ${ha(e.areaM2)}`,
+                percent(e.share),
+                bandWord(e.band),
+                e.consent === 'covered' ? 'reviewed' : 'none recorded',
+              ])}
+            />
+          )}
+          <p className="small">
+            A spine follows the streams, so it does not fall evenly: a woodlot
+            on a stream keeps more than one on a hilltop. A co-op can use this
+            table to decide how members share what the corridor costs and
+            earns. A share is ground, not timber or value.
+            {shares.result.parcelsForStewards
+              ? ' You see the co-op total and the woodlots you recorded; stewards see every woodlot.'
+              : ''}
+          </p>
+          <Notes result={shares.result} extra={shares.warnings} />
         </article>
       )}
 

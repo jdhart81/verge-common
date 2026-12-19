@@ -9,7 +9,7 @@ Three layers:
 | Layer | What it is | Where |
 | --- | --- | --- |
 | Research | Hierarchical Dendritic Forest Management (HDFM): the manuscript and the experimental Python toolkit | [hdfm-framework](https://github.com/jdhart81/hdfm-framework), `HDFM_FINAL_With_Figures.docx`, `docs/RESEARCH_STATUS.md` |
-| Engine | Dendritic Forest Management (DFM): `dfm-core`, the tested geometry engine | `packages/dfm-core` (vendored here at 0.3.0) |
+| Engine | Dendritic Forest Management (DFM): `dfm-core`, the tested geometry engine | `packages/dfm-core` (vendored here at 0.4.0) |
 | Product | VergeCommon woodland projects and shared project pages | this repository |
 
 ## The five sales points, and what backs each one
@@ -30,7 +30,7 @@ Every result is **structural connectivity only**: not a claim about species move
 | --- | --- |
 | The dendritic pattern is the design philosophy; streams are one of six sources of a branch | The corridor is drafted from streams by order. The engine also accepts ridge, valley, saddle, hedgerow and other links. No route is suggested |
 | A tree-shaped backbone does not divide the land around it; each loop encloses one piece ([*Trees Cannot Cut*](https://doi.org/10.5281/zenodo.21708530), a preprint) | "Test the network" reports loops and weak points. The pieces of land a layout encloses are not counted |
-| 20 to 30 percent of the forest in no-cut backbone | Not reported. A woodland project shows corridor area, not its share of the forest |
+| 20 to 30 percent of the forest in no-cut backbone | Reported per woodlot and for the co-op as the share of mapped woodlot ground kept standing, against the band ([shares](WOODLAND.md#what-the-spine-asks-of-each-woodlot)). It is a share of mapped ground, which may hold fields, not of forest |
 | Never routed through buildings, yards, road surfaces or open water; avoid ground near homes and prime farmland | Roads and open water are removed by the engine. Buildings, yards and farmland are not inputs |
 | An owner's "no" re-routes the backbone | Consent is recorded parcel by parcel and progress is shown. Nothing is re-routed; a steward redraws by hand |
 | Hedges, alley crops and trail corridors carry the connection near settlement | Hedge and windbreak projects exist. They are not yet joined to a woodland project's network |
@@ -62,8 +62,8 @@ These are open, in order of how much they matter to a buyer.
 4. **Widths.** The manuscript calibrates 150 m (small mammals) to 300 m (wide-ranging carnivores). The engine takes whatever width the co-op records with its source and does not compare it with those figures.
 5. **Entropy optimisation.** The manuscript's claim that minimum spanning trees are entropy-optimal has a published [erratum](https://github.com/jdhart81/hdfm-framework/blob/main/docs/HDFM_MANUSCRIPT_ERRATUM.md) and is not peer reviewed. The product does not use it and no sales material should cite it.
 6. **Genetics.** Reconnecting old-growth genetics is the aim. Whether genes flow along a spine is an open field question with a proposed test that has not started.
-7. **Crown trees.** From dfm-core 0.4.0 the engine refuses single-tree selection inside a corridor, as VergeCommon already does (NC4). The copy vendored here is still 0.3.0, which permits it when recorded as permitted; VergeCommon's own rule is what holds until 0.4.0 is vendored. The engine has no way to record which trees a thinning takes, so "beneath the canopy" is a recorded statement, not a measurement.
-8. **Suggested routes.** The definition routes the backbone where habitat value is highest and cost to people is lowest. Nothing here or in the engine chooses a route. The research has a least-cost prototype on synthetic data only.
+7. **Crown trees.** dfm-core 0.4.0, vendored here, refuses single-tree selection inside a corridor itself, as VergeCommon's own rule does (NC4); both now hold. The engine has no way to record which trees a thinning takes, so "beneath the canopy" is a recorded statement, not a measurement.
+8. **Suggested routes.** The definition routes the backbone where habitat value is highest and cost to people is lowest. dfm-core 0.4.0 can read stream, ridge and saddle lines off an elevation grid and can propose loops for weak points, each re-tested before it is offered; neither is offered in VergeCommon yet, and neither weighs habitat value or cost. The research has a least-cost prototype on synthetic data only.
 9. **Scale.** The engine has been run on one town at a time. Across several towns the connection test and the weak-point search do not yet finish with every stream included.
 10. **Wording of "cut".** Engine results call a break in the network a "cut" ("one cut splits linked cores"). On client pages that can read as logging. Prefer "break" or "disturbance" in anything a client reads.
 
