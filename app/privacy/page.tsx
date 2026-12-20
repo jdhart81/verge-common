@@ -229,6 +229,18 @@ export default function PrivacyPage() {
           your own draft, which you save as you would one you drew.
         </p>
         <p>
+          A co-op’s steward can also fetch the public parcel outlines around
+          a woodland project’s corridor lines and store them with that
+          project, so the co-op can see where its corridor plan would cross
+          land whose owner has not joined. For each such parcel VergeCommon
+          stores its outline from the public map and a number, and nothing
+          else: no owner name, address, value or tax identifier is requested
+          or kept. The outlines are shown to that co-op’s members only, are
+          never published, and a steward can remove them at any time. If an
+          outline of your land is held by a co-op and you want it removed,
+          write to the address below.
+        </p>
+        <p>
           Where Design and Manage Pro is offered, payment is taken by Stripe
           on Stripe’s own pages. VergeCommon never sees or stores a card. We
           keep Stripe’s customer and subscription references, whether the

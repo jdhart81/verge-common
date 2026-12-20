@@ -143,6 +143,7 @@ export function WoodlandMapEditor({
   initialParams,
   parcels,
   declined = [],
+  context,
   disabled,
   projectId,
   envelope,
@@ -151,6 +152,8 @@ export function WoodlandMapEditor({
 }: {
   /** Outlines of land whose landowner said no (lib/corridor-reroute.mjs, RR1). */
   declined?: WoodlandFeature[];
+  /** Public parcel outlines kept with the landscape, shown as context (CX8). */
+  context?: number[][][];
   mode: 'layers' | 'plan';
   initialLayers: WoodlandLayers;
   initialParams: WoodlandParams;
@@ -1407,6 +1410,7 @@ export function WoodlandMapEditor({
                   layers={draft.layers}
                   treatments={draft.treatments}
                   parcels={parcels}
+                  context={context}
                   loss={
                     preview?.geometry?.features.filter(
                       (f) => f.properties.dfm_layer === 'connectivity-loss',

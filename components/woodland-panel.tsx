@@ -2,6 +2,10 @@
 // Woodland (DFM) panel: corridor layers and treatment plans. Crown trees are never cut
 // (lib/woodland-no-cut.mjs); override votes from before that rule are shown as history.
 // The server checks every submitted plan; local previews are advisory.
+import {
+  WoodlandContextParcels,
+  type ContextRecord,
+} from '@/components/woodland-context-parcels';
 import { lazy, Suspense, useId, useState } from 'react';
 import { Button } from '@/components/ui/button';
 import {
@@ -107,6 +111,8 @@ export type WoodlandState = {
   treatmentPlans?: Plan[];
   /** Recreation uses along the corridor, as this viewer may see them (RC8). */
   corridorUses?: CorridorUse[];
+  /** Public parcel outlines kept with a landscape (CX2, lib/context-parcels.mjs). */
+  contextParcels?: ContextRecord[];
   /** Corridor progress by woodland project, as this viewer may see it (CP2). */
   corridorProgress?: Record<string, CorridorProgress>;
 };
@@ -234,6 +240,8 @@ export function WoodlandPanel({
         </p>
       </section>
     );
+  const contextRecord =
+    (state.contextParcels ?? []).find((r) => r.projectId === projectId) ?? null;
   const versions = (state.woodlandLayers ?? []).filter(
     (v) => v.projectId === projectId,
   );
@@ -434,6 +442,7 @@ export function WoodlandPanel({
                 }) as WoodlandParams
             }
             parcels={reference}
+            context={contextRecord?.outlines}
             declined={
               (steward
                 ? declinedLand(state, projectId)
@@ -446,6 +455,15 @@ export function WoodlandPanel({
           />
         </>
       )}
+      <WoodlandContextParcels
+        key={projectId + 'context'}
+        projectId={projectId}
+        layers={current?.layers ?? null}
+        record={contextRecord}
+        steward={steward}
+        disabled={disabled}
+        mutate={mutate}
+      />
       {current?.layers && (
         <Suspense fallback={<p className="small">Loading spine tools…</p>}>
           <WoodlandSpinePanel
@@ -479,6 +497,7 @@ export function WoodlandPanel({
         <WoodlandMapEditor
           key={projectId + current.id + 'plan'}
           mode="plan"
+          context={contextRecord?.outlines}
           projectId={projectId}
           initialLayers={current.layers as WoodlandLayers}
           initialParams={current.params}

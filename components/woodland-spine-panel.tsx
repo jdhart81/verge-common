@@ -167,6 +167,23 @@ type LandscapeResult = Base & {
     branches: string[];
   }[];
   limitations?: string[];
+  /** Public parcel outlines kept with the landscape, apart from the woodlots (CX5). */
+  public?: {
+    stored: number;
+    joined: number;
+    notJoined: number;
+    crossed: number;
+    planHa: number;
+    woodlotPlanHa: number;
+    rows: {
+      id: string;
+      areaHa: number;
+      planHa: number;
+      shareOfParcel: number;
+      shareOfPlan: number;
+      branches: number;
+    }[];
+  };
   /** Members other than stewards get the landscape's numbers and their own woodlots (LA4). */
   parcelsForStewards?: boolean;
 };
@@ -940,6 +957,58 @@ export function WoodlandSpinePanel({
                 String(e.branches.length),
               ])}
             />
+          )}
+          {landscape.result.public && (
+            <div data-landscape-public>
+              <p>
+                Of the {landscape.result.public.stored} public parcel outlines
+                stored for this landscape, the plan crosses{' '}
+                <strong>{landscape.result.public.crossed}</strong> whose owners
+                have not joined, carrying{' '}
+                {landscape.result.public.planHa.toLocaleString(undefined, {
+                  maximumFractionDigits: 0,
+                })}{' '}
+                ha of it. {landscape.result.public.joined}{' '}
+                {landscape.result.public.joined === 1
+                  ? 'outline is'
+                  : 'outlines are'}{' '}
+                covered by a member’s woodlot and counted there
+                {landscape.result.public.woodlotPlanHa > 0
+                  ? ` (${landscape.result.public.woodlotPlanHa.toLocaleString(undefined, { maximumFractionDigits: 0 })} ha of the plan)`
+                  : ''}
+                .
+              </p>
+              {!!landscape.result.public.rows.length && (
+                <Table
+                  label="Public parcels the plan asks most of"
+                  nowrap={[0, 1, 2, 3]}
+                  head={[
+                    'Public parcel',
+                    'Corridor on it',
+                    'Share of the parcel',
+                    'Its part of the plan',
+                    'Branches crossing it',
+                  ]}
+                  rows={landscape.result.public.rows.map((e) => [
+                    `No. ${e.id.replace('public:', '')}`,
+                    `${e.planHa.toFixed(1)} of ${e.areaHa.toFixed(1)} ha`,
+                    percent(e.shareOfParcel),
+                    percent(e.shareOfPlan),
+                    String(e.branches),
+                  ])}
+                />
+              )}
+              <p className="small">
+                A public parcel is a shape from the tax map and a number.
+                Nothing about its owner is held, and nothing here is agreed by
+                them: it shows where the plan would need a neighbour.
+                {landscape.result.public.rows.length <
+                  landscape.result.public.crossed &&
+                !landscape.result.parcelsForStewards
+                  ? ` The ${landscape.result.public.rows.length} the plan asks most of are listed.`
+                  : ''}
+              </p>
+            </div>
           )}
           <p className="small">
             The plan comes first and each woodlot’s part of it second. An owner

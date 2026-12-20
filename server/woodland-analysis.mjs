@@ -12,6 +12,7 @@
 //       whether the land under it is committed. Network and climate results never use consents.
 //   WS10 Results are cached by analysis and exact input, for every viewer alike; the per-viewer
 //       reduction happens after the cache, so a cached result never crosses that boundary.
+import { contextForLandscape, contextRecord } from '../lib/context-parcels.mjs';
 import { membership, isSteward, applyCommand } from '../lib/network.mjs';
 import { DomainError } from '../lib/domain-error.mjs';
 import { CHECK_DEFERRED, deferredCheckInput } from '../lib/woodland.mjs';
@@ -178,7 +179,22 @@ export async function woodlandAnalysis(state, userId, data, options) {
   } catch (error) {
     throw new DomainError(error.message, error.status ?? 400);
   }
-  const { input, context } = prepared;
+  let { input } = prepared;
+  const { context } = prepared;
+  // CX5, CX6: only the landscape plan sees the project's public parcel outlines, and only
+  // those no member's woodlot covers.
+  if (kind === 'landscape') {
+    const record = contextRecord(state, data.projectId);
+    if (record) {
+      const pub = contextForLandscape(record, input.parcels);
+      input = {
+        ...input,
+        publicParcels: pub.features,
+        publicStored: record.outlines.length,
+        publicJoined: pub.joined,
+      };
+    }
+  }
   const key = await inputKey(kind, input);
   let result = cache.get(key);
   if (result) cache.delete(key);
