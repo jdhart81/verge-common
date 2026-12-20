@@ -4,6 +4,7 @@ import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import type { GeoJSONSource, Map as LibreMap, Marker } from 'maplibre-gl';
 import { Button } from '@/components/ui/button';
 import { boundaryFeatures } from '@/lib/boundary-editor.mjs';
+type Point = number[];
 import { browserTimeZone, mapStart } from '@/lib/map-start.mjs';
 import { PHOTO_SOURCE } from '@/lib/land-overlay.mjs';
 import {
@@ -18,8 +19,24 @@ import {
   tapGate,
 } from '@/lib/draw-land.mjs';
 import { PHOTO_OUTSIDE, surveyCovers } from '@/lib/coverage.mjs';
+import {
+  PARCELS_BEFORE,
+  PARCELS_DRAFT,
+  PARCELS_LABEL,
+  PARCELS_OUTSIDE,
+  PARCELS_ZOOM,
+  PARCEL_MIN_ZOOM,
+  chosenNote,
+  outlineAt,
+  outlineForDraft,
+  parcelBox,
+  parcelQuery,
+  parcelSource,
+  parcelsFromAnswer,
+  parcelsNote,
+} from '@/lib/public-parcels.mjs';
+type Outline = { ring: Point[]; holes: number; pieces: number };
 
-type Point = number[];
 type Props = {
   points: Point[];
   // The parcel's latest saved boundary, drawn dashed so the map opens on the land.
@@ -39,6 +56,9 @@ type Props = {
   onAdd: (point: Point) => void;
   onMove: (index: number, point: Point) => void;
   onSelect: (index: number) => void;
+  // PP1 to PP7 (lib/public-parcels.mjs): offer public parcel lines to start the outline from.
+  // Called with the chosen outline as boundary text, only while there are no corners.
+  onOutline?: (text: string) => void;
 };
 
 export function BoundaryMap(props: Props) {
@@ -53,6 +73,80 @@ export function BoundaryMap(props: Props) {
   const [photo, setPhoto] = useState(false);
   const [photoOutside, setPhotoOutside] = useState(false);
   const [locateFailed, setLocateFailed] = useState(false);
+  // PP4: fetched outlines live here, in this browser, and nowhere else.
+  const outlines = useRef<Outline[]>([]);
+  const [choosing, setChoosing] = useState(false);
+  const [parcelBusy, setParcelBusy] = useState(false);
+  const [parcelWords, setParcelWords] = useState('');
+  const choosingNow = useRef(false);
+  useLayoutEffect(() => {
+    choosingNow.current = choosing;
+  }, [choosing]);
+  const showParcels = async () => {
+    const m = map.current;
+    if (!m || !latest.current.onOutline) return;
+    const centre = m.getCenter();
+    const source = parcelSource([centre.lng, centre.lat]);
+    // PP3: no request where no source covers; PP6: never over corners the member placed
+    if (!source) return setParcelWords(PARCELS_OUTSIDE);
+    if (latest.current.points.length) return setParcelWords(PARCELS_DRAFT);
+    if (m.getZoom() < PARCEL_MIN_ZOOM) return setParcelWords(PARCELS_ZOOM);
+    setParcelBusy(true);
+    setParcelWords('Asking for the parcel outlines…');
+    try {
+      const response = await fetch(
+        parcelQuery(source, parcelBox([centre.lng, centre.lat])),
+      );
+      if (!response.ok) throw new Error('refused');
+      const answer = parcelsFromAnswer(await response.json());
+      outlines.current = answer.outlines as Outline[];
+      const data = {
+        type: 'FeatureCollection',
+        features: outlines.current.map((o) => ({
+          type: 'Feature',
+          properties: {},
+          geometry: { type: 'LineString', coordinates: [...o.ring, o.ring[0]] },
+        })),
+      } as Parameters<GeoJSONSource['setData']>[0];
+      if (map.current !== m) return;
+      const existing = m.getSource('parcels') as GeoJSONSource | undefined;
+      if (existing) void existing.setData(data);
+      else {
+        m.addSource('parcels', {
+          type: 'geojson',
+          data,
+          attribution: source.credit,
+        });
+        m.addLayer(
+          {
+            id: 'parcels-line',
+            type: 'line',
+            source: 'parcels',
+            paint: { 'line-color': '#b45309', 'line-width': 1.5 },
+          },
+          'boundary-fill',
+        );
+      }
+      setChoosing(outlines.current.length > 0);
+      setParcelWords(parcelsNote(source, answer));
+    } catch {
+      setParcelWords(
+        'The parcel map did not answer. Try again, or draw your outline by tapping its corners.',
+      );
+    } finally {
+      setParcelBusy(false);
+    }
+  };
+  const hideParcels = () => {
+    outlines.current = [];
+    setChoosing(false);
+    void (
+      map.current?.getSource('parcels') as GeoJSONSource | undefined
+    )?.setData({
+      type: 'FeatureCollection',
+      features: [],
+    });
+  };
   useLayoutEffect(() => {
     latest.current = props;
   }, [props]);
@@ -164,8 +258,26 @@ export function BoundaryMap(props: Props) {
           setReady(true);
         });
         instance.on('click', (event) => {
-          if (!latest.current.drawing || latest.current.disabled) return;
           const point = [event.lngLat.wrap().lng, event.lngLat.lat];
+          // PP5, PP6: while choosing, a tap picks a public outline and never adds a corner
+          if (choosingNow.current) {
+            if (latest.current.disabled || latest.current.points.length) return;
+            const index = outlineAt(outlines.current, point);
+            if (index < 0)
+              return setParcelWords(
+                'No public outline there. Tap inside one of the orange outlines, or stop and draw your own.',
+              );
+            try {
+              const draft = outlineForDraft(outlines.current[index]);
+              latest.current.onOutline?.(draft.text);
+              hideParcels();
+              setParcelWords(chosenNote(draft));
+            } catch (e) {
+              setParcelWords((e as Error).message);
+            }
+            return;
+          }
+          if (!latest.current.drawing || latest.current.disabled) return;
           if (!latest.current.tapToDraw) return latest.current.onAdd(point);
           // PH1: below DRAW_MIN_ZOOM a tap only says to zoom in
           if (!instance || !tapAddsCorner({ zoom: instance.getZoom() })) {
@@ -216,8 +328,11 @@ export function BoundaryMap(props: Props) {
     void (instance.getSource('boundary') as GeoJSONSource)?.setData(
       boundaryFeatures(props.points) as Parameters<GeoJSONSource['setData']>[0],
     );
-    instance.getCanvas().style.cursor =
-      props.drawing && !props.disabled ? 'crosshair' : '';
+    instance.getCanvas().style.cursor = choosing
+      ? 'pointer'
+      : props.drawing && !props.disabled
+        ? 'crosshair'
+        : '';
     markers.current.forEach((marker) => marker.remove());
     markers.current = [];
     void import('maplibre-gl').then(({ Marker }) => {
@@ -256,7 +371,7 @@ export function BoundaryMap(props: Props) {
     return () => {
       cancelled = true;
     };
-  }, [props.points, props.drawing, props.disabled, ready]);
+  }, [props.points, props.drawing, props.disabled, ready, choosing]);
 
   useEffect(() => {
     if (!ready || !map.current) return;
@@ -328,11 +443,31 @@ export function BoundaryMap(props: Props) {
             {photo ? 'Street map' : 'Aerial photo'}
           </Button>
         )}
+        {props.onOutline && (
+          <Button
+            type="button"
+            variant={choosing ? 'default' : 'outline'}
+            aria-pressed={choosing}
+            disabled={!ready || parcelBusy || props.disabled}
+            data-parcel-lines
+            onClick={() => {
+              if (choosing) {
+                hideParcels();
+                setParcelWords('');
+              } else void showParcels();
+            }}
+          >
+            {choosing ? 'Stop choosing a parcel line' : PARCELS_LABEL}
+          </Button>
+        )}
         {error && (
           <Button
             type="button"
             variant="outline"
             onClick={() => {
+              outlines.current = [];
+              setChoosing(false);
+              setParcelWords('');
               setReady(false);
               setPhoto(false);
               setError('');
@@ -377,6 +512,11 @@ export function BoundaryMap(props: Props) {
             </output>
           )}
         </div>
+      )}
+      {props.onOutline && (
+        <p className="small" aria-live="polite" data-parcel-note>
+          {parcelWords || PARCELS_BEFORE}
+        </p>
       )}
       {props.photoToggle && !photo && (
         <p className="small" data-photo-note>
