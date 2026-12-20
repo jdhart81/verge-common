@@ -1,4 +1,4 @@
-## Unreleased (20 December 2026): a real valley's branches fit
+## v0.11.0 — a real valley's branches fit (deployed 20 December 2026, 13:12 UTC, commit `7c0b4eb`)
 
 - **Stream allowance 24 KB (was 12 KB); corridor layers 200 KB per version (was 150 KB); layer history 600 KB (was 450 KB).** With the old figures a project held only a valley's trunk: for 7 km of the Mad River valley at Moretown, 31 stream lines of one stream order. It now holds 61, stream order 3 and up.
 - **Why now.** The limit is set by analysis time on the production server. Engine 0.4.1 to 0.4.3 give the same answers much faster: on 166 KB of real valley the slowest job takes 13.4 s there against a 25 s deadline, where the network test alone took 115.7 s on half that. Measurements and what bounds the new limit are in `docs/WOODLAND.md`, Limits.
