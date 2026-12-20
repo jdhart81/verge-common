@@ -50,20 +50,20 @@ const pair = (a, b) => ({ a, b });
 // 0.3.0, the crown-tree refusal, commitment terms, owner shares, lines from elevation, loop
 // proposals and the terrain link kinds. The package is named @viridisconservation/dfm-core and is
 // installed here under @viridis/dfm-core, the name this repository imports.
-// 0.4.1 and 0.4.2 change no answer: they make the network analysis about ten times faster on
+// 0.4.1 to 0.4.3 change no answer: they make the network analysis about ten times faster on
 // real ground (each core's reach worked out once; test disturbances linked over their own rows;
 // polygons cut by a box without the general clipper; local exact re-tests). Results still carry 0.4.0.
-const PACKED_0_4_2_SHA256 =
-  '2977daa2be59cc3d00f20c4e0b7a1cc534b57c82fa6fd300d6049f2fdeea1c32';
+const PACKED_0_4_3_SHA256 =
+  'f3abddd830d8cc89a11aab603b3c833a1061064d0484bfe9df0550c8ac757292';
 
-await test('WS1 the vendored engine is the npm pack of dfm-core 0.4.2 with the unchanged connectivity check', async () => {
+await test('WS1 the vendored engine is the npm pack of dfm-core 0.4.3 with the unchanged connectivity check', async () => {
   const tgz = await readFile(
-    new URL('../vendor/viridisconservation-dfm-core-0.4.2.tgz', import.meta.url),
+    new URL('../vendor/viridisconservation-dfm-core-0.4.3.tgz', import.meta.url),
   );
   assert.equal(
     createHash('sha256').update(tgz).digest('hex'),
-    PACKED_0_4_2_SHA256,
-    'vendor/ must hold the exact npm pack of hdfm-framework packages/dfm-core 0.4.2',
+    PACKED_0_4_3_SHA256,
+    'vendor/ must hold the exact npm pack of hdfm-framework packages/dfm-core 0.4.3',
   );
   const pkg = JSON.parse(
     await readFile(
@@ -74,7 +74,7 @@ await test('WS1 the vendored engine is the npm pack of dfm-core 0.4.2 with the u
     ),
   );
   assert.equal(pkg.name, '@viridisconservation/dfm-core');
-  assert.equal(pkg.version, '0.4.2');
+  assert.equal(pkg.version, '0.4.3');
   assert.equal(ENGINE_VERSION, 'dfm-connectivity-0.4.0');
   // AT1: woodland projects offer every link kind the engine takes, in the engine's order.
   assert.deepEqual([...LINK_KINDS], [...SPINE_LINK_KINDS]);

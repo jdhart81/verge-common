@@ -3,6 +3,8 @@
 //  order, none guessed; PS3 fits its budget, smallest left out first and said; PS4 a draft like
 //  any other; PS5 hand-drawn streams kept; PS6 public domain, credited on each line.
 import test from 'node:test';
+import { STREAM_BUDGET_BYTES as BUDGET } from '../lib/public-streams.mjs';
+import { WOODLAND_LIMITS } from '../lib/woodland.mjs';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { deriveSpine } from '@viridis/dfm-core';
@@ -97,4 +99,13 @@ await test('PS7 pieces of one stream are joined where two meet, and never across
   assert.equal(other.streams.length, 2, 'a change of order is never joined');
   const ends = (streams) => streams.flatMap((f) => [f.geometry.coordinates[0], f.geometry.coordinates.at(-1)]).map(String).toSorted();
   assert.ok(ends(made.streams).filter((p) => p === String(c)).length === 3, 'every line still meets at the confluence');
+});
+
+await test('PS-limits the stream allowance leaves room for the corridors drafted along the lines', () => {
+  // Set together on 20 December 2026 from server timings (docs/WOODLAND.md, Limits). Corridors
+  // weigh about six and a half times their lines once stored; cores, roads and the rest need room too.
+  assert.equal(BUDGET, 24_000);
+  assert.equal(WOODLAND_LIMITS.layerBytes, 200_000);
+  assert.equal(WOODLAND_LIMITS.layerHistoryBytes, 3 * WOODLAND_LIMITS.layerBytes);
+  assert.ok(BUDGET * 7.5 + 15_000 <= WOODLAND_LIMITS.layerBytes);
 });

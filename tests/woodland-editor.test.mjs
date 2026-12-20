@@ -276,11 +276,11 @@ await test('M5 exact bytes, 150k/40k, 400 features, 50 units and strict full-bod
   const big = {
     ...l,
     retained: [
-      { ...valid('retained'), properties: { name: 'x'.repeat(150000) } },
+      { ...valid('retained'), properties: { name: 'x'.repeat(200000) } },
     ],
   };
   assert.ok(
-    sizeReport('layers', big, [], {}).problems.some((p) => /150000/.test(p)),
+    sizeReport('layers', big, [], {}).problems.some((p) => /200000/.test(p)),
   );
   assert.ok(
     sizeReport(
