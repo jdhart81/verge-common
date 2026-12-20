@@ -81,6 +81,7 @@ export function DrawLand({
               onChange(movedCorner(value, index, point))
             }
             onSelect={() => {}}
+            onOutline={onChange}
           />
           {zoomHint ? (
             <p className="draw-land-words" aria-live="polite" data-zoom-hint>

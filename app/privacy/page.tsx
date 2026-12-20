@@ -218,6 +218,17 @@ export default function PrivacyPage() {
           across; the streams are worked out in the browser.
         </p>
         <p>
+          Where a public parcel map is offered (Vermont so far), pressing
+          “Show public parcel lines” makes your browser ask the Vermont
+          Center for Geographic Information, whose parcel map is hosted by
+          Esri, for the parcel outlines in a box about 2 km across around the
+          middle of your map. They receive your IP address and that box. Only
+          outlines are asked for: no owner names, addresses or values reach
+          your browser. The outlines are drawn in your browser and are not
+          sent to VergeCommon or kept; only an outline you choose becomes
+          your own draft, which you save as you would one you drew.
+        </p>
+        <p>
           Where Design and Manage Pro is offered, payment is taken by Stripe
           on Stripe’s own pages. VergeCommon never sees or stores a card. We
           keep Stripe’s customer and subscription references, whether the

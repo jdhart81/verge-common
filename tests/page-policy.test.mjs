@@ -7,6 +7,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
+import { PARCEL_SOURCES } from '../lib/public-parcels.mjs';
 import { DATA_HOSTS, MAP_HOSTS, PAGE_POLICY, applyPagePolicy, policyHeader } from '../self-hosted/page-policy.mjs';
 import { PHOTO_SOURCE } from '../lib/land-overlay.mjs';
 import { STREAM_SOURCE } from '../lib/public-streams.mjs';
@@ -45,7 +46,8 @@ await test('SP3 this site only, apart from the map hosts', () => {
   // BP9: forms go to this site, plus Stripe's own checkout and portal that the Pro form is redirected to
   assert.deepEqual(rules['form-action'], ["'self'", 'https://checkout.stripe.com', 'https://billing.stripe.com']);
   const STRIPE = ['https://checkout.stripe.com', 'https://billing.stripe.com'];
-  const outside = PAGE_POLICY.match(/https:\/\/[a-z0-9.-]+/g);
+  // An address may carry a folder (the parcel map's one organisation on a shared host), so whole addresses are compared
+  const outside = PAGE_POLICY.match(/https:\/\/[A-Za-z0-9./-]+/g);
   assert.deepEqual([...new Set(outside)].sort(), [...DATA_HOSTS, ...STRIPE].sort());
   assert.ok(!PAGE_POLICY.includes('*'));
   // outside hosts appear only for pictures and requests
@@ -60,5 +62,8 @@ await test('SP4 the hosts are the ones the app’s screens name', () => {
   assert.ok(DATA_HOSTS.includes(ELEVATION_SOURCE.host));
   // One bucket's own host name, not all of Amazon S3.
   assert.equal(ELEVATION_SOURCE.host, 'https://elevation-tiles-prod.s3.amazonaws.com');
-  assert.equal(DATA_HOSTS.length, 4);
+  // PP4: one organisation's folder on Esri's shared host, not the whole host.
+  assert.ok(DATA_HOSTS.includes(PARCEL_SOURCES[0].host));
+  assert.match(PARCEL_SOURCES[0].host, /^https:\/\/services1\.arcgis\.com\/[A-Za-z0-9]+\/$/);
+  assert.equal(DATA_HOSTS.length, 5);
 });

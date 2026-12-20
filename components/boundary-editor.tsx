@@ -171,6 +171,10 @@ export function BoundaryEditor({
               onAdd={(p) => update(p)}
               onMove={(i, p) => update(p, i)}
               onSelect={select}
+              onOutline={(text) => {
+                change(text);
+                setSelected(-1);
+              }}
             />
             <p className="small mt-2">
               {drawing
