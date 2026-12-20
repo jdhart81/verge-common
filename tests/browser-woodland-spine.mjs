@@ -477,6 +477,34 @@ try {
   // Nothing was saved by reading: the stored layers are as they were (EL6).
   assert.equal((await state(steward)).state.woodlandLayers.at(-1).layers.streams.length, before);
   mark(`EL1-EL6 ${added} stream lines read from ${tiles} mocked elevation tiles, replaced on a second read, nothing saved`);
+  // EA1 to EA6: a steward drafts member-pool shares from the corridor each member carries.
+  await steward.goto(base + '/workspace/?coop=' + coop);
+  await steward.getByRole('tab', { name: 'Get started', exact: true }).click();
+  await steward.getByRole('button', { name: 'Open Governance', exact: true }).click();
+  const shareCard = steward.locator('[data-corridor-shares]');
+  await shareCard.getByText('Nothing is adopted until the members vote', { exact: false }).waitFor();
+  const proposalsBefore = (await state(steward)).state.proposals.length;
+  await shareCard.locator('[data-corridor-shares-work]').click();
+  const shareDraft = shareCard.locator('[data-corridor-shares-draft]');
+  await shareDraft.waitFor({ timeout: 45000 });
+  const shareRows = await shareDraft.locator('tbody tr').evaluateAll((rows) => rows.map((r) => [...r.children].map((c) => c.textContent?.trim())));
+  assert.equal(shareRows.length, 3, 'one row for each active member');
+  const percents = shareRows.map((r) => Number(r[3].replace('%', '')));
+  assert.ok(Math.abs(percents.reduce((a, b) => a + b, 0) - 100) < 0.005, percents.join());
+  assert.ok(shareRows.some((r) => Number(r[1]) > 0));
+  assert.match((await shareDraft.innerText()).replace(/\s+/g, ' '), /Not counted, because there is no current reviewed consent: Woodlot \d/);
+  await shareDraft.locator('[data-corridor-shares-use]').click();
+  const charter = steward.locator('form.action-form').filter({ hasText: 'Propose allocation charter' });
+  await steward.waitForFunction(() => [...document.querySelectorAll('form.action-form input')].some((i) => i.value.startsWith('Corridor shares for ')));
+  assert.equal(await charter.getByLabel('Policy title', { exact: true }).inputValue(), 'Corridor shares for Synthetic watershed spine');
+  const basis = await charter.locator('textarea[name="text"]').inputValue();
+  assert.match(basis, /hectares of reviewed retained corridor and core area on woodlots with a current reviewed consent/);
+  assert.match(basis, /stays protected whatever position that member takes on the landscape plan/);
+  const filled = await charter.locator('input[name^="share_"]').evaluateAll((inputs) => inputs.map((i) => Number(i.value)));
+  assert.deepEqual(filled.slice().sort(), percents.slice().sort());
+  assert.equal((await state(steward)).state.proposals.length, proposalsBefore, 'drafting opens no vote');
+  await shareCard.screenshot({ path: out + '/corridor-share-draft.png' });
+  mark('EA1-EA6 a steward drafts shares from the corridor each member carries; the form is filled with the basis written out, and no vote is opened');
   assert.deepEqual(errors, []);
   assert.deepEqual(consoleErrors, []);
   assert.deepEqual(external, []);
