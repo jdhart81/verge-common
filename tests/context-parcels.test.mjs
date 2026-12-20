@@ -177,7 +177,8 @@ await test('CX5 a public outline is context: only the landscape plan sees it, an
   // Only the landscape job reads the stored record.
   const server = read('../server/woodland-analysis.mjs');
   assert.equal(server.match(/contextRecord\(/g).length, 1);
-  assert.match(server, /if \(kind === 'landscape'\) \{\s+const record = contextRecord\(/);
+  assert.ok(server.indexOf("if (kind === 'landscape') {") > 0 && server.indexOf("if (kind === 'landscape') {") < server.indexOf('contextRecord(state'));
+  assert.equal(server.match(/if \(kind === 'landscape'\) \{/g).length, 1);
   for (const file of ['../lib/woodland-input.mjs', '../lib/woodland-no-cut.mjs', '../lib/woodland-progress.mjs'])
     assert.ok(!/contextParcels|context-parcels/.test(read(file)), file);
 });

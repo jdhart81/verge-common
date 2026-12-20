@@ -379,6 +379,42 @@ try {
   assert.ok(!/Woodlot [12356789]\b/.test(memberLandscapeText.replace(/Woodlot 4|Woodlot 5/g, '')), 'no other woodlot names');
   await memberLandscape.getByText('You see the landscape’s numbers and the woodlots you recorded', { exact: false }).waitFor();
   mark('LA4 a member sees the landscape plan’s numbers and only their own woodlots');
+  // ND1 to ND5: the member leaves a branch off their own woodlot and sees what it costs the whole.
+  const node = memberLandscape.locator('[data-node]').first();
+  assert.match(await node.locator('h4').innerText(), /^Woodlot [45]: the branches on your land$/);
+  assert.equal(await memberLandscape.locator('[data-landscape-changes]').count(), 0);
+  await memberLandscape.locator('[data-node-note]').getByText('It does not change the reviewed corridor layers or any harvest check', { exact: false }).waitFor();
+  const layersBefore = JSON.stringify((await state(member)).state.woodlandLayers);
+  await node.locator('[data-node-branch]').first().getByRole('button', { name: 'Leave it off my land', exact: true }).click();
+  const cost = member.locator('[data-spine-result="landscape"] [data-landscape-changes]');
+  await cost.waitFor({ timeout: 45000 });
+  const costText = (await cost.innerText()).replace(/\s+/g, ' ');
+  assert.match(costText, /Owners have switched one branch off on their own land\. That takes \d+\.\d ha of corridor out there and leaves \d+\.\d ha upstream cut off from the spine\./);
+  assert.match(costText, /The whole plan is \d+% of the landscape; what stays joined is \d+%\./);
+  const changedNode = member.locator('[data-spine-result="landscape"] [data-node]').first();
+  assert.equal(await changedNode.locator('[data-node-branch][data-off="true"]').count(), 1);
+  assert.match((await changedNode.innerText()).replace(/\s+/g, ' '), /your woodlot carries \d+\.\d ha of corridor where the plan asks \d+\.\d ha/);
+  const held = (await state(member)).state;
+  assert.equal(held.nodeChanges.length, 1);
+  assert.deepEqual(Object.keys(held.nodeChanges[0]).sort(), ['at', 'branch', 'id', 'parcelId', 'projectId']);
+  assert.equal(JSON.stringify(held.woodlandLayers), layersBefore, 'the reviewed layers are untouched');
+  await member.locator('[data-spine-result="landscape"]').screenshot({ path: out + '/member-node-change.png' });
+  mark('ND1/ND3/ND5 a member leaves a branch off their own woodlot: the cost to the whole is shown and the reviewed layers are untouched');
+  // The steward sees the cost and which woodlot left a branch off, and is offered no change on it.
+  const stewardAfter = await runAnalysis(steward, 'See the plan for the whole landscape', 'landscape');
+  await stewardAfter.locator('[data-landscape-changes]').waitFor();
+  const changedId = held.nodeChanges[0].parcelId;
+  assert.equal(await stewardAfter.locator(`[data-node="${changedId}"]`).count(), 0);
+  assert.ok((await stewardAfter.locator('[data-node]').count()) >= 1, 'the steward is offered changes on the woodlots the steward recorded');
+  const leftOff = await stewardAfter.locator('table').first().locator('tbody tr').evaluateAll((rows) => rows.map((r) => r.lastElementChild?.textContent?.trim()));
+  assert.deepEqual(leftOff.filter((v) => v === '1').length, 1);
+  const refusedChange = await steward.request.post(base + '/api/workspaces', { headers: { Origin: base }, data: { id: coop, version: (await state(steward)).version, op: 'set_node_change', payload: { parcelId: changedId, branch: held.nodeChanges[0].branch, off: false }, requestId: crypto.randomUUID() } });
+  assert.equal(refusedChange.status(), 403);
+  mark('ND1/ND5 a steward sees the cost and which woodlot left a branch off, and cannot change another member’s woodlot');
+  await member.locator('[data-spine-result="landscape"] [data-node-branch][data-off="true"]').getByRole('button', { name: 'Put it back', exact: true }).click();
+  await member.locator('[data-spine-result="landscape"] [data-landscape-changes]').waitFor({ state: 'detached', timeout: 45000 });
+  assert.equal((await state(member)).state.nodeChanges, undefined);
+  mark('ND2 putting the branch back removes the record and the plan is whole again');
   await member.setViewportSize({ width: 390, height: 844 });
   await member.locator('[data-woodland-spine]').scrollIntoViewIfNeeded();
   assert.ok(
