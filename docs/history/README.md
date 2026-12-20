@@ -36,6 +36,7 @@ Point-in-time receipts and reviews, preserved unchanged as the audit record. The
 | 2026-12-19 | [Link kinds read in words; the browser check covers the day's three cards](RELEASE_LINK_LABELS_2026-12-19.md) |
 | 2026-12-19 | [How long a protection lasts](RELEASE_PROTECTION_TERM_2026-12-19.md) |
 | 2026-12-19 | [Stream lines read from public elevation](RELEASE_STREAMS_FROM_ELEVATION_2026-12-19.md) |
+| 2026-12-20 | [Engine 0.4.1 and lighter drafted corridors](RELEASE_ENGINE_SPEED_2026-12-20.md) |
 | 2026-12-02 | [dendriticforest.com: crown-tree wording](DEPLOYMENT_DFM_SITE_2026-12-02.md)                                                                                                                                                                                                                                                |
 | 2026-12-01 | [Crown trees never cut, and old-growth care per woodlot](RELEASE_CROWN_TREES_CARE_2026-12-01.md)                                                                                                                                                                                                                            |
 | 2026-11-30 | [Shared projects: read-only client project pages by private link](RELEASE_SHARED_PROJECTS_2026-11-30.md)                                                                                                                                                                                                                    |
