@@ -50,17 +50,19 @@ const pair = (a, b) => ({ a, b });
 // 0.3.0, the crown-tree refusal, commitment terms, owner shares, lines from elevation, loop
 // proposals and the terrain link kinds. The package is named @viridisconservation/dfm-core and is
 // installed here under @viridis/dfm-core, the name this repository imports.
-const PACKED_0_4_0_SHA256 =
-  'bbfda2404c016cd7887e4650f94a478f49755e2c5ed9a59f6fd149270ce1e226';
+// 0.4.1 changes no answer: it works out each core's reach once per network analysis, which makes
+// the weak-point search about four times faster on real ground. Results still carry 0.4.0.
+const PACKED_0_4_1_SHA256 =
+  '45ed4e2fe63f276b9fb221b979b693026e57df1c12ee650eb5ce310d8995b209';
 
-await test('WS1 the vendored engine is the npm pack of dfm-core 0.4.0 with the unchanged connectivity check', async () => {
+await test('WS1 the vendored engine is the npm pack of dfm-core 0.4.1 with the unchanged connectivity check', async () => {
   const tgz = await readFile(
-    new URL('../vendor/viridisconservation-dfm-core-0.4.0.tgz', import.meta.url),
+    new URL('../vendor/viridisconservation-dfm-core-0.4.1.tgz', import.meta.url),
   );
   assert.equal(
     createHash('sha256').update(tgz).digest('hex'),
-    PACKED_0_4_0_SHA256,
-    'vendor/ must hold the exact npm pack of hdfm-framework packages/dfm-core 0.4.0',
+    PACKED_0_4_1_SHA256,
+    'vendor/ must hold the exact npm pack of hdfm-framework packages/dfm-core 0.4.1',
   );
   const pkg = JSON.parse(
     await readFile(
@@ -71,7 +73,7 @@ await test('WS1 the vendored engine is the npm pack of dfm-core 0.4.0 with the u
     ),
   );
   assert.equal(pkg.name, '@viridisconservation/dfm-core');
-  assert.equal(pkg.version, '0.4.0');
+  assert.equal(pkg.version, '0.4.1');
   assert.equal(ENGINE_VERSION, 'dfm-connectivity-0.4.0');
   // AT1: woodland projects offer every link kind the engine takes, in the engine's order.
   assert.deepEqual([...LINK_KINDS], [...SPINE_LINK_KINDS]);
