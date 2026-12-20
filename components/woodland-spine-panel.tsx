@@ -165,7 +165,12 @@ type LandscapeResult = Base & {
     shareOfParcel: number;
     shareOfPlan: number;
     branches: string[];
+    /** Branches the owner switched off on this woodlot, and what that cuts off upstream (ND5). */
+    changes?: string[];
+    cuts?: { branches: number; ha: number };
   }[];
+  /** Owners' changes the plan was drawn with, and stale ones set aside (ND4). */
+  changes?: { applied: number; setAside: { parcel: string; branch: string }[] };
   limitations?: string[];
   /** Public parcel outlines kept with the landscape, apart from the woodlots (CX5). */
   public?: {
@@ -196,6 +201,8 @@ type Analysis<R> = {
   planId: string | null;
   warnings: string[];
   viewer: 'steward' | 'member';
+  /** The woodlots this viewer recorded (ND1, lib/node-changes.mjs). */
+  ownParcelIds?: string[];
   result: R;
 };
 type Results = {
@@ -413,6 +420,20 @@ export function WoodlandSpinePanel({
     kind !== 'loops' &&
     kind !== 'landscape' &&
     (steward || kind === 'network' || kind === 'climate');
+  // ND1: an owner switches a branch off, or back on, on their own woodlot; the plan is then
+  // drawn again so the cost is on the screen.
+  const [changing, setChanging] = useState(false);
+  const change = async (parcelId: string, branch: string, off: boolean) => {
+    setChanging(true);
+    try {
+      if (await mutate('set_node_change', { parcelId, branch, off }))
+        await run('landscape');
+    } catch (e) {
+      setError(e instanceof Error ? e.message : String(e));
+    } finally {
+      setChanging(false);
+    }
+  };
   const run = async (kind: Kind) => {
     setError('');
     setRunning(kind);
@@ -908,7 +929,9 @@ export function WoodlandSpinePanel({
           {landscape.result.summary && (
             <>
               <p>
-                A corridor on every reviewed line would put{' '}
+                {landscape.result.changes?.applied
+                  ? 'With owners’ changes, a corridor on every reviewed line puts'
+                  : 'A corridor on every reviewed line would put'}{' '}
                 <strong>{percent(landscape.result.summary.joinedShare)}</strong>{' '}
                 of the landscape in corridor joined to the spine (
                 {landscape.result.summary.joinedHa.toLocaleString(undefined, {
@@ -938,25 +961,109 @@ export function WoodlandSpinePanel({
               </p>
             </>
           )}
+          {!!landscape.result.changes?.applied && landscape.result.summary && (
+            <p data-landscape-changes>
+              Owners have switched{' '}
+              {landscape.result.changes.applied === 1
+                ? 'one branch'
+                : `${landscape.result.changes.applied} branches`}{' '}
+              off on their own land. That takes{' '}
+              <strong>
+                {landscape.result.summary.removedHa.toFixed(1)} ha
+              </strong>{' '}
+              of corridor out there and leaves{' '}
+              <strong>
+                {landscape.result.summary.cutOffHa.toFixed(1)} ha
+              </strong>{' '}
+              upstream cut off from the spine. The whole plan is{' '}
+              {percent(landscape.result.summary.planShare)} of the landscape;
+              what stays joined is{' '}
+              {percent(landscape.result.summary.joinedShare)}.
+            </p>
+          )}
           {!!landscape.result.parcels?.length && (
             <Table
               label="What the plan asks of each woodlot"
               nowrap={[0, 1, 2, 3]}
               head={[
                 'Woodlot',
-                'Corridor on it',
+                'The plan asks',
                 'Share of the woodlot',
                 'Its part of the plan',
                 'Branches crossing it',
+                'Left off by its owner',
               ]}
               rows={landscape.result.parcels.map((e) => [
                 label(e.id),
                 `${e.planHa.toFixed(1)} of ${e.areaHa.toFixed(1)} ha`,
-                percent(e.shareOfParcel),
+                percent(e.areaHa > 0 ? e.planHa / e.areaHa : 0),
                 percent(e.shareOfPlan),
                 String(e.branches.length),
+                String(e.changes?.length ?? 0),
               ])}
             />
+          )}
+          {(landscape.result.parcels ?? [])
+            .filter(
+              (e) =>
+                landscape.ownParcelIds?.includes(e.id) && e.branches.length,
+            )
+            .map((e) => (
+              <div key={e.id} data-node={e.id}>
+                <h4>{label(e.id)}: the branches on your land</h4>
+                <ul>
+                  {e.branches.map((b) => {
+                    const off = !!e.changes?.includes(b);
+                    return (
+                      <li key={b} data-node-branch={b} data-off={off}>
+                        {label(b)}:{' '}
+                        {off ? 'switched off on your land. ' : 'in the plan. '}
+                        <Button
+                          type="button"
+                          variant="outline"
+                          size="sm"
+                          disabled={disabled || changing || running !== null}
+                          onClick={() => void change(e.id, b, !off)}
+                        >
+                          {off ? 'Put it back' : 'Leave it off my land'}
+                        </Button>
+                      </li>
+                    );
+                  })}
+                </ul>
+                {!!e.changes?.length && (
+                  <p className="small">
+                    With {e.changes.length === 1 ? 'that' : 'those'} off, your
+                    woodlot carries {e.corridorHa.toFixed(1)} ha of corridor
+                    where the plan asks {e.planHa.toFixed(1)} ha
+                    {e.cuts && e.cuts.branches > 0
+                      ? `, and ${e.cuts.ha.toFixed(1)} ha in ${e.cuts.branches === 1 ? 'one branch' : `${e.cuts.branches} branches`} upstream ${e.cuts.branches === 1 ? 'is' : 'are'} cut off from the spine because of it`
+                      : ', and nothing upstream is cut off by it'}
+                    .
+                  </p>
+                )}
+              </div>
+            ))}
+          {!!landscape.ownParcelIds?.length &&
+            !!landscape.result.parcels?.some((e) =>
+              landscape.ownParcelIds?.includes(e.id),
+            ) && (
+              <p className="small" data-node-note>
+                You decide about your own land only. Leaving a branch off is
+                your position on this plan and is shown to the co-op with what
+                it costs the whole. It does not change the reviewed corridor
+                layers or any harvest check: those stay as the stewards
+                reviewed them.
+              </p>
+            )}
+          {!!landscape.result.changes?.setAside.length && (
+            <p className="small" data-node-aside>
+              Set aside, because the branch no longer crosses the woodlot:{' '}
+              {landscape.result.changes.setAside
+                .map((c) => `${label(c.branch)} on ${label(c.parcel)}`)
+                .join('; ')}
+              .
+            </p>
           )}
           {landscape.result.public && (
             <div data-landscape-public>
@@ -1012,8 +1119,8 @@ export function WoodlandSpinePanel({
           )}
           <p className="small">
             The plan comes first and each woodlot’s part of it second. An owner
-            decides about their own land only; what a change on one woodlot
-            would cut off upstream is not shown here yet.
+            decides about their own land only, and what a change costs the
+            whole is shown to everyone.
             {landscape.result.parcelsForStewards
               ? ' You see the landscape’s numbers and the woodlots you recorded; stewards see every woodlot.'
               : ''}
