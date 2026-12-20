@@ -142,6 +142,34 @@ type LoopsResult = Base & {
   limitations?: string[];
   loopsForStewards?: boolean;
 };
+type LandscapeResult = Base & {
+  summary?: {
+    landscapeHa: number;
+    branches: number;
+    planHa: number;
+    planShare: number;
+    joinedHa: number;
+    joinedShare: number;
+    cutOffHa: number;
+    removedHa: number;
+    band: [number, number];
+    inBand: 'below' | 'inside' | 'above';
+    outlets: { line: string; why: string }[];
+  };
+  branches?: { id: string; order: number | null; widthM: number; state: string }[];
+  parcels?: {
+    id: string;
+    areaHa: number;
+    planHa: number;
+    corridorHa: number;
+    shareOfParcel: number;
+    shareOfPlan: number;
+    branches: string[];
+  }[];
+  limitations?: string[];
+  /** Members other than stewards get the landscape's numbers and their own woodlots (LA4). */
+  parcelsForStewards?: boolean;
+};
 type Analysis<R> = {
   kind: string;
   layersVersionId: string;
@@ -160,6 +188,7 @@ type Results = {
   frontier?: Analysis<FrontierResult>;
   shares?: Analysis<SharesResult>;
   loops?: Analysis<LoopsResult>;
+  landscape?: Analysis<LandscapeResult>;
 };
 type Kind = keyof Results;
 export type SpineLayers = {
@@ -175,6 +204,7 @@ const LABELS: Record<Kind, string> = {
   frontier: 'Find the next woodlots',
   shares: 'See what the spine asks of each woodlot',
   loops: 'Propose a loop for the weakest point',
+  landscape: 'See the plan for the whole landscape',
 };
 const CLIMATE_STATUS: Record<string, string> = {
   route: 'Route to a cooler core',
@@ -364,6 +394,7 @@ export function WoodlandSpinePanel({
     !!planId &&
     kind !== 'shares' &&
     kind !== 'loops' &&
+    kind !== 'landscape' &&
     (steward || kind === 'network' || kind === 'climate');
   const run = async (kind: Kind) => {
     setError('');
@@ -405,7 +436,8 @@ export function WoodlandSpinePanel({
       setError(e instanceof Error ? e.message : String(e));
     }
   };
-  const { network, outlook, climate, frontier, shares, loops } = results;
+  const { network, outlook, climate, frontier, shares, loops, landscape } =
+    results;
   const percent = (v: number) => `${Math.round(v * 100)}%`;
   const bandWord = (b?: string) =>
     b === 'below' ? 'below the band' : b === 'above' ? 'above the band' : b === 'within' ? 'within the band' : '';
@@ -493,7 +525,10 @@ export function WoodlandSpinePanel({
             variant={results[kind] ? 'outline' : 'default'}
             disabled={
               !!running ||
-              ((kind === 'network' || kind === 'loops') && !lines) ||
+              ((kind === 'network' ||
+                kind === 'loops' ||
+                kind === 'landscape') &&
+                !lines) ||
               (kind === 'climate' && !temps)
             }
             onClick={() => void run(kind)}
@@ -841,6 +876,80 @@ export function WoodlandSpinePanel({
               : ''}
           </p>
           <Notes result={shares.result} extra={shares.warnings} />
+        </article>
+      )}
+
+      {landscape && (
+        <article
+          className="network-card mt-4"
+          aria-label="The plan for the whole landscape"
+          data-spine-result="landscape"
+          data-status={landscape.result.status}
+        >
+          <h3>The plan for the whole landscape</h3>
+          <p className="muted small">{context(landscape)}</p>
+          {landscape.result.summary && (
+            <>
+              <p>
+                A corridor on every reviewed line would put{' '}
+                <strong>{percent(landscape.result.summary.joinedShare)}</strong>{' '}
+                of the landscape in corridor joined to the spine (
+                {landscape.result.summary.joinedHa.toLocaleString(undefined, {
+                  maximumFractionDigits: 0,
+                })}{' '}
+                of{' '}
+                {landscape.result.summary.landscapeHa.toLocaleString(undefined, {
+                  maximumFractionDigits: 0,
+                })}{' '}
+                ha),{' '}
+                {landscape.result.summary.inBand === 'inside'
+                  ? 'inside'
+                  : landscape.result.summary.inBand}{' '}
+                the 20 to 30 percent the method aims for across a landscape.
+                That is a number for the whole landscape: one woodlot may carry
+                far more of it and another none.
+              </p>
+              <p className="small">
+                {landscape.result.summary.branches}{' '}
+                {landscape.result.summary.branches === 1 ? 'branch' : 'branches'}
+                , draining to{' '}
+                {landscape.result.summary.outlets.length === 1
+                  ? 'one outlet'
+                  : `${landscape.result.summary.outlets.length} separate outlets`}
+                . This is what the reviewed lines could carry at the reviewed
+                widths, not what is kept today.
+              </p>
+            </>
+          )}
+          {!!landscape.result.parcels?.length && (
+            <Table
+              label="What the plan asks of each woodlot"
+              nowrap={[0, 1, 2, 3]}
+              head={[
+                'Woodlot',
+                'Corridor on it',
+                'Share of the woodlot',
+                'Its part of the plan',
+                'Branches crossing it',
+              ]}
+              rows={landscape.result.parcels.map((e) => [
+                label(e.id),
+                `${e.planHa.toFixed(1)} of ${e.areaHa.toFixed(1)} ha`,
+                percent(e.shareOfParcel),
+                percent(e.shareOfPlan),
+                String(e.branches.length),
+              ])}
+            />
+          )}
+          <p className="small">
+            The plan comes first and each woodlot’s part of it second. An owner
+            decides about their own land only; what a change on one woodlot
+            would cut off upstream is not shown here yet.
+            {landscape.result.parcelsForStewards
+              ? ' You see the landscape’s numbers and the woodlots you recorded; stewards see every woodlot.'
+              : ''}
+          </p>
+          <Notes result={landscape.result} extra={landscape.warnings} />
         </article>
       )}
 

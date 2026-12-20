@@ -326,6 +326,17 @@ try {
   assert.ok(!/NaN|undefined/.test(shareText), shareText.slice(0, 300));
   await shares.screenshot({ path: out + '/steward-shares.png' });
   mark('SH1/SH2 a steward sees every woodlot’s kept share and the co-op’s against 20 to 30 percent');
+  // LA1, LA2: the plan for the whole landscape, with what it asks of every woodlot.
+  const landscape = await runAnalysis(steward, 'See the plan for the whole landscape', 'landscape');
+  assert.equal(await landscape.locator('tbody tr').count(), 9);
+  const landscapeText = await landscape.innerText();
+  assert.match(landscapeText, /would put\s+\d+%\s+of the landscape in corridor joined to the spine/);
+  assert.match(landscapeText, /(inside|below|above)\s+the 20 to 30 percent the method aims for across a landscape/);
+  // The note about where the share was measured sits in the card's folded warnings.
+  assert.match((await landscape.textContent()) ?? '', /measured inside the rectangle around the lines/);
+  assert.ok(!/NaN|undefined/.test(landscapeText), landscapeText.slice(0, 300));
+  await landscape.screenshot({ path: out + '/steward-landscape.png' });
+  mark('LA1/LA2 a steward sees the landscape plan’s share and what it asks of each of the nine woodlots');
   // LO1 to LO3: one proposed loop, verified by the engine, inside the worker's deadline.
   const loopStarted = Date.now();
   const loop = await runAnalysis(steward, 'Propose a loop for the weakest point', 'loops');
@@ -361,6 +372,13 @@ try {
   await memberShares.getByText('You see the co-op total and the woodlots you recorded', { exact: false }).waitFor();
   assert.equal(await member.locator('[data-woodland-spine]').getByRole('button', { name: 'Propose a loop for the weakest point', exact: true }).count(), 0);
   mark('SH3/LO3 a member sees the total and their own woodlots, and is not offered loop proposals');
+  // LA4: the member's landscape card holds the landscape's numbers and their own two woodlots.
+  const memberLandscape = await runAnalysis(member, 'See the plan for the whole landscape', 'landscape');
+  assert.equal(await memberLandscape.locator('tbody tr').count(), 2);
+  const memberLandscapeText = await memberLandscape.innerText();
+  assert.ok(!/Woodlot [12356789]\b/.test(memberLandscapeText.replace(/Woodlot 4|Woodlot 5/g, '')), 'no other woodlot names');
+  await memberLandscape.getByText('You see the landscape’s numbers and the woodlots you recorded', { exact: false }).waitFor();
+  mark('LA4 a member sees the landscape plan’s numbers and only their own woodlots');
   await member.setViewportSize({ width: 390, height: 844 });
   await member.locator('[data-woodland-spine]').scrollIntoViewIfNeeded();
   assert.ok(

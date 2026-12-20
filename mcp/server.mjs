@@ -722,7 +722,7 @@ function registerPrivateTools(
             .max(100)
             .describe('ID of the woodland project inside that co-op.'),
           kind: z
-            .enum(['network', 'outlook', 'climate', 'frontier', 'shares', 'loops'])
+            .enum(['network', 'outlook', 'climate', 'frontier', 'shares', 'loops', 'landscape'])
             .describe(
               'Which analysis to run: network, outlook, climate, frontier, shares or loops.',
             ),
