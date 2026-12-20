@@ -12,6 +12,7 @@
 //       whether the land under it is committed. Network and climate results never use consents.
 //   WS10 Results are cached by analysis and exact input, for every viewer alike; the per-viewer
 //       reduction happens after the cache, so a cached result never crosses that boundary.
+import { rowsWithMembers } from '../lib/corridor-shares.mjs';
 import { changesForPlan } from '../lib/node-changes.mjs';
 import { contextForLandscape, contextRecord } from '../lib/context-parcels.mjs';
 import { membership, isSteward, applyCommand } from '../lib/network.mjs';
@@ -213,6 +214,13 @@ export async function woodlandAnalysis(state, userId, data, options) {
   const ownParcelIds = (state.parcels ?? [])
     .filter((p) => p.createdBy === userId)
     .map((p) => p.id);
+  // EA3 (lib/corridor-shares.mjs): a steward's shares rows name the member who recorded each
+  // woodlot, by member id, so shares of an allocation charter can be drafted from them.
+  if (kind === 'shares' && steward && Array.isArray(result?.parcels))
+    result = {
+      ...result,
+      parcels: rowsWithMembers(result.parcels, state.parcels, state.members),
+    };
   return {
     kind,
     projectId: data.projectId,

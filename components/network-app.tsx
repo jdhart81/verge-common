@@ -1,4 +1,8 @@
 'use client';
+import {
+  CorridorShareDraft,
+  type ShareDraft,
+} from '@/components/corridor-share-draft';
 import { plainLabel } from '@/lib/site-nav.mjs';
 import { TabHeader } from '@/components/tab-header';
 import { SiteFooter, SiteHeader } from '@/components/site-chrome';
@@ -581,6 +585,10 @@ export function NetworkApp({
   const [appliedSearch, setAppliedSearch] = useState('');
   const [nextId, setNextId] = useState<string | null>(null);
   const [loadingMore, setLoadingMore] = useState(false);
+  // EA5 (lib/corridor-shares.mjs): a drafted charter the steward chose to start the form from
+  const [shareDraft, setShareDraft] = useState<
+    (ShareDraft & { key: number }) | null
+  >(null);
   const [refreshIssue, setRefreshIssue] = useState(false);
   const [lastRefreshedAt, setLastRefreshedAt] = useState(0);
   const [coops, setCoops] = useState<PublicCoop[]>([]),
@@ -2423,16 +2431,33 @@ export function NetworkApp({
                 ))}
               </section>
               <aside className="panel">
+                {steward && (
+                  <CorridorShareDraft
+                    coopId={selected}
+                    projects={state.projects.filter(
+                      (x) => x.kind === 'woodland',
+                    )}
+                    parcels={state.parcels ?? []}
+                    members={state.members}
+                    disabled={busy}
+                    onUse={(draft) =>
+                      setShareDraft({ ...draft, key: Date.now() })
+                    }
+                  />
+                )}
                 {steward ? (
                   <ActionForm
+                    key={shareDraft?.key ?? 'charter'}
                     title="Propose allocation charter"
                     fields={[
-                      field('title', 'Policy title'),
+                      field('title', 'Policy title', undefined, {
+                        value: shareDraft?.title,
+                      }),
                       field(
                         'text',
                         'Policy and member obligations',
                         'textarea',
-                        { max: 4000 },
+                        { max: 4000, value: shareDraft?.text },
                       ),
                       field('days', 'Voting period (days)', 'number', {
                         value: 7,
@@ -2456,7 +2481,10 @@ export function NetworkApp({
                             `share_${m.id}`,
                             `${m.name}: member-pool share (%)`,
                             'number',
-                            { value: 0, step: '0.01' },
+                            {
+                              value: shareDraft?.percents[m.id] ?? 0,
+                              step: '0.01',
+                            },
                           ),
                         ),
                     ]}
