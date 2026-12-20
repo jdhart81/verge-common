@@ -2,7 +2,8 @@ name: Production monitor
 # BL-07: outages reach the owner without depending on the Mac.
 # Every 15 minutes: /healthz must answer {"status":"ok"} over HTTPS, and an
 # anonymous MCP initialize + tools/list at /mcp must list the public tools.
-# Nightly: the full launch gate must pass against the reviewed production-baseline.json.
+# Nightly: the full launch gate must pass against the build named by the newest committed
+# deployment receipt (docs/history/RELEASE_*.md; scripts/production-baseline.mjs).
 # A failure opens (or comments on) one GitHub issue per failing check (labels alert-health,
 # alert-mcp, alert-launch-gate); recovery closes it.
 #
@@ -85,7 +86,7 @@ jobs:
         run: |
           set -o pipefail
           if ! expected=$(node scripts/production-baseline.mjs); then
-            echo 'FAIL   BL-01  production baseline — missing or invalid reviewed deployment record' | tee gate.txt
+            echo 'FAIL   BL-01  production baseline — no valid newest deployment receipt in docs/history' | tee gate.txt
             exit 1
           fi
           node scripts/launch-gate.mjs --origin "$ORIGIN" --expect-commit "$expected" | tee gate.txt

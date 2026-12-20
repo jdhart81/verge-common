@@ -5,7 +5,7 @@
 // (BL-xx). Gates that need people (reviews, custody, pilot) are listed as
 // MANUAL so the report is complete. Exit code 1 when any check FAILS.
 //
-//   node scripts/production-baseline.mjs               # reviewed production SHA
+//   node scripts/production-baseline.mjs               # newest receipt's deployed SHA
 //   node scripts/launch-gate.mjs --origin http://... --expect-commit <full-sha>
 //   node scripts/launch-gate.mjs --expect-commit <sha> # BL-01 exact match
 //   node scripts/launch-gate.mjs --json

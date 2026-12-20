@@ -9,7 +9,7 @@ jobs:
     steps:
       - uses: actions/checkout@v7
         with:
-          fetch-depth: 0 # Resolve the immutable production-baseline receipt in offline tests.
+          fetch-depth: 0 # Resolve the newest deployment receipt's commit in offline tests.
       - uses: actions/setup-node@v7
         with:
           node-version: '24'

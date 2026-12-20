@@ -135,6 +135,38 @@ await test('BL-01 rejects absent, short, malformed and wrong expected/live revis
   }
 });
 
+await test('BL-01 with the receipt-derived expectation: passes on that build, fails on any other', async () => {
+  const { selectLatestDeployment } =
+    await import('../scripts/production-baseline.mjs');
+  const live = 'ba98a1de5fc5cc41a860cd8c81f1de68cf59368d';
+  const stale = 'e3ed64867a06fb8c824fff8c23ac3b1d8bffc3a3';
+  const undeployed = 'd2f6fe3d3098a91ce6c7ba21161146e69f5aceb4';
+  const row = (sha) => `| Source commit | \`${sha}\` on \`main\` |`;
+  const expected = selectLatestDeployment([
+    {
+      path: 'docs/history/RELEASE_PHONE_DRAW_2026-12-14.md',
+      text: `**Deployed 14 December 2026 at 23:38:08 UTC**\n\n${row(stale)}\n`,
+    },
+    {
+      path: 'docs/history/RELEASE_CONTEXT_PARCELS_2026-12-20.md',
+      text: `**Deployed 20 December 2026 at 20:16:14 UTC.**\n\n${row(live)}\n`,
+    },
+  ]).sourceCommit;
+  assert.equal(expected, live);
+  // Live build is the expected one: BL-01 passes.
+  let results = await run(site({ commit: live }), { expectCommit: expected });
+  assert.deepEqual(failures(results), []);
+  // Live build is not the expected one (older, or merged but undeployed): BL-01 fails.
+  for (const other of [stale, undeployed]) {
+    results = await run(site({ commit: other }), { expectCommit: expected });
+    assert.deepEqual(failures(results), ['BL-01 build commit']);
+    assert.match(
+      results.find((r) => r.gate === 'BL-01').detail,
+      new RegExp(`running ${other}, expected ${live}`),
+    );
+  }
+});
+
 const appleButton = `<input type="hidden" name="provider" value="apple">`;
 const freshApple = {
   status: 'ok',
@@ -161,12 +193,30 @@ await test('BL-08 skips Apple when Apple sign-in is not offered and unreported',
 await test('BL-08 fails when Apple is offered but renewal is missing, failing, overdue or stalled', async () => {
   const cases = [
     [undefined, /does not report automatic Apple secret renewal/],
-    [{ status: 'failing', error: 'Supabase Management API PATCH HTTP 401' }, /renewal failing: Supabase/],
-    [{ status: 'unconfigured', error: 'VERGE_SUPABASE_MANAGEMENT_TOKEN_FILE is not configured' }, /renewal unconfigured/],
-    [{ ...freshApple, expiresAt: '2027-01-20T00:00:00.000Z' }, /renewal is overdue/],
+    [
+      { status: 'failing', error: 'Supabase Management API PATCH HTTP 401' },
+      /renewal failing: Supabase/,
+    ],
+    [
+      {
+        status: 'unconfigured',
+        error: 'VERGE_SUPABASE_MANAGEMENT_TOKEN_FILE is not configured',
+      },
+      /renewal unconfigured/,
+    ],
+    [
+      { ...freshApple, expiresAt: '2027-01-20T00:00:00.000Z' },
+      /renewal is overdue/,
+    ],
     [{ ...freshApple, expiresAt: 'not a date' }, /renewal is overdue/],
-    [{ ...freshApple, checkedAt: '2026-09-25T00:00:00.000Z' }, /renewal checks have stopped/],
-    [{ ...freshApple, checkedAt: '2026-10-01T00:00:00.000Z' }, /renewal checks have stopped/],
+    [
+      { ...freshApple, checkedAt: '2026-09-25T00:00:00.000Z' },
+      /renewal checks have stopped/,
+    ],
+    [
+      { ...freshApple, checkedAt: '2026-10-01T00:00:00.000Z' },
+      /renewal checks have stopped/,
+    ],
   ];
   for (const [apple, reason] of cases) {
     const results = await run(
