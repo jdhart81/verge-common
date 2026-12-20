@@ -271,6 +271,8 @@ export function BoundaryMap(props: Props) {
               const draft = outlineForDraft(outlines.current[index]);
               latest.current.onOutline?.(draft.text);
               hideParcels();
+              // show the whole of what was chosen, as Fit boundary would
+              if (instance) fit(instance, draft.points as Point[]);
               setParcelWords(chosenNote(draft));
             } catch (e) {
               setParcelWords((e as Error).message);

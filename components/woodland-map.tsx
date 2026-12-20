@@ -23,6 +23,8 @@ type Props = {
   loss: MapFeature[];
   /** Routes and areas of corridor uses and facts, and a shape being drawn (optional). */
   routes?: WoodlandFeature[];
+  /** Public parcel outlines kept with the landscape: context, drawn thin and unlabelled (CX8). */
+  context?: Point[][];
   onAdd: (point: Point) => void;
   onMove: (index: number, point: Point) => void;
   onSelect: (index: number) => void;
@@ -91,6 +93,7 @@ export function WoodlandMap(props: Props) {
             >[0],
           });
           const styles: [string, string, number[]][] = [
+            ['context', '#b45309', [1, 0]],
             ['coreAreas', '#235b35', [1, 0]],
             ['retained', '#8b6c15', [6, 2]],
             ['roads', '#353535', [2, 2]],
@@ -114,7 +117,8 @@ export function WoodlandMap(props: Props) {
               ],
               paint: {
                 'fill-color': color,
-                'fill-opacity': layer === 'loss' ? 0.45 : 0.15,
+                'fill-opacity':
+                  layer === 'loss' ? 0.45 : layer === 'context' ? 0 : 0.15,
               },
             });
             instance.addLayer({
@@ -133,7 +137,9 @@ export function WoodlandMap(props: Props) {
                     ? 4
                     : layer === 'streams'
                       ? 3
-                      : 2,
+                      : layer === 'context'
+                        ? 1
+                        : 2,
                 'line-dasharray': dash,
               },
             });
@@ -248,6 +254,7 @@ export function WoodlandMap(props: Props) {
     props.parcels,
     props.loss,
     props.routes,
+    props.context,
     props.drawing,
     props.disabled,
     ready,
@@ -371,7 +378,13 @@ function mapFeatures(props: Props) {
       ];
     }),
   );
-  return { type: 'FeatureCollection', features };
+  // CX8: context outlines carry no label and no property but the layer they are drawn in
+  const context = (props.context ?? []).map((ring) => ({
+    type: 'Feature',
+    properties: { editor_layer: 'context', editor_label: '' },
+    geometry: { type: 'LineString', coordinates: [...ring, ring[0]] },
+  }));
+  return { type: 'FeatureCollection', features: [...context, ...features] };
 }
 
 function validPoint(p: number[]): boolean {

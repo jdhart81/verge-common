@@ -32,7 +32,8 @@ export function guardOrigin(request: Request) {
   if (!origin || origin !== new URL(request.url).origin)
     throw new DomainError('A same-origin browser request is required.', 403);
 }
-/** Ordinary commands stay small. Only saving corridor layers may carry map geometry. */
+/** Ordinary commands stay small. Only saving corridor layers or a landscape's public parcel outlines may carry map geometry. */
+const GEOMETRY_OPS = ['save_woodland_layers', 'save_context_parcels'];
 export const COMMAND_BODY_BYTES = 100000;
 export const LAYERS_BODY_BYTES = 900000;
 export async function body(request: Request) {
@@ -51,7 +52,7 @@ export async function body(request: Request) {
   } catch {
     throw new DomainError('Invalid JSON.');
   }
-  if (text.length > COMMAND_BODY_BYTES && value.op !== 'save_woodland_layers')
+  if (text.length > COMMAND_BODY_BYTES && !GEOMETRY_OPS.includes(value.op))
     throw new DomainError('Request too large.', 413);
   return value;
 }
