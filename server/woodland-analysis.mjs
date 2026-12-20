@@ -149,6 +149,10 @@ export async function woodlandAnalysis(state, userId, data, options) {
     throw new DomainError(
       'Shares are of the corridor as mapped; no treatment plan applies to them.',
     );
+  if (data.planId != null && kind === 'landscape')
+    throw new DomainError(
+      'The landscape plan is drafted from the reviewed lines; no treatment plan applies to it.',
+    );
   if (kind === 'loops' && !steward)
     throw new DomainError(
       'Only stewards can ask for a proposed loop: a proposal names the woodlots it crosses and whether each has consent.',
