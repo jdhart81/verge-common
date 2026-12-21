@@ -14,6 +14,8 @@ import { resolve } from 'node:path';
 import { vermontWatershed, squareAt } from './vermont-fixture.mjs';
 import { CONTEXT_BEFORE, CONTEXT_LABEL } from '../lib/context-parcels.mjs';
 import { PARCEL_SOURCES } from '../lib/public-parcels.mjs';
+import { STREAM_SOURCE } from '../lib/public-streams.mjs';
+import { PLAN_BEFORE, PLAN_LABEL } from '../lib/plan-lines.mjs';
 
 const base = process.env.VERGE_TEST_ORIGIN || 'http://localhost:3000';
 assert.ok(['http://localhost:3000', 'http://localhost:3001'].includes(base), 'Browser fixtures are restricted to local development.');
@@ -24,7 +26,7 @@ const browser = await chromium.launch({ headless: true, ...(channel === 'bundled
 const contexts = await Promise.all(Array.from({ length: 3 }, () => browser.newContext({ viewport: { width: 1440, height: 1100 } })));
 const pages = await Promise.all(contexts.map((c) => c.newPage()));
 const [steward, reviewer, member] = pages;
-const errors = [], external = [], parcelRequests = [];
+const errors = [], external = [], parcelRequests = [], streamRequests = [];
 const mark = (name) => console.log('PASS', name);
 
 const v = vermontWatershed();
@@ -40,11 +42,19 @@ const answer = { type: 'FeatureCollection', features: [
   feature(squareAt([-72.7701, 44.2001], 60), 20),
   feature(squareAt([-72.7702, 44.2291], 60), 21),
 ] };
+// The Survey's answer: the fixture's own streams with its order field, and two order-1 branches
+// the reviewed layers do not hold, each running into the middle of a stream.
+const twig = (line) => { const [x, y] = line.geometry.coordinates[Math.floor(line.geometry.coordinates.length / 2)]; return [[x + 0.0005, y + 0.004], [x + 0.0002, y + 0.002], [x, y]]; };
+const surveyAnswer = { type: 'FeatureCollection', features: [
+  ...v.layers.streams.map((f, i) => ({ type: 'Feature', properties: { OBJECTID: i, streamorde: f.properties.stream_order, gnis_name: 'Synthetic Brook' }, geometry: f.geometry })),
+  ...[v.layers.streams[0], v.layers.streams[3]].map((f, i) => ({ type: 'Feature', properties: { OBJECTID: 100 + i, streamorde: 1 }, geometry: { type: 'LineString', coordinates: twig(f) } })),
+] };
 for (const page of pages) {
   page.on('pageerror', (e) => errors.push(e.message));
   await page.route('**/*', (route) => {
     const url = route.request().url();
     if (url.startsWith(base) || /^(?:data|blob):/.test(url)) return route.continue();
+    if (url.startsWith(STREAM_SOURCE.url)) { streamRequests.push(url); return route.fulfill({ contentType: 'application/geo+json', headers: { 'access-control-allow-origin': '*' }, body: JSON.stringify(surveyAnswer) }); }
     if (url.startsWith(PARCEL_SOURCES[0].url)) { parcelRequests.push(url); return route.fulfill({ contentType: 'application/geo+json', headers: { 'access-control-allow-origin': '*' }, body: JSON.stringify(answer) }); }
     external.push(url);
     return route.abort();
@@ -161,6 +171,44 @@ try {
   assert.ok(!refused.ok());
   mark('CX1/CX8 a member sees the stored outlines and the totals, no rows and no buttons, and cannot remove them');
 
+  // PL1 to PL6: stream lines of every order, stored for the plan alone.
+  await open(steward);
+  const planCard = steward.locator('[data-plan-lines]');
+  await planCard.getByText('No stream lines are stored for the plan. The landscape plan is drawn on the reviewed lines.', { exact: true }).waitFor();
+  assert.equal((await planCard.locator('[data-plan-note]').innerText()).trim(), PLAN_BEFORE);
+  assert.equal((await planCard.locator('[data-plan-fetch]').innerText()).trim(), PLAN_LABEL);
+  assert.equal(streamRequests.length, 0);
+  const branchesBefore = Number(/(\d+) branches/.exec(await (await landscape(steward)).innerText())[1]);
+  const layersBefore = JSON.stringify((await state(steward)).state.woodlandLayers);
+  await planCard.locator('[data-plan-fetch]').click();
+  await planCard.locator('[data-plan-fetched]').waitFor({ timeout: 30_000 });
+  assert.equal(streamRequests.length, 1);
+  assert.match(await planCard.locator('[data-plan-note]').innerText(), /^\d+ stream lines of every order came back\. They are not stored yet\.$/);
+  assert.equal((await state(steward)).state.planLines, undefined, 'fetching stores nothing');
+  // The fixture's reviewed widths reach order 1, so no width is asked for.
+  assert.equal(await planCard.locator('input').count(), 0);
+  await planCard.locator('[data-plan-store]').click();
+  await planCard.getByText(/^Stored \d+ stream lines for the plan\./).waitFor({ timeout: 30_000 });
+  const heldLines = (await state(steward)).state.planLines;
+  assert.equal(heldLines.length, 1);
+  assert.deepEqual(Object.keys(heldLines[0]).sort(), ['box', 'fetchedAt', 'id', 'lines', 'projectId', 'source']);
+  assert.ok(heldLines[0].lines.every((l) => Object.keys(l).sort().join() === 'coordinates,order'));
+  assert.ok(!/Synthetic Brook|OBJECTID/.test(JSON.stringify(heldLines)));
+  assert.equal(JSON.stringify((await state(steward)).state.woodlandLayers), layersBefore, 'the reviewed layers are untouched');
+  await open(steward);
+  const onPlanLines = await landscape(steward);
+  const planText = (await onPlanLines.innerText()).replace(/\s+/g, ' ');
+  assert.match(planText, new RegExp(`Drawn on the ${heldLines[0].lines.length} stream lines of every order stored for the plan, and the reviewed links\\.`));
+  assert.match(planText, /A corridor on every line of the plan would put \d+% of the landscape/);
+  assert.ok(Number(/(\d+) branches/.exec(planText)[1]) > branchesBefore - 12, planText.slice(0, 200));
+  assert.ok(!/NaN|undefined/.test(planText));
+  await onPlanLines.screenshot({ path: out + '/steward-landscape-plan-lines.png' });
+  mark(`PL1-PL6 ${heldLines[0].lines.length} stream lines fetched on one press, stored on a second, and the landscape plan is drawn on them; the reviewed layers are untouched`);
+  await steward.locator('[data-plan-remove]').click();
+  await steward.locator('[data-plan-lines]').getByText('No stream lines are stored for the plan.', { exact: false }).waitFor();
+  assert.equal((await state(steward)).state.planLines, undefined);
+  mark('PL1 a steward removes the plan lines and nothing is left');
+
   await open(steward);
   await steward.locator('[data-context-remove]').click();
   await steward.locator('[data-context-parcels]').getByText('No public parcel lines are stored for this project.', { exact: true }).waitFor();
@@ -169,6 +217,7 @@ try {
 
   assert.deepEqual(errors, []);
   assert.deepEqual(external.filter((u) => !u.startsWith('https://tiles.openfreemap.org/')), []);
+  assert.equal(streamRequests.length, 1);
   assert.equal(parcelRequests.length, 1);
   mark('No browser errors; the parcel map was asked once and no other outside service at all');
 } finally {

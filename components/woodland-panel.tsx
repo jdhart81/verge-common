@@ -3,6 +3,10 @@
 // (lib/woodland-no-cut.mjs); override votes from before that rule are shown as history.
 // The server checks every submitted plan; local previews are advisory.
 import {
+  WoodlandPlanLines,
+  type PlanRecord,
+} from '@/components/woodland-plan-lines';
+import {
   WoodlandContextParcels,
   type ContextRecord,
 } from '@/components/woodland-context-parcels';
@@ -113,6 +117,8 @@ export type WoodlandState = {
   corridorUses?: CorridorUse[];
   /** Public parcel outlines kept with a landscape (CX2, lib/context-parcels.mjs). */
   contextParcels?: ContextRecord[];
+  /** Stream lines of every order kept for the landscape plan alone (PL2, lib/plan-lines.mjs). */
+  planLines?: PlanRecord[];
   /** Corridor progress by woodland project, as this viewer may see it (CP2). */
   corridorProgress?: Record<string, CorridorProgress>;
 };
@@ -455,6 +461,21 @@ export function WoodlandPanel({
           />
         </>
       )}
+      <WoodlandPlanLines
+        key={projectId + 'plan'}
+        projectId={projectId}
+        layers={current?.layers ?? null}
+        reviewedWidths={
+          (current?.params as { spineWidthByOrderM?: Record<string, number> })
+            ?.spineWidthByOrderM
+        }
+        record={
+          (state.planLines ?? []).find((r) => r.projectId === projectId) ?? null
+        }
+        steward={steward}
+        disabled={disabled}
+        mutate={mutate}
+      />
       <WoodlandContextParcels
         key={projectId + 'context'}
         projectId={projectId}

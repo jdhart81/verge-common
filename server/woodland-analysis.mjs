@@ -12,6 +12,7 @@
 //       whether the land under it is committed. Network and climate results never use consents.
 //   WS10 Results are cached by analysis and exact input, for every viewer alike; the per-viewer
 //       reduction happens after the cache, so a cached result never crosses that boundary.
+import { planInputFor, planRecord } from '../lib/plan-lines.mjs';
 import { rowsWithMembers } from '../lib/corridor-shares.mjs';
 import { changesForPlan } from '../lib/node-changes.mjs';
 import { contextForLandscape, contextRecord } from '../lib/context-parcels.mjs';
@@ -186,6 +187,9 @@ export async function woodlandAnalysis(state, userId, data, options) {
   // CX5, CX6: only the landscape plan sees the project's public parcel outlines, and only
   // those no member's woodlot covers.
   if (kind === 'landscape') {
+    // PL5, PL6: only the landscape plan sees the project's plan lines
+    const lines = planRecord(state, data.projectId);
+    if (lines) input = { ...input, plan: planInputFor(lines, input) };
     // ND4: owners' changes on the woodlots this analysis has
     const changes = changesForPlan(
       state,

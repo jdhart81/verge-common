@@ -108,7 +108,7 @@ await test('CX3 limits: count, bytes, corners and the source’s own area; an an
   assert.ok(!/outlines\.slice\(/.test(screen));
   assert.equal(CONTEXT_PAGES, 5);
   // The request may be larger than an ordinary command, as saving layers may.
-  assert.match(read('../server/workspaces.ts'), /GEOMETRY_OPS = \['save_woodland_layers', 'save_context_parcels'\]/);
+  assert.match(read('../server/workspaces.ts'), /GEOMETRY_OPS = \['save_woodland_layers', 'save_context_parcels', 'save_plan_lines'\]/);
 });
 
 await test('CX4 one record per project: saving replaces it, and it counts against the corridor budget', () => {

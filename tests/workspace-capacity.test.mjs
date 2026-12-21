@@ -203,7 +203,7 @@ await test('request size: only saving corridor layers may be large, and the edit
   const server = readFileSync(new URL('../server/workspaces.ts', import.meta.url), 'utf8');
   assert.match(server, /COMMAND_BODY_BYTES = 100000/);
   assert.match(server, /LAYERS_BODY_BYTES = 900000/);
-  assert.match(server, /GEOMETRY_OPS = \['save_woodland_layers', 'save_context_parcels'\]/);
+  assert.match(server, /GEOMETRY_OPS = \['save_woodland_layers', 'save_context_parcels', 'save_plan_lines'\]/);
   assert.match(server, /text\.length > COMMAND_BODY_BYTES && !GEOMETRY_OPS\.includes\(value\.op\)/);
   const gateway = readFileSync(new URL('../self-hosted/server.mjs', import.meta.url), 'utf8');
   assert.match(gateway, /url\.pathname === '\/api\/workspaces'\s*\?\s*900000\s*:\s*100000/);

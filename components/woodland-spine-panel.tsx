@@ -169,6 +169,8 @@ type LandscapeResult = Base & {
     changes?: string[];
     cuts?: { branches: number; ha: number };
   }[];
+  /** The stored plan lines the plan was drawn on, when the project has them (PL6). */
+  planLines?: { stored: number; fetchedAt: number };
   /** Owners' changes the plan was drawn with, and stale ones set aside (ND4). */
   changes?: { applied: number; setAside: { parcel: string; branch: string }[] };
   limitations?: string[];
@@ -186,7 +188,6 @@ type LandscapeResult = Base & {
       planHa: number;
       shareOfParcel: number;
       shareOfPlan: number;
-      branches: number;
     }[];
   };
   /** Members other than stewards get the landscape's numbers and their own woodlots (LA4). */
@@ -930,8 +931,8 @@ export function WoodlandSpinePanel({
             <>
               <p>
                 {landscape.result.changes?.applied
-                  ? 'With owners’ changes, a corridor on every reviewed line puts'
-                  : 'A corridor on every reviewed line would put'}{' '}
+                  ? `With owners’ changes, a corridor on every ${landscape.result.planLines ? 'line of the plan' : 'reviewed line'} puts`
+                  : `A corridor on every ${landscape.result.planLines ? 'line of the plan' : 'reviewed line'} would put`}{' '}
                 <strong>{percent(landscape.result.summary.joinedShare)}</strong>{' '}
                 of the landscape in corridor joined to the spine (
                 {landscape.result.summary.joinedHa.toLocaleString(undefined, {
@@ -956,8 +957,13 @@ export function WoodlandSpinePanel({
                 {landscape.result.summary.outlets.length === 1
                   ? 'one outlet'
                   : `${landscape.result.summary.outlets.length} separate outlets`}
-                . This is what the reviewed lines could carry at the reviewed
-                widths, not what is kept today.
+                .{' '}
+                {landscape.result.planLines
+                  ? `Drawn on the ${landscape.result.planLines.stored} stream lines of every order stored for the plan, and the reviewed links. `
+                  : ''}
+                This is what {landscape.result.planLines ? 'those' : 'the reviewed'}{' '}
+                lines could carry at the reviewed widths, not what is kept
+                today.
               </p>
             </>
           )}
@@ -1094,14 +1100,12 @@ export function WoodlandSpinePanel({
                     'Corridor on it',
                     'Share of the parcel',
                     'Its part of the plan',
-                    'Branches crossing it',
                   ]}
                   rows={landscape.result.public.rows.map((e) => [
                     `No. ${e.id.replace('public:', '')}`,
                     `${e.planHa.toFixed(1)} of ${e.areaHa.toFixed(1)} ha`,
                     percent(e.shareOfParcel),
                     percent(e.shareOfPlan),
-                    String(e.branches),
                   ])}
                 />
               )}
