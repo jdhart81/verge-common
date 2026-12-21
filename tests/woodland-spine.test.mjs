@@ -50,20 +50,20 @@ const pair = (a, b) => ({ a, b });
 // 0.3.0, the crown-tree refusal, commitment terms, owner shares, lines from elevation, loop
 // proposals and the terrain link kinds. The package is named @viridisconservation/dfm-core and is
 // installed here under @viridis/dfm-core, the name this repository imports.
-// 0.4.1 to 0.4.5 change no answer of the analyses below (0.4.4 adds the landscape plan, 0.4.5 makes it faster): they make the network analysis about ten times faster on
+// 0.4.1 to 0.4.6 change no answer of the analyses below (0.4.4 adds the landscape plan; 0.4.5 and 0.4.6 make it faster): they make the network analysis about ten times faster on
 // real ground (each core's reach worked out once; test disturbances linked over their own rows;
 // polygons cut by a box without the general clipper; local exact re-tests). Results still carry 0.4.0.
-const PACKED_0_4_5_SHA256 =
-  '5cca3656f510e1ba1a4bbc0c734a379d4bec39ced2f3edca37abea6ed3e897fe';
+const PACKED_0_4_6_SHA256 =
+  'e80b175a7bcd08c3cd387da90f7267bb56c16853d39f7a831337cf29eff902f2';
 
-await test('WS1 the vendored engine is the npm pack of dfm-core 0.4.5 with the unchanged connectivity check', async () => {
+await test('WS1 the vendored engine is the npm pack of dfm-core 0.4.6 with the unchanged connectivity check', async () => {
   const tgz = await readFile(
-    new URL('../vendor/viridisconservation-dfm-core-0.4.5.tgz', import.meta.url),
+    new URL('../vendor/viridisconservation-dfm-core-0.4.6.tgz', import.meta.url),
   );
   assert.equal(
     createHash('sha256').update(tgz).digest('hex'),
-    PACKED_0_4_5_SHA256,
-    'vendor/ must hold the exact npm pack of hdfm-framework packages/dfm-core 0.4.5',
+    PACKED_0_4_6_SHA256,
+    'vendor/ must hold the exact npm pack of hdfm-framework packages/dfm-core 0.4.6',
   );
   const pkg = JSON.parse(
     await readFile(
@@ -74,7 +74,7 @@ await test('WS1 the vendored engine is the npm pack of dfm-core 0.4.5 with the u
     ),
   );
   assert.equal(pkg.name, '@viridisconservation/dfm-core');
-  assert.equal(pkg.version, '0.4.5');
+  assert.equal(pkg.version, '0.4.6');
   assert.equal(ENGINE_VERSION, 'dfm-connectivity-0.4.0');
   // AT1: woodland projects offer every link kind the engine takes, in the engine's order.
   assert.deepEqual([...LINK_KINDS], [...SPINE_LINK_KINDS]);
