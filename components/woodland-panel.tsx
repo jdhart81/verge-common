@@ -14,7 +14,7 @@ import {
   WoodlandContextParcels,
   type ContextRecord,
 } from '@/components/woodland-context-parcels';
-import { lazy, Suspense, useId, useState } from 'react';
+import { lazy, Suspense, useId, useMemo, useState } from 'react';
 import { Button } from '@/components/ui/button';
 import {
   WoodlandProgress,
@@ -233,6 +233,28 @@ export function WoodlandPanel({
   const [projectId, setProjectId] = useState(woodland[0]?.id ?? '');
   const [error, setError] = useState('');
   const [notes, setNotes] = useState('');
+  // JN2: the joins last read in this project, drawn on its maps
+  const [joinsShown, setJoinsShown] = useState<{
+    projectId: string;
+    joins: { at: number[]; gapM: number; roads: number }[];
+    places: { at: number[]; kind?: string }[];
+  } | null>(null);
+  // FL6, JN2: the stored public layers, and the joins once they have been read, for the maps
+  const forestRecord =
+    (state.forestLayers ?? []).find((r) => r.projectId === projectId) ?? null;
+  const forestOnMap = useMemo(
+    () =>
+      forestRecord
+        ? {
+            blocks: forestRecord.blocks,
+            roads: forestRecord.roads,
+            ...(joinsShown?.projectId === projectId
+              ? { joins: joinsShown.joins, places: joinsShown.places }
+              : {}),
+          }
+        : null,
+    [forestRecord, joinsShown, projectId],
+  );
   // Per-record text, so typing in one card never fills another.
   const [reviewNotes, setReviewNotes] = useState<Record<string, string>>({});
   const reviewNote = (id: string, fallback: string) =>
@@ -455,6 +477,7 @@ export function WoodlandPanel({
             }
             parcels={reference}
             context={contextRecord?.outlines}
+            forest={forestOnMap}
             declined={
               (steward
                 ? declinedLand(state, projectId)
@@ -486,9 +509,7 @@ export function WoodlandPanel({
         key={projectId + 'forest'}
         projectId={projectId}
         layers={current?.layers ?? null}
-        record={
-          (state.forestLayers ?? []).find((r) => r.projectId === projectId) ?? null
-        }
+        record={forestRecord}
         steward={steward}
         disabled={disabled}
         mutate={mutate}
@@ -513,6 +534,7 @@ export function WoodlandPanel({
             steward={steward}
             disabled={disabled}
             mutate={mutate}
+            onJoins={(shown) => setJoinsShown({ projectId, ...shown })}
           />
         </Suspense>
       )}
@@ -536,6 +558,7 @@ export function WoodlandPanel({
           key={projectId + current.id + 'plan'}
           mode="plan"
           context={contextRecord?.outlines}
+          forest={forestOnMap}
           projectId={projectId}
           initialLayers={current.layers as WoodlandLayers}
           initialParams={current.params}

@@ -348,7 +348,10 @@ export function WoodlandSpinePanel({
   steward,
   disabled,
   mutate,
+  onJoins,
 }: {
+  /** JN2: the joins and places last read, for the map above. */
+  onJoins?: (shown: { joins: JoinPlace[]; places: JoinPlace[] }) => void;
   coopId: string;
   projectId: string;
   current: SpineLayers;
@@ -475,6 +478,10 @@ export function WoodlandSpinePanel({
       if (!response.ok || !data.analysis)
         throw new Error(data.error || 'The analysis did not complete.');
       setResults((r) => ({ ...r, [kind]: data.analysis }));
+      if (kind === 'joins') {
+        const read = (data.analysis as Analysis<JoinsResult>).result;
+        onJoins?.({ joins: read.joins ?? [], places: read.places ?? [] });
+      }
     } catch (e) {
       setError(
         e instanceof Error && e.name === 'TimeoutError'
@@ -983,7 +990,9 @@ export function WoodlandSpinePanel({
                 {joins.result.planLines
                   ? `Read on the ${joins.result.planLines.stored} stream lines stored for the plan. `
                   : 'Read on the reviewed lines. '}
-                Places open in OpenStreetMap, another site. This reading changes
+                The joins (rings) and places (dots) are also drawn on the
+                background map above, with the forest blocks and roads, when
+                it is loaded. Places open in OpenStreetMap, another site. This reading changes
                 nothing in the project: each place is somewhere to go and look.
               </p>
             </>

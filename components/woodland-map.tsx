@@ -13,6 +13,13 @@ import {
 } from './woodland-map-editor';
 
 type Point = number[];
+/** Public forest blocks and roads, and the joins last read, drawn under the co-op's own layers (FL6, JN2). */
+export type ForestOnMap = {
+  blocks: { rings: Point[][] }[];
+  roads: { line: Point[]; highway?: boolean }[];
+  joins?: { at: Point; gapM: number; roads: number }[];
+  places?: { at: Point; kind?: string }[];
+};
 type Props = {
   points: Point[];
   drawing: boolean;
@@ -25,6 +32,7 @@ type Props = {
   routes?: WoodlandFeature[];
   /** Public parcel outlines kept with the landscape: context, drawn thin and unlabelled (CX8). */
   context?: Point[][];
+  forest?: ForestOnMap | null;
   onAdd: (point: Point) => void;
   onMove: (index: number, point: Point) => void;
   onSelect: (index: number) => void;
@@ -93,6 +101,9 @@ export function WoodlandMap(props: Props) {
             >[0],
           });
           const styles: [string, string, number[]][] = [
+            ['forestBlocks', '#2f6b45', [1, 0]],
+            ['publicRoads', '#6b7280', [1, 0]],
+            ['publicHighways', '#374151', [1, 0]],
             ['context', '#b45309', [1, 0]],
             ['coreAreas', '#235b35', [1, 0]],
             ['retained', '#8b6c15', [6, 2]],
@@ -118,7 +129,13 @@ export function WoodlandMap(props: Props) {
               paint: {
                 'fill-color': color,
                 'fill-opacity':
-                  layer === 'loss' ? 0.45 : layer === 'context' ? 0 : 0.15,
+                  layer === 'loss'
+                    ? 0.45
+                    : layer === 'context'
+                      ? 0
+                      : layer === 'forestBlocks'
+                        ? 0.1
+                        : 0.15,
               },
             });
             instance.addLayer({
@@ -137,7 +154,9 @@ export function WoodlandMap(props: Props) {
                     ? 4
                     : layer === 'streams'
                       ? 3
-                      : layer === 'context'
+                      : layer === 'context' ||
+                          layer === 'forestBlocks' ||
+                          layer === 'publicRoads'
                         ? 1
                         : 2,
                 'line-dasharray': dash,
@@ -148,12 +167,36 @@ export function WoodlandMap(props: Props) {
             id: 'crossings-ring',
             type: 'circle',
             source: 'boundary',
-            filter: ['==', '$type', 'Point'],
+            filter: [
+              'all',
+              ['==', '$type', 'Point'],
+              ['!in', 'editor_layer', 'forestJoins', 'forestPlaces'],
+            ],
             paint: {
               'circle-radius': 7,
               'circle-color': '#fff',
               'circle-stroke-color': '#333',
               'circle-stroke-width': 3,
+            },
+          });
+          // JN2: places two forest blocks come close (dots) and the joins to look at first (rings)
+          instance.addLayer({
+            id: 'forest-places',
+            type: 'circle',
+            source: 'boundary',
+            filter: ['==', 'editor_layer', 'forestPlaces'],
+            paint: { 'circle-radius': 4, 'circle-color': '#be185d' },
+          });
+          instance.addLayer({
+            id: 'forest-joins',
+            type: 'circle',
+            source: 'boundary',
+            filter: ['==', 'editor_layer', 'forestJoins'],
+            paint: {
+              'circle-radius': 11,
+              'circle-color': 'rgba(255,255,255,0.35)',
+              'circle-stroke-color': '#be185d',
+              'circle-stroke-width': 3.5,
             },
           });
           instance.addLayer({
@@ -255,6 +298,7 @@ export function WoodlandMap(props: Props) {
     props.loss,
     props.routes,
     props.context,
+    props.forest,
     props.drawing,
     props.disabled,
     ready,
@@ -267,6 +311,10 @@ export function WoodlandMap(props: Props) {
         className="h-[420px] w-full overflow-hidden rounded-xl border"
         aria-label="Private woodland map"
         data-loss-feature-count={props.loss.length}
+        data-forest-blocks={props.forest?.blocks.length ?? 0}
+        data-forest-roads={props.forest?.roads.length ?? 0}
+        data-forest-joins={props.forest?.joins?.length ?? 0}
+        data-forest-places={props.forest?.places?.length ?? 0}
       />
       <div className="flex flex-wrap gap-2 mt-2">
         <Button
@@ -384,7 +432,41 @@ function mapFeatures(props: Props) {
     properties: { editor_layer: 'context', editor_label: '' },
     geometry: { type: 'LineString', coordinates: [...ring, ring[0]] },
   }));
-  return { type: 'FeatureCollection', features: [...context, ...features] };
+  return {
+    type: 'FeatureCollection',
+    features: [...forestFeatures(props.forest), ...context, ...features],
+  };
+}
+
+/** FL6, JN2: the public layers and the joins as map features: no label on a block or a road. */
+export function forestFeatures(forest: ForestOnMap | null | undefined) {
+  if (!forest) return [];
+  const plain = (editor_layer: string, geometry: unknown, editor_label = '') => ({
+    type: 'Feature',
+    properties: { editor_layer, editor_label },
+    geometry,
+  });
+  return [
+    ...forest.blocks.map((b) =>
+      plain('forestBlocks', { type: 'Polygon', coordinates: b.rings }),
+    ),
+    ...forest.roads.map((r) =>
+      plain(r.highway ? 'publicHighways' : 'publicRoads', {
+        type: 'LineString',
+        coordinates: r.line,
+      }),
+    ),
+    ...(forest.places ?? []).map((p) =>
+      plain('forestPlaces', { type: 'Point', coordinates: p.at }),
+    ),
+    ...(forest.joins ?? []).map((j) =>
+      plain(
+        'forestJoins',
+        { type: 'Point', coordinates: j.at },
+        `join: ${Math.round(j.gapM)} m, ${j.roads === 0 ? 'no road' : j.roads === 1 ? '1 road' : j.roads + ' roads'}`,
+      ),
+    ),
+  ];
 }
 
 function validPoint(p: number[]): boolean {
