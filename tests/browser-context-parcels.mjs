@@ -16,6 +16,7 @@ import { CONTEXT_BEFORE, CONTEXT_LABEL } from '../lib/context-parcels.mjs';
 import { PARCEL_SOURCES } from '../lib/public-parcels.mjs';
 import { STREAM_SOURCE } from '../lib/public-streams.mjs';
 import { PLAN_BEFORE, PLAN_LABEL } from '../lib/plan-lines.mjs';
+import { FOREST_SOURCES, FOREST_BEFORE, FOREST_LABEL } from '../lib/forest-layers.mjs';
 
 const base = process.env.VERGE_TEST_ORIGIN || 'http://localhost:3000';
 assert.ok(['http://localhost:3000', 'http://localhost:3001'].includes(base), 'Browser fixtures are restricted to local development.');
@@ -26,7 +27,7 @@ const browser = await chromium.launch({ headless: true, ...(channel === 'bundled
 const contexts = await Promise.all(Array.from({ length: 3 }, () => browser.newContext({ viewport: { width: 1440, height: 1100 } })));
 const pages = await Promise.all(contexts.map((c) => c.newPage()));
 const [steward, reviewer, member] = pages;
-const errors = [], external = [], parcelRequests = [], streamRequests = [];
+const errors = [], external = [], parcelRequests = [], streamRequests = [], forestRequests = [];
 const mark = (name) => console.log('PASS', name);
 
 const v = vermontWatershed();
@@ -49,12 +50,24 @@ const surveyAnswer = { type: 'FeatureCollection', features: [
   ...v.layers.streams.map((f, i) => ({ type: 'Feature', properties: { OBJECTID: i, streamorde: f.properties.stream_order, gnis_name: 'Synthetic Brook' }, geometry: f.geometry })),
   ...[v.layers.streams[0], v.layers.streams[3]].map((f, i) => ({ type: 'Feature', properties: { OBJECTID: 100 + i, streamorde: 1 }, geometry: { type: 'LineString', coordinates: twig(f) } })),
 ] };
+// The forest map's and the road map's answers (FL2): four blocks around the fixture's streams and
+// two roads between them, as in tests/forest-layers.test.mjs, with fields a real answer carries.
+const fAt = (x, y) => [Math.round((-72.8 + x) * 1e5) / 1e5, Math.round((44.2 + y) * 1e5) / 1e5];
+const fRect = (x0, y0, x1, y1) => [fAt(x0, y0), fAt(x1, y0), fAt(x1, y1), fAt(x0, y1), fAt(x0, y0)];
+const blockAnswer = { type: 'FeatureCollection', features: [fRect(-0.005, 0.013, 0.009, 0.022), fRect(0.01, 0.013, 0.017, 0.0225), fRect(0.002, 0.004, 0.01, 0.012), fRect(0.0215, 0.0005, 0.0245, 0.003)]
+  .map((ring, i) => ({ type: 'Feature', properties: { OBJECTID: 1600 + i, cons_pct: 12.5, ACRES: 100 }, geometry: { type: 'Polygon', coordinates: [ring] } })) };
+const roadAnswer = { type: 'FeatureCollection', features: [
+  { type: 'Feature', properties: { OBJECTID: 1, AOTCLASS: 30, PRIMARYNAME: 'SYNTHETIC HIGHWAY' }, geometry: { type: 'LineString', coordinates: [fAt(0.0095, 0.0122), fAt(0.0095, 0.0235)] } },
+  { type: 'Feature', properties: { OBJECTID: 2, AOTCLASS: 3, PRIMARYNAME: 'SYNTHETIC ROAD' }, geometry: { type: 'LineString', coordinates: [fAt(-0.001, 0.0125), fAt(0.02, 0.0125)] } },
+] };
 for (const page of pages) {
   page.on('pageerror', (e) => errors.push(e.message));
   await page.route('**/*', (route) => {
     const url = route.request().url();
     if (url.startsWith(base) || /^(?:data|blob):/.test(url)) return route.continue();
     if (url.startsWith(STREAM_SOURCE.url)) { streamRequests.push(url); return route.fulfill({ contentType: 'application/geo+json', headers: { 'access-control-allow-origin': '*' }, body: JSON.stringify(surveyAnswer) }); }
+    if (url.startsWith(FOREST_SOURCES[0].blocks.url)) { forestRequests.push(url); return route.fulfill({ contentType: 'application/geo+json', headers: { 'access-control-allow-origin': '*' }, body: JSON.stringify(blockAnswer) }); }
+    if (url.startsWith(FOREST_SOURCES[0].roads.url)) { forestRequests.push(url); return route.fulfill({ contentType: 'application/geo+json', headers: { 'access-control-allow-origin': '*' }, body: JSON.stringify(roadAnswer) }); }
     if (url.startsWith(PARCEL_SOURCES[0].url)) { parcelRequests.push(url); return route.fulfill({ contentType: 'application/geo+json', headers: { 'access-control-allow-origin': '*' }, body: JSON.stringify(answer) }); }
     external.push(url);
     return route.abort();
@@ -209,6 +222,53 @@ try {
   assert.equal((await state(steward)).state.planLines, undefined);
   mark('PL1 a steward removes the plan lines and nothing is left');
 
+  // ---- forest blocks and roads, and where the blocks join (FL1 to FL7, JN1 to JN4)
+  await open(steward);
+  const forestCard = steward.locator('[data-forest-layers]');
+  await forestCard.scrollIntoViewIfNeeded();
+  assert.equal((await forestCard.locator('[data-forest-note]').innerText()).trim(), FOREST_BEFORE);
+  assert.equal((await forestCard.locator('[data-forest-fetch]').innerText()).trim(), FOREST_LABEL);
+  assert.equal(forestRequests.length, 0, 'nothing is asked for before the press');
+  const joinsButton = steward.getByRole('button', { name: 'See where the forest blocks join', exact: true });
+  assert.ok(await joinsButton.isDisabled(), 'no reading before the layers are stored');
+  await forestCard.locator('[data-forest-fetch]').click();
+  await forestCard.getByText('Stored.', { exact: false }).waitFor({ timeout: 30_000 });
+  assert.equal(forestRequests.length, 2);
+  for (const u of forestRequests) assert.ok(!/coop|member|user|woodlot/i.test(u), u);
+  const heldForest = (await state(steward)).state.forestLayers;
+  assert.equal(heldForest.length, 1);
+  assert.deepEqual([heldForest[0].blocks.length, heldForest[0].roads.length], [4, 2]);
+  assert.ok(!/SYNTHETIC|cons_pct|ACRES|OBJECTID/.test(JSON.stringify(heldForest)), 'only outlines, lines and a highway flag are kept');
+  assert.equal(Math.min(...heldForest[0].blocks.flatMap((b) => b.rings.flat().map((p) => p[0]))), heldForest[0].box[0], 'a block is cut at the edge of the box');
+  await forestCard.getByText('4 forest blocks and 2 road lines (1 of them state highway) are stored', { exact: false }).waitFor();
+  await joinsButton.click();
+  const joinsCard = steward.locator('[data-spine-result="joins"]');
+  await joinsCard.waitFor({ timeout: 60_000 });
+  assert.equal(await joinsCard.getAttribute('data-status'), 'ok');
+  assert.equal(await joinsCard.getAttribute('data-joins'), '1');
+  const joinsText = (await joinsCard.innerText()).replace(/\s+/g, ' ');
+  assert.match(joinsText, /4 forest blocks lie in this landscape\. The stream lines join them into 3 groups \(1 block is reached by no stream\)\. 1 join, 0\.1 km in all, would make 2 groups; 1 of 1 crosses a road\./);
+  assert.match(joinsText, /of the plan’s corridor \(\d+ of \d+ ha\) lies inside a forest block/);
+  assert.match(joinsText, /The joins to look at first/);
+  assert.ok(!/NaN|undefined/.test(joinsText), joinsText.slice(0, 300));
+  const link = await joinsCard.locator('a[href^="https://www.openstreetmap.org/"]').first().getAttribute('href');
+  assert.match(link, /mlat=44\.2\d+&mlon=-72\.7\d+/);
+  await joinsCard.screenshot({ path: out + '/steward-joins.png' });
+  mark('FL1-FL4 forest blocks and roads fetched and stored on one press, as outlines and lines only, cut to the box; JN1-JN2 the joins are read: 3 groups, 1 join across a road');
+  // JN3: a member sees the same reading, and no fetch button.
+  await open(member);
+  assert.equal(await member.locator('[data-forest-fetch]').count(), 0);
+  await member.getByRole('button', { name: 'See where the forest blocks join', exact: true }).click();
+  const memberJoins = member.locator('[data-spine-result="joins"]');
+  await memberJoins.waitFor({ timeout: 60_000 });
+  assert.equal(await memberJoins.getAttribute('data-joins'), '1');
+  mark('JN3 a member sees the same joins and cannot fetch or remove the layers');
+  await open(steward);
+  await steward.locator('[data-forest-remove]').click();
+  await steward.locator('[data-forest-layers]').getByText('No forest blocks or roads are stored for this project.', { exact: true }).waitFor();
+  assert.equal((await state(steward)).state.forestLayers, undefined);
+  mark('FL1 a steward removes them and nothing is left');
+
   await open(steward);
   await steward.locator('[data-context-remove]').click();
   await steward.locator('[data-context-parcels]').getByText('No public parcel lines are stored for this project.', { exact: true }).waitFor();
@@ -219,7 +279,8 @@ try {
   assert.deepEqual(external.filter((u) => !u.startsWith('https://tiles.openfreemap.org/')), []);
   assert.equal(streamRequests.length, 1);
   assert.equal(parcelRequests.length, 1);
-  mark('No browser errors; the parcel map was asked once and no other outside service at all');
+  assert.equal(forestRequests.length, 2);
+  mark('No browser errors; the parcel map was asked once, the forest and road maps once each, and no other outside service at all');
 } finally {
   if (created) await command(steward, 'update_coop', { name: 'Context browser fixture', region: 'Synthetic', summary: 'Disposable local acceptance fixture', visibility: 'archived' }).catch(() => {});
   await browser.close();

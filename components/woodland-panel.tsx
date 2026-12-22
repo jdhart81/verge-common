@@ -7,6 +7,10 @@ import {
   type PlanRecord,
 } from '@/components/woodland-plan-lines';
 import {
+  WoodlandForestLayers,
+  type ForestRecord,
+} from '@/components/woodland-forest-layers';
+import {
   WoodlandContextParcels,
   type ContextRecord,
 } from '@/components/woodland-context-parcels';
@@ -119,6 +123,8 @@ export type WoodlandState = {
   contextParcels?: ContextRecord[];
   /** Stream lines of every order kept for the landscape plan alone (PL2, lib/plan-lines.mjs). */
   planLines?: PlanRecord[];
+  /** Public forest blocks and roads kept for the joins analysis alone (FL2, lib/forest-layers.mjs). */
+  forestLayers?: ForestRecord[];
   /** Corridor progress by woodland project, as this viewer may see it (CP2). */
   corridorProgress?: Record<string, CorridorProgress>;
 };
@@ -471,6 +477,17 @@ export function WoodlandPanel({
         }
         record={
           (state.planLines ?? []).find((r) => r.projectId === projectId) ?? null
+        }
+        steward={steward}
+        disabled={disabled}
+        mutate={mutate}
+      />
+      <WoodlandForestLayers
+        key={projectId + 'forest'}
+        projectId={projectId}
+        layers={current?.layers ?? null}
+        record={
+          (state.forestLayers ?? []).find((r) => r.projectId === projectId) ?? null
         }
         steward={steward}
         disabled={disabled}

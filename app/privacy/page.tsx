@@ -241,6 +241,16 @@ export default function PrivacyPage() {
           write to the address below.
         </p>
         <p>
+          A co-op’s steward can also fetch two more public maps around a
+          woodland project’s lines (Vermont so far): the State’s habitat
+          blocks, from the Vermont Agency of Natural Resources, and road
+          centre lines, from the Vermont Center for Geographic Information.
+          Each receives the steward’s IP address and the box asked about.
+          These maps show forest and roads, not people: only outlines, lines
+          and a road class are requested and stored, and they are used to
+          read where forest blocks could be joined.
+        </p>
+        <p>
           Where Design and Manage Pro is offered, payment is taken by Stripe
           on Stripe’s own pages. VergeCommon never sees or stores a card. We
           keep Stripe’s customer and subscription references, whether the

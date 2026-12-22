@@ -108,7 +108,7 @@ await test('CX3 limits: count, bytes, corners and the source’s own area; an an
   assert.ok(!/outlines\.slice\(/.test(screen));
   assert.equal(CONTEXT_PAGES, 5);
   // The request may be larger than an ordinary command, as saving layers may.
-  assert.match(read('../server/workspaces.ts'), /GEOMETRY_OPS = \['save_woodland_layers', 'save_context_parcels', 'save_plan_lines'\]/);
+  assert.match(read('../server/workspaces.ts'), /GEOMETRY_OPS = \['save_woodland_layers', 'save_context_parcels', 'save_plan_lines', 'save_forest_layers'\]/);
 });
 
 await test('CX4 one record per project: saving replaces it, and it counts against the corridor budget', () => {
@@ -156,7 +156,7 @@ await test('CX5 a public outline is context: only the landscape plan sees it, an
   assert.deepEqual(result.summary, plain.summary);
   assert.equal(plain.public, undefined);
   // No other analysis reads them: the same input gives the same answer with and without.
-  for (const kind of SPINE_ANALYSES.filter((k) => k !== 'landscape' && k !== 'loops'))
+  for (const kind of SPINE_ANALYSES.filter((k) => k !== 'landscape' && k !== 'loops' && k !== 'joins'))
   {
     // (the engine's checksum covers every key it is handed, so it is set aside here; the server
     // never hands another analysis these keys, as checked below)

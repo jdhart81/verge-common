@@ -8,6 +8,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { PARCEL_SOURCES } from '../lib/public-parcels.mjs';
+import { FOREST_SOURCES } from '../lib/forest-layers.mjs';
 import { DATA_HOSTS, MAP_HOSTS, PAGE_POLICY, applyPagePolicy, policyHeader } from '../self-hosted/page-policy.mjs';
 import { PHOTO_SOURCE } from '../lib/land-overlay.mjs';
 import { STREAM_SOURCE } from '../lib/public-streams.mjs';
@@ -47,7 +48,7 @@ await test('SP3 this site only, apart from the map hosts', () => {
   assert.deepEqual(rules['form-action'], ["'self'", 'https://checkout.stripe.com', 'https://billing.stripe.com']);
   const STRIPE = ['https://checkout.stripe.com', 'https://billing.stripe.com'];
   // An address may carry a folder (the parcel map's one organisation on a shared host), so whole addresses are compared
-  const outside = PAGE_POLICY.match(/https:\/\/[A-Za-z0-9./-]+/g);
+  const outside = PAGE_POLICY.match(/https:\/\/[A-Za-z0-9._/-]+/g);
   assert.deepEqual([...new Set(outside)].sort(), [...DATA_HOSTS, ...STRIPE].sort());
   assert.ok(!PAGE_POLICY.includes('*'));
   // outside hosts appear only for pictures and requests
@@ -65,5 +66,9 @@ await test('SP4 the hosts are the ones the app’s screens name', () => {
   // PP4: one organisation's folder on Esri's shared host, not the whole host.
   assert.ok(DATA_HOSTS.includes(PARCEL_SOURCES[0].host));
   assert.match(PARCEL_SOURCES[0].host, /^https:\/\/services1\.arcgis\.com\/[A-Za-z0-9]+\/$/);
-  assert.equal(DATA_HOSTS.length, 5);
+  // FL2: the forest blocks come from one agency's open-data folder; the roads from the parcel map's organisation.
+  assert.ok(DATA_HOSTS.includes(FOREST_SOURCES[0].blocks.host));
+  assert.equal(FOREST_SOURCES[0].roads.host, PARCEL_SOURCES[0].host);
+  assert.equal(FOREST_SOURCES[0].blocks.host, 'https://anrmaps.vermont.gov/arcgis/rest/services/Open_Data/');
+  assert.equal(DATA_HOSTS.length, 6);
 });
