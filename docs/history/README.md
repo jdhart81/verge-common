@@ -46,6 +46,7 @@ Point-in-time receipts and reviews, preserved unchanged as the audit record. The
 | 2026-12-20 | [Member-pool shares drafted from the corridor each member carries](RELEASE_CORRIDOR_SHARES_2026-12-20.md) |
 | 2026-12-21 | [Stream lines of every order for the landscape plan](RELEASE_PLAN_LINES_2026-12-21.md) |
 | 2026-12-22 | [Forest blocks and where they join](RELEASE_FOREST_JOINS_2026-12-22.md) |
+| 2026-12-22 | [Forest blocks, roads and joins on the woodland map](RELEASE_FOREST_MAP_2026-12-22.md) |
 | 2026-12-02 | [dendriticforest.com: crown-tree wording](DEPLOYMENT_DFM_SITE_2026-12-02.md)                                                                                                                                                                                                                                                |
 | 2026-12-01 | [Crown trees never cut, and old-growth care per woodlot](RELEASE_CROWN_TREES_CARE_2026-12-01.md)                                                                                                                                                                                                                            |
 | 2026-11-30 | [Shared projects: read-only client project pages by private link](RELEASE_SHARED_PROJECTS_2026-11-30.md)                                                                                                                                                                                                                    |
