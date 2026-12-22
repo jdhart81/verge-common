@@ -33,7 +33,7 @@ export function guardOrigin(request: Request) {
     throw new DomainError('A same-origin browser request is required.', 403);
 }
 /** Ordinary commands stay small. Only saving corridor layers or a landscape's public parcel outlines may carry map geometry. */
-const GEOMETRY_OPS = ['save_woodland_layers', 'save_context_parcels', 'save_plan_lines'];
+const GEOMETRY_OPS = ['save_woodland_layers', 'save_context_parcels', 'save_plan_lines', 'save_forest_layers'];
 export const COMMAND_BODY_BYTES = 100000;
 export const LAYERS_BODY_BYTES = 900000;
 export async function body(request: Request) {

@@ -13,6 +13,7 @@
 //   WS10 Results are cached by analysis and exact input, for every viewer alike; the per-viewer
 //       reduction happens after the cache, so a cached result never crosses that boundary.
 import { planInputFor, planRecord } from '../lib/plan-lines.mjs';
+import { forestInputFor, forestRecord } from '../lib/forest-layers.mjs';
 import { rowsWithMembers } from '../lib/corridor-shares.mjs';
 import { changesForPlan } from '../lib/node-changes.mjs';
 import { contextForLandscape, contextRecord } from '../lib/context-parcels.mjs';
@@ -157,6 +158,10 @@ export async function woodlandAnalysis(state, userId, data, options) {
     throw new DomainError(
       'The landscape plan is drafted from the reviewed lines; no treatment plan applies to it.',
     );
+  if (data.planId != null && kind === 'joins')
+    throw new DomainError(
+      'Forest blocks and their joins are read from the plan’s lines; no treatment plan applies.',
+    );
   if (kind === 'loops' && !steward)
     throw new DomainError(
       'Only stewards can ask for a proposed loop: a proposal names the woodlots it crosses and whether each has consent.',
@@ -207,6 +212,19 @@ export async function woodlandAnalysis(state, userId, data, options) {
         publicJoined: pub.joined,
       };
     }
+  }
+  // FL5, JN1: only the joins analysis sees the project's forest blocks and roads, on the
+  // plan's lines when the project has them
+  if (kind === 'joins') {
+    const forest = forestRecord(state, data.projectId);
+    if (!forest)
+      throw new DomainError(
+        'No forest blocks or roads are stored for this project. A steward fetches them first.',
+        409,
+      );
+    const lines = planRecord(state, data.projectId);
+    if (lines) input = { ...input, plan: planInputFor(lines, input) };
+    input = { ...input, forest: forestInputFor(forest) };
   }
   const key = await inputKey(kind, input);
   let result = cache.get(key);

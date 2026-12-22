@@ -5,7 +5,7 @@
 // Native old growth (NO1-NO4 in lib/woodland-spine.mjs): the panel says what the reviewed layers
 // record about stand origin and native species, and the outlook shows committed forest that is
 // plantation or below the native share, which never counts at old-growth age.
-import { useId, useState } from 'react';
+import { useId, useState, type ReactNode } from 'react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { ControlLabel } from '@/components/ui/label';
@@ -193,6 +193,20 @@ type LandscapeResult = Base & {
   /** Members other than stewards get the landscape's numbers and their own woodlots (LA4). */
   parcelsForStewards?: boolean;
 };
+type JoinPlace = { kind?: 'stream' | 'gap'; gapM: number; at: [number, number]; roads: number; highway: boolean };
+type JoinsResult = Base & {
+  summary?: {
+    blocks: number; blocksReached: number; blocksUnreached: number;
+    groupsBefore: number; largestBefore: number; groupsAfter: number;
+    joins: number; joinsKm: number; joinsCrossingARoad: number; joinsOnAHighway: number;
+    corridorHa: number; insideHa: number; betweenHa: number; insideShare: number;
+    pairsClose: number; places: number; streamPlaces: number; placesCrossingNoRoad: number; placesOnAHighway: number;
+  };
+  joins?: JoinPlace[];
+  places?: JoinPlace[];
+  stored?: { blocks: number; roads: number; fetchedAt: number; credits: string[] };
+  planLines?: { stored: number; fetchedAt: number };
+};
 type Analysis<R> = {
   kind: string;
   layersVersionId: string;
@@ -214,6 +228,7 @@ type Results = {
   shares?: Analysis<SharesResult>;
   loops?: Analysis<LoopsResult>;
   landscape?: Analysis<LandscapeResult>;
+  joins?: Analysis<JoinsResult>;
 };
 type Kind = keyof Results;
 export type SpineLayers = {
@@ -230,6 +245,7 @@ const LABELS: Record<Kind, string> = {
   shares: 'See what the spine asks of each woodlot',
   loops: 'Propose a loop for the weakest point',
   landscape: 'See the plan for the whole landscape',
+  joins: 'See where the forest blocks join',
 };
 const CLIMATE_STATUS: Record<string, string> = {
   route: 'Route to a cooler core',
@@ -291,7 +307,7 @@ function Table({
 }: {
   label: string;
   head: string[];
-  rows: (string | number)[][];
+  rows: ReactNode[][];
   nowrap?: number[];
 }) {
   return (
@@ -382,6 +398,10 @@ export function WoodlandSpinePanel({
     list?.length ? list.map(pair).join('; ') : 'none';
   const lines =
     (layers.streams?.length ?? 0) + (layers.connectors?.length ?? 0);
+  // FL5: the joins analysis needs the project's stored forest blocks and roads
+  const forestStored = (state.forestLayers ?? []).some(
+    (r) => r.projectId === projectId,
+  );
   const temps = (layers.coreAreas ?? []).some((f) =>
     Number.isFinite(f.properties?.temp_c),
   );
@@ -475,8 +495,15 @@ export function WoodlandSpinePanel({
       setError(e instanceof Error ? e.message : String(e));
     }
   };
-  const { network, outlook, climate, frontier, shares, loops, landscape } =
+  const { network, outlook, climate, frontier, shares, loops, landscape, joins } =
     results;
+  const whole = (v: number) => Math.round(v).toLocaleString('en-US');
+  const mapLink = (at: [number, number]) =>
+    `https://www.openstreetmap.org/?mlat=${at[1]}&mlon=${at[0]}#map=17/${at[1]}/${at[0]}`;
+  const roadWords = (p: JoinPlace) =>
+    p.roads === 0
+      ? 'no mapped road'
+      : `${p.roads} ${p.roads === 1 ? 'road' : 'roads'}${p.highway ? ', a state highway' : ''}`;
   const percent = (v: number) => `${Math.round(v * 100)}%`;
   const bandWord = (b?: string) =>
     b === 'below' ? 'below the band' : b === 'above' ? 'above the band' : b === 'within' ? 'within the band' : '';
@@ -566,8 +593,10 @@ export function WoodlandSpinePanel({
               !!running ||
               ((kind === 'network' ||
                 kind === 'loops' ||
-                kind === 'landscape') &&
+                kind === 'landscape' ||
+                kind === 'joins') &&
                 !lines) ||
+              (kind === 'joins' && !forestStored) ||
               (kind === 'climate' && !temps)
             }
             onClick={() => void run(kind)}
@@ -589,6 +618,13 @@ export function WoodlandSpinePanel({
       {!temps && (
         <p className="small">
           Record core temperatures, with their source, to find climate routes.
+        </p>
+      )}
+      {lines && !forestStored && (
+        <p className="small">
+          {steward
+            ? 'Fetch the forest blocks and roads (above) to see where the forest blocks join.'
+            : 'A steward fetches the public forest blocks and roads to show where the forest blocks join.'}
         </p>
       )}
       <output className="small block" aria-live="polite">
@@ -865,6 +901,96 @@ export function WoodlandSpinePanel({
         </article>
       )}
 
+      {joins && (
+        <article
+          className="network-card mt-4"
+          aria-label="Where the forest blocks join"
+          data-spine-result="joins"
+          data-status={joins.result.status}
+          data-joins={joins.result.joins?.length ?? 0}
+          data-places={joins.result.summary?.places ?? 0}
+        >
+          <h3>Where the forest blocks join</h3>
+          <p className="muted small">{context(joins)}</p>
+          {joins.result.summary && (
+            <>
+              <p>
+                <strong>{joins.result.summary.blocks}</strong> forest{' '}
+                {joins.result.summary.blocks === 1 ? 'block' : 'blocks'} lie in this
+                landscape. The stream lines join them into{' '}
+                <strong>
+                  {joins.result.summary.groupsBefore}{' '}
+                  {joins.result.summary.groupsBefore === 1 ? 'group' : 'groups'}
+                </strong>
+                {joins.result.summary.blocksUnreached > 0 &&
+                  ` (${joins.result.summary.blocksUnreached} ${joins.result.summary.blocksUnreached === 1 ? 'block is' : 'blocks are'} reached by no stream)`}
+                .{' '}
+                {joins.result.summary.joins > 0
+                  ? `${joins.result.summary.joins} ${joins.result.summary.joins === 1 ? 'join' : 'joins'}, ${joins.result.summary.joinsKm} km in all, would make ${joins.result.summary.groupsAfter === 1 ? 'them one network' : `${joins.result.summary.groupsAfter} groups`}; ${joins.result.summary.joinsCrossingARoad} of ${joins.result.summary.joins} ${joins.result.summary.joinsCrossingARoad === 1 ? 'crosses' : 'cross'} a road.`
+                  : joins.result.summary.groupsBefore === 1
+                    ? 'They are already one network.'
+                    : 'No gap of 300 m or less joins the groups.'}
+              </p>
+              <p>
+                <strong>{percent(joins.result.summary.insideShare)}</strong> of the
+                plan’s corridor ({whole(joins.result.summary.insideHa)} of{' '}
+                {whole(joins.result.summary.corridorHa)} ha) lies inside a forest
+                block. The other {whole(joins.result.summary.betweenHa)} ha lies in
+                the open between blocks, where a join has to be kept or restored.
+              </p>
+              {!!joins.result.joins?.length && (
+                <>
+                  <h4>The joins to look at first</h4>
+                  <Table
+                    label="Joins between forest blocks"
+                    head={['Gap', 'Crosses', 'Where']}
+                    nowrap={[0]}
+                    rows={joins.result.joins.map((j) => [
+                      `${whole(j.gapM)} m`,
+                      roadWords(j),
+                      <a key="a" href={mapLink(j.at)} rel="noreferrer">
+                        {j.at[1].toFixed(5)}, {j.at[0].toFixed(5)}
+                      </a>,
+                    ])}
+                  />
+                </>
+              )}
+              {!!joins.result.places?.length && (
+                <details>
+                  <summary>
+                    {joins.result.summary.places} places where two blocks come
+                    within 150 m ({joins.result.summary.streamPlaces} where a stream
+                    passes; {joins.result.summary.placesCrossingNoRoad} crossing no
+                    mapped road; {joins.result.summary.placesOnAHighway} on a state
+                    highway)
+                  </summary>
+                  <Table
+                    label="Places two forest blocks come close"
+                    head={['Kind', 'Length', 'Crosses', 'Where']}
+                    nowrap={[0, 1]}
+                    rows={joins.result.places.map((p) => [
+                      p.kind === 'stream' ? 'Stream passes' : 'Narrow gap',
+                      `${whole(p.gapM)} m`,
+                      roadWords(p),
+                      <a key="a" href={mapLink(p.at)} rel="noreferrer">
+                        {p.at[1].toFixed(5)}, {p.at[0].toFixed(5)}
+                      </a>,
+                    ])}
+                  />
+                </details>
+              )}
+              <p className="small">
+                {joins.result.planLines
+                  ? `Read on the ${joins.result.planLines.stored} stream lines stored for the plan. `
+                  : 'Read on the reviewed lines. '}
+                Places open in OpenStreetMap, another site. This reading changes
+                nothing in the project: each place is somewhere to go and look.
+              </p>
+            </>
+          )}
+          <Notes result={joins.result} extra={joins.warnings} />
+        </article>
+      )}
       {shares && (
         <article
           className="network-card mt-4"
