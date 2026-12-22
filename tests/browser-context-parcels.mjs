@@ -66,6 +66,8 @@ for (const page of pages) {
     const url = route.request().url();
     if (url.startsWith(base) || /^(?:data|blob):/.test(url)) return route.continue();
     if (url.startsWith(STREAM_SOURCE.url)) { streamRequests.push(url); return route.fulfill({ contentType: 'application/geo+json', headers: { 'access-control-allow-origin': '*' }, body: JSON.stringify(surveyAnswer) }); }
+    // With VERGE_MAP_SHOT the background map gets an empty style, so the co-op's own layers draw without the tile host.
+    if (process.env.VERGE_MAP_SHOT && url === 'https://tiles.openfreemap.org/styles/liberty') return route.fulfill({ contentType: 'application/json', headers: { 'access-control-allow-origin': '*' }, body: JSON.stringify({ version: 8, sources: {}, layers: [{ id: 'paper', type: 'background', paint: { 'background-color': '#f4f4ef' } }], glyphs: 'https://tiles.openfreemap.org/fonts/{fontstack}/{range}.pbf' }) });
     if (url.startsWith(FOREST_SOURCES[0].blocks.url)) { forestRequests.push(url); return route.fulfill({ contentType: 'application/geo+json', headers: { 'access-control-allow-origin': '*' }, body: JSON.stringify(blockAnswer) }); }
     if (url.startsWith(FOREST_SOURCES[0].roads.url)) { forestRequests.push(url); return route.fulfill({ contentType: 'application/geo+json', headers: { 'access-control-allow-origin': '*' }, body: JSON.stringify(roadAnswer) }); }
     if (url.startsWith(PARCEL_SOURCES[0].url)) { parcelRequests.push(url); return route.fulfill({ contentType: 'application/geo+json', headers: { 'access-control-allow-origin': '*' }, body: JSON.stringify(answer) }); }
@@ -254,6 +256,20 @@ try {
   const link = await joinsCard.locator('a[href^="https://www.openstreetmap.org/"]').first().getAttribute('href');
   assert.match(link, /mlat=44\.2\d+&mlon=-72\.7\d+/);
   await joinsCard.screenshot({ path: out + '/steward-joins.png' });
+  // JN2 on the map, when asked for (VERGE_MAP_SHOT=1): the background map loads tiles from its
+  // own host, so this step is left out of the run that proves no other service is contacted.
+  if (process.env.VERGE_MAP_SHOT) {
+    const editor = steward.locator('.woodland-map-editor, [data-woodland-editor]').first();
+    await steward.getByRole('button', { name: 'Load background map', exact: true }).first().click();
+    const mapBox = steward.locator('[data-forest-joins]').first();
+    await mapBox.waitFor({ timeout: 30_000 });
+    assert.deepEqual([await mapBox.getAttribute('data-forest-blocks'), await mapBox.getAttribute('data-forest-roads'), await mapBox.getAttribute('data-forest-joins'), await mapBox.getAttribute('data-forest-places')], ['4', '2', '1', '5']);
+    await steward.waitForTimeout(4000);
+    await mapBox.scrollIntoViewIfNeeded();
+    await mapBox.screenshot({ path: out + '/steward-forest-map.png' });
+    void editor;
+    mark('JN2 the map carries 4 blocks, 2 roads, 1 join and 5 places');
+  }
   mark('FL1-FL4 forest blocks and roads fetched and stored on one press, as outlines and lines only, cut to the box; JN1-JN2 the joins are read: 3 groups, 1 join across a road');
   // JN3: a member sees the same reading, and no fetch button.
   await open(member);

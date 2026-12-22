@@ -377,5 +377,7 @@ A corridor is worth what it joins. A steward can fetch two public maps around a 
 
 The `joins` analysis ("See where the forest blocks join") reads them with the engine (`coreJoins` and `crossingPlaces` of dfm-core, rules JN1 to JN4): how many groups the stream lines already make of the blocks, the few joins that would make them one network with the roads each crosses, how much of the plan's corridor lies inside a block and how much between, and the places two blocks come within 150 m of each other, with the stream passages among them. It is read on the plan's stream lines when a project has them, otherwise on the reviewed lines.
 
+The stored blocks and roads are drawn on the project's background map under the co-op's own layers, and once the reading has been run its joins (rings) and places (dots) are drawn there too.
+
 It changes nothing in the project, feeds no corridor check, share or other analysis, and every member sees the same result. A block is forest of any age: this does not show where old growth is. Each join or place is a point on a map to go and look at.
 

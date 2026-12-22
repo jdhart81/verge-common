@@ -51,6 +51,7 @@ import {
   spineProblems,
   MAX_STREAM_ORDER,
 } from '@/lib/woodland-spine.mjs';
+import type { ForestOnMap } from './woodland-map';
 const WoodlandMap = lazy(() =>
   import('./woodland-map').then((m) => ({ default: m.WoodlandMap })),
 );
@@ -144,6 +145,7 @@ export function WoodlandMapEditor({
   parcels,
   declined = [],
   context,
+  forest,
   disabled,
   projectId,
   envelope,
@@ -154,6 +156,8 @@ export function WoodlandMapEditor({
   declined?: WoodlandFeature[];
   /** Public parcel outlines kept with the landscape, shown as context (CX8). */
   context?: number[][][];
+  /** Public forest blocks and roads, and the joins last read (FL6, JN2). */
+  forest?: ForestOnMap | null;
   mode: 'layers' | 'plan';
   initialLayers: WoodlandLayers;
   initialParams: WoodlandParams;
@@ -1411,6 +1415,7 @@ export function WoodlandMapEditor({
                   treatments={draft.treatments}
                   parcels={parcels}
                   context={context}
+                  forest={forest}
                   loss={
                     preview?.geometry?.features.filter(
                       (f) => f.properties.dfm_layer === 'connectivity-loss',
