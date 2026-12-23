@@ -279,6 +279,26 @@ try {
   await memberJoins.waitFor({ timeout: 60_000 });
   assert.equal(await memberJoins.getAttribute('data-joins'), '1');
   mark('JN3 a member sees the same joins and cannot fetch or remove the layers');
+  // ---- how woodlots off the plan tie in (TI1 to TI5)
+  await member.getByRole('button', { name: 'See how woodlots off the plan tie in', exact: true }).click();
+  const memberTie = member.locator('[data-spine-result="tiein"]');
+  await memberTie.waitFor({ timeout: 60_000 });
+  assert.equal(await memberTie.getAttribute('data-status'), 'ok');
+  const memberTieText = (await memberTie.innerText()).replace(/\s+/g, ' ');
+  assert.match(memberTieText, /Of \d+ mapped woodlots?, the plan’s corridors already reach \d+\./);
+  assert.match(memberTieText, /You see the woodlots you recorded\. Stewards see every woodlot\./);
+  assert.ok(!/NaN|undefined/.test(memberTieText), memberTieText.slice(0, 300));
+  await open(steward);
+  await steward.getByRole('button', { name: 'See how woodlots off the plan tie in', exact: true }).click();
+  const stewardTie = steward.locator('[data-spine-result="tiein"]');
+  await stewardTie.waitFor({ timeout: 60_000 });
+  assert.equal(await stewardTie.getAttribute('data-status'), 'ok');
+  assert.ok(Number(await stewardTie.getAttribute('data-rows')) >= Number(await memberTie.getAttribute('data-rows')));
+  const stewardTieText = (await stewardTie.innerText()).replace(/\s+/g, ' ');
+  assert.ok(!/Roads were not read/.test(stewardTieText), 'the stored roads are read');
+  assert.ok(!/NaN|undefined/.test(stewardTieText), stewardTieText.slice(0, 300));
+  await stewardTie.screenshot({ path: out + '/steward-tiein.png' });
+  mark('TI1-TI3 the tie-in is read for a member (own woodlots) and a steward (every woodlot), with the stored roads');
   await open(steward);
   await steward.locator('[data-forest-remove]').click();
   await steward.locator('[data-forest-layers]').getByText('No forest blocks or roads are stored for this project.', { exact: true }).waitFor();

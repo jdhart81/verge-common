@@ -158,6 +158,10 @@ export async function woodlandAnalysis(state, userId, data, options) {
     throw new DomainError(
       'The landscape plan is drafted from the reviewed lines; no treatment plan applies to it.',
     );
+  if (data.planId != null && kind === 'tiein')
+    throw new DomainError(
+      'How woodlots tie in is read from the plan’s lines; no treatment plan applies.',
+    );
   if (data.planId != null && kind === 'joins')
     throw new DomainError(
       'Forest blocks and their joins are read from the plan’s lines; no treatment plan applies.',
@@ -225,6 +229,17 @@ export async function woodlandAnalysis(state, userId, data, options) {
     const lines = planRecord(state, data.projectId);
     if (lines) input = { ...input, plan: planInputFor(lines, input) };
     input = { ...input, forest: forestInputFor(forest) };
+  }
+  // TI1, TI2: the tie-in is read on the plan's lines when the project has them, with the
+  // project's stored public roads when it has those (the blocks are not read here)
+  if (kind === 'tiein') {
+    const lines = planRecord(state, data.projectId);
+    if (lines) input = { ...input, plan: planInputFor(lines, input) };
+    const forest = forestRecord(state, data.projectId);
+    if (forest) {
+      const { barriers, highways } = forestInputFor(forest);
+      input = { ...input, roads: { barriers, highways } };
+    }
   }
   const key = await inputKey(kind, input);
   let result = cache.get(key);

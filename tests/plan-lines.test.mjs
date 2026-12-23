@@ -146,8 +146,8 @@ await test('PL5 plan lines feed the landscape plan and nothing else', async () =
     f.run('save_plan_lines', payload(f));
   }
   const server = read('../server/woodland-analysis.mjs');
-  // twice: for the landscape plan, and for the reading of forest-block joins, which is read on the same lines
-  assert.equal(server.match(/planRecord\(/g).length, 2);
+  // three times: for the landscape plan, and for the readings of forest-block joins and of how woodlots tie in, which are read on the same lines
+  assert.equal(server.match(/planRecord\(/g).length, 3);
   assert.ok(server.indexOf("if (kind === 'joins') {") < server.lastIndexOf('planRecord(state'));
   assert.ok(server.indexOf("if (kind === 'landscape') {") < server.indexOf('planRecord(state'));
   for (const file of ['../lib/woodland-input.mjs', '../lib/woodland-no-cut.mjs', '../lib/woodland-progress.mjs', '../lib/woodland-recreation.mjs', '../lib/corridor-shares.mjs'])

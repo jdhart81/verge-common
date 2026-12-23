@@ -156,7 +156,7 @@ await test('CX5 a public outline is context: only the landscape plan sees it, an
   assert.deepEqual(result.summary, plain.summary);
   assert.equal(plain.public, undefined);
   // No other analysis reads them: the same input gives the same answer with and without.
-  for (const kind of SPINE_ANALYSES.filter((k) => k !== 'landscape' && k !== 'loops' && k !== 'joins'))
+  for (const kind of SPINE_ANALYSES.filter((k) => k !== 'landscape' && k !== 'loops' && k !== 'joins' && k !== 'tiein'))
   {
     // (the engine's checksum covers every key it is handed, so it is set aside here; the server
     // never hands another analysis these keys, as checked below)

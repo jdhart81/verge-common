@@ -239,21 +239,29 @@ export function WoodlandPanel({
     joins: { at: number[]; gapM: number; roads: number }[];
     places: { at: number[]; kind?: string }[];
   } | null>(null);
+  // TI5: the tie-in links last read in this project, drawn on its maps
+  const [tiesShown, setTiesShown] = useState<{
+    projectId: string;
+    ties: { line: number[][]; second?: boolean }[];
+  } | null>(null);
   // FL6, JN2: the stored public layers, and the joins once they have been read, for the maps
   const forestRecord =
     (state.forestLayers ?? []).find((r) => r.projectId === projectId) ?? null;
   const forestOnMap = useMemo(
     () =>
-      forestRecord
+      forestRecord || tiesShown?.projectId === projectId
         ? {
-            blocks: forestRecord.blocks,
-            roads: forestRecord.roads,
-            ...(joinsShown?.projectId === projectId
+            blocks: forestRecord?.blocks ?? [],
+            roads: forestRecord?.roads ?? [],
+            ...(forestRecord && joinsShown?.projectId === projectId
               ? { joins: joinsShown.joins, places: joinsShown.places }
+              : {}),
+            ...(tiesShown?.projectId === projectId
+              ? { ties: tiesShown.ties }
               : {}),
           }
         : null,
-    [forestRecord, joinsShown, projectId],
+    [forestRecord, joinsShown, tiesShown, projectId],
   );
   // Per-record text, so typing in one card never fills another.
   const [reviewNotes, setReviewNotes] = useState<Record<string, string>>({});
@@ -535,6 +543,7 @@ export function WoodlandPanel({
             disabled={disabled}
             mutate={mutate}
             onJoins={(shown) => setJoinsShown({ projectId, ...shown })}
+            onTies={(ties) => setTiesShown({ projectId, ties })}
           />
         </Suspense>
       )}
