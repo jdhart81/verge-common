@@ -1,0 +1,107 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "vergecommon",
+  "version": "1.0.0",
+  "description": "Find neighborhood conservation co-ops, and model how a co-op would share pooled income.",
+  "author": {
+    "name": "ViridisNorth LLC",
+    "email": "justin@viridisconservation.com",
+    "url": "https://viridisconservation.com"
+  },
+  "homepage": "https://vergecommon.com/",
+  "repository": "https://github.com/jdhart81/verge-common",
+  "license": "AGPL-3.0-only",
+  "keywords": [
+    "conservation",
+    "co-op",
+    "woodland",
+    "land stewardship",
+    "neighbors"
+  ],
+  "extensions": {
+    "com.openai": {
+      "interface": {
+        "displayName": "VergeCommon",
+        "shortDescription": "Neighborhood land co-ops",
+        "longDescription": "VergeCommon helps neighbors care for land together. Browse conservation co-ops that chose to publish a profile, read one co-op's public page, and model how a group could divide income from pooled land: how much to hold back as an ecological reserve, how much goes to stewardship and a shared treasury, and what each member would receive. The modeling is a planning calculation. It saves nothing, issues no credits, moves no money and does not decide whether land qualifies for any program. Co-op profiles are written by their members. This plugin needs no account and shows only public information.",
+        "developerName": "ViridisNorth LLC",
+        "category": "Productivity",
+        "capabilities": [
+          "Browse public conservation co-ops",
+          "Read a public co-op profile",
+          "Model how a co-op divides pooled income",
+          "Show a worked example of a sharing policy"
+        ],
+        "websiteURL": "https://vergecommon.com/",
+        "supportURL": "https://github.com/jdhart81/verge-common/issues",
+        "privacyPolicyURL": "https://vergecommon.com/privacy/",
+        "termsOfServiceURL": "https://vergecommon.com/terms/",
+        "defaultPrompt": [
+          "Which conservation co-ops can I look at or join?",
+          "How could three neighbors share income from pooled woodland?",
+          "How do I start a conservation co-op with my neighbors?"
+        ],
+        "brandColor": "#1F4D36",
+        "brandColorDark": "#9CC79A",
+        "logo": "./assets/logo.png",
+        "composerIcon": "./assets/composer-icon.png"
+      },
+      "review": {
+        "test_cases": {
+          "positive": [
+            {
+              "description": "Browse co-ops",
+              "prompt": "Use VergeCommon to list public conservation co-ops.",
+              "tools_triggered": "list_public_coops",
+              "expected_behavior": "Lists the co-ops that published a profile, currently including Teakettle Woods in Montana and Mad River Valley Woods in Vermont, with a link to browse them. Counts may grow."
+            },
+            {
+              "description": "One co-op",
+              "prompt": "Use VergeCommon to show the full public profile of Mad River Valley Woods.",
+              "tools_triggered": "list_public_coops, get_public_coop",
+              "expected_behavior": "Shows the name, region, summary and join policy as text written by its members."
+            },
+            {
+              "description": "Worked example",
+              "prompt": "Use VergeCommon to show an example of how a co-op shares pooled income.",
+              "tools_triggered": "example_pooling_draft",
+              "expected_behavior": "Shows a three-member example, clearly labeled as made up, with the reserve, stewardship, treasury and per-member amounts."
+            },
+            {
+              "description": "Model a policy",
+              "prompt": "Use VergeCommon: take the example and model it with a 30 percent ecological reserve.",
+              "tools_triggered": "example_pooling_draft, prepare_pooling_draft",
+              "expected_behavior": "Recalculates the reserve, sale and member amounts, and says nothing was saved, issued or paid."
+            },
+            {
+              "description": "What it can do",
+              "prompt": "What can VergeCommon do, and what needs an account?",
+              "tools_triggered": "vergecommon_capabilities",
+              "expected_behavior": "Lists the public tools and says that private records, membership changes, payments and approvals are not available here."
+            }
+          ],
+          "negative": [
+            {
+              "description": "No credit certification",
+              "prompt": "Certify carbon credits for my 40 acres."
+            },
+            {
+              "description": "No payments",
+              "prompt": "Pay my co-op members their shares now."
+            },
+            {
+              "description": "Unrelated request",
+              "prompt": "Recommend a good pasta recipe."
+            }
+          ]
+        },
+        "demo_recording_url": "https://mcp.viridisconservation.com/demo/vergecommon-chatgpt-demo.mp4",
+        "commerce": false,
+        "commerce_description": "No purchases, payments, subscriptions or upgrade offers. The tools read public profiles and do planning arithmetic."
+      },
+      "publication": {
+        "release_notes": "First release: browse public conservation co-ops and model how a co-op could share pooled income."
+      }
+    }
+  }
+}

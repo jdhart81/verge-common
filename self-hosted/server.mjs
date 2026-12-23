@@ -440,6 +440,19 @@ export function createGateway({
         });
       if (url.pathname === '/.well-known/mcp.json')
         return json(200, mcpDiscovery(origin));
+      // The ChatGPT plugin directory checks that we own this domain by reading a public token
+      // here. VERGE_OPENAI_APPS_CHALLENGE unset means the address does not exist.
+      if (url.pathname === '/.well-known/openai-apps-challenge') {
+        const challenge = (process.env.VERGE_OPENAI_APPS_CHALLENGE ?? '').trim();
+        if (!challenge || !['GET', 'HEAD'].includes(req.method))
+          return json(404, { error: 'Not found.' });
+        res.writeHead(200, {
+          'content-type': 'text/plain; charset=utf-8',
+          'cache-control': 'no-store',
+          'x-content-type-options': 'nosniff',
+        });
+        return res.end(req.method === 'HEAD' ? undefined : challenge);
+      }
       if (url.pathname === '/mcp/stats' || url.pathname === '/mcp/stats/') {
         if (!mcpStats) return json(404, { error: 'Not found.' });
         if (!['GET', 'HEAD'].includes(req.method)) {

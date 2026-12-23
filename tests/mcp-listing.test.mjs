@@ -73,6 +73,16 @@ await test('every tool argument, at every depth, has a description', async () =>
   }
 });
 
+await test('every tool has a short title, which plugin directories require', async () => {
+  const { client, close } = await connect(everyTool);
+  try {
+    for (const tool of (await client.listTools()).tools)
+      assert.match(tool.title ?? '', /^[A-Z].{3,39}$/, `${tool.name} title`);
+  } finally {
+    await close();
+  }
+});
+
 await test('the full tool set is registered when every option is on', async () => {
   const { client, close } = await connect(everyTool);
   try {
