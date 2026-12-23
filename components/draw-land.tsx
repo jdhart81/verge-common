@@ -9,11 +9,15 @@ import { BoundaryEditor } from '@/components/boundary-editor';
 import { BoundaryMap } from '@/components/boundary-map';
 import { Button } from '@/components/ui/button';
 import {
+  CHOOSE_CORNER_WORDS,
   ZOOM_IN_WORDS,
+  chosenCorner,
   corners,
   drawWords,
   movedCorner,
+  showZoomHint,
   withCorner,
+  withoutCorner,
   withoutLast,
 } from '@/lib/draw-land.mjs';
 import { STEP_KEYS, countStep } from '@/lib/step-counts.mjs';
@@ -44,6 +48,14 @@ export function DrawLand({
   // PH1: a tap made too far out says to zoom in, until zoomed in or the corners change
   const [hintAt, setHintAt] = useState<number | null>(null);
   const zoomHint = hintAt === points.length;
+  // ZH1: the same words from the start, while the map is too far out. ZH2: only a tap is counted
+  const [tooFarOut, setTooFarOut] = useState(false);
+  const sayZoomIn = showZoomHint({ tooFarOut, tapped: zoomHint, text: value });
+  // RC1, RC3: the chosen corner, forgotten as soon as the outline changes in any way
+  const [choice, setChoice] = useState<{ index: number; text: string } | null>(
+    null,
+  );
+  const chosen = chosenCorner(choice, value);
   const tooBig = 'tooBig' in words && !!words.tooBig;
   useEffect(() => {
     if (!steps) return;
@@ -80,16 +92,24 @@ export function DrawLand({
             onMove={(index, point) =>
               onChange(movedCorner(value, index, point))
             }
-            onSelect={() => {}}
+            onTooFarOut={setTooFarOut}
+            onSelect={(index) => setChoice({ index, text: value })}
+            selected={chosen}
+            onRemove={(index) => onChange(withoutCorner(value, index))}
             onOutline={onChange}
           />
-          {zoomHint ? (
+          {sayZoomIn ? (
             <p className="draw-land-words" aria-live="polite" data-zoom-hint>
               {ZOOM_IN_WORDS}
             </p>
           ) : (
             <p className="draw-land-words" aria-live="polite">
               {words.text}
+            </p>
+          )}
+          {points.length > 0 && chosen < 0 && (
+            <p className="small" data-choose-corner>
+              {CHOOSE_CORNER_WORDS}
             </p>
           )}
           <div className="button-row draw-land-buttons">

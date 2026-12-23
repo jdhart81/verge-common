@@ -14,7 +14,9 @@ import {
   LOCATE_ZOOM,
   MARKER_DOT_PX,
   PHOTO_BUTTON_NOTE,
+  REMOVE_CORNER_LABEL,
   TOUCH_TARGET_PX,
+  clickAfterDrag,
   tapAddsCorner,
   tapGate,
 } from '@/lib/draw-land.mjs';
@@ -51,11 +53,16 @@ type Props = {
   tapToDraw?: boolean;
   // PH1: told true when a tap is refused for the zoom, false once zoomed in far enough.
   onZoomHint?: (shown: boolean) => void;
+  // ZH1: told whether the map is too far out to draw, when it opens and after each zoom.
+  onTooFarOut?: (tooFarOut: boolean) => void;
   disabled: boolean;
   focus: { point: Point; request: number; zoom?: number } | null;
   onAdd: (point: Point) => void;
   onMove: (index: number, point: Point) => void;
   onSelect: (index: number) => void;
+  // RC1: the chosen corner, or -1. With onRemove, a button under the map removes it.
+  selected?: number;
+  onRemove?: (index: number) => void;
   // PP1 to PP7 (lib/public-parcels.mjs): offer public parcel lines to start the outline from.
   // Called with the chosen outline as boundary text, only while there are no corners.
   onOutline?: (text: string) => void;
@@ -79,6 +86,8 @@ export function BoundaryMap(props: Props) {
   const [parcelBusy, setParcelBusy] = useState(false);
   const [parcelWords, setParcelWords] = useState('');
   const choosingNow = useRef(false);
+  // RC2: when the last drag of a corner ended
+  const dragEnded = useRef<number | null>(null);
   useLayoutEffect(() => {
     choosingNow.current = choosing;
   }, [choosing]);
@@ -194,6 +203,15 @@ export function BoundaryMap(props: Props) {
           attributionControl: { compact: false },
         });
         map.current = instance;
+        // ZH1: nobody has to tap to find out that the map is too far out
+        const reportZoom = () => {
+          if (!cancelled && instance)
+            latest.current.onTooFarOut?.(
+              !tapAddsCorner({ zoom: instance.getZoom() }),
+            );
+        };
+        reportZoom();
+        instance.on('zoomend', reportZoom);
         instance.addControl(new lib.NavigationControl(), 'top-right');
         const locate = new lib.GeolocateControl({
           positionOptions: { enableHighAccuracy: true },
@@ -258,6 +276,8 @@ export function BoundaryMap(props: Props) {
           setReady(true);
         });
         instance.on('click', (event) => {
+          // RC2: the click a browser sends as a corner is let go is not a tap on the map
+          if (clickAfterDrag(dragEnded.current, performance.now())) return;
           const point = [event.lngLat.wrap().lng, event.lngLat.lat];
           // PP5, PP6: while choosing, a tap picks a public outline and never adds a corner
           if (choosingNow.current) {
@@ -351,8 +371,10 @@ export function BoundaryMap(props: Props) {
         button.appendChild(dot);
         button.addEventListener('click', (event) => {
           event.stopPropagation();
+          if (clickAfterDrag(dragEnded.current, performance.now())) return;
           latest.current.onSelect(index);
         });
+        markChosen(button, index, latest.current.selected);
         const marker = new Marker({
           element: button,
           draggable: !props.disabled,
@@ -360,6 +382,7 @@ export function BoundaryMap(props: Props) {
           .setLngLat([point[0], point[1]])
           .addTo(instance);
         marker.on('dragend', () => {
+          dragEnded.current = performance.now();
           const location = marker.getLngLat().wrap();
           // Reset immediately if a move is rejected; accepted moves arrive through props.
           const original = latest.current.points[index];
@@ -374,6 +397,13 @@ export function BoundaryMap(props: Props) {
       cancelled = true;
     };
   }, [props.points, props.drawing, props.disabled, ready, choosing]);
+
+  // RC1: show which corner is chosen without rebuilding the markers, which would lose the focus
+  useEffect(() => {
+    markers.current.forEach((marker, index) =>
+      markChosen(marker.getElement(), index, props.selected),
+    );
+  }, [props.selected]);
 
   useEffect(() => {
     if (!ready || !map.current) return;
@@ -406,6 +436,7 @@ export function BoundaryMap(props: Props) {
       });
   }, [props.focus, ready]);
 
+  const chosen = props.selected ?? -1;
   return (
     <div className="mt-4">
       <div
@@ -413,6 +444,22 @@ export function BoundaryMap(props: Props) {
         className="boundary-map-canvas w-full overflow-hidden rounded-xl border"
         aria-label="Private parcel boundary map"
       />
+      {props.onRemove && chosen >= 0 && (
+        <Button
+          type="button"
+          variant="outline"
+          className="draw-land-remove-corner"
+          disabled={props.disabled}
+          data-remove-corner
+          onClick={() => {
+            props.onRemove?.(chosen);
+            // the button goes away with the corner; keep a keyboard user at the map
+            map.current?.getCanvas().focus({ preventScroll: true });
+          }}
+        >
+          {REMOVE_CORNER_LABEL}
+        </Button>
+      )}
       <div className="flex flex-wrap gap-2 mt-2">
         <Button
           type="button"
@@ -552,6 +599,22 @@ export function BoundaryMap(props: Props) {
       )}
     </div>
   );
+}
+
+// RC1: a chosen corner is filled in, and says so to a screen reader. Where nothing can be chosen
+// (selected is undefined) the marker is left as it was.
+function markChosen(
+  button: HTMLElement,
+  index: number,
+  selected: number | undefined,
+) {
+  if (selected === undefined) return;
+  const chosen = index === selected;
+  button.setAttribute('aria-pressed', String(chosen));
+  const dot = button.firstElementChild as HTMLElement | null;
+  if (!dot) return;
+  dot.style.background = chosen ? '#193628' : '#fff';
+  dot.style.color = chosen ? '#fff' : '#193628';
 }
 
 function referenceFeature(reference: Point[] | undefined) {
