@@ -8,7 +8,7 @@ From the release of 21 December 2026 at 01:48 UTC (engine 0.4.6) until this one,
 
 - **Cause:** engine 0.4.6 worked out the cut-off ground locally, and measured an empty shape when nothing was cut off.
 - **Why it was missed:** the engine's tests and this repository's tests each used a change that cuts something off. The browser check leaves off the first branch listed on a member's woodlot, which is not a fixed branch, so it met the case only on some runs and passed on the runs before the releases of 21 and 22 December.
-- **Who was affected:** no co-op on production had recorded an owner's change, so no member is known to have met it.
+- **Who was affected:** not known. When the feature was released on 20 December no co-op on production had recorded an owner's change; whether a member recorded one in the two days the fault was live was not looked up, because that means reading co-ops' records. A member who did would have seen the message above, and their change stands.
 - **Fix:** hdfm-framework #112 (dfm-core 0.4.15), vendored here and pinned by hash. A new test here leaves off every branch on every fixture woodlot in turn and requires the plan each time; the engine has a hand-checked test of a headwater change.
 
 ## What else changed
