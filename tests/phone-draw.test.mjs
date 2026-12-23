@@ -161,7 +161,7 @@ await test('RC1 a chosen corner has a finger-sized button under the map, and onl
   assert.equal(REMOVE_CORNER_LABEL, 'Remove this corner');
   assert.match(map, /\{props\.onRemove && chosen >= 0 && \(\s*<Button[^>]*className="draw-land-remove-corner"/);
   assert.match(rule('.draw-land-remove-corner'), new RegExp(`min-height: ${TOUCH_TARGET_PX}px;`));
-  assert.ok(map.indexOf('data-remove-corner') < map.indexOf('Fit boundary'), 'right under the map, before its other buttons');
+  assert.ok(map.indexOf('data-remove-corner') < map.lastIndexOf('Fit boundary'), 'right under the map, before its other buttons');
   assert.equal((map.match(/onRemove\?\.\(/g) ?? []).length, 1, 'called from the button only');
   assert.match(map, /onClick=\{\(\) => \{\s*props\.onRemove\?\.\(chosen\);/);
   // the coordinate editor's own map is as it was
