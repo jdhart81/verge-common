@@ -61,6 +61,8 @@ import {
   registerWoodlandAnalysis,
   deadlineMs,
 } from './woodland-analysis.mjs';
+// Domain proof shown by the ChatGPT plugin directory for vergecommon.com; not a secret.
+const PLUGIN_DIRECTORY_PROOF = 'zqtRhQxdRhFcBDH5R2IuFoBIl6lntrpwm1MmZR-zRKQ';
 const safeReturn = (value) => {
   try {
     const u = new URL(value || '/workspace/', 'https://return.local');
@@ -441,9 +443,13 @@ export function createGateway({
       if (url.pathname === '/.well-known/mcp.json')
         return json(200, mcpDiscovery(origin));
       // The ChatGPT plugin directory checks that we own this domain by reading a public token
-      // here. VERGE_OPENAI_APPS_CHALLENGE unset means the address does not exist.
+      // here. The value for vergecommon.com is public by design; a self-hosted service has none
+      // unless its operator sets VERGE_OPENAI_APPS_CHALLENGE.
       if (url.pathname === '/.well-known/openai-apps-challenge') {
-        const challenge = (process.env.VERGE_OPENAI_APPS_CHALLENGE ?? '').trim();
+        const challenge = (
+          process.env.VERGE_OPENAI_APPS_CHALLENGE ??
+          (origin === 'https://vergecommon.com' ? PLUGIN_DIRECTORY_PROOF : '')
+        ).trim();
         if (!challenge || !['GET', 'HEAD'].includes(req.method))
           return json(404, { error: 'Not found.' });
         res.writeHead(200, {
