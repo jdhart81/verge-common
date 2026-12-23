@@ -119,7 +119,8 @@ await test('JN1, JN2 the joins analysis is the engine’s reading, kept as numbe
   assert.deepEqual({ blocks: s.blocks, reached: s.blocksReached, unreached: s.blocksUnreached, before: s.groupsBefore, after: s.groupsAfter, joins: s.joins, crossing: s.joinsCrossingARoad, highway: s.joinsOnAHighway },
     { blocks: 4, reached: 3, unreached: 1, before: 3, after: 2, joins: 1, crossing: 1, highway: 0 });
   assert.equal(result.joins.length, 1);
-  assert.deepEqual(Object.keys(result.joins[0]), ['gapM', 'at', 'roads', 'highway']);
+  assert.deepEqual(Object.keys(result.joins[0]), ['gapM', 'at', 'ends', 'roads', 'highway']);
+  assert.equal(result.joins[0].ends.length, 2);
   assert.ok(Math.abs(result.joins[0].gapM - 111) <= 1, `${result.joins[0].gapM}`);
   assert.ok(Math.abs(result.joins[0].at[1] - (VERMONT_AT[1] + 0.0125)) < 1e-4, 'the join sits on the road between the blocks');
   assert.match(result.warnings.join(' '), /2 groups of cores remain apart, 1 of them a single core/);

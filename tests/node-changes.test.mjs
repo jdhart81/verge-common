@@ -160,3 +160,23 @@ await test('ND6 the record holds the woodlot, the branch and the time; no member
   assert.ok(!JSON.stringify(record).includes(member.id));
   assert.ok(corridorBytes(f.s) > bytes, 'counted against the corridor budget');
 });
+
+await test('ND4 every branch on every woodlot can be left off: the plan is still worked out (engine 0.4.15)', () => {
+  // Engine 0.4.6 to 0.4.14 failed the whole plan when a change cut nothing off upstream, such
+  // as a headwater branch. Which branch a member meets first is not fixed, so every one is tried.
+  const f = spineCoop();
+  reviewWatershedLayers(f);
+  const { input } = spineAnalysisInput(f.s, f.project, { now: NOW });
+  const plain = runSpineAnalysis('landscape', input);
+  assert.equal(plain.status, 'ok', plain.reasons?.join(' '));
+  let tried = 0, cutNothing = 0;
+  for (const row of plain.parcels) for (const branch of row.branches) {
+    const r = runSpineAnalysis('landscape', { ...input, nodeChanges: [{ parcel: row.id, branch }] });
+    assert.equal(r.status, 'ok', `${row.id} ${branch}: ${r.reasons?.join(' ')}`);
+    assert.ok(r.summary.removedHa >= 0 && r.summary.joinedHa <= plain.summary.planHa);
+    tried++;
+    if (r.summary.cutOffHa === 0) cutNothing++;
+  }
+  assert.ok(tried >= 8, `${tried} changes tried`);
+  assert.ok(cutNothing >= 1, 'at least one change cuts nothing off, the case that used to fail');
+});
