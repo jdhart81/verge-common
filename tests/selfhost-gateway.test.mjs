@@ -665,6 +665,18 @@ await test('gateway MCP integrates tokens with the same backend membership and a
   await assert.rejects(bobClient.listTools());
   const discovery = await f.request('/.well-known/mcp.json');
   assert.equal((await discovery.json()).endpoint, `${origin}/mcp`);
+  // The plugin directory's domain check: absent until the operator sets a token.
+  const challenge = '/.well-known/openai-apps-challenge';
+  assert.equal((await f.request(challenge)).status, 404);
+  process.env.VERGE_OPENAI_APPS_CHALLENGE = ' public-token-1 ';
+  try {
+    const proof = await f.request(challenge);
+    assert.equal(proof.status, 200);
+    assert.match(proof.headers.get('content-type'), /^text\/plain/);
+    assert.equal(await proof.text(), 'public-token-1');
+  } finally {
+    delete process.env.VERGE_OPENAI_APPS_CHALLENGE;
+  }
   // No credential at all: registry agents get only the public tools.
   const anonymous = await f.request('/mcp', {
     method: 'POST',
