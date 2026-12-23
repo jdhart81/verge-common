@@ -149,7 +149,8 @@ await test('FL5, JN3, JN4 only the joins analysis reads the forest layers; every
   // The server attaches them for `joins` alone (below); and the landscape plan, given them anyway, ignores them.
   assert.deepEqual(runSpineAnalysis('landscape', { ...analysisInput(), forest }), runSpineAnalysis('landscape', analysisInput()));
   const server = read('../server/woodland-analysis.mjs');
-  assert.equal(server.match(/forestRecord\(state/g).length, 1);
+  // twice: for the joins, and for the tie-in reading, which is given the roads alone (TI2, tests/node-tie.test.mjs)
+  assert.equal(server.match(/forestRecord\(state/g).length, 2);
   assert.ok(server.indexOf("if (kind === 'joins') {") > 0 && server.indexOf("if (kind === 'joins') {") < server.indexOf('forestRecord(state'));
   // JN3: a member's view is the steward's.
   assert.deepEqual(spineResultForViewer('joins', result, { steward: false, ownParcelIds: [], parcelIds: ['woodlot-1'] }), result);
@@ -160,5 +161,5 @@ await test('FL5, JN3, JN4 only the joins analysis reads the forest layers; every
   clearAnalysisCache();
   await assert.rejects(woodlandAnalysis(f.s, steward, { projectId: f.project, kind: 'joins' }, options), /No forest blocks or roads are stored/);
   await assert.rejects(woodlandAnalysis(f.s, steward, { projectId: f.project, kind: 'joins', planId: 'p' }, options), /no treatment plan applies/);
-  assert.match(read('../mcp/server.mjs'), /'loops', 'landscape', 'joins'\]/);
+  assert.match(read('../mcp/server.mjs'), /'loops', 'landscape', 'joins', 'tiein'\]/);
 });

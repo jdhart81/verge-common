@@ -207,6 +207,28 @@ type JoinsResult = Base & {
   stored?: { blocks: number; roads: number; fetchedAt: number; credits: string[] };
   planLines?: { stored: number; fetchedAt: number };
 };
+type TieLink = {
+  to: string;
+  toKind: 'line' | 'node';
+  lengthM: number;
+  adjoins?: boolean;
+  line?: number[][] | null;
+  roads?: number;
+  highway?: boolean;
+  linesGivenASecondWay?: number;
+};
+type TieResult = Base & {
+  summary?: {
+    woodlots: number; woodlotsHa: number; reached: number; reachedHa: number;
+    tied: number; tiedHa: number; outOfReach: number; outOfReachHa: number;
+    withSecondWay: number; linkKm: number; linesGivenASecondWay: number;
+    planShareBefore: number; planShareWithLinks: number; linksCrossingARoad?: number;
+  };
+  woodlots?: { id: string; areaHa: number; state: 'joined' | 'tied' | 'out of reach'; nearestM: number; tie: TieLink | null; secondWay: TieLink | null }[];
+  woodlotsForStewards?: boolean;
+  roadsRead?: boolean;
+  planLines?: { stored: number; fetchedAt: number };
+};
 type Analysis<R> = {
   kind: string;
   layersVersionId: string;
@@ -229,6 +251,7 @@ type Results = {
   loops?: Analysis<LoopsResult>;
   landscape?: Analysis<LandscapeResult>;
   joins?: Analysis<JoinsResult>;
+  tiein?: Analysis<TieResult>;
 };
 type Kind = keyof Results;
 export type SpineLayers = {
@@ -246,6 +269,7 @@ const LABELS: Record<Kind, string> = {
   loops: 'Propose a loop for the weakest point',
   landscape: 'See the plan for the whole landscape',
   joins: 'See where the forest blocks join',
+  tiein: 'See how woodlots off the plan tie in',
 };
 const CLIMATE_STATUS: Record<string, string> = {
   route: 'Route to a cooler core',
@@ -349,7 +373,10 @@ export function WoodlandSpinePanel({
   disabled,
   mutate,
   onJoins,
+  onTies,
 }: {
+  /** TI5: the tie-in links last read, for the map above. */
+  onTies?: (ties: { line: number[][]; second?: boolean }[]) => void;
   /** JN2: the joins and places last read, for the map above. */
   onJoins?: (shown: { joins: JoinPlace[]; places: JoinPlace[] }) => void;
   coopId: string;
@@ -478,6 +505,17 @@ export function WoodlandSpinePanel({
       if (!response.ok || !data.analysis)
         throw new Error(data.error || 'The analysis did not complete.');
       setResults((r) => ({ ...r, [kind]: data.analysis }));
+      if (kind === 'tiein') {
+        const read = (data.analysis as Analysis<TieResult>).result;
+        onTies?.(
+          (read.woodlots ?? []).flatMap((w) => [
+            ...(w.tie?.line ? [{ line: w.tie.line }] : []),
+            ...(w.secondWay?.line
+              ? [{ line: w.secondWay.line, second: true }]
+              : []),
+          ]),
+        );
+      }
       if (kind === 'joins') {
         const read = (data.analysis as Analysis<JoinsResult>).result;
         onJoins?.({ joins: read.joins ?? [], places: read.places ?? [] });
@@ -502,8 +540,14 @@ export function WoodlandSpinePanel({
       setError(e instanceof Error ? e.message : String(e));
     }
   };
-  const { network, outlook, climate, frontier, shares, loops, landscape, joins } =
+  const { network, outlook, climate, frontier, shares, loops, landscape, joins, tiein } =
     results;
+  const tieWords = (l: TieLink | null) =>
+    !l
+      ? 'None'
+      : l.adjoins
+        ? `Adjoins ${l.to === 'another woodlot' ? 'another woodlot' : (name.get(l.to) ?? 'a woodlot')}`
+        : `${Math.round(l.lengthM).toLocaleString('en-US')} m to ${l.toKind === 'line' ? (name.get(l.to) ?? 'a stream') : l.to === 'another woodlot' ? 'another woodlot' : (name.get(l.to) ?? 'a woodlot')}${l.roads == null ? '' : l.roads === 0 ? ', no road' : `, ${l.roads} ${l.roads === 1 ? 'road' : 'roads'}${l.highway ? ' (a state highway)' : ''}`}`;
   const whole = (v: number) => Math.round(v).toLocaleString('en-US');
   const mapLink = (at: [number, number]) =>
     `https://www.openstreetmap.org/?mlat=${at[1]}&mlon=${at[0]}#map=17/${at[1]}/${at[0]}`;
@@ -601,7 +645,8 @@ export function WoodlandSpinePanel({
               ((kind === 'network' ||
                 kind === 'loops' ||
                 kind === 'landscape' ||
-                kind === 'joins') &&
+                kind === 'joins' ||
+                kind === 'tiein') &&
                 !lines) ||
               (kind === 'joins' && !forestStored) ||
               (kind === 'climate' && !temps)
@@ -908,6 +953,76 @@ export function WoodlandSpinePanel({
         </article>
       )}
 
+      {tiein && (
+        <article
+          className="network-card mt-4"
+          aria-label="How woodlots off the plan tie in"
+          data-spine-result="tiein"
+          data-status={tiein.result.status}
+          data-tied={tiein.result.summary?.tied ?? 0}
+          data-rows={tiein.result.woodlots?.length ?? 0}
+        >
+          <h3>How woodlots off the plan tie in</h3>
+          <p className="muted small">{context(tiein)}</p>
+          {tiein.result.summary && (
+            <>
+              <p>
+                Of <strong>{tiein.result.summary.woodlots}</strong> mapped{' '}
+                {tiein.result.summary.woodlots === 1 ? 'woodlot' : 'woodlots'}, the
+                plan’s corridors already reach{' '}
+                <strong>{tiein.result.summary.reached}</strong>.{' '}
+                {tiein.result.summary.tied > 0
+                  ? `${tiein.result.summary.tied} off the plan (${tiein.result.summary.tiedHa.toFixed(1)} ha) can be tied in with ${tiein.result.summary.linkKm} km of links, ${tiein.result.summary.withSecondWay} of them with a second way out.`
+                  : 'None is off the plan and within reach.'}{' '}
+                {tiein.result.summary.outOfReach > 0 &&
+                  `${tiein.result.summary.outOfReach} ${tiein.result.summary.outOfReach === 1 ? 'is' : 'are'} out of reach (over 1.5 km from the plan and from every tied woodlot): a woodlot kept between would be the stepping stone.`}
+              </p>
+              {tiein.result.summary.linesGivenASecondWay > 0 && (
+                <p>
+                  The links also give{' '}
+                  <strong>{tiein.result.summary.linesGivenASecondWay}</strong> stream{' '}
+                  {tiein.result.summary.linesGivenASecondWay === 1 ? 'line' : 'lines'} of
+                  the plan a second way round: land off the plan makes the plan
+                  itself harder to break.
+                </p>
+              )}
+              {!!tiein.result.woodlots?.length && (
+                <Table
+                  label="How each woodlot ties in"
+                  head={['Woodlot', 'Area', 'Plan', 'Tie', 'Second way out']}
+                  nowrap={[1]}
+                  rows={tiein.result.woodlots.map((w) => [
+                    name.get(w.id) ?? 'Woodlot',
+                    `${w.areaHa.toFixed(1)} ha`,
+                    w.state === 'joined'
+                      ? 'Reached already'
+                      : w.state === 'tied'
+                        ? 'Off the plan, tied in'
+                        : `Out of reach (${Math.round(w.nearestM).toLocaleString('en-US')} m)`,
+                    w.state === 'joined' ? 'Not needed' : tieWords(w.tie),
+                    w.state === 'joined' ? 'Not needed' : tieWords(w.secondWay),
+                  ])}
+                />
+              )}
+              {tiein.result.woodlotsForStewards && (
+                <p className="small">
+                  You see the woodlots you recorded. Stewards see every woodlot.
+                </p>
+              )}
+              <p className="small">
+                {tiein.result.planLines
+                  ? `Read on the ${tiein.result.planLines.stored} stream lines stored for the plan. `
+                  : 'Read on the reviewed lines. '}
+                The links are drawn on the background map above when it is
+                loaded (a second way out is dashed). This reading changes nothing
+                in the project: each link is a straight line on a map for a
+                person to walk.
+              </p>
+            </>
+          )}
+          <Notes result={tiein.result} extra={tiein.warnings} />
+        </article>
+      )}
       {joins && (
         <article
           className="network-card mt-4"

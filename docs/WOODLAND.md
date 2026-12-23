@@ -381,3 +381,9 @@ The stored blocks and roads are drawn on the project's background map under the 
 
 It changes nothing in the project, feeds no corridor check, share or other analysis, and every member sees the same result. A block is forest of any age: this does not show where old growth is. Each join or place is a point on a map to go and look at.
 
+## How a woodlot off the plan ties in
+
+All conservation is good conservation, and it is worth more joined. The `tiein` analysis ("See how woodlots off the plan tie in") reads every mapped woodlot against the plan's corridors with the engine (`nodeTieIn` of dfm-core; `lib/node-tie.mjs`, rules TI1 to TI5). A woodlot the corridors already reach needs nothing. Every other woodlot gets a tie: the shortest straight link from its outline to a stream of the plan, or to a nearer woodlot that is already tied, so woodlots are stepping stones for one another. Where one exists it also gets a second way out in another direction. A woodlot more than 1.5 km from everything tied is reported as out of reach.
+
+Where the project has stored public roads, a link that crosses fewer roads is chosen first and every link says how many it crosses; without them the result says roads were not read. A steward sees every woodlot; a member sees the totals and the woodlots they recorded. The links are drawn on the background map. Nothing is proposed into the project: a link is a straight line on a map for a person to walk, and nothing is claimed for how any species moves.
+

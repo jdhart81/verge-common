@@ -19,6 +19,8 @@ export type ForestOnMap = {
   roads: { line: Point[]; highway?: boolean }[];
   joins?: { at: Point; gapM: number; roads: number }[];
   places?: { at: Point; kind?: string }[];
+  /** TI5: the links that would tie woodlots off the plan back in. */
+  ties?: { line: Point[]; second?: boolean }[];
 };
 type Props = {
   points: Point[];
@@ -114,6 +116,8 @@ export function WoodlandMap(props: Props) {
             ['treatments', '#a63aa6', [1, 2]],
             ['parcels', '#555555', [2, 4]],
             ['routes', '#c2410c', [1, 0]],
+            ['woodlotTies', '#0b7f86', [1, 0]],
+            ['woodlotSecondWays', '#0b7f86', [3, 2]],
             ['loss', '#df2424', [5, 2]],
           ];
           for (const [layer, color, dash] of styles) {
@@ -315,6 +319,7 @@ export function WoodlandMap(props: Props) {
         data-forest-roads={props.forest?.roads.length ?? 0}
         data-forest-joins={props.forest?.joins?.length ?? 0}
         data-forest-places={props.forest?.places?.length ?? 0}
+        data-woodlot-ties={props.forest?.ties?.length ?? 0}
       />
       <div className="flex flex-wrap gap-2 mt-2">
         <Button
@@ -454,6 +459,12 @@ export function forestFeatures(forest: ForestOnMap | null | undefined) {
       plain(r.highway ? 'publicHighways' : 'publicRoads', {
         type: 'LineString',
         coordinates: r.line,
+      }),
+    ),
+    ...(forest.ties ?? []).map((t) =>
+      plain(t.second ? 'woodlotSecondWays' : 'woodlotTies', {
+        type: 'LineString',
+        coordinates: t.line,
       }),
     ),
     ...(forest.places ?? []).map((p) =>
