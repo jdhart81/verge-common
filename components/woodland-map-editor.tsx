@@ -52,6 +52,7 @@ import {
   MAX_STREAM_ORDER,
 } from '@/lib/woodland-spine.mjs';
 import type { ForestOnMap } from './woodland-map';
+import { linkInDraft, offeredFeature } from '@/lib/offered-links.mjs';
 const WoodlandMap = lazy(() =>
   import('./woodland-map').then((m) => ({ default: m.WoodlandMap })),
 );
@@ -146,6 +147,7 @@ export function WoodlandMapEditor({
   declined = [],
   context,
   forest,
+  offered = [],
   disabled,
   projectId,
   envelope,
@@ -158,6 +160,8 @@ export function WoodlandMapEditor({
   context?: number[][][];
   /** Public forest blocks and roads, and the joins last read (FL6, JN2). */
   forest?: ForestOnMap | null;
+  /** OF1: links the last readings propose, for a steward to put in this draft. */
+  offered?: { id: string; label: string; line: number[][] }[];
   mode: 'layers' | 'plan';
   initialLayers: WoodlandLayers;
   initialParams: WoodlandParams;
@@ -604,6 +608,52 @@ export function WoodlandMapEditor({
         Private draft in this page only. Coordinates are WGS84 longitude,
         latitude. Select a feature to edit its vertices.
       </p>
+      {mode === 'layers' && offered.length > 0 && (
+        <section
+          className="network-card mt-2"
+          aria-label="Links the readings propose"
+          data-offered-links={offered.length}
+        >
+          <h4>Links the readings propose</h4>
+          <p className="small">
+            From the joins and tie-in readings run in this visit. Adding one
+            puts a link of kind “planned” in this draft only. Nothing is saved
+            or committed: walk it, redraw it where the ground allows, save, and
+            have another steward review it, as for any link.
+          </p>
+          <ul className="small">
+            {offered.map((link) => {
+              const there = linkInDraft(draft.layers.connectors, link.line);
+              return (
+                <li key={link.id} data-offered-link>
+                  {link.label}{' '}
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    disabled={disabled || there}
+                    data-offered-add
+                    onClick={() =>
+                      edit({
+                        ...draft,
+                        layers: {
+                          ...draft.layers,
+                          connectors: [
+                            ...(draft.layers.connectors ?? []),
+                            offeredFeature(link) as WoodlandFeature,
+                          ],
+                        },
+                      })
+                    }
+                  >
+                    {there ? 'In the draft' : 'Add to the draft'}
+                  </Button>
+                </li>
+              );
+            })}
+          </ul>
+        </section>
+      )}
       <fieldset disabled={disabled || checking} className="min-w-0">
         {mode === 'layers' && (
           <>

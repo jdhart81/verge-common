@@ -299,6 +299,24 @@ try {
   assert.ok(!/NaN|undefined/.test(stewardTieText), stewardTieText.slice(0, 300));
   await stewardTie.screenshot({ path: out + '/steward-tiein.png' });
   mark('TI1-TI3 the tie-in is read for a member (own woodlots) and a steward (every woodlot), with the stored roads');
+  // ---- a proposed link goes into the layers draft, and nowhere else (OF1 to OF4)
+  assert.equal(await steward.locator('[data-offered-links]').count(), 0, 'nothing is offered before a reading returns a link');
+  await steward.getByRole('button', { name: 'See where the forest blocks join', exact: true }).click();
+  await steward.locator('[data-spine-result="joins"]').waitFor({ timeout: 60_000 });
+  const offeredBox = steward.locator('[data-offered-links]');
+  await offeredBox.waitFor({ timeout: 15_000 });
+  assert.equal(await offeredBox.getAttribute('data-offered-links'), '1');
+  assert.match((await offeredBox.innerText()).replace(/\s+/g, ' '), /Join between two forest blocks, 111 m, across 1 road/);
+  const layersBeforeOffer = JSON.stringify((await state(steward)).state.woodlandLayers);
+  const add = offeredBox.locator('[data-offered-add]');
+  assert.equal((await add.innerText()).trim(), 'Add to the draft');
+  await add.click();
+  await offeredBox.getByRole('button', { name: 'In the draft', exact: true }).waitFor();
+  assert.ok(await offeredBox.locator('[data-offered-add]').isDisabled());
+  assert.equal(JSON.stringify((await state(steward)).state.woodlandLayers), layersBeforeOffer, 'adding to the draft saves nothing');
+  assert.equal(await member.locator('[data-offered-links]').count(), 0, 'a member is offered no link');
+  await offeredBox.screenshot({ path: out + '/steward-offered.png' });
+  mark('OF1-OF4 the join is offered to the steward, goes into the draft as a planned link, is not offered twice, and nothing is saved');
   await open(steward);
   await steward.locator('[data-forest-remove]').click();
   await steward.locator('[data-forest-layers]').getByText('No forest blocks or roads are stored for this project.', { exact: true }).waitFor();

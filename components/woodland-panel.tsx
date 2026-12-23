@@ -15,6 +15,7 @@ import {
   type ContextRecord,
 } from '@/components/woodland-context-parcels';
 import { lazy, Suspense, useId, useMemo, useState } from 'react';
+import { offeredLinks } from '@/lib/offered-links.mjs';
 import { Button } from '@/components/ui/button';
 import {
   WoodlandProgress,
@@ -236,13 +237,13 @@ export function WoodlandPanel({
   // JN2: the joins last read in this project, drawn on its maps
   const [joinsShown, setJoinsShown] = useState<{
     projectId: string;
-    joins: { at: number[]; gapM: number; roads: number }[];
+    joins: { at: number[]; gapM: number; roads: number; ends?: number[][] }[];
     places: { at: number[]; kind?: string }[];
   } | null>(null);
   // TI5: the tie-in links last read in this project, drawn on its maps
   const [tiesShown, setTiesShown] = useState<{
     projectId: string;
-    ties: { line: number[][]; second?: boolean }[];
+    ties: { line: number[][]; second?: boolean; label?: string }[];
   } | null>(null);
   // FL6, JN2: the stored public layers, and the joins once they have been read, for the maps
   const forestRecord =
@@ -262,6 +263,15 @@ export function WoodlandPanel({
           }
         : null,
     [forestRecord, joinsShown, tiesShown, projectId],
+  );
+  // OF1: what the readings run in this visit offer a steward for the layers draft
+  const offered = useMemo(
+    () =>
+      offeredLinks({
+        joins: joinsShown?.projectId === projectId ? joinsShown.joins : [],
+        ties: tiesShown?.projectId === projectId ? tiesShown.ties : [],
+      }) as { id: string; label: string; line: number[][] }[],
+    [joinsShown, tiesShown, projectId],
   );
   // Per-record text, so typing in one card never fills another.
   const [reviewNotes, setReviewNotes] = useState<Record<string, string>>({});
@@ -486,6 +496,7 @@ export function WoodlandPanel({
             parcels={reference}
             context={contextRecord?.outlines}
             forest={forestOnMap}
+            offered={steward ? offered : []}
             declined={
               (steward
                 ? declinedLand(state, projectId)

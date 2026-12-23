@@ -193,7 +193,7 @@ type LandscapeResult = Base & {
   /** Members other than stewards get the landscape's numbers and their own woodlots (LA4). */
   parcelsForStewards?: boolean;
 };
-type JoinPlace = { kind?: 'stream' | 'gap'; gapM: number; at: [number, number]; roads: number; highway: boolean };
+type JoinPlace = { kind?: 'stream' | 'gap'; gapM: number; at: [number, number]; ends?: number[][]; roads: number; highway: boolean };
 type JoinsResult = Base & {
   summary?: {
     blocks: number; blocksReached: number; blocksUnreached: number;
@@ -376,7 +376,9 @@ export function WoodlandSpinePanel({
   onTies,
 }: {
   /** TI5: the tie-in links last read, for the map above. */
-  onTies?: (ties: { line: number[][]; second?: boolean }[]) => void;
+  onTies?: (
+    ties: { line: number[][]; second?: boolean; label?: string }[],
+  ) => void;
   /** JN2: the joins and places last read, for the map above. */
   onJoins?: (shown: { joins: JoinPlace[]; places: JoinPlace[] }) => void;
   coopId: string;
@@ -509,9 +511,22 @@ export function WoodlandSpinePanel({
         const read = (data.analysis as Analysis<TieResult>).result;
         onTies?.(
           (read.woodlots ?? []).flatMap((w) => [
-            ...(w.tie?.line ? [{ line: w.tie.line }] : []),
+            ...(w.tie?.line
+              ? [
+                  {
+                    line: w.tie.line,
+                    label: `Tie for ${name.get(w.id) ?? 'a woodlot'}, ${Math.round(w.tie.lengthM)} m`,
+                  },
+                ]
+              : []),
             ...(w.secondWay?.line
-              ? [{ line: w.secondWay.line, second: true }]
+              ? [
+                  {
+                    line: w.secondWay.line,
+                    second: true,
+                    label: `Second way out for ${name.get(w.id) ?? 'a woodlot'}, ${Math.round(w.secondWay.lengthM)} m`,
+                  },
+                ]
               : []),
           ]),
         );
