@@ -63,3 +63,13 @@ Checked after the swap, on the live site at desktop and phone widths: the missio
 Owner decision, Justin Hart: the mapping business is landscape agnostic, built for all biomes and geography. The mapping page's headline is now "A corridor map for your landscape", with a new section on what the spine follows in mountains and valleys, in prairie and savanna, on coasts and deltas, and in dry country with no streams; the top price tier is "a whole landscape". The mission line reads "reconnect the world's old growth, in every biome, one landscape at a time". The Vermont watershed is presented as one example of one kind, and the page says it is the only real landscape mapped so far; the other kinds of ground are run on the engine's fictional examples.
 
 Checked after the swap: the live mapping page carries the new headline and section and no longer says "for your valley"; the live home page carries the new mission line and not the old one; VergeCommon `/healthz` ok.
+
+## Follow-up the same day: the working woodlot on rotation, and the shelter a spine casts
+
+**Site container swapped a sixth time at 19:21 UTC**, from `jdhart81/hdfm-framework` `8fb369830cc982d433786cbbc67f40826e19d971` ([PR #120](https://github.com/jdhart81/hdfm-framework/pull/120)); image `dendriticforest-site:20261224T191716Z-dfm-site`, `sha256:2de8296a705be88cbb40ca1abb641be625bb802be0a4e5648e03615a624b2b90`; previous image `20261224T183213Z` kept. Same script, same flags, trial passed first.
+
+Owner request, Justin Hart: show that a woodlot with a spine is still worked on rotation for ordinary yields, and model the shelter from wind and drying that the old-growth corridors give the ground beside them, with the carbon and ecological value. A new section on the "Why a spine" page (`/why/#rotation`) does this: twelve stands cut in turn around a spine that is never cut, the yearly harvest area and volume on the visitor's own figures, a wind cross-section with distances in tree heights, and the share of working ground near the spine as measured on the Mad River draft (about 75% within 250 m).
+
+What the section does not claim: the change in growth on sheltered ground is the visitor's own figure, starts at zero and can be negative, and the page says no one has measured it for a retained corridor. Three sources were added for the shelter distances, the microclimate beside old forest, and exposure and timber growth.
+
+Checked after the swap, on the live site: the section is present, twelve stands are drawn, the three readings compute (75 ha worked, 1.3 ha a year, 450 of 600 m3), no script errors; VergeCommon `/healthz` ok.
