@@ -91,8 +91,8 @@ await test('TI4 it changes nothing, takes no treatment plan, and the server give
   assert.equal(runSpineAnalysis('tiein', input({ parcels: [] })).status, 'incomplete', 'with no woodlot there is nothing to tie');
   const server = read('../server/woodland-analysis.mjs');
   assert.match(server, /if \(data\.planId != null && kind === 'tiein'\)/);
-  const block = server.slice(server.indexOf("if (kind === 'tiein') {"), server.indexOf('const key = await inputKey'));
+  const block = server.slice(server.indexOf("if (kind === 'tiein' || kind === 'backups') {"), server.indexOf('const key = await inputKey'));
   assert.match(block, /const \{ barriers, highways \} = forestInputFor\(forest\);/);
   assert.ok(!/cores|landscape/.test(block), 'the blocks are not given to the tie-in');
-  assert.match(read('../mcp/server.mjs'), /'joins', 'tiein'\]/);
+  assert.match(read('../mcp/server.mjs'), /'joins', 'tiein', 'backups'\]/);
 });

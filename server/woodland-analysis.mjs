@@ -14,6 +14,7 @@
 //       reduction happens after the cache, so a cached result never crosses that boundary.
 import { planInputFor, planRecord } from '../lib/plan-lines.mjs';
 import { forestInputFor, forestRecord } from '../lib/forest-layers.mjs';
+import { keptForTieIn } from '../lib/kept-ground.mjs';
 import { rowsWithMembers } from '../lib/corridor-shares.mjs';
 import { changesForPlan } from '../lib/node-changes.mjs';
 import { contextForLandscape, contextRecord } from '../lib/context-parcels.mjs';
@@ -158,6 +159,10 @@ export async function woodlandAnalysis(state, userId, data, options) {
     throw new DomainError(
       'The landscape plan is drafted from the reviewed lines; no treatment plan applies to it.',
     );
+  if (data.planId != null && kind === 'backups')
+    throw new DomainError(
+      'Second ways round the stream network are read from the plan’s lines; no treatment plan applies.',
+    );
   if (data.planId != null && kind === 'tiein')
     throw new DomainError(
       'How woodlots tie in is read from the plan’s lines; no treatment plan applies.',
@@ -232,13 +237,19 @@ export async function woodlandAnalysis(state, userId, data, options) {
   }
   // TI1, TI2: the tie-in is read on the plan's lines when the project has them, with the
   // project's stored public roads when it has those (the blocks are not read here)
-  if (kind === 'tiein') {
+  // LL1, LL2: the same lines and roads for the second ways round the stream network
+  if (kind === 'tiein' || kind === 'backups') {
     const lines = planRecord(state, data.projectId);
     if (lines) input = { ...input, plan: planInputFor(lines, input) };
     const forest = forestRecord(state, data.projectId);
     if (forest) {
       const { barriers, highways } = forestInputFor(forest);
       input = { ...input, roads: { barriers, highways } };
+    }
+    // KG4, TI6: the ground members marked as kept is the node on those woodlots
+    if (kind === 'tiein') {
+      const kept = keptForTieIn(state, input.parcels.map((p) => p.properties.dfm_id));
+      if (Object.keys(kept).length) input = { ...input, kept };
     }
   }
   const key = await inputKey(kind, input);

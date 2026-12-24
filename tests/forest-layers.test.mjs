@@ -100,7 +100,7 @@ await test('FL1, FL4 only a steward stores or removes them, once the lines are r
   assert.equal(f.s.forestLayers, undefined);
   assert.throws(() => f.run('remove_forest_layers', { projectId: f.project }), /No forest blocks or roads are stored/);
   assert.match(read('../server/workspaces.ts'), /GEOMETRY_OPS = \['save_woodland_layers', 'save_context_parcels', 'save_plan_lines', 'save_forest_layers'\]/);
-  assert.match(read('../lib/workspace-capacity.mjs'), /'planLines', 'forestLayers'\]/);
+  assert.match(read('../lib/workspace-capacity.mjs'), /'planLines', 'forestLayers', 'keptGround'\]/);
 });
 
 const record = cleanForestLayers(payload(), NOW);
@@ -162,5 +162,5 @@ await test('FL5, JN3, JN4 only the joins analysis reads the forest layers; every
   clearAnalysisCache();
   await assert.rejects(woodlandAnalysis(f.s, steward, { projectId: f.project, kind: 'joins' }, options), /No forest blocks or roads are stored/);
   await assert.rejects(woodlandAnalysis(f.s, steward, { projectId: f.project, kind: 'joins', planId: 'p' }, options), /no treatment plan applies/);
-  assert.match(read('../mcp/server.mjs'), /'loops', 'landscape', 'joins', 'tiein'\]/);
+  assert.match(read('../mcp/server.mjs'), /'loops', 'landscape', 'joins', 'tiein', 'backups'\]/);
 });
