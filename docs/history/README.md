@@ -80,3 +80,4 @@ Point-in-time receipts and reviews, preserved unchanged as the audit record. The
 | 2026-09-20 | [Service deployment](DEPLOYMENT_SERVICE_2026-09-20.md) · [Branding deployment](DEPLOYMENT_BRANDING_2026-09-20.md) · [Social sign-in preview](SOCIAL_SIGN_IN_PREVIEW_2026-09-20.md) · [Login reference review](LOGIN_REFERENCE_REVIEW_2026-09-20.md)                                                                         |
 
 New deployment receipts should be added here with a dated filename, and STATUS.md updated in the same change.
+| 2026-12-24 | [The hosted MCP endpoint speaks 2026-07-28](RELEASE_MCP_MODERN_2026-12-24.md) |
