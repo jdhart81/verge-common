@@ -1,4 +1,4 @@
-## Unreleased — a new user can see the network (built 24 December 2026)
+## v0.11.0 — a new user can see the network (deployed 24 December 2026, 21:38 UTC, commit `f228a27`)
 
 From a walk through the site as two new neighbors. The rules are written at the top of `lib/shared-land.mjs` (SL1 to SL7) and `lib/coop-land-map.mjs` (LM1 to LM6).
 
