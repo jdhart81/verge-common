@@ -253,7 +253,7 @@ Original code and original workflow templates: GNU AGPL v3.0 only. See [LICENSE]
 
 ## Shared service and native app
 
-The website and native client use this repository's co-op service. See [architecture and legacy reconciliation](docs/ARCHITECTURE.md) and [iPhone/iPad build status](ios/README.md). Native public discovery, personal-device authentication, member posts, private discussion replies with protected explicit retries, and explicit field observation submission are implemented against `https://vergecommon.com`. Advanced governance, invitations, mapping and financial workflows use the website. Physical-device acceptance, signing and TestFlight/App Store distribution remain release requirements; source implementation is not a distributed mobile release.
+The website and native client use this repository's co-op service. See [architecture and legacy reconciliation](docs/ARCHITECTURE.md), [iPhone/iPad build status](ios/README.md), [Android build status](android/README.md) and the [phone app release plan](docs/MOBILE_RELEASE.md). Native public discovery, personal-device authentication, member posts, private discussion replies with protected explicit retries, and explicit field observation submission are implemented against `https://vergecommon.com`. Advanced governance, invitations, mapping and financial workflows use the website. Physical-device acceptance, signing and TestFlight/App Store distribution remain release requirements; source implementation is not a distributed mobile release.
 
 ### Participation loop in v0.9.0
 

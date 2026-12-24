@@ -1,0 +1,400 @@
+package org.vergecommon.app
+
+import android.content.Context
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import java.io.File
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import org.vergecommon.app.core.*
+
+private suspend fun <T> io(work: () -> T): T = withContext(Dispatchers.IO) { work() }
+
+class JournalStore(private val file: File) {
+    private var repository: JournalRepository? = null
+    var drafts by mutableStateOf(emptyList<FieldDraft>()); private set
+    var message by mutableStateOf<String?>(null)
+    init { reload() }
+    fun reload() {
+        try { repository = JournalRepository(file); drafts = repository!!.drafts; message = null }
+        catch (error: VergeException) { repository = null; message = "Your saved journal could not be opened. It has not been replaced. Try Reload journal. ${error.message}" }
+    }
+    private fun ready() = repository ?: throw DraftException(DraftException.Kind.Unsupported)
+    fun save(draft: FieldDraft) { ready().save(draft); drafts = ready().drafts }
+    fun remove(id: String) = attempt { ready().remove(id); drafts = ready().drafts }
+    fun removeAll() = attempt { ready().removeAll(); drafts = ready().drafts }
+    fun backup(): ByteArray = ready().backup()
+    fun restore(data: ByteArray) = attempt {
+        val count = ready().merge(JournalRepository.decode(data)); drafts = ready().drafts
+        message = "Imported $count new draft(s). Existing notes were preserved."
+    }
+    private fun attempt(work: () -> Unit) { try { message = null; work() } catch (error: VergeException) { message = error.message } }
+}
+
+class HiddenStore(private val file: File) {
+    private var repository: HiddenCoopRepository? = null
+    var hidden by mutableStateOf(emptyList<HiddenCoop>()); private set
+    var error by mutableStateOf<String?>(null); private set
+    init { reload() }
+    fun reload() {
+        try { repository = HiddenCoopRepository(file); hidden = repository!!.hidden; error = null }
+        catch (failure: VergeException) { repository = null; error = failure.message }
+    }
+    private fun change(work: (HiddenCoopRepository) -> Unit): Boolean = try {
+        val repo = repository ?: throw SafetyException(SafetyException.Kind.HiddenList)
+        work(repo); hidden = repo.hidden; error = null; true
+    } catch (failure: VergeException) { error = failure.message; false }
+    fun hide(coop: PublicCoop) = change { it.hide(coop) }
+    fun unhide(id: String) = change { it.unhide(id) }
+}
+
+class ReceiptStore(private val file: File) {
+    private var repository: ReceiptRepository? = null
+    var receipts by mutableStateOf(emptyList<ReportReceipt>()); private set
+    var error by mutableStateOf<String?>(null); private set
+    init { reload() }
+    fun reload() {
+        try { repository = ReceiptRepository(file); receipts = repository!!.receipts; error = null }
+        catch (failure: VergeException) { repository = null; error = failure.message }
+    }
+    fun save(draft: ReportDraft) {
+        val repo = repository ?: throw SafetyException(SafetyException.Kind.Storage)
+        repo.save(draft); receipts = repo.receipts; error = null
+    }
+    fun remove(id: String) {
+        try { val repo = repository ?: throw SafetyException(SafetyException.Kind.Storage); repo.remove(id); receipts = repo.receipts; error = null }
+        catch (failure: VergeException) { error = failure.message }
+    }
+}
+
+class CommunityStore(private val service: Service) {
+    private var results by mutableStateOf(CommunityResults())
+    var loading by mutableStateOf(false); private set
+    var loaded by mutableStateOf(false); private set
+    var message by mutableStateOf<String?>(null); private set
+    private var query: String? = null
+    private var generation = 0
+    private var failedNextPage = false
+    val coops get() = results.coops
+    val hasMore get() = results.next != null
+    suspend fun search(text: String) { if (text != query) { query = text; results = CommunityResults(); loaded = false; refresh() } }
+    suspend fun refresh() {
+        failedNextPage = false
+        request { results = CommunityResults().append(CommunityClient(service).recent(query.orEmpty())); loaded = true }
+    }
+    suspend fun loadMore() {
+        val before = results.next ?: return
+        if (loading) return
+        failedNextPage = true
+        val afterId = results.nextId
+        request("Couldn’t load the next page. Your loaded communities are still available. Try again.") {
+            val page = CommunityClient(service).recent(query.orEmpty(), before, afterId)
+            results = results.append(page); failedNextPage = false
+        }
+    }
+    suspend fun retry() = if (failedNextPage) loadMore() else refresh()
+    private suspend fun request(failure: String? = null, work: suspend () -> Unit) {
+        val current = ++generation
+        loading = true; message = null
+        try { work() }
+        catch (error: VergeException) { if (current == generation) message = failure ?: error.message }
+        finally { if (current == generation) loading = false }
+    }
+}
+
+/** A changed [session] ends every private view, so one person's records never follow another's sign-in. */
+class DeviceAccount(private val service: Service, private val tokens: TokenStore, private val sessionChanged: () -> Unit) {
+    private var token by mutableStateOf<String?>(null)
+    val connected get() = token != null
+    var workspaces by mutableStateOf(emptyList<WorkspaceSummary>()); private set
+    var loading by mutableStateOf(false); private set
+    var message by mutableStateOf<String?>(null)
+    var pendingRecovery by mutableStateOf<AccountSession?>(null); private set
+    var displayName by mutableStateOf<String?>(null); private set
+    var userId by mutableStateOf<String?>(null); private set
+    var deleted by mutableStateOf(false); private set
+    var session by mutableIntStateOf(0); private set
+    private val client = AccountClient(service)
+    private var operation = 0
+
+    init { try { token = tokens.load() } catch (error: VergeException) { message = error.message } }
+
+    fun workspaceClient() = WorkspaceClient(service, token ?: throw WorkspaceException.unauthorized())
+    fun evidenceClient() = EvidenceClient(service, token ?: throw WorkspaceException.unauthorized())
+
+    private suspend fun run(work: suspend (current: () -> Boolean) -> Unit) {
+        if (loading) return
+        val mine = ++operation
+        loading = true; message = null
+        try { work { operation == mine } }
+        catch (error: VergeException) { if (operation == mine) message = error.message }
+        finally { if (operation == mine) loading = false }
+    }
+    private fun install(credential: String, user: AccountUser, list: List<WorkspaceSummary> = emptyList()) {
+        tokens.save(credential)
+        token = credential; workspaces = list; displayName = user.displayName; userId = user.id
+        pendingRecovery = null; deleted = false; session++; sessionChanged()
+    }
+    suspend fun authenticate(action: AccountAction, username: String, displayName: String, password: String, recoveryCode: String) {
+        if (connected || pendingRecovery != null) return
+        run { current ->
+            val result = client.authenticate(action, username, displayName, password, recoveryCode)
+            if (!current()) return@run
+            if (result.recoveryCode != null) pendingRecovery = result
+            else { install(result.token, result.user); loadList(current) }
+        }
+    }
+    suspend fun confirmRecoverySaved() {
+        val result = pendingRecovery ?: return
+        run { current -> install(result.token, result.user); loadList(current) }
+    }
+    suspend fun connect(input: String) {
+        if (connected || pendingRecovery != null) return
+        run { current ->
+            val credential = DeviceCredential.validate(input)
+            val user = EvidenceClient(service, credential).identity()
+            val list = WorkspaceClient(service, credential).list()
+            if (current()) install(credential, user, list)
+        }
+    }
+    private suspend fun loadList(current: () -> Boolean) {
+        try {
+            val user = evidenceClient().identity()
+            val list = workspaceClient().list()
+            if (current()) { workspaces = list; userId = user.id; displayName = user.displayName }
+        } catch (error: VergeException) { if (current()) workspaces = emptyList(); throw error }
+    }
+    suspend fun refresh() { if (connected) run { loadList(it) } }
+    suspend fun signOut() {
+        val credential = token ?: return
+        run { current ->
+            try { client.logout(credential) }
+            catch (error: VergeException) { throw VergeException("Sign-out was not confirmed. Retry when connected, or remove this device’s saved sign-in below. ${error.message}") }
+            if (current()) disconnect()
+        }
+    }
+    suspend fun delete(password: String, confirmation: String): Boolean {
+        val credential = token ?: return false
+        var done = false
+        run { current ->
+            client.delete(credential, password, confirmation)
+            if (current()) { disconnect(); deleted = true; done = true }
+        }
+        return done
+    }
+    fun disconnect() {
+        operation++; loading = false; token = null
+        workspaces = emptyList(); message = null; pendingRecovery = null; displayName = null; userId = null
+        session++; sessionChanged()
+        try { tokens.remove() }
+        catch (_: VergeException) { message = "This session is disconnected, but the saved sign-in could not be removed. Tap Remove saved sign-in again, and revoke device access on the website. Your local journal is preserved." }
+    }
+}
+
+class ReplyStore(private val directory: File, private val account: DeviceAccount) {
+    private var repository: ReplyQueueRepository? = null
+    var items by mutableStateOf(emptyList<QueuedReply>()); private set
+    var busy by mutableStateOf(false); private set
+    var message by mutableStateOf<String?>(null); private set
+    private var verifiedSession by mutableIntStateOf(-1)
+    private var verifiedOwner by mutableStateOf<String?>(null)
+    val isVerified get() = account.connected && verifiedSession == account.session && verifiedOwner == account.userId
+    init { reload() }
+    fun lock() { verifiedSession = -1; verifiedOwner = null; items = emptyList() }
+    fun reload() {
+        if (busy) return
+        lock(); message = null
+        try { directory.mkdirs(); repository = ReplyQueueRepository(File(directory, "queue.json")) }
+        catch (error: VergeException) { repository = null; message = "The protected reply queue could not be opened. It has not been replaced. ${error.message}" }
+    }
+    private fun ready() = repository ?: throw ReplyQueueException(ReplyQueueException.Kind.Invalid)
+    private fun current(session: Int) { if (!account.connected || session != account.session) throw ReplyQueueException(ReplyQueueException.Kind.Owner) }
+    private suspend fun verify(session: Int): String {
+        val user = account.evidenceClient().identity()
+        current(session)
+        if (account.userId != user.id) throw ReplyQueueException(ReplyQueueException.Kind.Owner)
+        return user.id
+    }
+    private fun publish(repo: ReplyQueueRepository, owner: String, session: Int) {
+        current(session); items = repo.replies(owner); verifiedOwner = owner; verifiedSession = session
+    }
+    suspend fun open() {
+        if (busy) return
+        busy = true
+        val session = account.session
+        try { val owner = verify(session); publish(ready(), owner, session) }
+        catch (error: VergeException) { lock(); if (account.session == session) message = error.message }
+        finally { busy = false }
+    }
+    /** Returns the refreshed co-op after a confirmed reply; throws only an access failure. */
+    suspend fun send(workspace: WorkspaceView, updateId: String, text: String, pendingId: String?): WorkspaceView? {
+        if (busy) return null
+        busy = true; message = null
+        val session = account.session
+        var owner: String? = null
+        try {
+            val repo = ready()
+            val verified = verify(session); owner = verified
+            var item = if (pendingId != null) {
+                val saved = repo.item(pendingId, verified)
+                if (saved.workspaceId != workspace.state.id || saved.updateId != updateId) throw ReplyQueueException(ReplyQueueException.Kind.Invalid)
+                if (saved.phase == ReplyPhase.Rejected) repo.replaceRejected(saved.id, verified, text, workspace) else saved
+            } else QueuedReply.prepare(verified, updateId, text, workspace).also { repo.save(it, verified) }
+            val uncertain = item.phase == ReplyPhase.Submitting
+            item = repo.begin(item.id, verified)
+            val updated = try { account.workspaceClient().submit(item.command()) }
+            catch (error: WorkspaceException) {
+                if (error.kind == WorkspaceException.Kind.Conflict) repo.requireReview(item.id, verified)
+                if (error.kind == WorkspaceException.Kind.Rejected) repo.rejectSubmission(item.id, verified, uncertain)
+                throw error
+            }
+            // The receipt is saved for its owner even if sign-out happened meanwhile.
+            try {
+                repo.complete(item.id, verified); publish(repo, verified, session)
+                message = "Reply saved for co-op members. The local reply text was removed; its receipt remains."
+            } catch (_: VergeException) {
+                lock()
+                if (account.session == session) message = "Your reply was confirmed online, but its local receipt needs reconciliation. Reload the protected queue before continuing. Do not compose the same reply again."
+            }
+            return updated.takeIf { account.session == session }
+        } catch (error: VergeException) {
+            if (account.session != session) { lock(); return null }
+            val repo = repository
+            if (repo != null && owner != null) try { publish(repo, owner, session) } catch (_: VergeException) { lock() } else lock()
+            message = error.message
+            if (error is WorkspaceException && error.requiresAccessRefresh) throw error
+            return null
+        } finally { busy = false }
+    }
+    suspend fun review(item: QueuedReply): WorkspaceView? {
+        if (busy) return null
+        busy = true; message = null
+        val session = account.session
+        try {
+            val repo = ready()
+            val owner = verify(session)
+            val latest = account.workspaceClient().detail(item.workspaceId); current(session)
+            repo.review(item.id, owner, latest); publish(repo, owner, session)
+            message = "Discussion refreshed. Review your reply, then choose Send again."
+            return latest
+        } catch (error: VergeException) {
+            lock(); if (account.session == session) message = error.message
+            return null
+        } finally { busy = false }
+    }
+    fun removeReceipt(id: String) {
+        val owner = verifiedOwner
+        if (busy || !isVerified || owner == null) return
+        try { ready().removeReceipt(id, owner); items = ready().replies(owner); message = null }
+        catch (error: VergeException) { lock(); message = error.message }
+    }
+    fun eraseAllLocal() {
+        if (busy) return
+        try { ready().eraseAllLocal(); lock(); message = "Local replies and receipts removed. Nothing online was deleted." }
+        catch (error: VergeException) { lock(); message = error.message }
+    }
+}
+
+class EvidenceStore(private val directory: File, private val account: DeviceAccount) {
+    private var repository: EvidenceQueueRepository? = null
+    var items by mutableStateOf(emptyList<EvidenceItem>()); private set
+    var busy by mutableStateOf(false); private set
+    var message by mutableStateOf<String?>(null)
+    init { reload() }
+    fun reload() {
+        if (busy) return
+        try { directory.mkdirs(); repository = EvidenceQueueRepository(directory); items = repository!!.items; message = null }
+        catch (error: VergeException) { repository = null; items = emptyList(); message = "The protected evidence queue could not be opened. It has not been replaced. ${error.message}" }
+    }
+    private fun ready() = repository ?: throw EvidenceQueueException(EvidenceQueueException.Kind.Invalid)
+    private fun current(session: Int) { if (!account.connected || account.session != session) throw EvidenceQueueException(EvidenceQueueException.Kind.Owner) }
+    private suspend fun change(work: suspend (EvidenceQueueRepository) -> Unit): Boolean {
+        if (busy) return false
+        busy = true; message = null
+        return try { work(ready()); true }
+        catch (error: VergeException) { message = error.message; false }
+        finally { busy = false; items = repository?.items.orEmpty() }
+    }
+    suspend fun save(item: EvidenceItem, bytes: ByteArray) = change { repo -> io { repo.add(item, bytes) } }
+    suspend fun preview(id: String, owner: String): ByteArray? = try { val repo = ready(); io { repo.bytes(id, owner) } } catch (_: VergeException) { null }
+    suspend fun removeLocal(id: String, owner: String) = change { repo -> io { repo.remove(id, owner) } }
+    suspend fun eraseAllLocal() = change { repo ->
+        io { repo.eraseAllLocal() }
+        message = "Local prepared copies and receipts removed. This does not delete submitted co-op evidence or your selected originals."
+    }
+    suspend fun renew(id: String, owner: String) = change { repo ->
+        io { repo.renew(id, owner) }
+        message = "A new attempt is prepared. Review its details and choose Send when ready."
+    }
+    suspend fun send(id: String, discard: Boolean = false) = change { repo ->
+        val session = account.session
+        val client = account.evidenceClient()
+        val owner = client.identity().id; current(session)
+        var item = repo.item(id, owner)
+        if (discard) {
+            if (item.phase == EvidencePhase.Prepared || item.phase == EvidencePhase.Expired) { io { repo.remove(id, owner) }; return@change }
+            item = io { repo.requestCancel(id, owner) }
+        }
+        if (item.phase == EvidencePhase.Prepared || item.phase == EvidencePhase.Uploading) {
+            val bytes = io { repo.bytes(id, owner) }
+            item = io { repo.beginUpload(id, owner) }
+            val asset = try { client.upload(item, bytes) }
+            catch (error: WorkspaceException) {
+                if (error.kind != WorkspaceException.Kind.Conflict) throw error
+                io { repo.expire(id, owner) }
+                throw EvidenceQueueException(EvidenceQueueException.Kind.Expired)
+            }
+            item = io { repo.uploaded(id, owner, asset) }
+            current(session)
+        }
+        if (item.cancelRequested) {
+            item = io { repo.beginDiscard(id, owner) }
+            client.discard(item.asset!!)
+            io { repo.remove(id, owner) }
+            message = "The unattached server upload and its local prepared copy were discarded. Your selected original file is unchanged."
+            return@change
+        }
+        if (item.phase == EvidencePhase.Review) throw WorkspaceException.conflict()
+        if (item.phase == EvidencePhase.Complete) return@change
+        val uncertain = item.phase == EvidencePhase.Submitting
+        item = io { repo.beginSubmission(id, owner) }
+        try { account.workspaceClient().submit(item.command()) }
+        catch (error: WorkspaceException) {
+            if (error.kind == WorkspaceException.Kind.Conflict) io { repo.requireReview(id, owner) }
+            else if (error.isDefiniteRefusal) io { repo.submissionRejected(id, owner, uncertain) }
+            throw error
+        }
+        io { repo.complete(id, owner) }
+        message = "Submitted for steward review. The prepared copy was removed from this device; your selected original file is unchanged."
+    }
+    suspend fun review(id: String) = change { repo ->
+        val session = account.session
+        val owner = account.evidenceClient().identity().id; current(session)
+        val item = repo.item(id, owner)
+        val latest = account.workspaceClient().detail(item.workspaceId); current(session)
+        if (!latest.canParticipate || latest.state.projects.none { it.id == item.projectId && it.status != "cancelled" }) {
+            throw WorkspaceException.rejected("This project is no longer available for submission. You can discard its unattached file.")
+        }
+        io { repo.reviewed(id, owner, latest) }
+        message = "Latest co-op access and project availability checked. Review the prepared details, then choose Send to confirm."
+    }
+}
+
+/** One set of stores for the process, so a rotated or reopened screen sees the same state. */
+class AppStores(context: Context, private val scope: CoroutineScope) {
+    val service = Service(BuildConfig.ORIGIN)
+    val navigator = Navigator()
+    val journal = JournalStore(File(context.filesDir, "field-journal.json"))
+    val hidden = HiddenStore(File(context.filesDir, "hidden-public-coops.json"))
+    val receipts = ReceiptStore(File(context.filesDir, "safety-report-receipts.json"))
+    val community = CommunityStore(service)
+    val account = DeviceAccount(service, TokenStore(File(context.noBackupFilesDir, "device-token"), service.origin)) { onSessionChanged() }
+    val replies = ReplyStore(File(context.noBackupFilesDir, "member-replies"), account)
+    val evidence = EvidenceStore(File(context.noBackupFilesDir, "prepared-evidence"), account)
+    fun launch(work: suspend () -> Unit) { scope.launch { work() } }
+    private fun onSessionChanged() { navigator.leavePrivate(); replies.lock() }
+}

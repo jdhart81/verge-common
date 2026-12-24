@@ -44,7 +44,7 @@ struct DraftDocument: FileDocument {
     @StateObject private var replies = ReplyQueueStore()
     @StateObject private var safety = PublicSafetyStore()
     @StateObject private var receipts = SafetyReceiptStore()
-    var body: some Scene { WindowGroup { JournalHome().environmentObject(store).environmentObject(account).environmentObject(safety).environmentObject(receipts).environmentObject(evidence).environmentObject(replies).tint(Color(red: 0.09, green: 0.32, blue: 0.23)).onChange(of: account.sessionID) { _, _ in replies.lock() } } }
+    var body: some Scene { WindowGroup { JournalHome().environmentObject(store).environmentObject(account).environmentObject(safety).environmentObject(receipts).environmentObject(evidence).environmentObject(replies).tint(.verge).onChange(of: account.sessionID) { _, _ in replies.lock() } } }
 }
 struct JournalHome: View {
     @EnvironmentObject var store: JournalStore
@@ -56,10 +56,13 @@ struct JournalHome: View {
     @State private var removingAll = false
     @State private var exportName = "verge-field-draft"
     @State private var reporting = false
+    // Named tabs keep a person where they are when a sign-in rebuilds My co-ops.
+    private enum Place { case discover, coops, journal, support }
+    @State private var place = Place.discover
     var body: some View {
-        TabView {
-            CommunityDiscovery().tabItem { Label("Discover", systemImage: "globe") }
-            MyCoops().tabItem { Label("My co-ops", systemImage: "person.3") }
+        TabView(selection: $place) {
+            CommunityDiscovery().tabItem { Label("Discover", systemImage: "globe") }.tag(Place.discover)
+            MyCoops().tabItem { Label("My co-ops", systemImage: "person.3") }.tag(Place.coops)
             NavigationStack {
                 List {
                     Section {
@@ -76,8 +79,9 @@ struct JournalHome: View {
                                 Text(draft.date).font(.subheadline).foregroundStyle(.secondary)
                                 Text(draft.finding).lineLimit(2).foregroundStyle(.secondary)
                                 Text("Local draft • Check co-op for submission status").font(.caption).foregroundStyle(.secondary)
-                            }.padding(.vertical, 5)
+                            }.padding(.vertical, 5).frame(maxWidth: .infinity, alignment: .leading).contentShape(Rectangle())
                         }
+                        .buttonStyle(.plain)
                         .swipeActions(edge: .trailing, allowsFullSwipe: false) {
                             Button("Delete", role: .destructive) { removing = draft }
                             Button("Export") {
@@ -96,7 +100,7 @@ struct JournalHome: View {
                         removing = nil
                     }
                 }
-            }.tabItem { Label("Journal", systemImage: "leaf") }
+            }.tabItem { Label("Journal", systemImage: "leaf") }.tag(Place.journal)
             NavigationStack {
                 List {
                     Section("Your community") {
@@ -124,7 +128,7 @@ struct JournalHome: View {
                     }
                     Section("Your records") {
                         Text("Drafts stay in this app’s storage until you export or delete them. Your device backup settings may include this storage. Removing the app may remove its drafts. Exported copies are controlled by the destination you choose.")
-                        Text("This version does not collect device location, photographs, analytics or advertising identifiers. It sends member posts, safety reports, block choices or selected draft details only when you confirm them. There is no automatic journal upload or sync.")
+                        Text("This app does not read your location and has no analytics or advertising identifiers. Posts, replies, reports, photos, files and observations are sent only when you confirm them. Nothing uploads in the background.")
                         Link("Privacy and your records", destination: CommunityService.page("privacy/"))
                         Link("Support and safety", destination: CommunityService.page("support/"))
                         Button("Report a concern to the project operator") { reporting = true }
@@ -133,7 +137,7 @@ struct JournalHome: View {
                         Link("Open-source project", destination: URL(string: "https://github.com/jdhart81/verge-common")!)
                     }
                 }.navigationTitle("Support & tools")
-            }.tabItem { Label("Support", systemImage: "gearshape") }
+            }.tabItem { Label("Support", systemImage: "gearshape") }.tag(Place.support)
         }
                 .fileExporter(isPresented: $exporting, document: export, contentType: .json, defaultFilename: exportName) { result in
                     if case .failure(let error) = result { store.error = error.localizedDescription }
@@ -255,6 +259,9 @@ struct CommunityDiscovery: View {
             List {
                 Section {
                     BrandLogo()
+                    LandMapLink()
+                }
+                Section("Find a co-op") {
                     Text("Find people caring for a place. Only information a co-op has made public appears here.").foregroundStyle(.secondary)
                     Link("Open my co-ops in the browser", destination: CommunityService.page("workspace/"))
                 }
@@ -284,7 +291,7 @@ struct CommunityDiscovery: View {
                             Text(coop.name).font(.headline)
                             Text(coop.region).font(.subheadline).foregroundStyle(.secondary)
                             Text(coop.summary).lineLimit(3)
-                            Text("\(coop.memberCount) members · \(coop.projects.count) public projects").font(.caption).foregroundStyle(.secondary)
+                            Text("\(coop.memberCount) \(coop.memberCount == 1 ? "member" : "members") · \(coop.projects.count) public \(coop.projects.count == 1 ? "project" : "projects")").font(.caption).foregroundStyle(.secondary)
                         }.padding(.vertical, 6)
                     }
                 }
@@ -315,6 +322,7 @@ struct CommunityDetail: View {
             Section { Text(coop.summary); Text([coop.region, coop.country].filter { !$0.isEmpty }.joined(separator: " · ")).foregroundStyle(.secondary)
                 Link("Join or participate on the website", destination: CommunityService.coopPage("network/", id: coop.id))
                 Text("Join on the website, then sign in from My co-ops to post member updates and submit field observations. Membership, public publishing and RSVPs use the website’s sign-in and permissions.").font(.subheadline).foregroundStyle(.secondary) }
+            Section("Your woods and this co-op") { LandMapLink(coopID: coop.id) }
             Section("Public projects") {
                 if coop.projects.isEmpty { Text("No public projects shared yet.").foregroundStyle(.secondary) }
                 ForEach(coop.projects) { project in VStack(alignment: .leading) { Text(project.name).font(.headline); Text(project.summary); Text(project.status).font(.caption).foregroundStyle(.secondary); PublicReportLink(coopID: coop.id, kind: .project, itemID: project.id) } }

@@ -1,0 +1,300 @@
+package org.vergecommon.app
+
+import java.io.File
+import java.io.IOException
+import java.net.InetAddress
+import java.net.ServerSocket
+import java.time.Instant
+import java.time.ZoneId
+import kotlin.concurrent.thread
+import kotlinx.coroutines.runBlocking
+import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.jsonArray
+import kotlinx.serialization.json.jsonObject
+import kotlinx.serialization.json.jsonPrimitive
+import org.junit.After
+import org.junit.Assert.*
+import org.junit.Rule
+import org.junit.Test
+import org.junit.rules.TemporaryFolder
+import org.vergecommon.app.core.*
+
+private class Received(val target: String, val headers: Map<String, String>, val body: String)
+private const val TOKEN = "test-device-token-not-a-real-secret"
+private const val OWNER = "owner-a"
+private val fixtures = generateSequence(File("").absoluteFile) { it.parentFile }.map { File(it, "ios/CoreTests/Fixtures") }.first { it.isDirectory }
+
+class CoreTest {
+    @get:Rule val folder = TemporaryFolder()
+    private val service = Service("https://vergecommon.com")
+    private var server: ServerSocket? = null
+    @After fun stop() { server?.close() }
+
+    private inline fun <reified T : Throwable> refuses(work: () -> Unit): T {
+        try { work() } catch (error: Throwable) { if (error is T) return error; throw error }
+        throw AssertionError("expected ${T::class.simpleName}")
+    }
+    /** A one-request-at-a-time loopback server; Android's compile classpath has no built-in one. */
+    private fun serve(handler: (Received) -> Triple<Int, String, String>): Service {
+        val socket = ServerSocket(0, 50, InetAddress.getByName("127.0.0.1")).also { server = it }
+        thread(isDaemon = true) {
+            while (!socket.isClosed) try {
+                socket.accept().use { client ->
+                    val input = client.getInputStream()
+                    fun line() = buildString { while (true) { val next = input.read(); if (next < 0 || next == '\n'.code) break; if (next != '\r'.code) append(next.toChar()) } }
+                    val target = line().split(' ')[1]
+                    val headers = generateSequence { line().ifEmpty { null } }.associate { it.substringBefore(':').lowercase() to it.substringAfter(':').trim() }
+                    val body = input.readNBytes(headers["content-length"]?.toInt() ?: 0).decodeToString()
+                    val (status, type, text) = handler(Received(target, headers, body))
+                    val bytes = text.encodeToByteArray()
+                    client.getOutputStream().write("HTTP/1.1 $status X\r\nContent-Type: $type\r\nLocation: /elsewhere\r\nContent-Length: ${bytes.size}\r\nConnection: close\r\n\r\n".encodeToByteArray() + bytes)
+                }
+            } catch (_: IOException) { }
+        }
+        return Service("http://127.0.0.1:${socket.localPort}")
+    }
+    private fun json(status: Int, body: String) = HttpResult(status, "application/json", body.encodeToByteArray())
+
+    private val detail = """{"state":{"id":"coop-a","name":"Test co-op","summary":"Synthetic","visibility":"private","unknownFutureField":{"a":1},
+        "projects":[{"id":"project-a","name":"Restoration","summary":"Test","status":"active"},{"id":"project-x","name":"Old","summary":"","status":"cancelled"}],
+        "updates":[{"id":"seen","text":"Visible","author":"Alex","createdAt":1,"hidden":false},{"id":"blocked","text":"b","author":"Blair","createdAt":3,"hidden":false,"blocked":true},{"id":"hidden","text":"h","author":"Alex","createdAt":2,"hidden":true}],
+        "comments":[{"id":"c2","updateId":"seen","text":"second","author":"Alex","createdAt":5,"hidden":false},{"id":"c1","updateId":"seen","text":"first","author":"Alex","createdAt":5,"hidden":false},{"id":"c3","updateId":"hidden","text":"x","author":"Alex","createdAt":1,"hidden":false}],
+        "members":[{"id":"me","name":"You","status":"active","isYou":true},{"id":"alex","name":"Alex","status":"active","isYou":false},{"id":"blair","name":"Blair","status":"active","isYou":false},{"id":"new","name":"New","status":"pending","isYou":false}],
+        "blocks":[{"memberId":"blair","name":"Blair"}],"tasks":[],
+        "parcels":[{"id":"parcel-a","name":"North","boundaries":[{"id":"boundary-a","status":"reviewed"}]},{"id":"parcel-b","name":"South","boundaries":[{"id":"b1","status":"reviewed"},{"id":"b2","status":"submitted"}]}],
+        "observations":[]},"version":3,"role":"member"}"""
+    private val workspace = vergeJson.decodeFromString<WorkspaceView>(detail)
+    private fun draft(place: String = "Creek", id: String = FieldDraft.newId()) = FieldDraft(id, place, "2026-05-01", "Walk", "Clear water", "", "America/New_York")
+
+    // --- Journal: a failed or damaged save never loses notes -------------------------------
+
+    @Test fun journalSurvivesReopenAndFailedWrites() {
+        val file = File(folder.root, "journal.json")
+        val first = draft()
+        val journal = JournalRepository(file)
+        journal.save(first); journal.save(first.copy(place = "Creek bend"))
+        assertEquals(listOf("Creek bend"), JournalRepository(file).drafts.map { it.place })
+        val before = file.readBytes()
+        val failing = JournalRepository(file) { _, _ -> throw IOException("full") }
+        refuses<DraftException> { failing.save(draft("Other")) }
+        refuses<DraftException> { failing.removeAll() }
+        assertEquals(1, failing.drafts.size)
+        assertArrayEquals(before, file.readBytes())
+        file.writeText("{broken"); refuses<DraftException> { JournalRepository(file) }
+        assertEquals("{broken", file.readText())
+    }
+    @Test fun importAddsSkipsAndRejectsAsAWhole() {
+        val journal = JournalRepository(File(folder.root, "journal.json"))
+        val kept = draft(); journal.save(kept)
+        assertEquals(1, journal.merge(listOf(kept, draft("New"))))
+        assertEquals(0, journal.merge(listOf(kept)))
+        refuses<DraftException> { journal.merge(listOf(draft("Another"), kept.copy(place = "Changed"))) }
+        assertEquals(2, journal.drafts.size)
+        assertEquals(journal.drafts, JournalRepository.decode(journal.backup()))
+    }
+    @Test fun draftsAreChecked() {
+        draft().copy(reference = "https://example.org/a").validated()
+        for (bad in listOf(draft(" "), draft().copy(date = "2026-02-30"), draft().copy(date = "1/2/2026"), draft().copy(timeZone = "Mars/Base"), draft().copy(reference = "http://example.org"),
+            draft().copy(reference = "https://user:pass@example.org"), draft().copy(finding = "a".repeat(2001)), draft("a".repeat(201)))) refuses<DraftException> { bad.validated() }
+        assertEquals("2026-05-02", FieldDraft.today(Instant.parse("2026-05-01T16:00:00Z"), ZoneId.of("Asia/Tokyo")))
+    }
+
+    // --- The two apps agree -----------------------------------------------------------------
+
+    @Test fun iphoneJournalOpensHereAndMakesTheSameRequest() {
+        val shared = vergeJson.parseToJsonElement(File(fixtures, "field-request.json").readText()).jsonObject
+        val drafts = JournalRepository.decode(shared["journal"]!!.jsonPrimitive.content.encodeToByteArray())
+        val ids = drafts.map { WorkspaceCommand.observation(it, workspace, workspace.state.parcels[0]).requestId }
+        assertEquals(shared["requestIds"]!!.jsonArray.map { it.jsonPrimitive.content }, ids)
+    }
+    @Test fun sharedCommunityFixtureDecodes() {
+        val page = CommunityClient.decode(json(200, File(fixtures, "community.json").readText()))
+        assertEquals("fixture-coop", page.coops.single().id)
+        assertEquals("Fixture field visit 🌱", page.coops.single().updates.single().text)
+    }
+
+    // --- Commands ---------------------------------------------------------------------------
+
+    @Test fun observationIdentityFollowsTheNoteAndBoundary() {
+        val parcel = workspace.state.parcels[0]
+        val note = draft()
+        val one = WorkspaceCommand.observation(note, workspace, parcel)
+        assertEquals(one, WorkspaceCommand.observation(note, workspace.copy(version = 3), parcel))
+        assertNotEquals(one.requestId, WorkspaceCommand.observation(note.copy(finding = "Muddy"), workspace, parcel).requestId)
+        assertNotEquals(one.requestId, WorkspaceCommand.observation(note, workspace, parcel.copy(boundaries = listOf(ParcelBoundary("next", "reviewed")))).requestId)
+        assertEquals(JsonPrimitive(Instant.parse("2026-05-01T04:00:00Z").toEpochMilli()), one.payload["observedAt"])
+        assertTrue(isUuid(one.requestId))
+        refuses<WorkspaceException> { WorkspaceCommand.observation(note, workspace, workspace.state.parcels[1]) }
+        refuses<WorkspaceException> { WorkspaceCommand.observation(note.copy(date = "2999-01-01"), workspace, parcel) }
+    }
+    @Test fun hiddenAndBlockedContentStaysOut() {
+        assertEquals(listOf("seen"), workspace.state.visibleUpdates.map { it.id })
+        assertEquals(listOf("c1", "c2"), workspace.state.visibleComments("seen").map { it.id })
+        assertTrue(workspace.state.visibleComments("hidden").isEmpty())
+        assertEquals(listOf("alex"), workspace.state.blockableMembers.map { it.id })
+        for (bad in listOf("me", "new", "unknown")) refuses<WorkspaceException> { WorkspaceCommand.memberBlock(bad, true, workspace) }
+        assertEquals("unblock_member", WorkspaceCommand.memberBlock("blair", false, workspace).op)
+        refuses<WorkspaceException> { WorkspaceCommand.reportUpdate("blocked", "Concern", workspace) }
+        refuses<WorkspaceException> { WorkspaceCommand.reportComment("c3", "Concern", workspace) }
+        refuses<WorkspaceException> { WorkspaceCommand.reply("seen", " ", workspace) }
+        refuses<WorkspaceException> { WorkspaceCommand.reply("seen", "Hi", workspace.copy(state = workspace.state.copy(visibility = "archived"))) }
+    }
+
+    // --- Network ----------------------------------------------------------------------------
+
+    @Test fun credentialsGoOnlyToTheServiceAndNeverFollowARedirect() = runBlocking {
+        val seen = mutableListOf<String>()
+        val local = serve { seen += "${it.target} ${it.headers["authorization"]} ${it.headers["origin"]} ${it.headers["cookie"]}"; Triple(302, "text/html", "") }
+        val error = try { WorkspaceClient(local, TOKEN).detail("coop a&b"); null } catch (error: WorkspaceException) { error }
+        assertEquals(WorkspaceException.Kind.Unauthorized, error?.kind)
+        assertEquals(listOf("/api/workspaces?id=coop%20a%26b Bearer $TOKEN ${local.origin} null"), seen)
+    }
+    @Test fun aRetrySendsTheSameBytes() = runBlocking {
+        val bodies = mutableListOf<String>()
+        val local = serve { bodies += it.body; if (bodies.size == 1) Triple(502, "text/html", "bad") else Triple(200, "application/json", detail) }
+        val client = WorkspaceClient(local, TOKEN)
+        val command = WorkspaceCommand.postUpdate("project-a", "Field visit", workspace)
+        val error = try { client.submit(command); null } catch (error: WorkspaceException) { error }
+        assertEquals(WorkspaceException.Kind.Unavailable, error?.kind)
+        assertEquals(3, client.submit(command).version)
+        assertEquals(bodies[0], bodies[1])
+    }
+    @Test fun responsesAreBoundedAndTyped() {
+        fun kind(result: HttpResult) = refuses<WorkspaceException> { WorkspaceClient.check(result) }.kind
+        assertEquals(WorkspaceException.Kind.Denied, kind(json(403, "{}")))
+        assertEquals(WorkspaceException.Kind.Conflict, kind(json(409, "{}")))
+        assertEquals(WorkspaceException.Kind.Inactive, kind(json(200, """{"membershipStatus":"pending"}""")))
+        assertEquals(WorkspaceException.Kind.Rejected, kind(json(400, """{"error":"No"}""")))
+        assertEquals(WorkspaceException.Kind.Invalid, kind(HttpResult(200, "text/html", "<p>".encodeToByteArray())))
+        val local = serve { Triple(200, "application/json", "a".repeat(5000)) }
+        refuses<OversizedResponse> { runBlocking { Http.send(HttpRequest(local.page("x")), 4000) } }
+    }
+    @Test fun directoryCursorMustAdvance() {
+        val coop = CommunityClient.decode(json(200, File(fixtures, "community.json").readText())).coops.single()
+        val start = CommunityResults().append(CommunityPage(listOf(coop), 100, "b"))
+        assertEquals(1, start.append(CommunityPage(listOf(coop), 100, "a")).coops.size)
+        refuses<CommunityException> { start.append(CommunityPage(emptyList(), 100, "b")) }
+        refuses<CommunityException> { start.append(CommunityPage(emptyList(), 101, "a")) }
+        assertEquals("https://vergecommon.com/api/network?limit=20&q=a%26b%20c", CommunityClient(service).request(" a&b c ").url)
+        refuses<CommunityException> { CommunityClient(service).request("a\nb") }
+    }
+    @Test fun accountRequestsAreChecked() {
+        val client = AccountClient(service)
+        val register = client.request(AccountAction.Register, " Alex_1 ", "Alex", "a long password")
+        assertEquals("""{"username":"alex_1","password":"a long password","displayName":"Alex","acceptTerms":"yes"}""", register.body!!.decodeToString())
+        assertNull(register.headers["Authorization"])
+        refuses<AccountException> { client.request(AccountAction.Login, "a", password = "a long password") }
+        refuses<AccountException> { client.request(AccountAction.Login, "alex", password = "short") }
+        refuses<AccountException> { client.request(AccountAction.Delete, password = "a long password", token = TOKEN, confirmation = "delete") }
+        assertEquals("Bearer $TOKEN", client.request(AccountAction.Logout, token = TOKEN).headers["Authorization"])
+        refuses<AccountException> { DeviceCredential.validate("has a space in the middle of it") }
+        assertEquals("Wrong", refuses<AccountException> { AccountClient.decode<AccountCompletion>(json(401, """{"error":"Wrong"}""")) }.message)
+    }
+
+    // --- Safety reports ---------------------------------------------------------------------
+
+    @Test fun reportsAreAnonymousAndKeepTheirReceipt() {
+        val report = ReportDraft.create(ReportKind.Update, "coop-a", "update-a", "abuse", "A concern that is long enough")
+        val request = ReportClient(service).request(report)
+        assertNull(request.headers["Authorization"])
+        val body = vergeJson.parseToJsonElement(request.body!!.decodeToString()).jsonObject
+        assertEquals("update", body["kind"]!!.jsonPrimitive.content)
+        assertEquals(setOf("requestId", "receipt", "kind", "coopId", "targetId", "category", "reason"), body.keys)
+        refuses<SafetyException> { ReportDraft.create(ReportKind.Update, "coop-a", null, "abuse", "A concern that is long enough") }
+        refuses<SafetyException> { ReportDraft.create(ReportKind.General, null, null, "abuse", "too short") }
+        val file = File(folder.root, "receipts.json")
+        ReceiptRepository(file).apply { save(report); save(report) }
+        assertEquals(listOf(report.requestId), ReceiptRepository(file).receipts.map { it.id })
+        assertFalse(file.readText().contains("long enough"))
+    }
+
+    // --- Replies: saved before sending, never doubled ----------------------------------------
+
+    @Test fun replyKeepsItsIdentityUntilTheOutcomeIsKnown() {
+        val file = File(folder.root, "replies.json")
+        val reply = QueuedReply.prepare(OWNER, "seen", " Hello ", workspace)
+        ReplyQueueRepository(file).apply { save(reply, OWNER); begin(reply.id, OWNER) }
+        val reopened = ReplyQueueRepository(file)
+        val again = reopened.begin(reply.id, OWNER)
+        assertEquals(reply.requestId, again.command().requestId)
+        // A refused retry does not clear an earlier uncertain attempt.
+        assertEquals(ReplyPhase.Submitting, reopened.rejectSubmission(reply.id, OWNER, earlierOutcomeUncertain = true).phase)
+        refuses<ReplyQueueException> { reopened.replaceRejected(reply.id, OWNER, "New", workspace) }
+        refuses<ReplyQueueException> { reopened.save(QueuedReply.prepare(OWNER, "seen", "Second", workspace), OWNER) }
+        refuses<ReplyQueueException> { reopened.item(reply.id, "someone-else") }
+        assertTrue(reopened.replies("someone-else").isEmpty())
+        reopened.requireReview(reply.id, OWNER)
+        val revised = reopened.review(reply.id, OWNER, workspace.copy(version = 9))
+        assertEquals(9 to reply.requestId, revised.version to revised.requestId)
+        reopened.begin(reply.id, OWNER); reopened.complete(reply.id, OWNER)
+        assertFalse(file.readText().contains("Hello"))
+    }
+    @Test fun aFailedReplySaveStopsTheQueue() {
+        val file = File(folder.root, "replies.json")
+        var fail = false
+        val queue = ReplyQueueRepository(file) { data, target -> DiskFiles.atomicWrite(data, target); if (fail) throw IOException("after rename") }
+        val reply = QueuedReply.prepare(OWNER, "seen", "Hello", workspace)
+        queue.save(reply, OWNER); fail = true
+        refuses<ReplyQueueException> { queue.begin(reply.id, OWNER) }
+        assertEquals(ReplyQueueException.Kind.ReloadRequired, refuses<ReplyQueueException> { queue.replies(OWNER) }.kind)
+        assertEquals(ReplyPhase.Submitting, ReplyQueueRepository(file).item(reply.id, OWNER).phase)
+    }
+
+    // --- Evidence ---------------------------------------------------------------------------
+
+    private fun evidence(bytes: ByteArray = "Field notes".encodeToByteArray()) =
+        EvidenceItem.prepare(OWNER, workspace, workspace.state.projects[0], "Title", "Method", "May", "Notes", PreparedFile(bytes, "field-evidence.txt", "text/plain")) to bytes
+
+    @Test fun evidenceRunsFromSaveToReceipt() {
+        val directory = folder.newFolder("evidence")
+        val (item, bytes) = evidence()
+        EvidenceQueueRepository(directory).apply { add(item, bytes); beginUpload(item.id, OWNER) }
+        val queue = EvidenceQueueRepository(directory)
+        assertArrayEquals(bytes, queue.bytes(item.id, OWNER))
+        refuses<EvidenceQueueException> { queue.remove(item.id, OWNER) }
+        refuses<EvidenceQueueException> { queue.uploaded(item.id, OWNER, EvidenceAsset(item.id, item.filename, "0".repeat(64))) }
+        queue.uploaded(item.id, OWNER, EvidenceAsset(item.id, item.filename, item.sha256))
+        val sent = queue.beginSubmission(item.id, OWNER)
+        assertEquals(item.requestId, sent.command().requestId)
+        assertEquals(EvidencePhase.Submitting, queue.submissionRejected(item.id, OWNER, true).phase)
+        refuses<EvidenceQueueException> { queue.requestCancel(item.id, OWNER) }
+        queue.complete(item.id, OWNER)
+        assertEquals(listOf("queue.json"), directory.list()!!.toList())
+        assertEquals(EvidencePhase.Complete, EvidenceQueueRepository(directory).item(item.id, OWNER).phase)
+    }
+    @Test fun changedOrMissingEvidenceIsNeverSent() {
+        val directory = folder.newFolder("evidence")
+        val (item, bytes) = evidence()
+        val queue = EvidenceQueueRepository(directory).apply { add(item, bytes) }
+        refuses<EvidenceQueueException> { queue.bytes(item.id, "someone-else") }
+        File(directory, "${item.id}.bin").writeText("Field nOtes")
+        refuses<EvidenceQueueException> { queue.bytes(item.id, OWNER) }
+        File(directory, "${item.id}.bin").delete()
+        refuses<EvidenceQueueException> { EvidenceQueueRepository(directory) }
+        assertTrue(File(directory, "queue.json").readText().contains(item.id))
+    }
+    @Test fun aCrashBetweenFileAndQueueLeavesNothingBehind() {
+        val directory = folder.newFolder("evidence")
+        File(directory, "orphan.bin").writeText("x")
+        val (item, bytes) = evidence()
+        val failing = EvidenceQueueRepository(directory) { _, _ -> throw IOException("full") }
+        assertEquals(EvidenceQueueException.Kind.ReloadRequired, refuses<EvidenceQueueException> { failing.add(item, bytes) }.kind)
+        assertTrue(EvidenceQueueRepository(directory).items.isEmpty())
+        assertTrue(directory.listFiles { file -> file.name.endsWith(".bin") }!!.isEmpty())
+    }
+    @Test fun evidenceLimitsHold() {
+        refuses<EvidenceQueueException> { evidence(ByteArray(EvidenceItem.MAXIMUM_BYTES + 1)) }
+        refuses<EvidenceQueueException> { EvidenceItem.prepare(OWNER, workspace, workspace.state.projects[1], "T", "M", "P", "N", PreparedFile(byteArrayOf(1), "a.txt", "text/plain")) }
+        val queue = EvidenceQueueRepository(folder.newFolder("evidence"))
+        repeat(10) { evidence().let { (item, bytes) -> queue.add(item, bytes) } }
+        assertEquals(EvidenceQueueException.Kind.Capacity, refuses<EvidenceQueueException> { evidence().let { (item, bytes) -> queue.add(item, bytes) } }.kind)
+        assertEquals(10, queue.items.size)
+    }
+    @Test fun uploadIsAnExactMultipartRequest() {
+        val (item, bytes) = evidence()
+        val request = EvidenceClient(service, TOKEN).uploadRequest(item, bytes)
+        assertEquals("https://vergecommon.com/api/files?workspace=coop-a&uploadId=${item.uploadId}", request.url)
+        assertEquals("--VergeCommon-${item.uploadId}\r\nContent-Disposition: form-data; name=\"file\"; filename=\"field-evidence.txt\"\r\nContent-Type: text/plain\r\n\r\nField notes\r\n--VergeCommon-${item.uploadId}--\r\n", request.body!!.decodeToString())
+        assertArrayEquals(request.body, EvidenceClient(service, TOKEN).uploadRequest(item, bytes).body)
+    }
+}

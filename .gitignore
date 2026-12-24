@@ -71,3 +71,14 @@ service-account*.json
 # Private pilot evidence (real manifests must stay outside the checkout)
 /pilot-evidence/
 *.pilot-evidence.json
+
+# Android local build and signing state
+/android/.gradle/
+/android/build/
+/android/app/build/
+/android/.kotlin/
+/android/local.properties
+*.jks
+*.aab
+*.apk
+keystore.properties

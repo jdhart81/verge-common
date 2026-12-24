@@ -1,0 +1,56 @@
+# VergeCommon for Android
+
+A native Kotlin and Compose app for Android 9 (API 28) and later, built for Android 16 (API 36). It offers what the [iPhone and iPad app](../ios/README.md) offers, on the same service: public co-op discovery, accounts, member co-ops, posts and replies, a field journal that works offline, photo and file evidence, reports and blocking. Mapping, governance and money records use the website. The release plan for both apps is in [docs/MOBILE_RELEASE.md](../docs/MOBILE_RELEASE.md).
+
+It has not been published on Google Play.
+
+## Build and test
+
+Needs JDK 17 or later and the Android SDK (platform 36). Put `sdk.dir=` in `local.properties` or set `ANDROID_HOME`.
+
+```sh
+cd android
+./gradlew :app:testDebugUnitTest :app:lintDebug   # core rules, no device needed
+./gradlew :app:assembleDebug
+```
+
+To walk the app on a device or emulator, start a local self-hosted build on port 3100 (see the [repository README](../README.md)), then:
+
+```sh
+VERGE_TEST_ORIGIN=http://127.0.0.1:3100 node scripts/mobile-demo.mjs /tmp/demo.json
+adb reverse tcp:3100 tcp:3100
+cd android
+./gradlew -PvergeOrigin=http://127.0.0.1:3100 :app:connectedDebugAndroidTest \
+  -Pandroid.testInstrumentationRunnerArguments.username=<member username> \
+  -Pandroid.testInstrumentationRunnerArguments.password=<member password>
+```
+
+Only a debug build accepts `vergeOrigin`, and only a `127.0.0.1` address. A release build talks to `https://vergecommon.com` over HTTPS and nothing else. Self-hosters change `ORIGIN` in `app/build.gradle.kts`.
+
+## Release bundle
+
+The upload key stays outside the repository. Keep a private file such as:
+
+```properties
+storeFile=/private/path/upload.jks
+storePassword=…
+keyAlias=upload
+keyPassword=…
+```
+
+```sh
+VERGE_KEYSTORE_PROPERTIES=/private/path/keystore.properties ./gradlew :app:bundleRelease
+```
+
+The bundle is `app/build/outputs/bundle/release/app-release.aab`. Without the key it is unsigned and Google Play refuses it. Raise `versionCode` for every upload.
+
+## How it is laid out
+
+| Path | What it holds |
+| --- | --- |
+| `core/` | Requests, records and local files. No Android imports, so all of it is unit tested. |
+| `Stores.kt`, `Navigator.kt` | What the screens show, and what is kept when the phone turns. |
+| `TokenStore.kt` | The sign-in, encrypted by a key that cannot leave the device. |
+| `ui/` | Screens. |
+
+The only permission is internet access. Photos come from the system picker and are rebuilt from their pixels, so location and other metadata are left behind. The sign-in, prepared evidence and saved replies are kept out of device backups.

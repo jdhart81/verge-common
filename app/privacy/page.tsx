@@ -371,13 +371,13 @@ export default function PrivacyPage() {
         </p>
       </section>
       <section>
-        <h2>Photos and files in the iPhone app</h2>
+        <h2>Photos and files in the phone apps</h2>
         <p>
-          The native beta build lets you choose a photo, PDF or text file and
+          The iPhone and Android apps let you choose a photo, PDF or text file and
           review its destination before sharing it. Photos are resized and
           reencoded without the source metadata. PDF and text files keep their
           contents and metadata; check them for private details before sharing.
-          The app does not capture your camera or location automatically.
+          The apps do not use your camera or read your location.
         </p>
         <p>
           Prepared evidence is saved in protected storage on your device,

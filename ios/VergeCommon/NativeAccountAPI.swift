@@ -64,7 +64,7 @@ struct NativeAccountClient {
             payload["confirmation"] = confirmation
         }
         let url = CommunityService.page("auth/native/\(action.rawValue)")
-        guard url.scheme == "https", url.host == CommunityService.origin.host else { throw NativeAccountError.invalid }
+        guard url.scheme == CommunityService.origin.scheme, url.host == CommunityService.origin.host else { throw NativeAccountError.invalid }
         var request = URLRequest(url: url)
         request.httpMethod = "POST"
         request.cachePolicy = .reloadIgnoringLocalCacheData
