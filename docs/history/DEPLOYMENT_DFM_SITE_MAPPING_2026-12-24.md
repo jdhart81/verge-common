@@ -39,3 +39,11 @@
 Owner decision, Justin Hart: Viridis reviews and signs every design it issues; a client is free to have their own forester or ecologist cross-check it. The page's review step now says so, and no longer says a named reviewer is being scheduled. The last note above ("No reviewer is engaged yet") is superseded by this decision. The Mad River example stays labelled a draft: its widths are still test values, and no one at Viridis has yet set them or signed it.
 
 Checked after the swap: the live page carries the new sentence and not the old one; `/`, `/mapping/` and the model's map returned 200; VergeCommon `/healthz` ok.
+
+## Follow-up the same day: a review of the site against its purpose
+
+**Site container swapped a third time at 16:14 UTC**, from `jdhart81/hdfm-framework` `8a293a5fb0fa0274132becb00656d9d20f4bcce5` ([PR #117](https://github.com/jdhart81/hdfm-framework/pull/117)); image `dendriticforest-site:20261224T160940Z-dfm-site`, `sha256:db70f9e418719ed6888c5bb79555b2fe557afe40068d65a625821ba6db437bf0`; previous image `20261224T153142Z` kept. Same script, same flags, trial passed first.
+
+What changed for a visitor: the home page shows the Mad River plan straight after the one-minute idea, with links to the 3D model and the landscape page; the opening text is shorter and says the network is planned for whole landscapes; the header on every page is How it works, Why a spine, Landscape plan, Mapping service, Unbroken Woods and Design Studio, with The method and Data format moved to the footer; the landscape page leads to the mapping service.
+
+Checked after the swap, on the live site at phone width: the valley section is present, the header shows the six links, the page does not scroll sideways, no script errors. Found by the review and not changed: the home page is still about 28 phone screens long.
