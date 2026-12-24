@@ -238,15 +238,18 @@ await test('private tools are unchanged by receipts', async () => {
   }
 });
 
-await test('public tool descriptions say when to use the tool, when not to, and what it returns', async () => {
+await test('public tool descriptions state what the tool does, returns and does not do, with no instructions to the model', async () => {
   const c = await connect();
   try {
     const { tools } = await c.client.listTools();
     assert.deepEqual(tools.map((t) => t.name).sort(), [...PUBLIC].sort());
     for (const tool of tools) {
       const text = tool.description;
-      assert.match(text, /^Use /, tool.name);
-      assert.match(text, /Do not use it/, tool.name);
+      // Claude's directory rule: no instructions about model behavior or other tools.
+      assert.doesNotMatch(text, /\b(Use (it|when|first|this)|Do not|Treat|Start from|pass next)\b/, tool.name);
+      assert.ok(!PUBLIC.some((name) => text.includes(name)), tool.name);
+      assert.equal(tool.annotations.title, tool.title, tool.name);
+      assert.match(text, /does not|never/, tool.name);
       assert.match(text, /Returns /, tool.name);
       assert.match(text, /source receipt/, tool.name);
       assert.doesNotMatch(text, /—/, tool.name);
