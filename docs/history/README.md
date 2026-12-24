@@ -83,3 +83,4 @@ Point-in-time receipts and reviews, preserved unchanged as the audit record. The
 New deployment receipts should be added here with a dated filename, and STATUS.md updated in the same change.
 | 2026-12-24 | [The hosted MCP endpoint speaks 2026-07-28](RELEASE_MCP_MODERN_2026-12-24.md) |
 | 2026-12-24 | [Plain descriptions for the public MCP tools](RELEASE_MCP_TOOL_TEXT_2026-12-24.md) |
+| 2026-12-24 | [Website wording for the phone apps](RELEASE_PHONE_APPS_2026-12-24.md) |
