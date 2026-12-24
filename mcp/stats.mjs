@@ -90,7 +90,7 @@ export const DETAIL_METHODS = Object.freeze([
   'tasks/list',
   'tasks/cancel',
   // MCP 2026-07-28. server/discover is answered (with the versions this server
-  // speaks); subscriptions/listen is not, since 2026-07-28 is not advertised.
+  // speaks); subscriptions/listen is not: this server never pushes changes.
   'server/discover',
   'subscriptions/listen',
   // A GET asking for an SSE stream (Accept: text/event-stream). It is answered

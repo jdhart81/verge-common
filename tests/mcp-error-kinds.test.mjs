@@ -298,14 +298,15 @@ const META_2026 = { _meta: { 'io.modelcontextprotocol/protocolVersion': '2026-07
 await test('8 D1-D3 server/discover lists the SDK versions with no token, whatever version the client says', async (t) => {
   const h = await hosted(t);
   const expected = {
-    supportedVersions: [...SUPPORTED_PROTOCOL_VERSIONS],
+    supportedVersions: ['2026-07-28', ...SUPPORTED_PROTOCOL_VERSIONS],
     capabilities: { tools: {}, resources: {}, prompts: {} },
     instructions: DISCOVER_INSTRUCTIONS,
     ttlMs: 300000,
     cacheScope: 'public',
   };
-  assert.deepEqual(serverDiscovery(), expected);
-  assert.ok(!expected.supportedVersions.includes('2026-07-28'), 'this server does not speak 2026-07-28');
+  assert.deepEqual(serverDiscovery({ hosted: true }), expected);
+  // Local stdio speaks only the SDK's revisions, so it does not list 2026-07-28.
+  assert.deepEqual(serverDiscovery().supportedVersions, [...SUPPORTED_PROTOCOL_VERSIONS]);
   const cases = [
     [{ 'mcp-protocol-version': '2026-07-28' }, META_2026],
     [{}, undefined],

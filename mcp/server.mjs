@@ -7,6 +7,7 @@ import {
   SUPPORTED_PROTOCOL_VERSIONS,
 } from '@modelcontextprotocol/sdk/types.js';
 import { z } from 'zod';
+import { MODERN_VERSION } from './modern.mjs';
 import { exampleCooperative, scenarioPacket } from '../lib/cooperative.mjs';
 import { previewTreatmentCheck } from '../lib/woodland.mjs';
 
@@ -19,13 +20,16 @@ const DiscoverRequestSchema = z.object({
 export const DISCOVER_INSTRUCTIONS =
   'The public discovery and planning tools need no token; private co-op tools need a personal agent token. Start with vergecommon_capabilities to see what this connection can do.';
 /**
- * The server/discover result (a CacheableResult). supportedVersions comes from
- * the SDK, so it lists exactly the revisions this server speaks. No
+ * The server/discover result (a CacheableResult). supportedVersions is what the
+ * SDK speaks, plus the revision mcp/modern.mjs answers on the hosted endpoint. No
  * listChanged: a stateless endpoint cannot push notifications.
  */
-export function serverDiscovery() {
+export function serverDiscovery({ hosted = false } = {}) {
   return {
-    supportedVersions: [...SUPPORTED_PROTOCOL_VERSIONS],
+    supportedVersions: [
+      ...(hosted ? [MODERN_VERSION] : []),
+      ...SUPPORTED_PROTOCOL_VERSIONS,
+    ],
     capabilities: { tools: {}, resources: {}, prompts: {} },
     instructions: DISCOVER_INSTRUCTIONS,
     ttlMs: 300_000,
@@ -142,6 +146,13 @@ export const SERVER_ICONS = [
     sizes: ['512x512'],
   },
 ];
+export const SERVER_INFO = Object.freeze({
+  name: 'vergecommon',
+  version: '0.1.0',
+  title: 'VergeCommon',
+  websiteUrl: 'https://vergecommon.com/',
+  icons: SERVER_ICONS,
+});
 
 const text = z.string().trim().min(1).max(200);
 const integer = z.number().int().nonnegative().max(Number.MAX_SAFE_INTEGER);
@@ -309,13 +320,7 @@ export function createServer({
 } = {}) {
   const base = serviceOrigin(origin);
   const server = new McpServer(
-    {
-      name: 'vergecommon',
-      version: '0.1.0',
-      title: 'VergeCommon',
-      websiteUrl: 'https://vergecommon.com/',
-      icons: SERVER_ICONS,
-    },
+    SERVER_INFO,
     // Many clients ask for resources and prompts right after tools/list. This server has
     // none, so it says so with empty lists rather than "method not found".
     { capabilities: { resources: {}, prompts: {} } },
@@ -329,12 +334,11 @@ export function createServer({
   server.server.setRequestHandler(ListPromptsRequestSchema, () => ({
     prompts: [],
   }));
-  // Clients on MCP 2026-07-28 ask server/discover before anything else. This
-  // server does not speak that revision, so it lists the versions it does speak
-  // and the client falls back to one of them. Any params (the 2026 _meta keys)
-  // are accepted and never read or echoed.
+  // Clients on MCP 2026-07-28 ask server/discover before anything else. On
+  // stdio only the SDK's revisions are spoken; the hosted endpoint also speaks
+  // 2026-07-28 (mcp/modern.mjs). Params are never echoed.
   server.server.setRequestHandler(DiscoverRequestSchema, () =>
-    serverDiscovery(),
+    serverDiscovery({ hosted: hostedPublic || Boolean(privateAccess) }),
   );
   server.registerTool(
     'vergecommon_capabilities',
