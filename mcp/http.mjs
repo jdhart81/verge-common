@@ -3,7 +3,8 @@ import {
   LATEST_PROTOCOL_VERSION,
   SUPPORTED_PROTOCOL_VERSIONS,
 } from '@modelcontextprotocol/sdk/types.js';
-import { createServer, serviceOrigin } from './server.mjs';
+import { answerModern, isModernRequest } from './modern.mjs';
+import { SERVER_INFO, createServer, serviceOrigin } from './server.mjs';
 
 const MAX_REQUEST_BYTES = 100_000;
 
@@ -490,6 +491,20 @@ export function createHttpHandler({
         hostedPublic: anonymous,
         privateAccess,
       });
+      // MCP 2026-07-28 (mcp/modern.mjs): same server and access, new envelope.
+      if (isModernRequest(body)) {
+        res.once('close', () => {
+          void server.close();
+        });
+        await answerModern({
+          server,
+          req,
+          res,
+          body,
+          serverInfo: SERVER_INFO,
+        });
+        return;
+      }
       const transport = new StreamableHTTPServerTransport({
         sessionIdGenerator: undefined,
         enableJsonResponse: true,

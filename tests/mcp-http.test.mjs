@@ -520,7 +520,7 @@ await test('D8 server/discover answers token callers the same, and a bad token i
   const ok = await f.post(message, { 'mcp-protocol-version': '2026-07-28' });
   assert.equal(ok.status, 200);
   const body = await ok.json();
-  assert.deepEqual(body.result.supportedVersions, [...SUPPORTED_PROTOCOL_VERSIONS]);
+  assert.deepEqual(body.result.supportedVersions, ['2026-07-28', ...SUPPORTED_PROTOCOL_VERSIONS]);
   assert.deepEqual(body.result.capabilities, { tools: {}, resources: {}, prompts: {} });
   assert.equal(body.result.ttlMs, 300000);
   assert.equal(body.result.cacheScope, 'public');
