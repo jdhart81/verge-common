@@ -3,7 +3,10 @@
 //  PH2 only a single tap adds a corner: double-taps, pinches and second fingers add nothing;
 //  PH3 "Go to my location" asks for the location only when pressed, and never sends it;
 //  PH4 finger-sized corners and buttons; PH5 the map never fills a phone screen;
-//  PH6 a public co-op's page shows the try first on a phone; PH7 the earlier invariants hold.
+//  PH6 a public co-op's page shows the try first on a phone; PH7 the earlier invariants hold;
+//  ZH1 the words to zoom in show before any tap; ZH2 only a tap made too far out is counted;
+//  RC1 a chosen corner has a finger-sized button to remove it; RC2 a drag never chooses, removes
+//  or adds a corner. tests/browser-draw-corners.mjs checks these in a real browser.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
@@ -16,10 +19,13 @@ import {
   LOCATE_ZOOM,
   MAP_HEIGHT,
   MARKER_DOT_PX,
+  REMOVE_CORNER_LABEL,
   TAP_WAIT_MS,
   TOUCH_TARGET_PX,
   ZOOM_IN_WORDS,
+  clickAfterDrag,
   drawWords,
+  showZoomHint,
   tapAddsCorner,
   tapGate,
   tapsThatAdd,
@@ -47,7 +53,7 @@ await test('PH1 a tap adds a corner only when zoomed in to 14 or closer', () => 
   assert.match(map, /if \(!instance \|\| !tapAddsCorner\(\{ zoom: instance\.getZoom\(\) \}\)\) \{\s*gate\.cancel\(\);\s*latest\.current\.onZoomHint\?\.\(true\);\s*return;/);
   assert.match(screen, /tapToDraw\s+onZoomHint=\{\(shown\) => setHintAt\(shown \? points\.length : null\)\}/);
   assert.match(screen, /const zoomHint = hintAt === points\.length;/);
-  assert.match(screen, /\{zoomHint \? \(\s*<p className="draw-land-words" aria-live="polite" data-zoom-hint>\s*\{ZOOM_IN_WORDS\}/);
+  assert.match(screen, /\{sayZoomIn \? \(\s*<p className="draw-land-words" aria-live="polite" data-zoom-hint>\s*\{ZOOM_IN_WORDS\}/);
   // a refused tap never reaches onAdd, the only way a corner is added
   const click = map.slice(map.indexOf("instance.on('click'"), map.indexOf("instance.on('dblclick'"));
   assert.ok(click.indexOf('onZoomHint?.(true)') < click.indexOf('gate.tap(point)'));
@@ -127,6 +133,55 @@ await test('PH6 on a phone, a public co-op page offers the try first', () => {
   const media = css.lastIndexOf('@media', at);
   assert.match(css.slice(media, at), /^@media \(max-width: 720px\) \{\s*$/);
   assert.match(css.slice(at, css.indexOf('}', at)), /order: -1;/);
+});
+
+await test('ZH1 while too far out with no corners, the words to zoom in show before any tap', () => {
+  const one = withCorner('', [-40, 30]);
+  assert.equal(showZoomHint({ tooFarOut: true, tapped: false, text: '' }), true);
+  assert.equal(showZoomHint({ tooFarOut: false, tapped: false, text: '' }), false, 'gone at the drawing zoom');
+  assert.equal(showZoomHint({ tooFarOut: true, tapped: false, text: one }), false, 'not while looking at a drawn outline from far out');
+  assert.equal(showZoomHint({ tooFarOut: true, tapped: true, text: one }), true, 'PH1: a tap made too far out still says so');
+  assert.equal(showZoomHint({ tooFarOut: true, tapped: false, text: '{not json' }), false, 'an unreadable outline says that instead');
+  // the map says how far out it is when it opens and after every zoom, by the rule a tap follows
+  assert.match(map, /const reportZoom = \(\) => \{\s*if \(!cancelled && instance\)\s*latest\.current\.onTooFarOut\?\.\(\s*!tapAddsCorner\(\{ zoom: instance\.getZoom\(\) \}\),\s*\);\s*\};\s*reportZoom\(\);\s*instance\.on\('zoomend', reportZoom\);/);
+  assert.match(screen, /onTooFarOut=\{setTooFarOut\}/);
+  // right under the map, above its buttons: further down, a phone does not show it
+  assert.match(screen, /under=\{\s*<div className="draw-land-under">\s*\{sayZoomIn \?/);
+  assert.ok(map.indexOf('ref={container}') < map.indexOf('{props.under}') && map.indexOf('{props.under}') < map.lastIndexOf('Fit boundary'));
+  assert.match(screen, /const sayZoomIn = showZoomHint\(\{ tooFarOut, tapped: zoomHint, text: value \}\);/);
+});
+
+await test('ZH2 the zoom-hint step still counts only a tap made too far out', () => {
+  assert.match(screen, /if \(zoomHint\) countStep\(STEP_KEYS\.zoomHint\);/);
+  assert.equal((screen.match(/STEP_KEYS\.zoomHint/g) ?? []).length, 1);
+  // zoomHint comes from hintAt, and only a refused tap sets that
+  assert.equal((map.match(/onZoomHint\?\.\(true\)/g) ?? []).length, 1);
+  const counted = screen.slice(screen.indexOf('if (!steps) return;'), screen.indexOf('return (\n    <div className="draw-land"'));
+  assert.doesNotMatch(counted, /sayZoomIn|tooFarOut/i);
+});
+
+await test('RC1 a chosen corner has a finger-sized button under the map, and only it removes', () => {
+  assert.equal(REMOVE_CORNER_LABEL, 'Remove this corner');
+  assert.match(map, /\{props\.onRemove && chosen >= 0 && \(\s*<Button[^>]*className="draw-land-remove-corner"/);
+  assert.match(rule('.draw-land-remove-corner'), new RegExp(`min-height: ${TOUCH_TARGET_PX}px;`));
+  assert.ok(map.indexOf('data-remove-corner') < map.lastIndexOf('Fit boundary'), 'right under the map, before its other buttons');
+  assert.equal((map.match(/onRemove\?\.\(/g) ?? []).length, 1, 'called from the button only');
+  assert.match(map, /onClick=\{\(\) => \{\s*props\.onRemove\?\.\(chosen\);/);
+  // the coordinate editor's own map is as it was
+  assert.doesNotMatch(read('../components/boundary-editor.tsx'), /onRemove|selected=\{|onTooFarOut/);
+});
+
+await test('RC2 a drag never chooses, removes or adds a corner', () => {
+  assert.equal(clickAfterDrag(null, 5000), false, 'nothing dragged yet');
+  assert.equal(clickAfterDrag(5000, 5000), true);
+  assert.equal(clickAfterDrag(5000, 5000 + TAP_WAIT_MS - 1), true);
+  assert.equal(clickAfterDrag(5000, 5000 + TAP_WAIT_MS), false, 'the next tap counts');
+  // both ways a click arrives are checked first, on the marker and on the map
+  assert.match(map, /marker\.on\('dragend', \(\) => \{\s*dragEnded\.current = performance\.now\(\);/);
+  assert.match(map, /event\.stopPropagation\(\);\s*if \(clickAfterDrag\(dragEnded\.current, performance\.now\(\)\)\) return;\s*latest\.current\.onSelect\(index\);/);
+  assert.match(map, /instance\.on\('click', \(event\) => \{\s*\/\/ RC2:[^\n]*\n\s*if \(clickAfterDrag\(dragEnded\.current, performance\.now\(\)\)\) return;/);
+  // the marker is a real button, so the keyboard chooses it
+  assert.match(map, /const button = document\.createElement\('button'\);/);
 });
 
 await test('PH7 the drawing, map-start, try and short-start tests still pass unchanged', () => {

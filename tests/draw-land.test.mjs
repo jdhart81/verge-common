@@ -3,11 +3,12 @@
 //  DP2 the note says who sees what beforehand, and the outline stays above the photo;
 //  DP3 tap adds, drag moves, Undo removes the last, Start again clears; one outline for both editors;
 //  DP4 plain words: what to do, how many corners, and the size from three corners on;
-//  DP5 drawing sends nothing.
+//  DP5 drawing sends nothing;
+//  RC1, RC3 a chosen corner can be removed, and the outline always matches the map.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { MAX_DRAWN_HECTARES, PHOTO_BUTTON_NOTE, corners, drawWords, movedCorner, withCorner, withoutLast } from '../lib/draw-land.mjs';
+import { MAX_DRAWN_HECTARES, PHOTO_BUTTON_NOTE, chosenCorner, corners, drawWords, movedCorner, withCorner, withoutCorner, withoutLast } from '../lib/draw-land.mjs';
 import { draftPoints } from '../lib/boundary-editor.mjs';
 import { PHOTO_SOURCE } from '../lib/land-overlay.mjs';
 import { quickStart } from '../lib/quick-start.mjs';
@@ -88,4 +89,30 @@ await test('DP5 drawing sends nothing', () => {
   // the map itself is not loaded until asked for, and says who will see what
   assert.match(screen, /const \[map, setMap\] = useState\(false\);/);
   assert.match(screen, /OpenFreeMap, which will see your internet\s+address and the area you look at/);
+});
+
+await test('RC1 removing a corner keeps the others in order', () => {
+  const text = drawn(square);
+  square.forEach((_, index) => assert.deepEqual(corners(withoutCorner(text, index)).points, square.filter((__, i) => i !== index)));
+  assert.equal(withoutCorner(text, 3), withoutLast(text), 'the same text as Undo last corner gives');
+  assert.deepEqual(JSON.parse(withoutCorner(text, 0)).coordinates[0].at(-1), square[1], 'the ring closes on the new first corner');
+  assert.equal(withoutCorner(drawn(square.slice(0, 1)), 0), '');
+});
+
+await test('RC3 a wrong index changes nothing, and a choice ends when the outline changes', () => {
+  const text = drawn(square);
+  for (const bad of [-1, 4, 1.5, NaN, '1', null, undefined]) assert.equal(withoutCorner(text, bad), text);
+  assert.equal(withoutCorner('', 0), '');
+  assert.equal(withoutCorner('{not json', 0), '{not json', 'text that cannot be read is left for the member to correct');
+  assert.equal(chosenCorner({ index: 2, text }, text), 2);
+  assert.equal(chosenCorner(null, text), -1);
+  for (const index of [-1, 4, 1.5, '1']) assert.equal(chosenCorner({ index, text }, text), -1);
+  // added to, moved, undone, removed from, cleared or edited as coordinates: nothing stays chosen
+  for (const next of [withCorner(text, [-40.001, 30.001]), movedCorner(text, 0, [-40.002, 30]), withoutLast(text), withoutCorner(text, 2), '', JSON.stringify(JSON.parse(text), null, 1)]) {
+    assert.equal(chosenCorner({ index: 2, text }, next), -1);
+  }
+  // one outline: the button's result goes where every other edit goes
+  assert.match(screen, /onSelect=\{\(index\) => setChoice\(\{ index, text: value \}\)\}/);
+  assert.match(screen, /const chosen = chosenCorner\(choice, value\);/);
+  assert.match(screen, /selected=\{chosen\}\s+onRemove=\{\(index\) => onChange\(withoutCorner\(value, index\)\)\}/);
 });
