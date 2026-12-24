@@ -31,3 +31,11 @@
 - A new script, `/root/dfm-site-swap.sh`, replaces the two older site scripts' stale wording checks: it takes the expected commit, a path and a text the page must contain.
 - Not checked: Firefox, Safari, or a phone on the live site (phone width was checked locally).
 - The page says a design is called reviewed only after a named reviewer signs it, and that the first reviews are being scheduled. No reviewer is engaged yet.
+
+## Follow-up the same day: Viridis is the reviewer
+
+**Site container swapped again at 15:36 UTC**, from `jdhart81/hdfm-framework` `5291bb0627774e887d088d51c0f51b8b6a5c4047` ([PR #116](https://github.com/jdhart81/hdfm-framework/pull/116)); image `dendriticforest-site:20261224T153142Z-dfm-site`, `sha256:2ce5ad70af84ef84834a54964ec3c9796b60097f9da2a7324ae9f1b14ed3e2e9`; previous image `20261224T144331Z` kept. Same script, same flags, trial passed first.
+
+Owner decision, Justin Hart: Viridis reviews and signs every design it issues; a client is free to have their own forester or ecologist cross-check it. The page's review step now says so, and no longer says a named reviewer is being scheduled. The last note above ("No reviewer is engaged yet") is superseded by this decision. The Mad River example stays labelled a draft: its widths are still test values, and no one at Viridis has yet set them or signed it.
+
+Checked after the swap: the live page carries the new sentence and not the old one; `/`, `/mapping/` and the model's map returned 200; VergeCommon `/healthz` ok.
