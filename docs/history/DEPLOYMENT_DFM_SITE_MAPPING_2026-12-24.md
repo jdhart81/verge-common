@@ -81,3 +81,11 @@ Checked after the swap, on the live site: the section is present, twelve stands 
 Owner question, Justin Hart: whether a delivered design should get a shareable page, public when the client agrees or private otherwise. The site now has `/designs/`, one page per design written from a descriptor file, and `scripts/design-file.mjs`, which writes the same design as one file that loads nothing from the internet, for private delivery. The rule stated on the site: a client's design is private by default and public only by the client's written agreement; parcel lines and owners' names are never on a public page. The two designs published are Viridis examples built only from public layers: the Mad River watershed in Vermont, and a tallgrass prairie unit in Kansas (USGS unit 1107020302, Diamond Creek-Cottonwood River), the second real landscape run through the engine and the first that is not forest. Both are marked drafts on test widths, not reviewed or signed.
 
 Checked after the swap, on the live site: both design pages draw their 3D model with no script errors, the list and the mapping page carry the new wording; VergeCommon `/healthz` ok at `5be33c6`, untouched.
+
+## Follow-up the same day: standard corridor widths, version 1
+
+**Site container swapped an eighth time at 21:48 UTC**, from `jdhart81/hdfm-framework` `b8f8d26e294e3093f5216772953c066e1aa556ae` ([PR #122](https://github.com/jdhart81/hdfm-framework/pull/122)); image `dendriticforest-site:20261224T214418Z-dfm-site`, `sha256:6a75726482b3980fc1bc2bbf2301e33b9b4f5b2c9d9bc3b31f344a6ef5df580b`; previous image `20261224T201000Z` kept. Same script, same flags, trial passed before the swap.
+
+Owner decision, Justin Hart: adopt the corridor-widths memo as written. `docs/CORRIDOR_WIDTHS.md` in hdfm-framework records "DFM standard widths, temperate forest, version 1" with its terms and sources. The Mad River design is relabelled "Draft on standard widths, version 1" and says a corridor at these widths is mostly edge; it is still not reviewed or signed. The Kansas prairie design stays "Draft on test widths", because version 1 covers temperate forest only. Pricing stays two tiers.
+
+Checked after the swap, on the live site: both design pages carry their labels and the mapping page links the widths record; VergeCommon `/healthz` ok, untouched.
