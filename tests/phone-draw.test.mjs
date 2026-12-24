@@ -145,6 +145,9 @@ await test('ZH1 while too far out with no corners, the words to zoom in show bef
   // the map says how far out it is when it opens and after every zoom, by the rule a tap follows
   assert.match(map, /const reportZoom = \(\) => \{\s*if \(!cancelled && instance\)\s*latest\.current\.onTooFarOut\?\.\(\s*!tapAddsCorner\(\{ zoom: instance\.getZoom\(\) \}\),\s*\);\s*\};\s*reportZoom\(\);\s*instance\.on\('zoomend', reportZoom\);/);
   assert.match(screen, /onTooFarOut=\{setTooFarOut\}/);
+  // right under the map, above its buttons: further down, a phone does not show it
+  assert.match(screen, /under=\{\s*<div className="draw-land-under">\s*\{sayZoomIn \?/);
+  assert.ok(map.indexOf('ref={container}') < map.indexOf('{props.under}') && map.indexOf('{props.under}') < map.lastIndexOf('Fit boundary'));
   assert.match(screen, /const sayZoomIn = showZoomHint\(\{ tooFarOut, tapped: zoomHint, text: value \}\);/);
 });
 

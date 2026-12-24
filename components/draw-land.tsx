@@ -97,21 +97,25 @@ export function DrawLand({
             selected={chosen}
             onRemove={(index) => onChange(withoutCorner(value, index))}
             onOutline={onChange}
+            under={
+              <div className="draw-land-under">
+                {sayZoomIn ? (
+                  <p className="draw-land-words" aria-live="polite" data-zoom-hint>
+                    {ZOOM_IN_WORDS}
+                  </p>
+                ) : (
+                  <p className="draw-land-words" aria-live="polite">
+                    {words.text}
+                  </p>
+                )}
+                {points.length > 0 && chosen < 0 && (
+                  <p className="small" data-choose-corner>
+                    {CHOOSE_CORNER_WORDS}
+                  </p>
+                )}
+              </div>
+            }
           />
-          {sayZoomIn ? (
-            <p className="draw-land-words" aria-live="polite" data-zoom-hint>
-              {ZOOM_IN_WORDS}
-            </p>
-          ) : (
-            <p className="draw-land-words" aria-live="polite">
-              {words.text}
-            </p>
-          )}
-          {points.length > 0 && chosen < 0 && (
-            <p className="small" data-choose-corner>
-              {CHOOSE_CORNER_WORDS}
-            </p>
-          )}
           <div className="button-row draw-land-buttons">
             <Button
               type="button"

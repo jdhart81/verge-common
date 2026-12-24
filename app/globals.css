@@ -2073,6 +2073,12 @@ fieldset.crew-chips legend {
   width: 100%;
   min-height: 44px;
 }
+/* ZH1: what to do next, right under the map and above its buttons */
+.draw-land-under {
+  display: grid;
+  gap: 0.35rem;
+  margin-top: 0.5rem;
+}
 /* RC1: "Remove this corner", right under the map, finger-sized */
 .draw-land-remove-corner {
   width: 100%;

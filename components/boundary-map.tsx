@@ -1,6 +1,12 @@
 'use client';
 
-import { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import {
+  type ReactNode,
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+} from 'react';
 import type { GeoJSONSource, Map as LibreMap, Marker } from 'maplibre-gl';
 import { Button } from '@/components/ui/button';
 import { boundaryFeatures } from '@/lib/boundary-editor.mjs';
@@ -66,6 +72,8 @@ type Props = {
   // PP1 to PP7 (lib/public-parcels.mjs): offer public parcel lines to start the outline from.
   // Called with the chosen outline as boundary text, only while there are no corners.
   onOutline?: (text: string) => void;
+  // ZH1: words shown right under the map, above its buttons, so a phone shows both at once.
+  under?: ReactNode;
 };
 
 export function BoundaryMap(props: Props) {
@@ -460,6 +468,7 @@ export function BoundaryMap(props: Props) {
           {REMOVE_CORNER_LABEL}
         </Button>
       )}
+      {props.under}
       <div className="flex flex-wrap gap-2 mt-2">
         <Button
           type="button"

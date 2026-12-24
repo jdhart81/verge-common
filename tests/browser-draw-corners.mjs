@@ -43,8 +43,13 @@ try {
   await land.getByRole('button', { name: 'Show the map', exact: true }).tap();
   await page.waitForFunction(() => [...document.querySelectorAll('button')].some((b) => b.textContent === 'Go to my location' && !b.disabled), null, { timeout: 30000 });
   assert.equal((await words.innerText()).trim(), ZOOM_IN_WORDS);
+  const shown = async () => { const m = await land.locator('.boundary-map-canvas').boundingBox(), w = await words.boundingBox(); return { gap: w.y - (m.y + m.height), height: w.y + w.height - m.y }; };
+  const first = await shown();
+  assert.ok(first.gap >= 0 && first.gap < 24 && first.height < 600, `the words are right under the map, on the same phone screen (${JSON.stringify(first)})`);
   await page.waitForTimeout(500);
   assert.ok(!steps.includes('step:zoom-hint'), 'ZH2: shown, but no tap was made');
+  await words.evaluate((el) => el.scrollIntoView({ block: 'center', behavior: 'instant' }));
+  await page.waitForTimeout(300);
   await page.screenshot({ path: out + '/zoom-hint.png' });
   mark('ZH1/ZH2 the words to zoom in show before any tap, and are not counted as one');
 
@@ -121,7 +126,23 @@ try {
   await page.waitForTimeout(700);
   assert.equal((await ring()).length, 3, 'no corner added where the drag ended');
   assert.equal(await remove.count(), 0);
-  mark('RC2 a drag moves a corner and does nothing else');
+  // the same with a finger, and the next tap on the corner still counts
+  const before = await ring();
+  const finger = await markers.nth(2).boundingBox();
+  const [x, y] = [finger.x + finger.width / 2, finger.y + finger.height / 2];
+  const touch = await context.newCDPSession(page);
+  await touch.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x, y }] });
+  for (let i = 1; i <= 6; i++) await touch.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x: x + i * 6, y: y - i * 5 }] });
+  await touch.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+  await page.waitForTimeout(350);
+  const after = await ring();
+  assert.equal(after.length, 3);
+  assert.notDeepEqual(after[2], before[2]);
+  assert.deepEqual(after.slice(0, 2), before.slice(0, 2));
+  assert.equal(await remove.count(), 0);
+  await markers.nth(2).tap();
+  await remove.waitFor();
+  mark('RC2 a drag, by mouse or finger, moves a corner and does nothing else');
 
   // RC3: a choice ends when the outline changes some other way
   await markers.nth(0).tap();
