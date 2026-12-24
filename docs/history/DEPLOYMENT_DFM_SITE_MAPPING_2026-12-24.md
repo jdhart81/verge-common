@@ -73,3 +73,11 @@ Owner request, Justin Hart: show that a woodlot with a spine is still worked on 
 What the section does not claim: the change in growth on sheltered ground is the visitor's own figure, starts at zero and can be negative, and the page says no one has measured it for a retained corridor. Three sources were added for the shelter distances, the microclimate beside old forest, and exposure and timber growth.
 
 Checked after the swap, on the live site: the section is present, twelve stands are drawn, the three readings compute (75 ha worked, 1.3 ha a year, 450 of 600 m3), no script errors; VergeCommon `/healthz` ok.
+
+## Follow-up the same day: a page per design, and a second real landscape
+
+**Site container swapped a seventh time at 20:14 UTC**, from `jdhart81/hdfm-framework` `8e8ae06063b67f2395a51b9a9249a394306331c5` ([PR #121](https://github.com/jdhart81/hdfm-framework/pull/121)); image `dendriticforest-site:20261224T201000Z-dfm-site`, `sha256:299759665bb182a3c03ca302e0735d30850571a85cd14ac38097f771b0b72960`; previous image `20261224T191716Z` kept. Same script, same flags, trial passed before the swap. A first start of the script at 20:06 UTC failed with "Permission denied" before doing anything (it must be run with `bash`); nothing changed on that attempt.
+
+Owner question, Justin Hart: whether a delivered design should get a shareable page, public when the client agrees or private otherwise. The site now has `/designs/`, one page per design written from a descriptor file, and `scripts/design-file.mjs`, which writes the same design as one file that loads nothing from the internet, for private delivery. The rule stated on the site: a client's design is private by default and public only by the client's written agreement; parcel lines and owners' names are never on a public page. The two designs published are Viridis examples built only from public layers: the Mad River watershed in Vermont, and a tallgrass prairie unit in Kansas (USGS unit 1107020302, Diamond Creek-Cottonwood River), the second real landscape run through the engine and the first that is not forest. Both are marked drafts on test widths, not reviewed or signed.
+
+Checked after the swap, on the live site: both design pages draw their 3D model with no script errors, the list and the mapping page carry the new wording; VergeCommon `/healthz` ok at `5be33c6`, untouched.
