@@ -1,0 +1,33 @@
+# dendriticforest.com: the mapping service page — 24 December 2026
+
+**Site container swapped 24 December 2026 at 14:48 UTC.** The Dendritic Forest Management site now has a mapping service page with a 3D model of a whole-watershed design, and paid mapping work is requested through that page. Only the site container was swapped, as `docs/DFM_SITE.md` ("Updating the site") describes. VergeCommon's app and proxy were not touched. Built and deployed by Claude in the owner's DFM project.
+
+## Owner decision recorded
+
+24 December 2026, Justin Hart: mapping work is routed through dendriticforest.com, not through viridisconservation.com/organizations, which has become an extension of Viridis Research. This replaces the rule of 19 December that paid work is sent to the Viridis site. Nothing is sold or paid for on the DFM site: a visitor writes, and is sent a quote.
+
+## What changed for a visitor
+
+- A new page, `/mapping/`, in the site navigation: what a commissioned corridor design is, what the client receives, prices ($1,500 for one ownership or co-op; from $4,000 for a whole watershed or town; a free fit check), the steps, and how the site, the service, VergeCommon and Viridis fit together. Requests go by email to justin@viridisconservation.com.
+- A 3D model of the draft design for the whole Mad River watershed, Vermont (37,205 ha, 1,152 stream lines), drawn in the browser by a small first-party viewer from three image files the site serves. It is labelled a draft with test widths, is built from public layers only, and carries no parcel lines. Where a browser cannot draw it, the flat map is shown.
+- Every "Bring a landscape to Viridis" link now leads to `/mapping/`. The home page's price line names both prices.
+- The bundled engine is dfm-core 0.4.16.
+
+## Release evidence
+
+| Item | Result |
+| --- | --- |
+| Source | `jdhart81/hdfm-framework` `4132e6ff91a21e6dec0915b5dc4a0847d436d57d` on `main` ([PR #115](https://github.com/jdhart81/hdfm-framework/pull/115); the script refuses any other head) |
+| Image | `dendriticforest-site:20261224T144331Z-dfm-site`, `sha256:f8e176e17b56c67613349d863c891b2b68a4f99881eb80af792ead94b5314ab9`; the image build runs the site's tests |
+| Previous image | `dendriticforest-site:20261224T004332Z-dfm-site`, kept on the server for rollback |
+| Trial before the swap | A trial container beside the live one was healthy and served `/mapping/` with the model's canvas |
+| Container flags | Unchanged: network `vergecommon`, read-only, tmpfs `/tmp` and `/var/cache/nginx`, all capabilities dropped, no-new-privileges, 128 MB, 64 pids, no published port |
+| After the swap | `/mapping/` opened on the live site in two browsers: one drew the 3D model under the site's content-security policy with no console errors; one without 3D graphics showed the flat map and the fallback sentence. One content-security-policy header, unchanged |
+| Proxy | Not changed, not restarted |
+| VergeCommon | `/healthz` ok after |
+
+## Notes
+
+- A new script, `/root/dfm-site-swap.sh`, replaces the two older site scripts' stale wording checks: it takes the expected commit, a path and a text the page must contain.
+- Not checked: Firefox, Safari, or a phone on the live site (phone width was checked locally).
+- The page says a design is called reviewed only after a named reviewer signs it, and that the first reviews are being scheduled. No reviewer is engaged yet.
