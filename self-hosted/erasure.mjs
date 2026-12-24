@@ -289,6 +289,12 @@ export function eraseWorkspaceState(
       task = { ...task, assignee: null, status: 'open', completedAt: null };
     return task;
   });
+  // KG5 (lib/kept-ground.mjs), ND (lib/node-changes.mjs): what hung on a deleted woodlot goes with it
+  for (const key of ['keptGround', 'nodeChanges']) {
+    if (!Array.isArray(s[key])) continue;
+    s[key] = s[key].filter((r) => !deletedParcelIds.has(r.parcelId));
+    if (!s[key].length) delete s[key];
+  }
   s.parcels = rows(s, 'parcels')
     .filter((p) => !deletedParcelIds.has(p.id))
     .map((p) => ({

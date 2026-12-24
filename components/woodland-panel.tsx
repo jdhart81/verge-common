@@ -16,6 +16,11 @@ import {
 } from '@/components/woodland-context-parcels';
 import { lazy, Suspense, useId, useMemo, useState } from 'react';
 import { offeredLinks } from '@/lib/offered-links.mjs';
+import { BACKUP_LIMITS } from '@/lib/loop-links.mjs';
+import {
+  WoodlandKeptGround,
+  type KeptRecord,
+} from '@/components/woodland-kept-ground';
 import { Button } from '@/components/ui/button';
 import {
   WoodlandProgress,
@@ -114,7 +119,11 @@ export type WoodlandState = {
     consents?: { status: string; landSnapshot: unknown }[];
     landReference?: string;
     areaSquareMetres?: number;
+    /** Whether this viewer recorded the woodlot. */
+    mine?: boolean;
   }[];
+  /** Ground members marked as kept, as this viewer may see it (KG5, lib/kept-ground.mjs). */
+  keptGround?: KeptRecord[];
   projects: { id: string; name: string; kind: string }[];
   woodlandLayers?: LayersVersion[];
   treatmentPlans?: Plan[];
@@ -245,33 +254,49 @@ export function WoodlandPanel({
     projectId: string;
     ties: { line: number[][]; second?: boolean; label?: string }[];
   } | null>(null);
+  // LL3: the second ways round the network last read in this project
+  const [backupsShown, setBackupsShown] = useState<{
+    projectId: string;
+    links: { line: number[][]; second?: boolean; label?: string }[];
+  } | null>(null);
+  const linesShown = useMemo(
+    () => [
+      ...(tiesShown?.projectId === projectId ? tiesShown.ties : []),
+      ...(backupsShown?.projectId === projectId ? backupsShown.links : []),
+    ],
+    [tiesShown, backupsShown, projectId],
+  );
   // FL6, JN2: the stored public layers, and the joins once they have been read, for the maps
   const forestRecord =
     (state.forestLayers ?? []).find((r) => r.projectId === projectId) ?? null;
   const forestOnMap = useMemo(
     () =>
-      forestRecord || tiesShown?.projectId === projectId
+      forestRecord || linesShown.length
         ? {
             blocks: forestRecord?.blocks ?? [],
             roads: forestRecord?.roads ?? [],
             ...(forestRecord && joinsShown?.projectId === projectId
               ? { joins: joinsShown.joins, places: joinsShown.places }
               : {}),
-            ...(tiesShown?.projectId === projectId
-              ? { ties: tiesShown.ties }
-              : {}),
+            ...(linesShown.length ? { ties: linesShown } : {}),
           }
         : null,
-    [forestRecord, joinsShown, tiesShown, projectId],
+    [forestRecord, joinsShown, linesShown, projectId],
   );
   // OF1: what the readings run in this visit offer a steward for the layers draft
   const offered = useMemo(
     () =>
       offeredLinks({
         joins: joinsShown?.projectId === projectId ? joinsShown.joins : [],
-        ties: tiesShown?.projectId === projectId ? tiesShown.ties : [],
+        // the ties, then the first few second ways round (BACKUP_LIMITS.offered)
+        ties: [
+          ...(tiesShown?.projectId === projectId ? tiesShown.ties : []),
+          ...(backupsShown?.projectId === projectId
+            ? backupsShown.links.slice(0, BACKUP_LIMITS.offered)
+            : []),
+        ],
       }) as { id: string; label: string; line: number[][] }[],
-    [joinsShown, tiesShown, projectId],
+    [joinsShown, tiesShown, backupsShown, projectId],
   );
   // Per-record text, so typing in one card never fills another.
   const [reviewNotes, setReviewNotes] = useState<Record<string, string>>({});
@@ -533,6 +558,30 @@ export function WoodlandPanel({
         disabled={disabled}
         mutate={mutate}
       />
+      <WoodlandKeptGround
+        key={projectId + 'kept'}
+        woodlots={(state.parcels ?? [])
+          .filter(
+            (p) =>
+              p.projectId === projectId &&
+              p.mine &&
+              p.status !== 'withdrawn' &&
+              p.boundaries?.at(-1)?.status === 'reviewed',
+          )
+          .map((p) => ({
+            id: p.id,
+            name: p.name,
+            boundary:
+              (
+                p.boundaries?.at(-1)?.geometry as {
+                  coordinates?: number[][][];
+                }
+              )?.coordinates?.[0]?.slice(0, -1) ?? null,
+          }))}
+        kept={state.keptGround ?? []}
+        disabled={disabled}
+        mutate={mutate}
+      />
       <WoodlandContextParcels
         key={projectId + 'context'}
         projectId={projectId}
@@ -555,6 +604,7 @@ export function WoodlandPanel({
             mutate={mutate}
             onJoins={(shown) => setJoinsShown({ projectId, ...shown })}
             onTies={(ties) => setTiesShown({ projectId, ties })}
+            onBackups={(links) => setBackupsShown({ projectId, links })}
           />
         </Suspense>
       )}

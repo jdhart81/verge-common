@@ -391,3 +391,15 @@ Where the project has stored public roads, a link that crosses fewer roads is ch
 
 The readings propose; a co-op decides. After a steward runs the joins or tie-in reading, the links it returned are listed in "Draw corridor layers" under "Links the readings propose". "Add to the draft" puts that link in the draft as a link of kind "planned" (`lib/offered-links.mjs`, rules OF1 to OF4). Nothing is saved or committed by adding: the steward walks it, redraws it where the ground allows, saves the layers, and another steward reviews them, as for any link. Members are offered no links.
 
+
+## Second ways round the network
+
+A stream network is a tree: each line is the only way out for what lies upstream of it, so one break cuts a headwater off. The `backups` analysis ("Find second ways round the network") is the engine's own reading (`loopDesign` of dfm-core; `lib/loop-links.mjs`, rules LL1 to LL4) on the plan's lines. It proposes straight links between branches, the ones that remove most cut-off corridor per hectare of link first, and stops at 25% of the landscape, the middle of the 20 to 30 percent band. A plan already at or over 25% is asked once more with the top of the band, 30%, as the stop: a plan in the band still needs second ways. The card says how many lines are a single way out before and after, the corridor one break would cut off, and lists the links. Where public roads are stored, a link that crosses none is chosen first and each link says what it crosses.
+
+Every member sees the same result; it names no woodlot. The links are drawn dashed on the background map. A steward is offered the first 12 under "Links the readings propose" and can add any to the draft. Nothing is proposed into the project by the reading. The widths behind the share are the project's parameters, which stay test values until a reviewer signs them.
+
+## Ground a member will keep
+
+A member can mark a patch inside their own woodlot as the ground they mean to leave to grow old ("Ground you will keep"; `set_kept_ground`; `lib/kept-ground.mjs`, rules KG1 to KG5). Only the member who recorded the woodlot can mark, redraw or remove it; a steward cannot for them. The patch is one outline without holes that lies inside the woodlot's reviewed boundary. One a woodlot.
+
+It is a statement of intent. It protects nothing by itself and changes no reviewed layer, corridor check, treatment plan or share. It does one thing: in the tie-in reading that patch, not the whole woodlot, is the ground tied to the plan, and the row says so (TI6). It is seen by its member and by stewards, and it is removed when the woodlot is withdrawn or the member's account is erased.

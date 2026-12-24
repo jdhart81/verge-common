@@ -217,6 +217,17 @@ type TieLink = {
   highway?: boolean;
   linesGivenASecondWay?: number;
 };
+type BackupLink = { line: number[][]; lengthM: number; purpose: string; linesGivenASecondWay: number; roads?: number; highway?: boolean };
+type BackupResult = Base & {
+  summary?: {
+    singleWayBefore: number; singleWayAfter: number; exposureHaBefore: number; exposureHaAfter: number;
+    shareBefore: number; shareAfter: number; links: number; loopLinks: number; coverLinks: number; linkKm: number;
+    linksCrossingARoad?: number;
+  };
+  links?: BackupLink[];
+  roadsRead?: boolean;
+  planLines?: { stored: number; fetchedAt: number };
+};
 type TieResult = Base & {
   summary?: {
     woodlots: number; woodlotsHa: number; reached: number; reachedHa: number;
@@ -224,7 +235,7 @@ type TieResult = Base & {
     withSecondWay: number; linkKm: number; linesGivenASecondWay: number;
     planShareBefore: number; planShareWithLinks: number; linksCrossingARoad?: number;
   };
-  woodlots?: { id: string; areaHa: number; state: 'joined' | 'tied' | 'out of reach'; nearestM: number; tie: TieLink | null; secondWay: TieLink | null }[];
+  woodlots?: { id: string; node?: 'woodlot' | 'kept ground'; areaHa: number; state: 'joined' | 'tied' | 'out of reach'; nearestM: number; tie: TieLink | null; secondWay: TieLink | null }[];
   woodlotsForStewards?: boolean;
   roadsRead?: boolean;
   planLines?: { stored: number; fetchedAt: number };
@@ -252,6 +263,7 @@ type Results = {
   landscape?: Analysis<LandscapeResult>;
   joins?: Analysis<JoinsResult>;
   tiein?: Analysis<TieResult>;
+  backups?: Analysis<BackupResult>;
 };
 type Kind = keyof Results;
 export type SpineLayers = {
@@ -270,6 +282,7 @@ const LABELS: Record<Kind, string> = {
   landscape: 'See the plan for the whole landscape',
   joins: 'See where the forest blocks join',
   tiein: 'See how woodlots off the plan tie in',
+  backups: 'Find second ways round the network',
 };
 const CLIMATE_STATUS: Record<string, string> = {
   route: 'Route to a cooler core',
@@ -374,12 +387,15 @@ export function WoodlandSpinePanel({
   mutate,
   onJoins,
   onTies,
+  onBackups,
 }: {
   /** TI5: the tie-in links last read, for the map above. */
   onTies?: (
     ties: { line: number[][]; second?: boolean; label?: string }[],
   ) => void;
   /** JN2: the joins and places last read, for the map above. */
+  /** LL3 (lib/loop-links.mjs): the second ways last read, for the map and the draft. */
+  onBackups?: (links: { line: number[][]; second?: boolean; label?: string }[]) => void;
   onJoins?: (shown: { joins: JoinPlace[]; places: JoinPlace[] }) => void;
   coopId: string;
   projectId: string;
@@ -531,6 +547,16 @@ export function WoodlandSpinePanel({
           ]),
         );
       }
+      if (kind === 'backups') {
+        const read = (data.analysis as Analysis<BackupResult>).result;
+        onBackups?.(
+          (read.links ?? []).map((l) => ({
+            line: l.line,
+            second: true,
+            label: `Second way round, ${Math.round(l.lengthM)} m${l.roads ? `, across ${l.roads} ${l.roads === 1 ? 'road' : 'roads'}` : ''}`,
+          })),
+        );
+      }
       if (kind === 'joins') {
         const read = (data.analysis as Analysis<JoinsResult>).result;
         onJoins?.({ joins: read.joins ?? [], places: read.places ?? [] });
@@ -555,7 +581,7 @@ export function WoodlandSpinePanel({
       setError(e instanceof Error ? e.message : String(e));
     }
   };
-  const { network, outlook, climate, frontier, shares, loops, landscape, joins, tiein } =
+  const { network, outlook, climate, frontier, shares, loops, landscape, joins, tiein, backups } =
     results;
   const tieWords = (l: TieLink | null) =>
     !l
@@ -661,6 +687,7 @@ export function WoodlandSpinePanel({
                 kind === 'loops' ||
                 kind === 'landscape' ||
                 kind === 'joins' ||
+                kind === 'backups' ||
                 kind === 'tiein') &&
                 !lines) ||
               (kind === 'joins' && !forestStored) ||
@@ -1008,7 +1035,7 @@ export function WoodlandSpinePanel({
                   nowrap={[1]}
                   rows={tiein.result.woodlots.map((w) => [
                     name.get(w.id) ?? 'Woodlot',
-                    `${w.areaHa.toFixed(1)} ha`,
+                    `${w.areaHa.toFixed(1)} ha${w.node === 'kept ground' ? ' kept' : ''}`,
                     w.state === 'joined'
                       ? 'Reached already'
                       : w.state === 'tied'
@@ -1036,6 +1063,68 @@ export function WoodlandSpinePanel({
             </>
           )}
           <Notes result={tiein.result} extra={tiein.warnings} />
+        </article>
+      )}
+      {backups && (
+        <article
+          className="project-card"
+          data-spine-result="backups"
+          data-status={backups.result.status}
+          data-links={backups.result.summary?.links ?? 0}
+          data-single-way-after={backups.result.summary?.singleWayAfter ?? 0}
+        >
+          <h4>Second ways round the network</h4>
+          <p className="muted small">{context(backups)}</p>
+          {backups.result.summary && (
+            <>
+              <p>
+                A stream network is a tree: each line is the only way out for
+                what lies upstream of it. Today{' '}
+                <strong>{backups.result.summary.singleWayBefore}</strong>{' '}
+                {backups.result.summary.singleWayBefore === 1 ? 'line is' : 'lines are'} a
+                single way out, with{' '}
+                <strong>{backups.result.summary.exposureHaBefore.toFixed(1)} ha</strong> of
+                corridor that one break would cut off.{' '}
+                {backups.result.summary.links > 0
+                  ? `${backups.result.summary.links} ${backups.result.summary.links === 1 ? 'link' : 'links'} (${backups.result.summary.linkKm} km) between branches would leave ${backups.result.summary.singleWayAfter} and ${backups.result.summary.exposureHaAfter.toFixed(1)} ha.`
+                  : 'No link within reach would give a line a second way.'}
+              </p>
+              <p className="small">
+                With the links the corridor would cover{' '}
+                {(backups.result.summary.shareAfter * 100).toFixed(1)}% of the landscape
+                (now {(backups.result.summary.shareBefore * 100).toFixed(1)}%).
+                {backups.result.summary.linksCrossingARoad != null &&
+                  ` ${backups.result.summary.linksCrossingARoad} of them ${backups.result.summary.linksCrossingARoad === 1 ? 'crosses' : 'cross'} a road.`}
+              </p>
+              {!!backups.result.links?.length && (
+                <Table
+                  label="The links, in the order they do most"
+                  head={['Link', 'For', 'Length', 'Lines given a second way', 'Roads']}
+                  nowrap={[2]}
+                  rows={backups.result.links.slice(0, 20).map((l, i) => [
+                    <a key={i} href={mapLink([(l.line[0][0] + l.line[1][0]) / 2, (l.line[0][1] + l.line[1][1]) / 2])} target="_blank" rel="noreferrer">
+                      {`Link ${i + 1}`}
+                    </a>,
+                    l.purpose === 'loop' ? 'A second way' : 'Cover',
+                    `${whole(l.lengthM)} m`,
+                    String(l.linesGivenASecondWay),
+                    l.roads == null ? 'Not read' : l.roads === 0 ? 'None' : `${l.roads}${l.highway ? ' (a state highway)' : ''}`,
+                  ])}
+                />
+              )}
+              <p className="small">
+                {backups.result.links && backups.result.links.length > 20
+                  ? `The first 20 of ${backups.result.links.length} links are listed; all are drawn dashed on the background map above when it is loaded. `
+                  : 'The links are drawn dashed on the background map above when it is loaded. '}
+                {backups.result.planLines
+                  ? `Read on the ${backups.result.planLines.stored} stream lines stored for the plan. `
+                  : 'Read on the reviewed lines. '}
+                This reading changes nothing in the project: each link is a
+                straight line on a map for a person to walk.
+              </p>
+            </>
+          )}
+          <Notes result={backups.result} extra={backups.warnings} />
         </article>
       )}
       {joins && (
