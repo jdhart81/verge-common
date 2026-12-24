@@ -47,3 +47,19 @@ Checked after the swap: the live page carries the new sentence and not the old o
 What changed for a visitor: the home page shows the Mad River plan straight after the one-minute idea, with links to the 3D model and the landscape page; the opening text is shorter and says the network is planned for whole landscapes; the header on every page is How it works, Why a spine, Landscape plan, Mapping service, Unbroken Woods and Design Studio, with The method and Data format moved to the footer; the landscape page leads to the mapping service.
 
 Checked after the swap, on the live site at phone width: the valley section is present, the header shows the six links, the page does not scroll sideways, no script errors. Found by the review and not changed: the home page is still about 28 phone screens long.
+
+## Follow-up the same day: the home page rewritten around the mission
+
+**Site container swapped a fourth time at 17:28 UTC**, from `jdhart81/hdfm-framework` `410b0c1ca7e663c6b2f2f173e6ae8eb6d933e8dc` ([PR #118](https://github.com/jdhart81/hdfm-framework/pull/118)); image `dendriticforest-site:20261224T172320Z-dfm-site`, `sha256:2762ac40e6fbd2ef888d81b79329be6b8544a1378be6797d1469f298a24821a4`; previous image `20261224T160940Z` kept. Same script, same flags, trial passed first.
+
+Owner decision, Justin Hart: be clear about the mission. The home page told two stories at full length, the landscape-first plan and the earlier check before every harvest. It now tells one: old-growth corridor networks planned for whole landscapes, one valley at a time, with the harvest check as the way a plan is kept. A mission line stands above the headline. Ten parts replace sixteen. Moved, not deleted: the check, the four ways to run it and "built in the open" to `/method/`; the four-stage spine to `/system/`; the four kinds of owner to `/why/`.
+
+Checked after the swap, on the live site at desktop and phone widths: the mission line and the ten parts are present; the moved sections are on their new pages; the page is 7,842 px tall on a desktop (was 11,289) and 14,162 px on a phone (was 22,055); no sideways scroll, no script errors; VergeCommon `/healthz` ok.
+
+## Follow-up the same day: landscape agnostic
+
+**Site container swapped a fifth time at 18:36 UTC**, from `jdhart81/hdfm-framework` `aab4971b8a834e3cc08f72111afcc9e2f9476763` ([PR #119](https://github.com/jdhart81/hdfm-framework/pull/119)); image `dendriticforest-site:20261224T183213Z-dfm-site`, `sha256:d2c0baee29ebe21f5a24164b8963b70d854bcc6678433d2616126ed1e64f5396`; previous image `20261224T172320Z` kept. Same script, same flags, trial passed first.
+
+Owner decision, Justin Hart: the mapping business is landscape agnostic, built for all biomes and geography. The mapping page's headline is now "A corridor map for your landscape", with a new section on what the spine follows in mountains and valleys, in prairie and savanna, on coasts and deltas, and in dry country with no streams; the top price tier is "a whole landscape". The mission line reads "reconnect the world's old growth, in every biome, one landscape at a time". The Vermont watershed is presented as one example of one kind, and the page says it is the only real landscape mapped so far; the other kinds of ground are run on the engine's fictional examples.
+
+Checked after the swap: the live mapping page carries the new headline and section and no longer says "for your valley"; the live home page carries the new mission line and not the old one; VergeCommon `/healthz` ok.
