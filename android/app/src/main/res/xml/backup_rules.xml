@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<full-backup-content>
+    <include domain="file" path="field-journal.json" requireFlags="clientSideEncryption" />
+    <include domain="file" path="hidden-public-coops.json" requireFlags="clientSideEncryption" />
+    <include domain="file" path="safety-report-receipts.json" requireFlags="clientSideEncryption" />
+</full-backup-content>

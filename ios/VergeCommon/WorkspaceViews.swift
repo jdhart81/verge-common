@@ -168,7 +168,7 @@ struct MyCoops: View {
                         Button("Remove saved sign-in", role: .destructive) { account.disconnect() }.disabled(account.loading)
                     }
                 }
-            }.navigationTitle("My co-ops")
+            }.navigationTitle("My co-ops").scrollDismissesKeyboard(.interactively)
                 .refreshable { await account.refresh() }
                 .task(id: account.sessionID) { await account.refresh() }
                 .sheet(isPresented: $deletingAccount) { DeleteAccountForm() }

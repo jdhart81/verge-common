@@ -1,6 +1,6 @@
 # VergeCommon for iPhone and iPad
 
-Native SwiftUI conservation client, targeting iOS 17+, with public community discovery, native account creation, sign-in and recovery, native member workspaces and a local field journal. Advanced governance, land mapping and financial workflows use the shared website. This is an unsigned development candidate, not a TestFlight or App Store release.
+Native SwiftUI conservation client, targeting iOS 17+, with public community discovery, native account creation, sign-in and recovery, native member workspaces and a local field journal. Advanced governance, land mapping and financial workflows use the shared website. It has not been uploaded to TestFlight or the App Store. The release plan for both phone apps is in [docs/MOBILE_RELEASE.md](../docs/MOBILE_RELEASE.md).
 
 The [19 September Apple release review](../docs/APPLE_RELEASE.md) records the submission blockers, prepared metadata and the distinction between a free TestFlight beta and a future paid App Store release. Local native tests and unsigned simulator compilation now work; signing, physical-device acceptance and authorized distribution remain separate release requirements.
 
@@ -14,6 +14,22 @@ xcodebuild -project ios/VergeCommon.xcodeproj -scheme VergeCommon -destination '
 ```
 
 For a physical device or archive, select your own developer team in Signing & Capabilities and confirm the bundle identifier. `org.vergecommon.app` is a proposed local identifier; it has not been registered or checked for availability. Do not commit account state, provisioning profiles, signing certificates or credentials.
+
+### Walk the app against a local server
+
+The `VergeCommonUITests` target signs in, writes a note, posts, submits an observation and replies, using synthetic records. Start a local self-hosted build on port 3100 (see the [repository README](../README.md)), then:
+
+```sh
+VERGE_TEST_ORIGIN=http://127.0.0.1:3100 node scripts/mobile-demo.mjs /tmp/demo.json
+TEST_RUNNER_VERGE_ORIGIN=http://127.0.0.1:3100 TEST_RUNNER_VERGE_USERNAME=<member username> TEST_RUNNER_VERGE_PASSWORD=<member password> \
+  xcodebuild test -project ios/VergeCommon.xcodeproj -scheme VergeCommon -destination 'platform=iOS Simulator,name=iPhone 17' CODE_SIGN_IDENTITY=-
+```
+
+Only a Debug build reads `VERGE_ORIGIN`, and only a `127.0.0.1` address.
+
+### Archive for the App Store
+
+`VERGE_TEAM_ID=<team> ios/archive.sh <output folder>` makes a signed archive and an App Store package. It uploads nothing.
 
 ## What works
 

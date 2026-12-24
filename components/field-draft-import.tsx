@@ -6,7 +6,7 @@ export function FieldDraftImport() {
   const [draft, setDraft] = useState<ReturnType<typeof parseFieldDraft> | null>(null);
   const [message, setMessage] = useState('');
   return <div className="field-draft-import">
-    <label>Import an iPhone field draft (optional)
+    <label>Import a field draft from the phone app (optional)
       <input type="file" accept="application/json,.json" onChange={async (event) => {
         const file = event.currentTarget.files?.[0];
         event.currentTarget.value = ''; setDraft(null); setMessage('');

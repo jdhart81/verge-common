@@ -16,6 +16,16 @@ struct NativeSignInForm: View {
     @State private var password = ""
     @State private var recoveryCode = ""
     @State private var pastedToken = ""
+    private var ready: Bool {
+        !account.loading && !username.isEmpty && !password.isEmpty
+            && (mode != .register || !displayName.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
+            && (mode != .recover || !recoveryCode.isEmpty)
+    }
+    private func submit() {
+        let action = mode.action, secret = password, code = recoveryCode
+        password = ""; recoveryCode = ""
+        Task { await account.authenticate(action, username: username, displayName: displayName, password: secret, recoveryCode: code) }
+    }
     var body: some View {
         Section("Join your conservation community") {
             BrandLogo()
@@ -41,14 +51,15 @@ struct NativeSignInForm: View {
             SecureField(mode == .recover ? "New password" : "Password", text: $password)
                 .textContentType(mode == .login ? .password : .newPassword)
                 .textInputAutocapitalization(.never).autocorrectionDisabled().disabled(account.loading)
+                // Creating an account stays an explicit press of its "Agree" button.
+                .submitLabel(mode == .register ? .done : .go)
+                .onSubmit { if mode != .register && ready { submit() } }
             if mode != .login {
                 Text("Use 12–128 characters. Save your password and the recovery code shown next in a password manager. There is no email password reset.").font(.caption).foregroundStyle(.secondary)
             }
             Button(mode == .register ? "Agree and create account" : mode.rawValue) {
-                let action = mode.action, secret = password, code = recoveryCode
-                password = ""; recoveryCode = ""
-                Task { await account.authenticate(action, username: username, displayName: displayName, password: secret, recoveryCode: code) }
-            }.disabled(account.loading || username.isEmpty || password.isEmpty || (mode == .register && displayName.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty) || (mode == .recover && recoveryCode.isEmpty))
+                submit()
+            }.disabled(!ready)
             Text("Your password is sent securely to VergeCommon for this request and is not saved by this app. Device access is kept in this device’s protected Keychain.").font(.caption).foregroundStyle(.secondary)
         }
         Section {

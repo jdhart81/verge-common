@@ -80,6 +80,24 @@ export default function SupportPage() {
           not an emergency response channel.
         </p>
       </section>
+      <section id="child-safety">
+        <h2>Child safety standards</h2>
+        <p>
+          VergeCommon prohibits child sexual abuse and exploitation in any form,
+          including sexual content involving minors, grooming, sextortion and
+          trafficking. This applies to the website and to the VergeCommon iPhone
+          and Android apps, in public pages and private co-ops alike.
+        </p>
+        <p>
+          Report it from any co-op page or from Support in the apps with{' '}
+          <strong>Report a concern</strong>, or with the{' '}
+          <Link href="/report/">private operator report form</Link>. No account
+          is needed. When we learn of such material, we remove it, close the
+          accounts responsible and report it to the authorities as the law
+          requires. If a child is in immediate danger, contact local emergency
+          services first.
+        </p>
+      </section>
       <section id="contact">
         <h2>Contact the project</h2>
         {projectSupport.contactEmail ? (

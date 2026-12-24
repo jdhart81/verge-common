@@ -2,7 +2,17 @@ import Foundation
 
 // One deployment for native API requests and browser handoffs. Self-hosters change this URL.
 enum CommunityService {
-    static let origin = URL(string: "https://vergecommon.com")!
+    static let production = URL(string: "https://vergecommon.com")!
+    #if DEBUG
+    // Development builds can use a test server on this machine; release builds cannot.
+    static let origin = testOrigin(ProcessInfo.processInfo.environment["VERGE_ORIGIN"]) ?? production
+    static func testOrigin(_ value: String?) -> URL? {
+        guard let value, value.range(of: "^http://127\\.0\\.0\\.1:[0-9]{2,5}$", options: .regularExpression) != nil else { return nil }
+        return URL(string: value)
+    }
+    #else
+    static let origin = production
+    #endif
     static func page(_ path: String, id: String? = nil, fragment: String? = nil) -> URL {
         var url = URLComponents(url: origin.appendingPathComponent(path), resolvingAgainstBaseURL: false)!
         if let id { url.queryItems = [URLQueryItem(name: "id", value: id)] }

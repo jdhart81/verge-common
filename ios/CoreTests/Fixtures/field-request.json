@@ -1,0 +1,8 @@
+{
+  "about": "Synthetic. The iPhone and Android apps must give the same submission the same request ID, so a note sent from either is recorded once.",
+  "journal": "{\"drafts\":[{\"date\":\"2026-03-08\",\"finding\":\"Two seeps / \\\"wet\\\" ground\\nPiñon 🌱 \\\\ 4 °C\",\"id\":\"6F9619FF-8B86-D011-B42D-00C04FC964FF\",\"method\":\"Walked the line\\t10 m plots\",\"place\":\"North stand\",\"reference\":\"https://example.org/a/b?c=1\",\"timeZone\":\"America/New_York\"},{\"date\":\"2026-01-02\",\"finding\":\"Ice\",\"id\":\"7F9619FF-8B86-D011-B42D-00C04FC964FF\",\"method\":\"Look\",\"place\":\"Old note\",\"reference\":\"\"}],\"version\":1}",
+  "workspaceId": "coop-a",
+  "parcelId": "parcel-a",
+  "boundaryId": "boundary-a",
+  "requestIds": ["9be3510d-8e6e-505d-f8cc-ccc6ccbb6616", "4492bf5a-082a-fcff-b66d-2a1209a9231f"]
+}

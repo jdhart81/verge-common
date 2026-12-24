@@ -187,4 +187,20 @@ final class WorkspaceClientTests: XCTestCase {
         XCTAssertEqual(recovered.payload["observedAt"], .number(1_768_176_000_000))
         XCTAssertNil(recovered.payload["observedDate"])
     }
+    /// The Android suite checks the same fixture, so a note sent from either app is recorded once.
+    func testObservationIdentityMatchesTheAndroidApp() throws {
+        struct Shared: Decodable { let journal: String; let requestIds: [String] }
+        let url = try XCTUnwrap(Bundle.module.url(forResource: "field-request", withExtension: "json", subdirectory: "Fixtures"))
+        let shared = try JSONDecoder().decode(Shared.self, from: Data(contentsOf: url))
+        let workspace = try workspace()
+        let ids = try JournalFile.read(Data(shared.journal.utf8)).map {
+            try WorkspaceCommand.observation($0, workspace: workspace, parcel: workspace.state.parcels[0]).requestId
+        }
+        XCTAssertEqual(ids, shared.requestIds)
+    }
+    func testOnlyALoopbackAddressCanReplaceTheServiceInDevelopment() {
+        XCTAssertEqual(CommunityService.testOrigin("http://127.0.0.1:3100")?.port, 3100)
+        for value in [nil, "", "https://example.org", "http://127.0.0.1:3100/x", "http://127.0.0.1.example.org:80"] { XCTAssertNil(CommunityService.testOrigin(value)) }
+        XCTAssertEqual(CommunityService.production.absoluteString, "https://vergecommon.com")
+    }
 }

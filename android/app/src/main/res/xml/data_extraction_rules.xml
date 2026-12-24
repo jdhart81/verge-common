@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Drafts and local lists only. The sign-in, prepared evidence and saved replies
+     live in no-backup storage and are never copied off the device. -->
+<data-extraction-rules>
+    <cloud-backup disableIfNoEncryptionCapabilities="true">
+        <include domain="file" path="field-journal.json" />
+        <include domain="file" path="hidden-public-coops.json" />
+        <include domain="file" path="safety-report-receipts.json" />
+    </cloud-backup>
+    <device-transfer>
+        <include domain="file" path="field-journal.json" />
+        <include domain="file" path="hidden-public-coops.json" />
+        <include domain="file" path="safety-report-receipts.json" />
+    </device-transfer>
+</data-extraction-rules>

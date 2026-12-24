@@ -1,0 +1,81 @@
+package org.vergecommon.app.ui
+
+import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.consumeWindowInsets
+import androidx.compose.foundation.layout.padding
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.filled.Edit
+import androidx.compose.material.icons.filled.Info
+import androidx.compose.material.icons.filled.Person
+import androidx.compose.material.icons.filled.Search
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveableStateHolder
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.TextOverflow
+import org.vergecommon.app.AppStores
+import org.vergecommon.app.Screen
+import org.vergecommon.app.Tab
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable fun VergeApp(stores: AppStores) = CompositionLocalProvider(LocalStores provides stores) {
+    VergeTheme {
+        val navigator = stores.navigator
+        val screen = navigator.top
+        val positions = rememberSaveableStateHolder()
+        BackHandler(screen != null) { navigator.back() }
+        Scaffold(
+            topBar = {
+                TopAppBar(
+                    { Text(screen?.title ?: if (navigator.tab == Tab.Support) "Support & tools" else if (navigator.tab == Tab.Journal) "Field journal" else navigator.tab.label, Modifier.semantics { heading() }, maxLines = 1, overflow = TextOverflow.Ellipsis) },
+                    navigationIcon = {
+                        if (screen != null) IconButton({ navigator.back() }, enabled = !screen.busy) { Icon(Icons.AutoMirrored.Filled.ArrowBack, "Back") }
+                    },
+                )
+            },
+            bottomBar = {
+                NavigationBar {
+                    Tab.entries.forEach { tab ->
+                        val icon = when (tab) { Tab.Discover -> Icons.Default.Search; Tab.Coops -> Icons.Default.Person; Tab.Journal -> Icons.Default.Edit; Tab.Support -> Icons.Default.Info }
+                        NavigationBarItem(navigator.tab == tab, { navigator.select(tab) }, { Icon(icon, null) }, label = { Text(tab.label) })
+                    }
+                }
+            },
+        ) { padding ->
+            Box(Modifier.padding(padding).consumeWindowInsets(padding)) {
+                positions.SaveableStateProvider(screen?.let { "${navigator.tab}-${System.identityHashCode(it)}" } ?: navigator.tab.name) {
+                    if (screen != null) Show(screen) else when (navigator.tab) {
+                        Tab.Discover -> DiscoverTab(); Tab.Coops -> CoopsTab(); Tab.Journal -> JournalTab(); Tab.Support -> SupportTab()
+                    }
+                }
+            }
+            navigator.confirmingLeave?.let { warning -> Confirm("Close this form?", warning, "Close form", { navigator.confirmingLeave = null }) { navigator.close() } }
+            stores.journal.message?.let { message ->
+                AlertDialog({ stores.journal.message = null }, { TextButton({ stores.journal.message = null }) { Text("OK") } }, title = { Text("Journal") }, text = { Text(message) })
+            }
+        }
+    }
+}
+
+@Composable private fun Show(screen: Screen) = when (screen) {
+    is CoopScreen -> CoopDetail(screen)
+    is HiddenScreen -> HiddenCoops()
+    is ReportScreen -> ReportForm(screen)
+    is ReceiptsScreen -> Receipts()
+    is DraftScreen -> DraftEditor(screen)
+    is WorkspaceScreen -> WorkspaceDetail(screen)
+    is PostScreen -> PostForm(screen)
+    is SubmissionScreen -> SubmissionForm(screen)
+    is MemberSafetyScreen -> MemberSafetyForm(screen)
+    is DiscussionScreen -> Discussion(screen)
+    is RepliesScreen -> Replies()
+    is EvidenceFormScreen -> EvidenceForm(screen)
+    is EvidenceListScreen -> EvidenceList()
+    is EvidenceDetailScreen -> EvidenceDetail(screen)
+    is DeleteAccountScreen -> DeleteAccount(screen)
+    else -> error("unknown screen")
+}
