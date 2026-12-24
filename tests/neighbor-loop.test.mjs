@@ -71,10 +71,10 @@ await test('NL5 a member with no land in a co-op gets the short start there', as
   assert.equal(needsOwnLand({ id: 'project' }), true);
   assert.equal(needsOwnLand({ id: 'land' }), true);
   for (const other of [null, undefined, { id: 'outline' }, { id: 'plan' }, { id: 'neighbor' }, { id: 'request' }, { id: 'invite' }]) assert.equal(needsOwnLand(other), false);
-  const plan = quickStart({ landName: 'Bea’s woods', geometry, confirmed: true, joined: true });
+  const plan = quickStart({ landName: 'Bea’s woods', land: 'woods', geometry, confirmed: true, joined: true });
   assert.deepEqual(plan.steps.map((step) => step.op), ['create_project', 'record_parcel', 'save_boundary'], 'no new co-op is made');
-  assert.deepEqual(quickStart({ landName: 'x', geometry, confirmed: true }).steps.map((step) => step.op), ['create', 'create_project', 'record_parcel', 'save_boundary']);
-  assert.equal(quickStart({ landName: 'x', geometry, confirmed: false, joined: true }).ok, false, 'the confirmation is still required');
+  assert.deepEqual(quickStart({ landName: 'x', land: 'woods', geometry, confirmed: true }).steps.map((step) => step.op), ['create', 'create_project', 'record_parcel', 'save_boundary']);
+  assert.equal(quickStart({ landName: 'x', land: 'woods', geometry, confirmed: false, joined: true }).ok, false, 'the confirmation is still required');
   // the steps run against the joined co-op, at its version, and carry the ids forward
   const sent = [];
   const done = await runQuickStart(plan.steps, async (body) => {
@@ -88,13 +88,13 @@ await test('NL5 a member with no land in a co-op gets the short start there', as
   const failed = await runQuickStart(plan.steps, async (body) => { if (body.op === 'record_parcel') throw new Error('No.'); return { version: 9, state: { projects: [{ id: 'p9' }] } }; }, { id: 'c1', version: 8 });
   assert.deepEqual([failed.ok, failed.id, failed.failed, failed.message], [false, 'c1', 'record_parcel', `${JOINED_PROGRESS.record_parcel} No.`]);
   assert.doesNotMatch(Object.values(JOINED_PROGRESS).join(' '), /private co-op was made/);
-  assert.match(QUICK_JOINED, /added to this co-op.*Only you and the stewards see it\./);
+  assert.match(QUICK_JOINED, /added to this co-op.*Only you and the stewards see its name and outline, unless you later choose/);
   assert.notEqual(QUICK_JOINED, QUICK_DEFAULTS);
   // WJ1: the same step the card shows, with the invite-on-join inputs (owner, this browser)
-  assert.match(app, /\{needsOwnLand\(\s*nextStep\(state, \{\s*steward,\s*isOwner: !!data\.isOwner,\s*inviteOpened: inviteOpened\(localStore\(\), selected\),\s*\}\),\s*\) \? \(/);
-  assert.match(app, /coop=\{\{ id: selected, version: data\.version \}\}/);
+  assert.match(app, /needsOwnLand\(\s*nextStep\(state, \{\s*steward,\s*isOwner: !!data\?\.isOwner,\s*inviteOpened: inviteOpened\(localStore\(\), selected\),\s*greeted: \(\) => true,/);
+  assert.match(app, /coop=\{\{\s*id: selected,\s*version: data\.version,\s*projects: state\.projects,\s*\}\}/);
   const screen = await read('components/quick-start.tsx');
-  assert.match(screen, /\{coop \? QUICK_JOINED : share === 'public' \? '' : QUICK_DEFAULTS\}/);
+  assert.match(screen, /\{coop \? QUICK_JOINED : share === 'private' \? QUICK_DEFAULTS : ''\}/);
   assert.match(screen, /joined: !!coop,/);
 });
 

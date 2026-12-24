@@ -10,8 +10,8 @@ import './information-page.css';
 export const SOURCE_URL = 'https://github.com/jdhart81/verge-common';
 
 /**
- * `signedIn` false shows "Sign in"; true or unknown shows "Your account" (the account page
- * handles both). `top` opens links in the top window (the app can run inside another one), and
+ * `signedIn` false shows "Sign in"; true shows "Your account"; unknown shows "Account" (the
+ * account page handles both). `top` opens links in the top window (the app can run inside another one), and
  * `signInHref` is where "Sign in" goes when it is not the account page.
  */
 export function SiteHeader({

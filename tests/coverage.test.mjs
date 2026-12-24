@@ -109,7 +109,7 @@ await test('CV6 a short start does not put land elsewhere in a United States co-
     assert.ok(supported.includes(currency), `${region}: ${currency}`);
   }
   assert.ok(Object.keys(CURRENCY_BY_REGION).length > 150);
-  const made = (ring, locale) => quickStart({ landName: 'Home', geometry: { type: 'Polygon', coordinates: [ring] }, confirmed: true, locale }).steps[0].payload;
+  const made = (ring, locale) => quickStart({ landName: 'Home', land: 'woods', geometry: { type: 'Polygon', coordinates: [ring] }, confirmed: true, locale }).steps[0].payload;
   assert.deepEqual([made(VERMONT, 'en-US').country, made(VERMONT, 'en-US').currency], ['US', 'USD']);
   assert.deepEqual([made(PLACES.australia, 'en-AU').country, made(PLACES.australia, 'en-AU').currency], ['Australia', 'AUD']);
   assert.deepEqual([made(PLACES.mexico, 'en-US').country, made(PLACES.mexico, 'en-US').currency], [NOT_SET, 'USD']);

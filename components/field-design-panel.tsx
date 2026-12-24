@@ -14,6 +14,7 @@ import {
 import { WOODS_CHOICE, woodlotOptions } from '@/lib/woodlot-options.mjs';
 import { sketchFromLayout } from '@/lib/land-sketch.mjs';
 import { coopNetwork } from '@/lib/woodlot-network.mjs';
+import { WoodsPicture } from '@/components/woods-picture';
 import { LandFromAbove } from '@/components/land-from-above';
 import { afterFailure, waitWords } from '@/lib/plan-wait.mjs';
 import { useEffect, useMemo, useRef, useState } from 'react';
@@ -127,6 +128,7 @@ export function WoodsPlan({
   solo = false,
   keepLabel = 'Keep this sketch',
   wording = (text: string) => text,
+  onSketch,
 }: {
   ring: unknown;
   state: unknown;
@@ -137,6 +139,8 @@ export function WoodsPlan({
   keepLabel?: string;
   // IM6: an invited neighbor is not yet in the co-op, so the words say "this co-op"
   wording?: (text: string) => string;
+  // the corridor being shown, so a map already on the page can draw it too
+  onSketch?: (corridor: unknown) => void;
 }) {
   const made = useMemo(
     () =>
@@ -150,6 +154,17 @@ export function WoodsPlan({
   );
   const [picked, setPicked] = useState('');
   const [at, setAt] = useState<Record<string, number>>({});
+  const shown = made?.options.find((o) => o.id === picked) ?? made?.options[0];
+  const overlay = shown?.steps[at[shown.id] ?? shown.start]?.overlay as
+    | { collection: GeoJSON.FeatureCollection }
+    | undefined;
+  const corridor =
+    overlay?.collection.features.find((f) => f.properties?.kind === 'corridor')
+      ?.geometry ?? null;
+  const drawn = corridor ? JSON.stringify(corridor) : '';
+  useEffect(() => {
+    onSketch?.(drawn ? JSON.parse(drawn) : null);
+  }, [drawn, onSketch]);
   if (!made || !made.options.length)
     return (
       <p data-woods="none">
@@ -163,9 +178,14 @@ export function WoodsPlan({
   return (
     <div data-woods="options">
       <p>
-        {made.areaHa} hectares of woods. Here are ways to leave a corridor
-        that grows old.
+        {Math.round(made.areaHa * 24.7105) / 10} acres of woods ({made.areaHa}{' '}
+        hectares). The dark band is where a corridor that grows old could run.
       </p>
+      <WoodsPicture
+        ring={ring}
+        corridor={corridor}
+        title={`Your woods, north at the top, with this sketch drawn on them: ${option.title}`}
+      />
       {!solo && (
         <p className="notice" data-woods-network={made.network.state}>
           {wording(made.network.words)}
@@ -272,8 +292,27 @@ export function FieldDesignPanel({
 }) {
   const lands = landChoices(state) as Land[];
   const saved = savedCards(state) as Saved[];
-  const [stage, setStage] = useState<Stage>('land');
-  const [parcelId, setParcelId] = useState('');
+  // Land already on the corridor is woods, so with one piece of it the sketch opens at once.
+  const [only] = useState(() => {
+    const woods = new Set(
+      (
+        (state as { projects?: { id: string; kind: string }[] })?.projects ?? []
+      )
+        .filter((project) => project.kind === 'woodland')
+        .map((project) => project.id),
+    );
+    const parcel = (
+      state as { parcels?: { id: string; projectId: string }[] }
+    )?.parcels?.find((item) => item.id === lands[0]?.id);
+    return lands.length === 1 &&
+      lands[0].drawn &&
+      parcel &&
+      woods.has(parcel.projectId)
+      ? parcel.id
+      : '';
+  });
+  const [stage, setStage] = useState<Stage>(only ? 'woods' : 'land');
+  const [parcelId, setParcelId] = useState(only);
   const [landCover, setLandCover] = useState('');
   const [buildId, setBuildId] = useState('');
   const [site, setSite] = useState<{ siteId: string } | null>(null);

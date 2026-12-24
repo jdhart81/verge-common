@@ -50,13 +50,13 @@ await test('GS1 a landowner starting alone chooses; neither answer is picked for
   assert.match(screen, /disabled=\{busy \|\| \(!coop && !share\)\}/, 'nothing runs until they choose');
   assert.match(screen, /\{!coop && \(\s*<fieldset className="quick-start-share" data-quick-share>/, 'a member who joined is not asked');
   assert.match(screen, /share: !coop && share === 'public' \? \{ place \} : null/);
-  assert.match(SHARE_PUBLIC, /My land stays private\./);
+  assert.match(SHARE_PUBLIC, /The name and outline of my land stay private\./);
   assert.match(SHARE_PRIVATE, /make it public later under Settings/);
   // a member adding land to a co-op they joined: no public steps even if asked
-  const joined = quickStart({ landName: LAND, geometry, confirmed: true, joined: true, share: { place: 'Moretown' }, newId });
+  const joined = quickStart({ landName: LAND, land: 'woods', geometry, confirmed: true, joined: true, share: { place: 'Moretown' }, newId });
   assert.deepEqual(joined.steps.map((s) => s.op), ['create_project', 'record_parcel', 'save_boundary']);
   // private stays exactly the short start as before
-  const kept = quickStart({ landName: LAND, geometry, confirmed: true, share: null, newId });
+  const kept = quickStart({ landName: LAND, land: 'woods', geometry, confirmed: true, share: null, newId });
   assert.deepEqual(kept.steps.map((s) => s.op), ['create', 'create_project', 'record_parcel', 'save_boundary']);
 });
 
@@ -67,14 +67,14 @@ await test('GS2 a public start is for a place: named for it, open to neighbors, 
   assert.equal(shareLink('Saint-Jérôme'), 'saint-jerome-woods');
   assert.equal(shareLink('!!!'), '');
   assert.ok(shareLink('A very long valley name that goes on and on and on').length <= 40);
-  const plan = quickStart({ landName: LAND, geometry, confirmed: true, share: { place: 'Moretown' }, newId });
+  const plan = quickStart({ landName: LAND, land: 'woods', geometry, confirmed: true, share: { place: 'Moretown' }, newId });
   assert.deepEqual(plan.steps.map((s) => s.op), ['create', 'create_project', 'record_parcel', 'save_boundary', 'update_coop', 'set_join_policy', 'set_link']);
   const [update, policy, link] = plan.steps.slice(4);
   assert.deepEqual(update.payload, { name: 'Moretown Woods', region: 'Moretown', summary: shareSummary('Moretown'), visibility: 'public' });
   assert.deepEqual(policy.payload, { policy: 'open' });
   assert.deepEqual(link.payload, { link: 'moretown-woods' });
   assert.equal(new Set(plan.steps.map((s) => s.requestId)).size, plan.steps.length, 'each step its own request id');
-  assert.deepEqual(quickStart({ landName: LAND, geometry, confirmed: true, share: { place: '  ' }, newId }), { ok: false, error: 'Name your town or valley, so neighbors can find the co-op.' });
+  assert.deepEqual(quickStart({ landName: LAND, land: 'woods', geometry, confirmed: true, share: { place: '  ' }, newId }), { ok: false, error: 'Name your town or valley, so neighbors can find the co-op.' });
   const s = server();
   const result = await runQuickStart(plan.steps, s.send);
   assert.equal(result.ok, true);
@@ -87,25 +87,25 @@ await test('GS2 a public start is for a place: named for it, open to neighbors, 
 
 await test('GS3 the land and the person stay private on the public co-op', async () => {
   const s = server();
-  await runQuickStart(quickStart({ landName: LAND, geometry, confirmed: true, share: { place: 'Moretown' }, newId }).steps, s.send);
+  await runQuickStart(quickStart({ landName: LAND, land: 'woods', geometry, confirmed: true, share: { place: 'Moretown' }, newId }).steps, s.send);
   const shown = JSON.stringify(publicWorkspace(s.state));
   for (const secret of [LAND, 'PRIVATE FOUNDER NAME', '-72.8', '44.2', 'areaSquareMetres'])
     assert.ok(!shown.includes(secret), secret);
-  for (const payload of quickStart({ landName: LAND, geometry, confirmed: true, share: { place: 'Moretown' }, newId }).steps.slice(4).map((s) => s.payload))
+  for (const payload of quickStart({ landName: LAND, land: 'woods', geometry, confirmed: true, share: { place: 'Moretown' }, newId }).steps.slice(4).map((s) => s.payload))
     assert.doesNotMatch(JSON.stringify(payload), /SECRET HOLLOW LOT/);
   assert.match(shareSummary('Moretown'), /^Neighbors in Moretown growing old woods back together/);
   assert.doesNotMatch(shareSummary('Moretown'), /certif|guarantee|carbon|income|wildlife will/i);
 });
 
 await test('GS4 a taken short link leaves the co-op without one; a failed public step says the co-op is still private', async () => {
-  const plan = quickStart({ landName: LAND, geometry, confirmed: true, share: { place: 'Moretown' }, newId });
+  const plan = quickStart({ landName: LAND, land: 'woods', geometry, confirmed: true, share: { place: 'Moretown' }, newId });
   const noLink = server(undefined, 'set_link');
   const ok = await runQuickStart(plan.steps, noLink.send);
   assert.equal(ok.ok, true);
   assert.equal(noLink.state.visibility, 'public');
   assert.equal(noLink.state.link, undefined);
   const stillPrivate = server(undefined, 'update_coop');
-  const failed = await runQuickStart(quickStart({ landName: LAND, geometry, confirmed: true, share: { place: 'Moretown' }, newId }).steps, stillPrivate.send);
+  const failed = await runQuickStart(quickStart({ landName: LAND, land: 'woods', geometry, confirmed: true, share: { place: 'Moretown' }, newId }).steps, stillPrivate.send);
   assert.equal(failed.ok, false);
   assert.equal(failed.message, `${QUICK_PROGRESS.update_coop} The server said no.`);
   assert.equal(stillPrivate.state.visibility, 'private');

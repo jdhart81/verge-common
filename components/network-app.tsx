@@ -111,11 +111,12 @@ import {
 import { Tabs, TabsList, TabsTrigger, TabsContent } from '@/components/ui/tabs';
 import { LocalHelpersPanel } from '@/components/local-helpers-panel';
 import { LivingLand } from '@/components/living-land';
+import { CoopLandMap, hasLandMap } from '@/components/coop-land-map';
 import { SharePicture } from '@/components/share-picture';
 import { NextStepCard } from '@/components/next-step-card';
 import { inviteOpened, localStore, nextStep } from '@/lib/next-step.mjs';
 import { joinButton } from '@/lib/join-policy.mjs';
-import { tryPath } from '@/lib/viral-loop.mjs';
+import { joinWithLandPath, tryPath } from '@/lib/viral-loop.mjs';
 import {
   inviteLine,
   landingCoop,
@@ -594,6 +595,7 @@ export function NetworkApp({
   const [coops, setCoops] = useState<PublicCoop[]>([]),
     [mine, setMine] = useState<WorkspaceSummary[]>([]),
     [mineLoaded, setMineLoaded] = useState(false),
+    [woodlandOn, setWoodlandOn] = useState(false),
     [selected, setSelected] = useState(''),
     [data, setData] = useState<WorkspaceResponse | null>(null),
     [loading, setLoading] = useState(true),
@@ -666,6 +668,7 @@ export function NetworkApp({
           } else {
             setMine(value.workspaces);
             setMineLoaded(true);
+            setWoodlandOn(!!value.features?.woodland);
           }
         }
       } catch (e) {
@@ -697,6 +700,26 @@ export function NetworkApp({
       window,
     });
   }, [mode, signedIn, selected, hasWorkspace, load]);
+  // A button that opens a tab also brings it into view. On a phone the tabs start more than a
+  // screen below the next step, so without this a press seems to do nothing.
+  const openTab = useCallback((tab: string) => {
+    setWorkspaceTab(tab);
+    // the panel may still be loading, for example right after a co-op is made
+    let tries = 0;
+    const show = () => {
+      const panel = document.querySelector<HTMLElement>(
+        `[data-tab-header="${tab}"]`,
+      );
+      if (!panel) {
+        if (++tries < 40) window.setTimeout(show, 100);
+        return;
+      }
+      panel.tabIndex = -1;
+      panel.focus({ preventScroll: true });
+      panel.scrollIntoView({ block: 'start' });
+    };
+    window.setTimeout(show, 60);
+  }, []);
   const chooseCoop = (id: string, afterSave = false) => {
     if (mutationInFlight.current && !afterSave) return;
     setData(null);
@@ -881,6 +904,18 @@ export function NetworkApp({
   }
   const state = data?.state,
     steward = data?.role === 'steward';
+  // NL5: whether this member is being asked for land of their own
+  const landNeeded =
+    mode === 'workspace' &&
+    !!state &&
+    needsOwnLand(
+      nextStep(state, {
+        steward,
+        isOwner: !!data?.isOwner,
+        inviteOpened: inviteOpened(localStore(), selected),
+        greeted: () => true,
+      }),
+    );
   const exportRecords = () => {
     if (!state) return;
     const url = URL.createObjectURL(
@@ -1551,7 +1586,7 @@ export function NetworkApp({
                       !p.boundaries?.length && (
                         <Button
                           variant="outline"
-                          onClick={() => setWorkspaceTab('monitoring')}
+                          onClick={() => openTab('monitoring')}
                         >
                           Open Map & monitor
                         </Button>
@@ -1810,7 +1845,7 @@ export function NetworkApp({
                     </p>
                     <Button
                       type="button"
-                      onClick={() => setWorkspaceTab('projects')}
+                      onClick={() => openTab('projects')}
                     >
                       Start a project
                     </Button>
@@ -2540,7 +2575,7 @@ export function NetworkApp({
               busy={busy}
               mutate={mutate}
               quick={quick}
-              onOpenTab={setWorkspaceTab}
+              onOpenTab={openTab}
             />
           </>
         );
@@ -2716,7 +2751,8 @@ export function NetworkApp({
                   </span>
                   <span>
                     <Users size={17} />
-                    {data.coop.memberCount} active members
+                    {data.coop.memberCount}{' '}
+                    {data.coop.memberCount === 1 ? 'member' : 'members'}
                   </span>
                   <Button variant="outline" onClick={copyLink}>
                     <Copy />
@@ -2828,13 +2864,22 @@ export function NetworkApp({
                         </p>
                         <a
                           className="button primary"
-                          href={`/signin-with-chatgpt?return_to=${encodeURIComponent(`/network/?coop=${selected}`)}`}
+                          href={joinWithLandPath(selected) as string}
                           target="_top"
                         >
                           {data.coop.joinPolicy === 'open'
-                            ? 'Sign in to join'
-                            : 'Sign in to ask to join'}
+                            ? 'Create an account to join'
+                            : 'Create an account to ask to join'}
                         </a>
+                        <p className="mt-3">
+                          <a
+                            className="text-link"
+                            href={`/signin-with-chatgpt?return_to=${encodeURIComponent(`/network/?coop=${selected}`)}`}
+                            target="_top"
+                          >
+                            I have an account: sign in
+                          </a>
+                        </p>
                       </>
                     )}
                     <p className="small mt-5">
@@ -2858,7 +2903,6 @@ export function NetworkApp({
               </>
             ) : (
               <>
-                <OrganizationDiscovery coops={coops} />
                 <form
                   onSubmit={(event) => {
                     event.preventDefault();
@@ -2888,8 +2932,16 @@ export function NetworkApp({
                       <h2>{c.name}</h2>
                       <p>{c.summary}</p>
                       <div className="network-meta">
-                        <span>{c.projects.length} public projects</span>
-                        <span>{c.memberCount} members</span>
+                        <span>
+                          {c.memberCount}{' '}
+                          {c.memberCount === 1 ? 'member' : 'members'}
+                        </span>
+                        {c.projects.length > 0 && (
+                          <span>
+                            {c.projects.length} public{' '}
+                            {c.projects.length === 1 ? 'project' : 'projects'}
+                          </span>
+                        )}
                       </div>
                       <Button
                         className="mt-5 h-11"
@@ -2949,6 +3001,10 @@ export function NetworkApp({
                     {loadingMore ? 'Loading…' : 'Load more co-ops'}
                   </Button>
                 )}
+                {/* The co-ops here come first; ways to look beyond them follow. */}
+                <div className="mt-10">
+                  <OrganizationDiscovery coops={coops} />
+                </div>
               </>
             )}
           </>
@@ -2961,6 +3017,16 @@ export function NetworkApp({
               </span>
               <Status value={state.visibility} />
               <span>Your role: {data.role}</span>
+              {state.visibility === 'public' && (
+                <Button variant="outline" onClick={copyLink}>
+                  <Copy />
+                  Share co-op
+                </Button>
+              )}
+            </div>
+            <details className="workspace-about">
+            <summary>Refresh, export and how saving works</summary>
+            <div className="button-row">
               <Button
                 variant="outline"
                 disabled={busy}
@@ -2973,12 +3039,6 @@ export function NetworkApp({
                 <Download />
                 Export records
               </Button>
-              {state.visibility === 'public' && (
-                <Button variant="outline" onClick={copyLink}>
-                  <Copy />
-                  Share co-op
-                </Button>
-              )}
             </div>
             <p className="small">
               Saved workspace · version {data.version}. Registry and bank
@@ -2992,6 +3052,7 @@ export function NetworkApp({
               {lastRefreshedAt > 0 &&
                 ` Last checked ${new Date(lastRefreshedAt).toLocaleTimeString()}.`}
             </p>
+            </details>
             {state.visibility === 'archived' && (
               <div className="notice">
                 Archived. Existing records and authorized downloads remain
@@ -3004,21 +3065,38 @@ export function NetworkApp({
               capacity={data.capacity}
               coopId={selected}
             />
-            <LivingLand state={state} />
-            <SharePicture coopId={selected} state={state} />
-            {needsOwnLand(
-              nextStep(state, {
-                steward,
-                isOwner: !!data.isOwner,
-                inviteOpened: inviteOpened(localStore(), selected),
-              }),
-            ) ? (
+            {/* LM1: with land to show, the map comes first and the picture to share is a press away */}
+            {hasLandMap(state) ? (
+              <>
+                <CoopLandMap
+                  state={state}
+                  disabled={busy || state.visibility === 'archived'}
+                  mutate={mutate}
+                />
+                <details className="workspace-about">
+                  <summary>A picture of your co-op to share</summary>
+                  <LivingLand state={state} />
+                  <SharePicture coopId={selected} state={state} />
+                </details>
+              </>
+            ) : (
+              <>
+                <LivingLand state={state} />
+                <SharePicture coopId={selected} state={state} />
+              </>
+            )}
+            {landNeeded ? (
               // NL5: the same short start a new member gets, inside the co-op they joined
               <QuickStart
-                coop={{ id: selected, version: data.version }}
+                coop={{
+                  id: selected,
+                  version: data.version,
+                  projects: state.projects,
+                }}
+                woodland={!!data.features?.woodland}
                 onDone={(coopId, planned) => {
                   void load(coopId, '', true).then(() => {
-                    if (planned) setWorkspaceTab('design');
+                    if (planned) openTab('design');
                   });
                 }}
               />
@@ -3028,23 +3106,25 @@ export function NetworkApp({
                 steward={steward}
                 isOwner={!!data.isOwner}
                 coopId={selected}
-                onOpenTab={setWorkspaceTab}
+                woodland={!!data.features?.woodland}
+                onOpenTab={openTab}
               />
             )}
-            <PendingWork
+            {/* every item here needs a second person, so a founder alone is not shown it */}
+            {state.members.filter((m) => m.status === 'active').length > 1 && <PendingWork
               state={state}
               steward={steward}
               memberId={data.memberId ?? ''}
               now={now}
-              onOpenTab={setWorkspaceTab}
-            />
+              onOpenTab={openTab}
+            />}
             {workspaceTab !== 'woodland' && data.features?.woodland && (
               <CorridorStrip
                 progress={
                   (state as unknown as WoodlandState).corridorProgress
                 }
                 projects={state.projects}
-                onOpen={() => setWorkspaceTab('woodland')}
+                onOpen={() => openTab('woodland')}
               />
             )}
             <Tabs
@@ -3120,7 +3200,7 @@ export function NetworkApp({
                       memberId={data.memberId ?? ''}
                       growthPaused={data.capacity?.growthPaused}
                       mutate={mutate}
-                      onOpenTab={setWorkspaceTab}
+                      onOpenTab={openTab}
                     />
                   </Suspense>
                 </TabsContent>
@@ -3185,7 +3265,11 @@ export function NetworkApp({
                         memberId: data.memberId ?? '',
                         now,
                         growthPaused: data.capacity?.growthPaused,
-                      })}
+                      }).filter(
+                        // the short start above already asks for the land
+                        (action: { id: string }) =>
+                          !(landNeeded && action.id.endsWith('-land')),
+                      )}
                       renderAction={renderWorkspacePanel}
                       busy={busy}
                     />
@@ -3257,7 +3341,7 @@ export function NetworkApp({
                       <p>{description}</p>
                       <Button
                         variant="outline"
-                        onClick={() => setWorkspaceTab(String(tab))}
+                        onClick={() => openTab(String(tab))}
                       >
                         Open {tabLabel(String(tab))}
                       </Button>
@@ -3497,9 +3581,10 @@ export function NetworkApp({
             <section>
               {signedIn && mineLoaded && !mine.length && (
                 <QuickStart
+                  woodland={woodlandOn}
                   onDone={(coopId, planned) => {
                     chooseCoop(coopId, true);
-                    if (planned) setWorkspaceTab('design');
+                    if (planned) openTab('design');
                   }}
                 />
               )}

@@ -60,7 +60,7 @@ export async function GET(request: Request) {
       )
       .bind(user.id)
       .all();
-    return json({ workspaces: rows.results });
+    return json({ workspaces: rows.results, features: features() });
   } catch (e) {
     return failure(e);
   }
@@ -158,6 +158,7 @@ export async function POST(request: Request) {
       throw new DomainError('Use the invitation endpoint.');
     if (
       (WOODLAND_OPS.includes(data.op) ||
+        data.op === 'add_woods_to_corridor' ||
         (data.op === 'create_project' && data.payload?.kind === 'woodland')) &&
       !woodlandEnabled()
     )

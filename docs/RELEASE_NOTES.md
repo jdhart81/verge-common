@@ -1,3 +1,17 @@
+## Unreleased — a new user can see the network (built 24 December 2026)
+
+From a walk through the site as two new neighbors. The rules are written at the top of `lib/shared-land.mjs` (SL1 to SL7) and `lib/coop-land-map.mjs` (LM1 to LM6).
+
+- **Woods reach the corridor.** The short start asks whether the land is mostly woods, and puts woods under the co-op's one shared corridor project. Woods recorded earlier are added by their owner with one press under Woodland corridors. Neither is consent.
+- **The co-op map.** Members see their own land, land its owner chose to show, and the co-op's reviewed corridor, on one drawing made in the browser. Everything else is a count. Pieces within 30 metres of each other are marked.
+- **The name of a member's land stays private.** The short start no longer makes a project named after it. Adding old land to the corridor removes the project that carried its name when nothing else uses it.
+- **When a neighbor joins,** the members already there are told, by name, as their next step.
+- **The first ten minutes.** After joining there is one screen, for the recovery code. A kept sketch survives a refresh. The corridor is drawn on the map as soon as the outline closes. A button that opens a tab brings it into view.
+- **A calmer workspace.** Five tabs for a group; the rest are under More tools. A post belongs to the whole co-op unless a project is chosen.
+- **For practice only:** a Design Studio design of the made-up valley can be opened and checked in a co-op, and cannot be sent for review.
+
+No stored record is changed by deploying this. An older release reads everything it writes; it would show a post for the whole co-op without a project name.
+
 ## v0.11.0 — a real valley's branches fit (deployed 20 December 2026, 13:12 UTC, commit `7c0b4eb`)
 
 - **Stream allowance 24 KB (was 12 KB); corridor layers 200 KB per version (was 150 KB); layer history 600 KB (was 450 KB).** With the old figures a project held only a valley's trunk: for 7 km of the Mad River valley at Moretown, 31 stream lines of one stream order. It now holds 61, stream order 3 and up.

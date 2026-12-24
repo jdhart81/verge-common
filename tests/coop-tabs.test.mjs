@@ -1,12 +1,12 @@
 // Which tabs a co-op shows first (lib/coop-tabs.mjs):
 //  TB1 one active member: Plan my land, Parcels, Map & monitor, Members, Community;
-//  TB2 two or more: the full working set, as before;
+//  TB2 two or more: five tabs too, with the corridor first among the tools;
 //  TB3 no tab is ever removed; woodland only where it is on;
 //  TB4 an open tab is always shown.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { GROUP_TABS, LATER_TABS, MORE_GROUP, MORE_SOLO, SOLO_TABS, coopTabs, shownTabs } from '../lib/coop-tabs.mjs';
+import { GROUP_TABS, LATER_TABS, MORE_GROUP, MORE_SOLO, SOLO_TABS, TOOL_TABS, coopTabs, shownTabs } from '../lib/coop-tabs.mjs';
 import { nextStep } from '../lib/next-step.mjs';
 
 const one = [{ status: 'active' }];
@@ -21,10 +21,11 @@ await test('TB1 a landowner alone sees five tabs, plan first', () => {
   assert.deepEqual([...SOLO_TABS], coopTabs({ members: one }).everyday);
 });
 
-await test('TB2 a group sees the full working set, as before', () => {
+await test('TB2 a group sees five tabs, the conversation and the corridor first', () => {
   const tabs = coopTabs({ members: two, woodland: true });
-  assert.deepEqual(tabs.everyday, ['community', 'start', 'projects', 'woodland', 'parcels', 'design', 'monitoring', 'evidence', 'care', 'helpers', 'members']);
-  assert.deepEqual(tabs.more, [...LATER_TABS]);
+  assert.deepEqual(tabs.everyday, ['community', 'woodland', 'design', 'parcels', 'members']);
+  assert.deepEqual(tabs.more, [...TOOL_TABS, ...LATER_TABS]);
+  assert.deepEqual(coopTabs({ members: two }).everyday, ['community', 'monitoring', 'design', 'parcels', 'members'], 'the map where the corridor tools are off');
   assert.equal(tabs.moreLabel, MORE_GROUP);
   assert.ok(!coopTabs({ members: two }).everyday.includes('woodland'));
 });
@@ -34,7 +35,7 @@ await test('TB3 every tab is in exactly one list', () => {
     const { everyday, more } = coopTabs({ members, woodland });
     const all = [...everyday, ...more];
     assert.equal(new Set(all).size, all.length);
-    assert.deepEqual([...all].sort(), [...GROUP_TABS, ...LATER_TABS].filter((t) => woodland || t !== 'woodland').sort());
+    assert.deepEqual([...all].sort(), [...GROUP_TABS, ...TOOL_TABS, ...LATER_TABS].filter((t) => woodland || t !== 'woodland').sort());
   }
   for (const odd of [1, 'true', null]) assert.ok(!coopTabs({ members: two, woodland: odd }).everyday.includes('woodland'));
 });

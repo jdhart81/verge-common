@@ -74,8 +74,10 @@ await test('VG4 every public co-op page offers its own try', () => {
   const app = read('../components/network-app.tsx');
   assert.match(app, /data-try-from-coop/);
   assert.match(app, /href=\{tryPath\(\{ coopId: selected \}\) as string\}/);
-  // a signed-out visitor is told how joining works in this co-op
-  assert.match(app, /'Sign in to join'\s*:\s*'Sign in to ask to join'/);
+  // a signed-out visitor is told how joining works in this co-op, and newcomers come first
+  assert.match(app, /href=\{joinWithLandPath\(selected\) as string\}/);
+  assert.match(app, /I have an account: sign in/);
+  assert.match(app, /'Create an account to join'\s*:\s*'Create an account to ask to join'/);
 });
 
 await test('VG5 tries are counted per kind per day, and nothing else is kept', () => {

@@ -65,6 +65,10 @@ A landowner who comes alone used to end in a private co-op that nobody else coul
 
 A member who joined an existing co-op is never asked; they add land to that co-op as before.
 
+## Seeing each other's land
+
+A neighbor joining is the moment the network begins, so both people should see it. The members already there get "Ed joined your co-op" as their next step (NS6, `lib/next-step.mjs`). The co-op map shows the pieces of land side by side. A steward sees every piece, as before; other members see a piece only when its owner has pressed "Show its outline to members", and otherwise learn how many are not shown (SL5 and SL6, `lib/shared-land.mjs`). The short link, the invitation and the public page show none of it.
+
 ## Being found without anyone posting
 
 Each public co-op page has its own title and description (its name, region and introduction; nothing else) so a search for woods in that town can land on it, and `/sitemap-coops.xml` lists every public co-op whose profile passed moderation and that has no operator restriction. `robots.txt` and `llms.txt` point to it, and `llms.txt` tells agents that a landowner's first step is the no-account try.

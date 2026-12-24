@@ -41,6 +41,8 @@ import {
   draftProblems,
   importDraft,
   importNotes,
+  practiceDesign,
+  PRACTICE_WORDS,
   mergeSpineDraft,
   sizeReport,
 } from '@/lib/woodland-editor.mjs';
@@ -1687,7 +1689,9 @@ export function WoodlandMapEditor({
           <Button
             type="button"
             disabled={
-              blocked || (mode === 'plan' && (!name.trim() || !period.trim()))
+              blocked ||
+              (mode === 'layers' && practiceDesign(draft.params)) ||
+              (mode === 'plan' && (!name.trim() || !period.trim()))
             }
             onClick={() =>
               void attempt(async () => {
@@ -1708,6 +1712,11 @@ export function WoodlandMapEditor({
               : 'Check and submit plan'}
           </Button>
         </div>
+        {mode === 'layers' && practiceDesign(draft.params) && (
+          <p className="notice" data-practice-design>
+            {PRACTICE_WORDS}
+          </p>
+        )}
       </fieldset>
       <output className="small block mt-3" aria-live="polite">
         Draft: {sizes.bytes} / {sizes.limit} bytes · Request:{' '}

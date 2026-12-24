@@ -129,7 +129,10 @@ export default function PrivacyPage() {
             <strong>Submitters and stewards:</strong> parcel boundaries,
             agreements, field evidence, imagery jobs and results. Evidence
             downloads require the uploader or an active steward. Choose stewards
-            you trust with sensitive material.
+            you trust with sensitive material.{' '}
+            A landowner can choose to show the outline of one piece of land to
+            every member of their co-op, without its name, and can stop at any
+            time.
           </li>
         </ul>
         <p>

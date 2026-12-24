@@ -16,6 +16,7 @@ export type CorridorProgress = {
     saddle: number;
   };
   woodlots: number;
+  recorded?: number;
   joined: number;
   onCorridor: number;
   onCorridorJoined: number;
@@ -59,7 +60,9 @@ const STAGES: { id: Stage; title: string; detail: (p: CorridorProgress) => strin
     detail: (p) =>
       p.reached.woodlots
         ? `${plural(p.woodlots, 'woodlot')} with a reviewed boundary${p.reached.map ? `; the mapped corridor touches ${p.onCorridor}` : ''}.`
-        : 'Each owner records their own woodlot and its boundary. Another steward reviews it.',
+        : p.recorded
+          ? `${plural(p.recorded, 'woodlot')} drawn, waiting for another steward’s review.`
+          : 'Each owner records their own woodlot and its boundary. Another steward reviews it.',
   },
   {
     id: 'joining',
@@ -187,9 +190,9 @@ export function WoodlandProgress({
       {progress.rows.length === 0 ? (
         <p className="small">
           {steward
-            ? 'No woodlot is recorded in this project yet.'
-            : 'You have not recorded a woodlot in this project yet.'}{' '}
-          Record it under Parcels, with its boundary under Map & monitor.
+            ? 'No woodlot is part of this corridor yet.'
+            : 'None of your woods are part of this corridor yet.'}{' '}
+          Woods you have already drawn can be added above.
         </p>
       ) : (
         <ul className="corridor-progress-rows">
@@ -280,7 +283,9 @@ export function CorridorStrip({
             {': '}
             {p.woodlots
               ? `${p.joined} of ${plural(p.woodlots, 'woodlot')} joined the corridor.`
-              : 'no woodlot has a reviewed boundary yet.'}{' '}
+              : p.recorded
+                ? `${plural(p.recorded, 'woodlot')} drawn, waiting for another steward’s review.`
+                : 'no woodlot is part of it yet.'}{' '}
             {stage
               ? `Next: ${stage.title.toLowerCase()}.`
               : 'Every woodlot the mapped corridor touches has joined.'}

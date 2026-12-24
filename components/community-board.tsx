@@ -164,12 +164,21 @@ function Form({
     </form>
   );
 }
-function ProjectSelect({ projects }: { projects: CommunityProject[] }) {
+function ProjectSelect({
+  projects,
+  whole = false,
+}: {
+  projects: CommunityProject[];
+  // a post may belong to the whole co-op; an event needs a project
+  whole?: boolean;
+}) {
   return (
     <ControlLabel>
-      Project
-      <NativeSelect name="projectId" required>
-        <NativeSelectOption value="">Choose a project</NativeSelectOption>
+      {whole ? 'About' : 'Project'}
+      <NativeSelect name="projectId" required={!whole}>
+        <NativeSelectOption value="">
+          {whole ? 'The whole co-op' : 'Choose a project'}
+        </NativeSelectOption>
         {projects
           .filter((p) => p.status !== 'cancelled')
           .map((p) => (
@@ -722,12 +731,44 @@ export function CommunityBoard({
           </div>
         </TabsContent>
         <TabsContent value="discussion">
-          {conversationActions}
           <div className="network-columns">
+            <aside className="panel community-composer">
+              <h3>Say something to your neighbors</h3>
+              <Form
+                disabled={disabled}
+                submit="Post"
+                save={(v) => mutate('post_update', v)}
+              >
+                                <ControlLabel>
+                  What is happening?
+                  <Textarea name="text" required maxLength={2000} />
+                </ControlLabel>
+                {state.projects.some((p) => p.status !== 'cancelled') && (
+                  <ProjectSelect projects={state.projects} whole />
+                )}
+                <ControlLabel>
+                  Who sees it
+                  <NativeSelect name="visibility" defaultValue="members">
+                    <NativeSelectOption value="members">
+                      Members only
+                    </NativeSelectOption>
+                    {steward && (
+                      <NativeSelectOption value="public">
+                        Everyone, on the public page
+                      </NativeSelectOption>
+                    )}
+                  </NativeSelect>
+                </ControlLabel>
+                <p className="small">
+                  Replies always stay inside the co-op, including replies to
+                  public updates.
+                </p>
+              </Form>
+            </aside>
             <section>
               {!state.updates.some((u) => !u.blocked) && (
                 <p className="empty">
-                  Share the first project update or question.
+                  No posts yet. Say hello, or ask your neighbors a question.
                 </p>
               )}
               {state.updates
@@ -736,7 +777,9 @@ export function CommunityBoard({
                 .map((u) => (
                   <article className="network-card" key={u.id}>
                     <p className="eyebrow">
-                      {state.projects.find((p) => p.id === u.projectId)?.name} ·{' '}
+                      {state.projects.find((p) => p.id === u.projectId)?.name ??
+                        'The whole co-op'}{' '}
+                      ·{' '}
                       {u.hidden ? 'Hidden' : u.visibility}
                     </p>
                     <h3>{u.author}</h3>
@@ -800,38 +843,9 @@ export function CommunityBoard({
                   </article>
                 ))}
             </section>
-            <aside className="panel">
-              <h3>Share an update</h3>
-              <Form
-                disabled={disabled || !state.projects.length}
-                submit="Post update"
-                save={(v) => mutate('post_update', v)}
-              >
-                <ProjectSelect projects={state.projects} />
-                <ControlLabel>
-                  What is happening?
-                  <Textarea name="text" required maxLength={2000} />
-                </ControlLabel>
-                <ControlLabel>
-                  Visibility
-                  <NativeSelect name="visibility" defaultValue="members">
-                    <NativeSelectOption value="members">
-                      Members only
-                    </NativeSelectOption>
-                    {steward && (
-                      <NativeSelectOption value="public">
-                        Public update
-                      </NativeSelectOption>
-                    )}
-                  </NativeSelect>
-                </ControlLabel>
-                <p className="small">
-                  Replies always stay inside the co-op, including replies to
-                  public updates.
-                </p>
-              </Form>
-            </aside>
           </div>
+          {/* Formal records follow the conversation; they do not stand in front of it. */}
+          {conversationActions}
         </TabsContent>
         <TabsContent value="reports">
           <h3>

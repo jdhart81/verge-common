@@ -2,6 +2,12 @@
 import { useId } from 'react';
 import { Button } from '@/components/ui/button';
 import { pendingWork } from '@/lib/pending-work.mjs';
+
+// "1 land record", not "1 land records"
+const words = (count: number, label: string) =>
+  count === 1
+    ? label.replace('boundaries', 'boundary').replace(/\b(\w+)s\b/, '$1')
+    : label;
 type PendingRecord = { status: string };
 type PendingState = {
   visibility: string;
@@ -49,7 +55,7 @@ export function PendingWork({
         {notices.map((notice) => (
           <li key={notice.id}>
             <Button variant="outline" onClick={() => onOpenTab(notice.tab)}>
-              {notice.count} {notice.label}
+              {notice.count} {words(notice.count, notice.label)}
             </Button>
           </li>
         ))}

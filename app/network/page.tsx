@@ -11,7 +11,13 @@ type Props = {
 // GS6 (lib/findable.mjs): a public co-op's page has its own title and description.
 export async function generateMetadata({ searchParams }: Props): Promise<Metadata> {
   const meta = await publicCoopMeta((await searchParams).coop);
-  if (!meta) return {};
+  if (!meta)
+    return {
+      title: 'Find a conservation co-op · VergeCommon',
+      description:
+        'Conservation co-ops you can join: neighbors caring for woods, fields and hedges together.',
+      alternates: { canonical: '/network/' },
+    };
   return {
     title: meta.title,
     description: meta.description,
