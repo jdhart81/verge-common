@@ -30,12 +30,15 @@ export function DrawLand({
   onChange,
   disabled,
   start = null,
+  corridor = null,
 }: {
   value: string;
   onChange: (value: string) => void;
   disabled: boolean;
   // IM7: where the map opens, when the page already knows a place to begin
   start?: [number, number] | null;
+  // a corridor sketch to draw inside the outline (a Polygon or MultiPolygon)
+  corridor?: unknown;
 }) {
   const steps = useContext(CountDrawSteps);
   const focus = useMemo(
@@ -82,6 +85,7 @@ export function DrawLand({
         <>
           <BoundaryMap
             points={points}
+            corridor={corridor}
             drawing
             photoToggle
             tapToDraw

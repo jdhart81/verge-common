@@ -1,13 +1,14 @@
 // One next step (lib/next-step.mjs):
 //  NS1 one step or none, from the records, in a fixed order: a first place, land, its outline, a first plan, neighbor, crew;
-//  NS2 a step never names a person, a business or a place;
+//  NS2 a step never names a business or a place, and names a person only when they have just joined (NS6);
+//  NS6 the members already there are told when a neighbor joins; NS7 kept woods off the corridor are offered to it;
 //  NS3 an archived co-op has no next step;
 //  NS4 a step only opens a tab;
 //  NS5 a step never opens a screen the member cannot finish.
 import test from 'node:test';
 import { readFileSync } from 'node:fs';
 import assert from 'node:assert/strict';
-import { INVITE_STEP, JUST_JOINED_MS, inviteOpened, justJoined, markInviteOpened, nextStep } from '../lib/next-step.mjs';
+import { INVITE_STEP, JUST_JOINED_MS, inviteOpened, justJoined, markGreeted, markInviteOpened, newNeighbor, nextStep, wasGreeted } from '../lib/next-step.mjs';
 import { FIRST_KINDS } from '../lib/local-helpers-view.mjs';
 
 const member = (i) => ({ id: `m${i}`, status: 'active', name: `PRIVATE PERSON ${i}` });
@@ -109,4 +110,36 @@ await test('WJ1 right after joining a public co-op, the next step is to invite t
   assert.doesNotThrow(() => markInviteOpened(broken, 'c1'));
   const card = readFileSync(new URL('../components/invite-neighbor.tsx', import.meta.url), 'utf8');
   assert.match(card, /markInviteOpened\(localStore\(\), coopId\)/);
+});
+
+await test('NS6 when a neighbor joins, the members already there are told, once each', () => {
+  const now = Date.parse('2026-12-24T12:00:00Z');
+  const me = { id: 'm1', status: 'active', isYou: true, joinedAt: now - 9_000_000, name: 'Nora' };
+  const ed = { id: 'm2', status: 'active', isYou: false, joinedAt: now - 60_000, name: 'Ed' };
+  const view = { ...full(), members: [me, ed] };
+  const step = nextStep(view, { now });
+  assert.deepEqual([step.id, step.tab, step.memberId, step.title], ['welcome', 'community', 'm2', 'Ed joined your co-op']);
+  // the newcomer is not told about members who were there first, nor about themselves
+  assert.equal(newNeighbor({ members: [{ ...me, isYou: false }, { ...ed, isYou: true }] }, { now }), null);
+  // not pending, not blocked, not after three days, not once greeted in this browser
+  assert.equal(newNeighbor({ members: [me, { ...ed, status: 'pending' }] }, { now }), null);
+  assert.equal(newNeighbor({ ...view, blocks: [{ memberId: 'm2' }] }, { now }), null);
+  assert.equal(newNeighbor(view, { now: now + JUST_JOINED_MS }), null);
+  const m = new Map(), store = { getItem: (k) => m.get(k) ?? null, setItem: (k, v) => m.set(k, v) };
+  markGreeted(store, 'c1', 'm2');
+  assert.equal(nextStep(view, { now, greeted: wasGreeted(store, 'c1') })?.id === 'welcome', false);
+  assert.equal(wasGreeted(store, 'c2')('m2'), false);
+  assert.equal(wasGreeted({ getItem() { throw new Error('no storage'); } }, 'c1')('m2'), false);
+  assert.doesNotThrow(() => markGreeted(null, 'c1', 'm2'));
+  // a waiting request still comes first, and an archived co-op has no step
+  assert.equal(nextStep({ ...view, members: [me, ed, { id: 'x', status: 'pending' }] }, { now, steward: true }).id, 'request');
+  assert.equal(nextStep({ ...view, visibility: 'archived' }, { now }), null);
+});
+
+await test('NS7 kept woods outside the corridor are offered to it, only where the tools are on', () => {
+  const view = { ...full(), projects: [{ id: 'j', kind: 'landscape' }], parcels: [{ ...land, projectId: 'j', boundaries: [{ id: 'b', status: 'submitted', geometry: { type: 'Polygon', coordinates: [[[0, 0], [0, 1], [1, 1], [0, 0]]] } }] }], fieldDesigns: [{ id: 'd', parcelId: 'p', kind: 'woods-corridor' }] };
+  assert.deepEqual([nextStep(view, { woodland: true }).id, nextStep(view, { woodland: true }).tab], ['woods', 'woodland']);
+  assert.notEqual(nextStep(view)?.id, 'woods');
+  assert.notEqual(nextStep({ ...view, projects: [{ id: 'j', kind: 'woodland' }] }, { woodland: true })?.id, 'woods');
+  assert.notEqual(nextStep({ ...view, fieldDesigns: [{ id: 'd', parcelId: 'p', kind: 'hedge' }] }, { woodland: true })?.id, 'woods');
 });

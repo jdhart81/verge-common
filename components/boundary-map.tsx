@@ -74,6 +74,8 @@ type Props = {
   onOutline?: (text: string) => void;
   // ZH1: words shown right under the map, above its buttons, so a phone shows both at once.
   under?: ReactNode;
+  // a corridor sketch drawn inside the outline; it stays in this browser like the outline
+  corridor?: unknown;
 };
 
 export function BoundaryMap(props: Props) {
@@ -263,6 +265,19 @@ export function BoundaryMap(props: Props) {
             filter: ['==', '$type', 'LineString'],
             paint: { 'line-color': '#193628', 'line-width': 3 },
           });
+          instance.addSource('corridor', {
+            type: 'geojson',
+            data: corridorFeature(latest.current.corridor),
+          });
+          instance.addLayer(
+            {
+              id: 'corridor-fill',
+              type: 'fill',
+              source: 'corridor',
+              paint: { 'fill-color': '#17513b', 'fill-opacity': 0.65 },
+            },
+            'boundary-line',
+          );
           instance.addSource('reference', {
             type: 'geojson',
             data: referenceFeature(latest.current.reference),
@@ -419,6 +434,14 @@ export function BoundaryMap(props: Props) {
       map.current.getSource('reference') as GeoJSONSource | undefined
     )?.setData(referenceFeature(props.reference));
   }, [props.reference, ready]);
+
+  const corridorText = props.corridor ? JSON.stringify(props.corridor) : '';
+  useEffect(() => {
+    if (!ready || !map.current) return;
+    void (
+      map.current.getSource('corridor') as GeoJSONSource | undefined
+    )?.setData(corridorFeature(corridorText ? JSON.parse(corridorText) : null));
+  }, [corridorText, ready]);
 
   // DP1, DP2: the photo source is added the first time it is asked for, under the outline.
   useEffect(() => {
@@ -624,6 +647,21 @@ function markChosen(
   if (!dot) return;
   dot.style.background = chosen ? '#193628' : '#fff';
   dot.style.color = chosen ? '#fff' : '#193628';
+}
+
+function corridorFeature(geometry: unknown) {
+  return {
+    type: 'FeatureCollection' as const,
+    features: geometry
+      ? [
+          {
+            type: 'Feature' as const,
+            properties: {},
+            geometry: geometry as GeoJSON.Polygon,
+          },
+        ]
+      : [],
+  };
 }
 
 function referenceFeature(reference: Point[] | undefined) {

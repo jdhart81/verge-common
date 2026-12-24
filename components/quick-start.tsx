@@ -1,11 +1,13 @@
 'use client';
 
-// The short start (lib/quick-start.mjs, QS1 to QS6): name the land, draw it, confirm, go.
+// The short start (lib/quick-start.mjs, QS1 to QS7): name the land, say what it is, draw it, confirm, go.
 // Shown and done are each counted once by name only (lib/step-counts.mjs, SC1 to SC3).
 import { useEffect, useState } from 'react';
 import { DrawLand } from '@/components/draw-land';
 import { Button } from '@/components/ui/button';
 import {
+  LAND_KINDS,
+  LAND_QUESTION,
   QUICK_CONFIRM,
   QUICK_DEFAULTS,
   QUICK_JOINED,
@@ -17,23 +19,31 @@ import {
   quickStart,
   runQuickStart,
 } from '@/lib/quick-start.mjs';
-import { takeOutline } from '@/lib/try-plan.mjs';
+import { dropOutline, keptOutline } from '@/lib/try-plan.mjs';
+import { WoodsPicture } from '@/components/woods-picture';
+import { corners } from '@/lib/draw-land.mjs';
 import { STEP_KEYS, countStep } from '@/lib/step-counts.mjs';
 
 export function QuickStart({
   onDone,
   coop,
+  woodland = false,
 }: {
   onDone: (coopId: string, planned: boolean) => void;
   // NL5: the co-op a member has joined; their land is added to it instead of a new co-op.
-  coop?: { id: string; version: number };
+  coop?: { id: string; version: number; projects?: unknown };
+  // QS7: whether the corridor tools are on, so woods can go under the corridor project
+  woodland?: boolean;
 }) {
   const [landName, setLandName] = useState('');
-  // TP3: an outline kept on the try page is offered here once. This screen is drawn in the
-  // browser only, after the member's co-ops have loaded.
-  const [outline, setOutline] = useState(() =>
-    typeof window === 'undefined' ? '' : takeOutline(window.sessionStorage),
+  // TP3: an outline kept on the try page is offered here. This screen is drawn in the browser
+  // only, after the member's co-ops have loaded.
+  const [kept] = useState(() =>
+    typeof window === 'undefined' ? '' : keptOutline(window.sessionStorage),
   );
+  const [outline, setOutline] = useState(kept);
+  // QS7: the try page draws woods, so a kept sketch answers this already; it can be changed
+  const [land, setLand] = useState<string>(kept ? 'woods' : '');
   const [confirmed, setConfirmed] = useState(false);
   const [outside, setOutside] = useState(false);
   // GS1: a landowner starting alone chooses; neither answer is picked for them
@@ -54,6 +64,9 @@ export function QuickStart({
     }
     const plan = quickStart({
       landName,
+      land,
+      projects: coop?.projects,
+      woodland,
       geometry,
       confirmed,
       outside,
@@ -79,10 +92,13 @@ export function QuickStart({
           throw new Error(answer.error ?? 'The server did not answer.');
         return answer;
       },
-      coop,
+      { ...coop, projectId: plan.projectId },
     );
     setBusy(false);
-    if (result.ok && result.id) countStep(STEP_KEYS.qsDone);
+    if (result.ok && result.id) {
+      dropOutline(window.sessionStorage);
+      countStep(STEP_KEYS.qsDone);
+    }
     if (!result.ok) setError(result.message);
     if (result.id) onDone(result.id, result.ok);
   };
@@ -109,6 +125,31 @@ export function QuickStart({
           onChange={(event) => setLandName(event.target.value)}
         />
       </label>
+      <fieldset className="quick-start-share" data-land-kind>
+        <legend>{LAND_QUESTION}</legend>
+        {LAND_KINDS.map((kind) => (
+          <label className="quick-start-check" key={kind.id}>
+            <input
+              type="radio"
+              name="land"
+              value={kind.id}
+              checked={land === kind.id}
+              disabled={busy}
+              onChange={() => setLand(kind.id)}
+            />
+            <span>{kind.label}</span>
+          </label>
+        ))}
+      </fieldset>
+      {kept && outline === kept && (
+        <div className="notice" data-kept-outline>
+          <p>
+            <strong>Your sketch is here.</strong> This is the outline you drew.
+            Show the map only if you want to change it.
+          </p>
+          <WoodsPicture ring={corners(outline).points} />
+        </div>
+      )}
       <DrawLand value={outline} onChange={setOutline} disabled={busy} />
       <label className="quick-start-check">
         <input
@@ -171,7 +212,7 @@ export function QuickStart({
         </fieldset>
       )}
       <p className="small">
-        {coop ? QUICK_JOINED : share === 'public' ? '' : QUICK_DEFAULTS}
+        {coop ? QUICK_JOINED : share === 'private' ? QUICK_DEFAULTS : ''}
       </p>
       {error && (
         <p className="form-error" role="alert">

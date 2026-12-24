@@ -2095,3 +2095,43 @@ fieldset.crew-chips legend {
     order: -1;
   }
 }
+
+/* The co-op map and small land drawings (LM1 to LM6 in lib/coop-land-map.mjs). */
+.coop-map { margin: 1.25rem 0; display: grid; gap: 0.75rem; }
+.coop-map figure { margin: 0; max-width: 46rem; }
+.coop-map svg,
+.woods-picture {
+  display: block;
+  width: 100%;
+  height: auto;
+  border: 1px solid var(--border);
+  border-radius: 1.25rem;
+  background: #f4f1ea;
+}
+.woods-picture { max-width: 30rem; margin: 0.75rem 0; }
+.coop-map figcaption { margin-top: 0.6rem; }
+.coop-map svg text { font-size: 19px; font-weight: 700; fill: #142d24; paint-order: stroke; stroke: #f4f1ea; stroke-width: 4px; }
+.coop-map-network { fill: #cfe3d3; stroke: #9dbfa6; stroke-width: 1; }
+.coop-map-land { stroke-width: 2.5; stroke-linejoin: round; }
+.coop-map-land.is-mine { fill: #2f7d55; fill-opacity: 0.3; stroke: #17513b; }
+.coop-map-land.is-shown { fill: #2c6777; fill-opacity: 0.22; stroke: #2c6777; }
+.coop-map-land.is-record { fill: #6b4a33; fill-opacity: 0.14; stroke: #6b4a33; stroke-dasharray: 7 5; }
+.coop-map-band { fill: #17513b; fill-opacity: 0.8; }
+.coop-map-join { fill: #fff; stroke: #142d24; stroke-width: 4; }
+.coop-map-swatch.is-join { background: #fff; border-color: #142d24; border-radius: 50%; }
+.coop-map-scale { stroke: #142d24; stroke-width: 2; fill: none; }
+.coop-map-choice { display: grid; gap: 0.5rem; justify-items: start; padding: 0.9rem 1rem; border-radius: 14px; background: var(--muted); }
+.coop-map-choice p { margin: 0; }
+.coop-map-swatch { display: inline-block; width: 13px; height: 13px; border-radius: 3px; margin-right: 6px; vertical-align: -1px; border: 2px solid transparent; }
+.coop-map-swatch.is-mine { background: #accbba; border-color: #17513b; }
+.coop-map-swatch.is-shown { background: #c5d7dc; border-color: #2c6777; }
+.coop-map-swatch.is-record { background: #e2dbd2; border: 2px dashed #6b4a33; }
+.coop-map-swatch.is-band { background: #17513b; }
+.coop-map-swatch.is-network { background: #cfe3d3; border-color: #9dbfa6; }
+.workspace-about { margin: 0.75rem 0; }
+.workspace-about summary { cursor: pointer; min-height: 44px; padding: 10px 0; color: var(--muted-foreground); font-size: 0.95rem; }
+[data-tab-header] { scroll-margin-top: 1rem; outline: none; }
+.crew-next.next-step { scroll-margin-top: 1rem; }
+.quick-start .quick-start-check { display: grid; grid-template-columns: 1.4rem 1fr; gap: 0.6rem; align-items: start; min-height: 0; }
+.quick-start .quick-start-check input { margin: 0.15rem 0 0; }
+.woods-picture-figure { margin: 0; }

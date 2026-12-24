@@ -5,7 +5,7 @@ import { readFileSync, readdirSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 import { MAIN_NAV, SIGN_IN, YOUR_ACCOUNT, accountLabel, COLORS, plainLabel } from '../lib/site-nav.mjs';
 import { TAB_INTRO, tabIntro } from '../lib/tab-intro.mjs';
-import { GROUP_TABS, LATER_TABS, SOLO_TABS } from '../lib/coop-tabs.mjs';
+import { GROUP_TABS, LATER_TABS, SOLO_TABS, TOOL_TABS } from '../lib/coop-tabs.mjs';
 import { siteNavHtml, siteBaseCss } from '../self-hosted/site-chrome.mjs';
 
 const root = new URL('../', import.meta.url);
@@ -77,7 +77,7 @@ await test('UC4 signing in is "Sign in" everywhere; signed in, the link is "Your
   assert.equal(YOUR_ACCOUNT, 'Your account');
   assert.equal(accountLabel(false), 'Sign in');
   assert.equal(accountLabel(true), 'Your account');
-  assert.equal(accountLabel(undefined), 'Your account');
+  assert.equal(accountLabel(undefined), 'Account', 'a page that cannot tell claims neither');
   for (const file of sources)
     if (!file.endsWith('lib/site-nav.mjs')) assert.doesNotMatch(read(file), /\bLog ?in\b(?![\w-])|\bLog out\b/, file);
   assert.match(read('self-hosted/account-welcome.mjs'), /: 'Sign in'\}<\/button>/);
@@ -102,7 +102,7 @@ await test('UC5 values from the records are shown in plain words', () => {
 });
 
 await test('UC6 every co-op tab opens with the same header', () => {
-  const tabs = new Set([...SOLO_TABS, ...GROUP_TABS, ...LATER_TABS]);
+  const tabs = new Set([...SOLO_TABS, ...GROUP_TABS, ...TOOL_TABS, ...LATER_TABS]);
   assert.deepEqual([...tabs].sort(), Object.keys(TAB_INTRO).sort(), 'one intro per tab, no more, no fewer');
   for (const tab of tabs) {
     const intro = tabIntro(tab);

@@ -33,6 +33,11 @@ import {
   type WoodlandParams,
 } from './woodland-map-editor';
 import { consentParcels, planCheckInput } from '@/lib/woodland-input.mjs';
+import {
+  CORRIDOR_PROJECT,
+  landOutsideCorridor,
+  sharedRegion,
+} from '@/lib/shared-land.mjs';
 import { declinedLand } from '@/lib/corridor-reroute.mjs';
 import { emptyLayers } from '@/lib/woodland-editor.mjs';
 import { DFM_SITE_URL } from '@/lib/dfm-site.mjs';
@@ -109,6 +114,7 @@ type Plan = {
   reviewNote?: string;
 };
 export type WoodlandState = {
+  region?: string;
   parcels?: {
     id: string;
     projectId: string;
@@ -175,6 +181,77 @@ const LAYER_NAMES: Record<string, string> = {
   streams: 'streams',
   connectors: 'ridge, valley and saddle links',
 };
+
+// SL1, SL3 (lib/shared-land.mjs): one press puts a member's own woods into the co-op's shared
+// corridor project, or starts that project when there is none.
+function CorridorStart({
+  state,
+  disabled,
+  mutate,
+}: {
+  state: WoodlandState;
+  disabled: boolean;
+  mutate: (op: string, payload: never) => Promise<boolean>;
+}) {
+  const [error, setError] = useState('');
+  const started = (state.projects ?? []).some((p) => p.kind === 'woodland');
+  const lands = landOutsideCorridor(state) as { id: string; name: string }[];
+  if (started && !lands.length) return null;
+  const go = async (op: string, payload: Record<string, unknown>) => {
+    setError('');
+    try {
+      await mutate(op, payload as never);
+    } catch (e) {
+      setError(e instanceof Error ? e.message : String(e));
+    }
+  };
+  return (
+    <section className="crew-ask mb-4" data-corridor-start>
+      <h3 className="crew-question">
+        {started ? 'Add your woods to the corridor' : 'Start our corridor'}
+      </h3>
+      <p>
+        {lands.length
+          ? 'Pick the land that is mostly woods. It becomes part of the co-op’s corridor project. This commits you to nothing: agreeing to leave trees standing is a separate step, and only you can take it.'
+          : 'This makes the co-op’s shared corridor project. Members then add their own woods to it.'}
+      </p>
+      <div className="button-row">
+        {lands.map((land) => (
+          <Button
+            key={land.id}
+            type="button"
+            disabled={disabled}
+            onClick={() =>
+              void go('add_woods_to_corridor', { parcelId: land.id })
+            }
+          >
+            Add {land.name}
+          </Button>
+        ))}
+        {!started && !lands.length && (
+          <Button
+            type="button"
+            disabled={disabled}
+            onClick={() =>
+              void go('create_project', {
+                ...CORRIDOR_PROJECT,
+                region: sharedRegion(state.region),
+                kind: 'woodland',
+              })
+            }
+          >
+            Start our corridor
+          </Button>
+        )}
+      </div>
+      {error && (
+        <p role="alert" className="form-error">
+          {error}
+        </p>
+      )}
+    </section>
+  );
+}
 
 function CheckSummary({ check }: { check: Check }) {
   return (
@@ -308,9 +385,15 @@ export function WoodlandPanel({
     return (
       <section>
         <p>
-          Create a project with the type “Woodland (DFM corridors)” to map
-          the old-growth corridor and check every harvest plan around it.
+          A corridor is a band of woods left to grow old that runs from one
+          member’s land to the next. On the Dendritic Forest Management site
+          the whole network of corridors is called the spine.
         </p>
+        <CorridorStart
+          state={state}
+          disabled={disabled}
+          mutate={mutate}
+        />
         <p className="woodland-credit">
           Corridor check by{' '}
           <a href={DFM_SITE_URL}>Dendritic Forest Management</a>, open source.
@@ -337,6 +420,7 @@ export function WoodlandPanel({
   };
   return (
     <section className="woodland-panel">
+      <CorridorStart state={state} disabled={disabled} mutate={mutate} />
       <p>
         {NO_CUT_RULE} A plan that takes crown trees in the corridor or
         breaks a link between core areas is blocked, with no override. The check is structural: it does not establish species

@@ -1,11 +1,11 @@
 // Try it without an account (lib/try-plan.mjs):
 //  TP1 no account and nothing sent; TP2 nothing stored unless asked, then only the outline in session storage;
-//  TP3 a kept outline is offered once, checked like any outline, and removed; TP4 the page says what it is;
+//  TP3 a kept outline is offered until it is used, checked like any outline, and removed when used or unreadable; TP4 the page says what it is;
 //  TP5 the home page's link leads here.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { TRY_KEEP_NOTE, TRY_KEY, TRY_SCOPE, TRY_SIGNUP, stashOutline, takeOutline, tryRing } from '../lib/try-plan.mjs';
+import { TRY_KEEP_NOTE, TRY_KEY, TRY_SCOPE, TRY_SIGNUP, dropOutline, keptOutline, stashOutline, tryRing } from '../lib/try-plan.mjs';
 import { withCorner } from '../lib/draw-land.mjs';
 import { woodlotOptions } from '../lib/woodlot-options.mjs';
 
@@ -17,7 +17,7 @@ const storage = () => { const m = new Map(); return { getItem: (k) => (m.has(k) 
 
 await test('TP1 no account, and no request carries the outline', () => {
   for (const source of [screen, read('../lib/try-plan.mjs'), read('../app/try/page.tsx')]) assert.doesNotMatch(source, /fetch\(|XMLHttpRequest|sendBeacon|\/api\//);
-  assert.match(screen, /<DrawLand value=\{outline\} onChange=\{setOutline\} disabled=\{false\} \/>/);
+  assert.match(screen, /<DrawLand value=\{outline\} onChange=\{setOutline\} disabled=\{false\} corridor=\{ring \? corridor : null\} \/>/);
   assert.match(screen, /state=\{null\}/);
   // the sketch is made from the drawn ring by the same browser code the app uses
   const made = woodlotOptions(tryRing(drawn(square)), null);
@@ -42,19 +42,23 @@ await test('TP2 nothing is stored until the visitor keeps the sketch', () => {
   assert.equal(TRY_SIGNUP, '/account?mode=register&returnTo=%2Fworkspace%2F');
 });
 
-await test('TP3 a kept outline is offered once, checked, and removed', () => {
+await test('TP3 a kept outline survives a refresh, is checked, and is removed once used', () => {
   const s = storage();
   stashOutline(drawn(square), s);
-  assert.equal(takeOutline(s), drawn(square));
+  assert.equal(keptOutline(s), drawn(square));
+  assert.equal(keptOutline(s), drawn(square), 'a refresh does not lose it');
+  dropOutline(s);
   assert.equal(s.m.size, 0);
-  assert.equal(takeOutline(s), '');
+  assert.equal(keptOutline(s), '');
   for (const bad of ['{not json', '{"type":"Point"}', drawn(square.slice(0, 2)), drawn([[-80, 40], [-78, 40], [-78, 42], [-80, 42]]), 'x'.repeat(40000)]) {
     s.setItem(TRY_KEY, bad);
-    assert.equal(takeOutline(s), '', bad.slice(0, 20));
+    assert.equal(keptOutline(s), '', bad.slice(0, 20));
     assert.equal(s.m.size, 0, 'removed even when unreadable');
   }
-  assert.equal(takeOutline({ getItem() { throw new Error('blocked'); }, removeItem() {} }), '');
-  assert.match(read('../components/quick-start.tsx'), /typeof window === 'undefined' \? '' : takeOutline\(window\.sessionStorage\)/);
+  assert.doesNotThrow(() => dropOutline({ removeItem() { throw new Error('blocked'); } }));
+  assert.equal(keptOutline({ getItem() { throw new Error('blocked'); }, removeItem() {} }), '');
+  assert.match(read('../components/quick-start.tsx'), /typeof window === 'undefined' \? '' : keptOutline\(window\.sessionStorage\)/);
+  assert.match(read('../components/quick-start.tsx'), /if \(result\.ok && result\.id\) \{\s*dropOutline\(window\.sessionStorage\);/);
 });
 
 await test('TP4 the page says what it is', () => {

@@ -33,6 +33,8 @@ export function TryPlan({
 }) {
   const [outline, setOutline] = useState('');
   const [said, setSaid] = useState('');
+  // the corridor being shown is drawn on the map above as well
+  const [corridor, setCorridor] = useState<unknown>(null);
   const ring = tryRing(outline);
   // SC1: the page ran in a real browser (link previews and crawlers run no script)
   useEffect(() => {
@@ -71,7 +73,7 @@ export function TryPlan({
           : 'Draw the edges of your woods and see where a corridor that grows old could run.'}
       </p>
       <CountDrawSteps.Provider value>
-        <DrawLand value={outline} onChange={setOutline} disabled={false} />
+        <DrawLand value={outline} onChange={setOutline} disabled={false} corridor={ring ? corridor : null} />
       </CountDrawSteps.Provider>
       {ring && (
         <WoodsPlan
@@ -79,6 +81,7 @@ export function TryPlan({
           state={null}
           busy={false}
           solo
+          onSketch={setCorridor}
           keepLabel={
             coop
               ? (joinWithLandLabel(coop.name) as string)

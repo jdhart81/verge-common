@@ -53,7 +53,7 @@ await test('SC1 fixed keys, frozen, in funnel order', () => {
   for (const key of ['map', 'zoomHint', 'corner', 'tooBig', 'shape']) assert.match(draw, new RegExp(`countStep\\(STEP_KEYS\\.${key}\\)`));
   assert.match(draw, /const steps = useContext\(CountDrawSteps\);/);
   assert.match(qs, /useEffect\(\(\) => \{\s*countStep\(STEP_KEYS\.qsShown\);\s*\}, \[\]\);/);
-  assert.match(qs, /if \(result\.ok && result\.id\) countStep\(STEP_KEYS\.qsDone\);/);
+  assert.match(qs, /if \(result\.ok && result\.id\) \{[^}]*countStep\(STEP_KEYS\.qsDone\);\s*\}/);
 });
 
 await test('SC2 once per page, beacon first, fetch with keepalive after, never a failure seen', () => {

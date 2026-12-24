@@ -59,7 +59,7 @@ await test('DP3 tap, drag, undo and clear keep one outline', () => {
   assert.match(screen, /onClick=\{\(\) => onChange\(withoutLast\(value\)\)\}/);
   assert.match(screen, /onClick=\{\(\) => onChange\(''\)\}/);
   // what is drawn is what the short start accepts
-  assert.equal(quickStart({ landName: 'x', geometry: JSON.parse(drawn(square)), confirmed: true }).ok, true);
+  assert.equal(quickStart({ landName: 'x', land: 'woods', geometry: JSON.parse(drawn(square)), confirmed: true }).ok, true);
 });
 
 await test('DP4 the member is told where they are', () => {
@@ -78,7 +78,7 @@ await test('DP4 the member is told where they are', () => {
   const huge = drawWords(drawn([[-80, 40], [-78, 40], [-78, 42], [-80, 42]]));
   assert.equal(huge.ready, false);
   assert.match(huge.text, /far larger than one piece of land\. Zoom in until you can see your land, then press Start again\.$/);
-  assert.match(quickStart({ landName: 'x', geometry: JSON.parse(drawn([[-80, 40], [-78, 40], [-78, 42], [-80, 42]])), confirmed: true }).error, /far larger than one piece of land/);
+  assert.match(quickStart({ landName: 'x', land: 'woods', geometry: JSON.parse(drawn([[-80, 40], [-78, 40], [-78, 42], [-80, 42]])), confirmed: true }).error, /far larger than one piece of land/);
   assert.equal(MAX_DRAWN_HECTARES, 20000);
   assert.match(drawWords(drawn([[-40, 30], [-39.9999, 30], [-39.9999, 30.0001]])).text, /\(0\.\d\d acres\)/);
   assert.match(screen, /\{words\.text\}/);
