@@ -1,3 +1,9 @@
+## Unreleased — the co-op map in the phone apps
+
+- The iPhone and Android apps draw the co-op map: your land, land a neighbor chose to show, the reviewed corridor and a count of the rest. It is drawn on the phone from what the member already receives; the server is unchanged. The website, iPhone and Android tests share one example file (`scripts/coop-map-fixture.mjs`), so the three stay the same.
+- An update can be for the whole co-op, with no project.
+- Left to the website: choosing what neighbors see, and the band of your own woods sketch.
+
 ## v0.11.0 — a new user can see the network (deployed 24 December 2026, 21:38 UTC, commit `f228a27`)
 
 From a walk through the site as two new neighbors. The rules are written at the top of `lib/shared-land.mjs` (SL1 to SL7) and `lib/coop-land-map.mjs` (LM1 to LM6).

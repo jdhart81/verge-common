@@ -86,7 +86,7 @@ class JourneyTest {
 
         press("Post an update to members"); choose("About", "Brookside corridor")
         val update = "Checked the lower crossing today ${UUID.randomUUID().toString().take(4)}"
-        type("Your update", update); press("Post to members"); see("Your role: member"); reveal(update)
+        type("Your update", update); press("Post to members"); see("Post an update to members"); reveal(update)
 
         reveal("Take part"); press("Submit a field journal draft")
         choose("Field draft", "Lower crossing"); choose("Co-op parcel", "Lower woodlot")
