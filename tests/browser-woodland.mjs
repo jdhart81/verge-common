@@ -285,6 +285,8 @@ try {
     'M7/M8 flag-off projection renders no woodland controls and fetches no editor/engine chunks; production manifest confirms lazy engine',
   );
   await open(steward);
+  // the map tools are folded under the guided drawing until a map is there
+  await steward.locator('[data-map-tools] > summary').click();
   const editor = steward.locator('[data-woodland-editor="layers"]');
   await editor
     .getByLabel('Minimum width source', { exact: true })

@@ -2135,3 +2135,15 @@ fieldset.crew-chips legend {
 .quick-start .quick-start-check { display: grid; grid-template-columns: 1.4rem 1fr; gap: 0.6rem; align-items: start; min-height: 0; }
 .quick-start .quick-start-check input { margin: 0.15rem 0 0; }
 .woods-picture-figure { margin: 0; }
+
+/* The guided corridor drawing (components/corridor-guide.tsx) */
+.crew-ask legend { padding: 0; margin-bottom: 0.5rem; font-weight: 600; }
+.corridor-guide-choice { display: flex; gap: 0.75rem; align-items: flex-start; padding: 0.75rem 0.9rem; min-height: 48px; background: var(--card); border: 1px solid var(--border); border-radius: 14px; cursor: pointer; }
+.corridor-guide-choice input { width: 20px; height: 20px; margin-top: 2px; flex: none; accent-color: var(--primary); }
+.corridor-guide-choice span .small { display: block; }
+.corridor-guide-width { display: grid; gap: 0.5rem; }
+.corridor-guide-picture { margin: 0.75rem 0; max-width: 46rem; }
+.corridor-guide-picture svg { width: 100%; height: auto; display: block; background: #f4f1ea; border-radius: 14px; }
+.corridor-guide-picture svg text { font-size: 19px; font-weight: 700; fill: #142d24; paint-order: stroke; stroke: #f4f1ea; stroke-width: 4px; }
+[data-corridor-drawn] { display: grid; gap: 0.75rem; }
+@media (max-width: 40rem) { .corridor-guide-picture svg text { font-size: 28px; } }

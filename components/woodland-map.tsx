@@ -35,6 +35,8 @@ type Props = {
   /** Public parcel outlines kept with the landscape: context, drawn thin and unlabelled (CX8). */
   context?: Point[][];
   forest?: ForestOnMap | null;
+  /** Label shapes with their name alone, and nothing where there is none (the guided drawing). */
+  namesOnly?: boolean;
   onAdd: (point: Point) => void;
   onMove: (index: number, point: Point) => void;
   onSelect: (index: number) => void;
@@ -421,11 +423,12 @@ function mapFeatures(props: Props) {
           properties: {
             ...f.properties,
             editor_layer: layer,
-            editor_label:
-              layer +
-              ': ' +
-              (propertyText(f.properties.name) ||
-                propertyText(f.properties.dfm_id)),
+            editor_label: props.namesOnly
+              ? propertyText(f.properties.name)
+              : layer +
+                ': ' +
+                (propertyText(f.properties.name) ||
+                  propertyText(f.properties.dfm_id)),
           },
         },
       ];
