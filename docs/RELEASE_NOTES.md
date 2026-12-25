@@ -1,4 +1,4 @@
-## Unreleased — something to do before the neighbors arrive
+## Something to do before the neighbors arrive (website part deployed 25 December 2026, 22:37 UTC, commit `112f2df`; the apps are not in a store yet)
 
 Most places have no co-op yet, and new co-ops have nothing in them. The phone apps no longer depend on that:
 
