@@ -183,7 +183,7 @@ await test('the panel states the aim, keeps the caveat and leads the Woodland ta
   assert.doesNotMatch(view, /@turf/, 'the browser never loads Turf here');
   const panel = await read('components/woodland-panel.tsx');
   assert.ok(
-    panel.indexOf('<WoodlandProgress') < panel.indexOf('Corridor layers</h3>'),
+    panel.indexOf('<WoodlandProgress') < panel.indexOf("'Corridor layers'"),
     'progress comes before the layers',
   );
   void reviewer;

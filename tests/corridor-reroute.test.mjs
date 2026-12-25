@@ -44,7 +44,9 @@ await test('RR1 only the landowner’s own no counts, on a reviewed outline of l
 
 await test('RR2 after re-routing no line comes within the clearance of land that said no', () => {
   const clearance = clearanceM(params);
-  assert.equal(clearance, 30 + REROUTE_MARGIN_M);
+  // the engine draws a 60 m minimum 70 m wide (its 10% pinch margin, up to the next 5 m)
+  assert.equal(clearance, 35 + REROUTE_MARGIN_M);
+  assert.equal(clearanceM({ minWidthM: 60, spineWidthByOrderM: { 5: 220 } }), 110 + REROUTE_MARGIN_M);
   const result = rerouteAround({ streams: [stream], connectors: [link] }, [middle], { params, newId });
   assert.equal(result.changed, true);
   for (const f of [...result.streams, ...result.connectors]) {
@@ -127,4 +129,14 @@ await test('RR5 and RR6 the words say what was measured, what was not looked at,
   assert.match(words, /second steward’s review/);
   assert.equal(rerouteWords(rerouteAround({ streams: [stream] }, [], { params })), 'No landowner in this project has said no, so there is nothing to route around.');
   assert.doesNotMatch(JSON.stringify(result) + words, /Secret|user-|owner of|refused by|certif|\$/);
+});
+
+await test('RR2 the corridors the engine then draws stay off that land, at any recorded width', () => {
+  for (const p of [{ minWidthM: 115 }, { minWidthM: 60, connectorWidthM: 90 }, { minWidthM: 115, spineWidthByOrderM: { 1: 115, 2: 220 }, spineWidthSource: 'test' }]) {
+    const settings = { minWidthSource: 'test', ...(p.connectorWidthM ? { connectorWidthSource: 'test' } : {}), ...p };
+    const result = rerouteAround({ streams: [stream], connectors: [link] }, [middle], { params: settings, newId });
+    const drawn = deriveSpine({ streams: result.streams, connectors: result.connectors, water: [], params: settings });
+    assert.equal(drawn.status, 'ok', drawn.reasons.join(' '));
+    for (const f of drawn.features) assert.equal(booleanIntersects(f, middle), false, JSON.stringify(p));
+  }
 });

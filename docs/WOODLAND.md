@@ -248,6 +248,19 @@ When a member deletes their account, their treatment plans go with them, because
 - Plans: 50 treatment units and 40 KB each; 40 plans per project.
 - Engine work runs in the analysis worker (WS7). For woodlot-scale layers the corridor check takes well under a second. On the watershed above, the check on drafted spine corridors takes about 2–6 seconds and each spine analysis 1–6 seconds, so plan previews and submissions there take seconds too. Analyze one watershed at a time; a landscape whose check cannot finish within the deadline cannot take plans until it is split.
 
+## Draw our corridor: a first drawing without mapping tools
+
+A steward of a co-op with no corridor map sees **Draw our corridor** first (`lib/corridor-start.mjs`, CG1 to CG9; `components/corridor-guide.tsx`). The map tools below it are folded.
+
+1. **Which woods.** Members' woods in the project with an outline, except land whose owner said no. At least two.
+2. **What kind.** Temperate forest uses the [DFM standard width](https://github.com/jdhart81/hdfm-framework/blob/main/docs/CORRIDOR_WIDTHS.md), 115 m for links, as the floor; the engine draws them 130 m wide. Anything else needs a width and who set it.
+3. **The drawing.** The heart of each woods is a circle at its most inland point, at most a quarter of the woods, entered as a candidate to grow old. The fewest, shortest straight links join them all. The engine drafts the corridors and checks them.
+4. **Roads and water.** The drawing knows neither. It can be sent only when the steward says nothing crosses it. Otherwise it opens in the map tools.
+
+Sending it is the usual save: another steward reviews it, now with a picture. Nobody is committed. Hearts are circles, not copies of outlines, because every member receives the corridor and an owner may have chosen not to show their land.
+
+It is a starting point, not a design. The links follow no stream, ridge or existing forest, and nothing here looks at who owns the land between. It is offered again only while the last map came from here, so it never replaces a map made another way.
+
 ## Drawing layers and treatment units
 
 The Woodland tab is loaded only when the server exposes `features.woodland`.
@@ -355,6 +368,8 @@ limits, non-mutation, privacy, structural local/server equality, and server
 preview/stored checksum equality with private reviewed consents. Outputs: `outputs/woodland-editor-review/`.
 
 ## Re-routing around land that said no
+
+The clearance is half the widest corridor the settings can draw, plus 5 m: the minimum with the engine's 10% margin, the link width, and every width by stream order. Before 25 December 2026 it counted only the minimum and the link width, so a detour could leave a strip of corridor on land that said no.
 
 Built 7 December 2026 (`lib/corridor-reroute.mjs`, tests RR1 to RR6 in `tests/corridor-reroute.test.mjs`).
 
