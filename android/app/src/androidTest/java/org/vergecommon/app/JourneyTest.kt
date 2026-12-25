@@ -42,6 +42,7 @@ class JourneyTest {
     private fun reveal(text: String) { list.performScrollToNode(hasText(text, substring = true)); app.waitForIdle() }
     private fun press(text: String) {
         reveal(text)
+        app.waitUntil(15_000) { app.onAllNodes(hasText(text) and hasClickAction() and isEnabled()).fetchSemanticsNodes().isNotEmpty() }
         app.onAllNodes(hasText(text) and hasClickAction()).onFirst().performScrollTo().assertIsEnabled().performClick()
         app.waitForIdle()
     }
