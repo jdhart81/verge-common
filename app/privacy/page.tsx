@@ -18,10 +18,10 @@ export default function PrivacyPage() {
   return (
     <InformationPage
       title="Privacy, with clear boundaries."
-      intro="Understand what your co-op shares, what stays private, and what happens when you leave. VergeCommon is operated by Viridis LLC."
+      intro="Understand what your co-op shares, what stays private, and what happens when you leave. VergeCommon is operated by Viridis LLC until January 15, 2027, and by Viridis North LLC from that date."
     >
       <p>
-        Updated November 15, 2026. This page summarizes the hosted public beta.
+        Updated December 25, 2026. This page summarizes the hosted public beta.
         The{' '}
         <a href={documentBranch + '/PRIVACY.md'}>
           full privacy and visibility policy

@@ -1,3 +1,4 @@
+import { TermsNotice } from '@/components/terms-notice';
 import { UpdatesLink } from '@/components/updates-link';
 import { BrandLogo } from '@/components/brand-logo';
 import Link from 'next/link';
@@ -415,6 +416,7 @@ export function HomeContent({
           <BrandLogo />
         </Link>
         <span>{t.footerTagline}</span>
+        <TermsNotice />
         {!publicPreview ? <UpdatesLink label={t.getUpdates} /> : null}
         <div>
           <a href={docs + '/LICENSE'}>AGPL-3.0</a>

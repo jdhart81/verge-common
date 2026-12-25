@@ -3,7 +3,7 @@
 // Invariant (BL-09): every account created through the hosted service has a
 // recorded acceptance of the current Terms of Use version, made by an explicit
 // action (checkbox or native confirmation) before the account exists.
-export const TERMS_VERSION = '2026-09-28';
+export const TERMS_VERSION = '2027-01-15';
 export const TERMS_PATH = '/terms/';
 
 export function termsAccepted(value) {
