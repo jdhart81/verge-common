@@ -89,3 +89,9 @@ Checked after the swap, on the live site: both design pages draw their 3D model 
 Owner decision, Justin Hart: adopt the corridor-widths memo as written. `docs/CORRIDOR_WIDTHS.md` in hdfm-framework records "DFM standard widths, temperate forest, version 1" with its terms and sources. The Mad River design is relabelled "Draft on standard widths, version 1" and says a corridor at these widths is mostly edge; it is still not reviewed or signed. The Kansas prairie design stays "Draft on test widths", because version 1 covers temperate forest only. Pricing stays two tiers.
 
 Checked after the swap, on the live site: both design pages carry their labels and the mapping page links the widths record; VergeCommon `/healthz` ok, untouched.
+
+## 25 December: the ground view, drawn from bioregion research
+
+Site container swap from `jdhart81/hdfm-framework` `e54166e4cc749e1d97f00ad23053454b06d1efbe` ([PR #123](https://github.com/jdhart81/hdfm-framework/pull/123)), started 25 December about 14:45 UTC with the same script and flags; the outcome is recorded in the project's landscape-system document.
+
+Owner direction, Justin Hart, 25 December: a drawing of what a corridor looks like on the ground and grown old must rest on research, for the design's own bioregion, into what the traditional old growth was, what the projected mix is under climate change, and what second old growth after even-aged regrowth would hold. Built to that: `docs/FOREST_TRAJECTORY.md` (the research every design needs), `apps/site/tools/ground_view.py` (refuses to draw without it), and a section on each design page showing a recorded past, the present inventory and one labelled scenario, with sources and what was read only by abstract. Researched for the Mad River design (eleven sources, five by abstract only). The Kansas prairie design says the research is not done.
