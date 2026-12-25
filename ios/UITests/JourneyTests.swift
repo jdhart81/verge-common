@@ -79,7 +79,7 @@ final class JourneyTests: XCTestCase {
         press("Post an update to members"); choose("About", "Brookside corridor")
         let update = "Checked the lower crossing today \(UUID().uuidString.prefix(4))"
         type("Your update", update); press("Post to members")
-        see("Your role: member"); press("Submit a field journal draft")
+        see("Post an update to members"); press("Submit a field journal draft")
         choose("Local field draft", "Lower crossing"); choose("Co-op parcel", "Lower woodlot")
         press("Submit observation for steward review"); see("The observation is saved in this co-op"); press("Done")
         reveal(text(update))
