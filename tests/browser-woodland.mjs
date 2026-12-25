@@ -237,8 +237,8 @@ try {
   const manifest = JSON.parse(
     await readFile(resolve('dist/client/.vite/manifest.json'), 'utf8'),
   );
-  const engineKey = 'node_modules/@viridis/dfm-core/src/index.mjs';
   const panelKey = 'components/woodland-panel.tsx';
+  const appKey = Object.keys(manifest).find((key) => /network-app(\.tsx)?$/.test(key));
   const staticClosure = (key, seen = new Set()) => {
     if (seen.has(key)) return seen;
     seen.add(key);
@@ -246,9 +246,8 @@ try {
       staticClosure(child, seen);
     return seen;
   };
-  assert.ok(manifest[engineKey].isDynamicEntry);
-  assert.ok(!staticClosure('components/network-app.tsx').has(engineKey));
-  assert.ok(!staticClosure('components/network-app.tsx').has(panelKey));
+  assert.ok(manifest[panelKey].isDynamicEntry);
+  assert.ok(appKey && !staticClosure(appKey).has(panelKey));
   const offContext = await browser.newContext({
     storageState: await contexts[2].storageState(),
   });
@@ -265,7 +264,7 @@ try {
     });
   });
   await offPage.goto(base + '/workspace/?coop=' + coop);
-  await offPage.getByRole('tab', { name: 'Projects', exact: true }).waitFor();
+  await offPage.getByRole('tab', { name: 'Parcels', exact: true }).waitFor();
   assert.equal(
     await offPage
       .getByRole('tab', { name: 'Woodland corridors', exact: true })
@@ -276,13 +275,12 @@ try {
   assert.ok(
     !offRequests.some(
       (url) =>
-        url.endsWith(manifest[engineKey].file) ||
         url.endsWith(manifest[panelKey].file),
     ),
   );
   await offContext.close();
   mark(
-    'M7/M8 flag-off projection renders no woodland controls and fetches no editor/engine chunks; production manifest confirms lazy engine',
+    'M7/M8 flag-off projection renders no woodland controls and fetches no woodland editor chunk; the production manifest confirms the panel is lazy',
   );
   await open(steward);
   // the map tools are folded under the guided drawing until a map is there

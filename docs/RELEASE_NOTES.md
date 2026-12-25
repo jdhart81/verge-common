@@ -1,10 +1,10 @@
-## Unreleased — the co-op map in the phone apps
+## The co-op map in the phone apps (merged 25 December 2026, commit `0612dad`; not in a store yet)
 
 - The iPhone and Android apps draw the co-op map: your land, land a neighbor chose to show, the reviewed corridor and a count of the rest. It is drawn on the phone from what the member already receives; the server is unchanged. The website, iPhone and Android tests share one example file (`scripts/coop-map-fixture.mjs`), so the three stay the same.
 - An update can be for the whole co-op, with no project.
 - Left to the website: choosing what neighbors see, and the band of your own woods sketch.
 
-## Unreleased — a beginner can draw the co-op's corridor
+## v0.11.0 — a beginner can draw the co-op's corridor (deployed 25 December 2026, 12:48 UTC, commit `0612dad`)
 
 - **Draw our corridor.** A steward picks members' woods, answers two questions and sees a first corridor, checked by the DFM engine. Roads and water must be ruled out before it can be sent. Another steward reviews it with a picture. The map tools are folded below. Rules: `lib/corridor-start.mjs` (CG1 to CG9); guide: [WOODLAND.md](WOODLAND.md).
 - **Fixed: a detour could clip land whose owner said no.** The clearance ignored the engine's 10% margin and widths set by stream order. Maps already saved are not changed: draft the detour again to get the wider clearance.

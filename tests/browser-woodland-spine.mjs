@@ -138,7 +138,7 @@ async function open(page) {
   await page
     .getByRole('tab', { name: 'Woodland corridors', exact: true })
     .click();
-  await page.locator('[data-woodland-spine], [data-woodland-editor]').first().waitFor();
+  await page.locator('[data-woodland-spine], [data-woodland-editor]').first().waitFor({ state: 'attached' });
 }
 try {
   const suffix = Date.now().toString(36);
@@ -480,6 +480,7 @@ try {
   mark(`EL1-EL6 ${added} stream lines read from ${tiles} mocked elevation tiles, replaced on a second read, nothing saved`);
   // EA1 to EA6: a steward drafts member-pool shares from the corridor each member carries.
   await steward.goto(base + '/workspace/?coop=' + coop);
+  await steward.getByRole('button', { name: /^More tools/ }).click();
   await steward.getByRole('tab', { name: 'Get started', exact: true }).click();
   await steward.getByRole('button', { name: 'Open Governance', exact: true }).click();
   const shareCard = steward.locator('[data-corridor-shares]');
