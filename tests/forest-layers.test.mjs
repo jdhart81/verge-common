@@ -162,5 +162,5 @@ await test('FL5, JN3, JN4 only the joins analysis reads the forest layers; every
   clearAnalysisCache();
   await assert.rejects(woodlandAnalysis(f.s, steward, { projectId: f.project, kind: 'joins' }, options), /No forest blocks or roads are stored/);
   await assert.rejects(woodlandAnalysis(f.s, steward, { projectId: f.project, kind: 'joins', planId: 'p' }, options), /no treatment plan applies/);
-  assert.match(read('../mcp/server.mjs'), /'loops', 'landscape', 'joins', 'tiein', 'backups'\]/);
+  assert.match(read('../mcp/server.mjs'), /'loops', 'landscape', 'joins', 'tiein', 'backups', 'connected'\]/);
 });

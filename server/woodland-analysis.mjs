@@ -163,6 +163,10 @@ export async function woodlandAnalysis(state, userId, data, options) {
     throw new DomainError(
       'Second ways round the stream network are read from the plan’s lines; no treatment plan applies.',
     );
+  if (data.planId != null && kind === 'connected')
+    throw new DomainError(
+      'Connected area is read from the reviewed layers; no treatment plan applies.',
+    );
   if (data.planId != null && kind === 'tiein')
     throw new DomainError(
       'How woodlots tie in is read from the plan’s lines; no treatment plan applies.',
