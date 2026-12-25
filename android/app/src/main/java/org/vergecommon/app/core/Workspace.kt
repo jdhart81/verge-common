@@ -6,6 +6,7 @@ import java.time.Instant
 import java.util.UUID
 import kotlinx.serialization.SerializationException
 import kotlinx.serialization.Serializable
+import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.contentOrNull
@@ -20,6 +21,7 @@ import kotlinx.serialization.json.contentOrNull
     val projects: List<PublicProject>, val updates: List<MemberUpdate>, val tasks: List<MemberTask>,
     val parcels: List<MemberParcel>, val observations: List<MemberObservation>,
     val members: List<WorkspaceMember>? = null, val blocks: List<MemberBlock>? = null, val comments: List<MemberComment>? = null,
+    val sharedLand: JsonElement? = null, val woodlandLayers: JsonElement? = null,
 ) {
     val visibleUpdates get() = updates.filter { it.isVisible }.sortedByDescending { it.createdAt }
     fun visibleComments(updateId: String): List<MemberComment> {
@@ -40,10 +42,10 @@ import kotlinx.serialization.json.contentOrNull
     val hidden: Boolean, val blocked: Boolean? = null, val isYou: Boolean? = null,
 ) { val isVisible get() = !hidden && blocked != true }
 @Serializable data class MemberTask(val id: String, val title: String, val status: String)
-@Serializable data class MemberParcel(val id: String, val name: String, val boundaries: List<ParcelBoundary>? = null) {
+@Serializable data class MemberParcel(val id: String, val name: String, val boundaries: List<ParcelBoundary>? = null, val status: String? = null, val mine: Boolean? = null) {
     val acceptsObservation get() = boundaries?.lastOrNull()?.status == "reviewed"
 }
-@Serializable data class ParcelBoundary(val id: String, val status: String)
+@Serializable data class ParcelBoundary(val id: String, val status: String, val geometry: JsonElement? = null)
 @Serializable data class MemberObservation(
     val id: String, val parcelId: String, val method: String, val finding: String, val status: String,
     val observedDate: String? = null, val observedTimeZone: String? = null,
@@ -79,8 +81,9 @@ data class WorkspaceCommand(
     companion object {
         private fun texts(vararg values: Pair<String, String>) = values.associate { (name, value) -> name to JsonPrimitive(value) }
 
+        /** An empty project means the update is for the whole co-op. */
         fun postUpdate(projectId: String, text: String, workspace: WorkspaceView): WorkspaceCommand {
-            if (!text.isWithin(2000) || workspace.state.projects.none { it.id == projectId }) throw WorkspaceException.rejected("Choose a project and write an update of up to 2,000 characters.")
+            if (!text.isWithin(2000) || (projectId.isNotEmpty() && workspace.state.projects.none { it.id == projectId })) throw WorkspaceException.rejected("Write an update of up to 2,000 characters.")
             return WorkspaceCommand(workspace.state.id, workspace.version, "post_update", texts("projectId" to projectId, "text" to text, "visibility" to "members"))
         }
         fun reply(updateId: String, text: String, workspace: WorkspaceView, requestId: String = UUID.randomUUID().toString()): WorkspaceCommand {

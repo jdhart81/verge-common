@@ -85,9 +85,10 @@ abstract class CommandScreen(title: String, workspace: WorkspaceView) : Screen(t
 }
 
 class PostScreen(workspace: WorkspaceView) : CommandScreen("Member update", workspace) {
-    var projectId by mutableStateOf<String?>(null)
+    /** Empty: the update is for the whole co-op. */
+    var projectId by mutableStateOf("")
     var text by mutableStateOf("")
-    override fun compose() = WorkspaceCommand.postUpdate(projectId.orEmpty(), text, workspace)
+    override fun compose() = WorkspaceCommand.postUpdate(projectId, text, workspace)
 }
 class SubmissionScreen(workspace: WorkspaceView) : CommandScreen("Submit field draft", workspace) {
     var draftId by mutableStateOf<String?>(null)
@@ -126,9 +127,10 @@ class MemberSafetyScreen(workspace: WorkspaceView, val action: SafetyAction, val
                 Body(state.summary); Note("Your role: ${workspace.role}")
                 WebLink("Open complete workspace", stores.service.coopPage("workspace/", screen.id))
             }
+            CoopMap.of(state)?.let { map -> section("The co-op map") { CoopMapView(map, stores.service.coopPage("workspace/", screen.id)) } }
             if (state.visibility != "archived") section("Take part") {
                 val owner = stores.account.userId
-                Primary("Post an update to members", workspace.canParticipate && state.projects.isNotEmpty()) { navigator.open(PostScreen(workspace)) }
+                Primary("Post an update to members", workspace.canParticipate) { navigator.open(PostScreen(workspace)) }
                 Action("Submit a field journal draft", workspace.canParticipate) { navigator.open(SubmissionScreen(workspace)) }
                 Action("Prepare a photo or evidence file", workspace.canParticipate && state.projects.isNotEmpty() && owner != null) { owner?.let { navigator.open(EvidenceFormScreen(workspace, it)) } }
                 Quiet("Open evidence queue") { navigator.open(EvidenceListScreen()) }
@@ -177,14 +179,14 @@ fun replies(count: Int) = if (count == 1) "1 reply" else "$count replies"
 @Composable fun PostForm(screen: PostScreen) {
     val stores = LocalStores.current
     LaunchedEffect(screen.complete) { if (screen.complete) stores.navigator.close(screen) }
-    val projects = screen.workspace.state.projects
+    val topics = listOf("" to "The whole co-op") + screen.workspace.state.projects.map { it.id to it.name }
     Page {
         section("Share with co-op members") {
-            Choice("Project", projects, projects.firstOrNull { it.id == screen.projectId }, { it.name }, screen.pending == null) { screen.projectId = it.id }
+            Choice("About", topics, topics.firstOrNull { it.first == screen.projectId }, { it.second }, screen.pending == null) { screen.projectId = it.first }
             Field(screen.text, { screen.text = it }, "Your update", screen.pending == null, lines = 5, maximum = 2000)
             Note("Shared with members only. Public publishing uses the website.")
         }
-        section { Submit(screen, "Post to members", "Retry the same update", screen.projectId != null && screen.text.isWithin(2000)) }
+        section { Submit(screen, "Post to members", "Retry the same update", screen.text.isWithin(2000)) }
     }
 }
 @Composable fun SubmissionForm(screen: SubmissionScreen) {

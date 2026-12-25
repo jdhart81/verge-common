@@ -64,3 +64,9 @@ await test('LM5 LM6 the same facts in words, and a bad shape never breaks the pa
   assert.match(screen, /not a survey/);
   assert.deepEqual(ownOutlines(base({ parcels: [parcel('a', -72.8, { outlineShared: true }), parcel('b', -72.8, { mine: false })] })), [{ id: 'a', name: 'Land a', shown: true }]);
 });
+
+await test('the phone apps’ shared example file is what this code draws', async () => {
+  const { fixture } = await import('../scripts/coop-map-fixture.mjs');
+  const kept = JSON.parse(readFileSync(new URL('../ios/CoreTests/Fixtures/coop-map.json', import.meta.url), 'utf8'));
+  assert.deepEqual(kept, JSON.parse(JSON.stringify(fixture)), 'run node scripts/coop-map-fixture.mjs');
+});

@@ -64,6 +64,7 @@ struct PublicProject: Decodable, Identifiable {
     let name: String
     let summary: String
     let status: String
+    var kind: String? = nil
 }
 struct PublicUpdate: Decodable, Identifiable {
     let id: String

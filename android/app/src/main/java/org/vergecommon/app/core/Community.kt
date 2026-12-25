@@ -9,7 +9,7 @@ import kotlinx.serialization.Serializable
     val id: String, val name: String, val region: String, val country: String, val summary: String,
     val memberCount: Int, val projects: List<PublicProject>, val updates: List<PublicUpdate>, val events: List<PublicEvent>,
 )
-@Serializable data class PublicProject(val id: String, val name: String, val summary: String, val status: String)
+@Serializable data class PublicProject(val id: String, val name: String, val summary: String, val status: String, val kind: String? = null)
 @Serializable data class PublicUpdate(val id: String, val projectId: String, val text: String, val createdAt: Double)
 @Serializable data class PublicEvent(
     val id: String, val projectId: String, val title: String, val summary: String,
