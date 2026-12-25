@@ -28,7 +28,13 @@ suspend fun AppStores.refresh(screen: WorkspaceScreen) {
     screen.loading = true; screen.message = null
     val session = account.session
     try { val latest = account.workspaceClient().detail(screen.id); if (account.session == session) publish(latest) }
-    catch (error: VergeException) { if (account.session == session) { screen.workspace = null; screen.message = error.message } }
+    catch (error: VergeException) { 
+        if (account.session == session) {
+            // Losing access clears private records; a lost connection keeps what was last loaded.
+            if (screen.workspace != null && error is WorkspaceException && !error.requiresAccessRefresh) screen.message = "Couldn’t refresh. This is what was last loaded. ${WorkspaceException.readMessage(error)}"
+            else { screen.workspace = null; screen.message = WorkspaceException.readMessage(error) }
+        }
+    }
     finally { screen.loading = false }
 }
 
@@ -36,6 +42,8 @@ suspend fun AppStores.refresh(screen: WorkspaceScreen) {
 abstract class CommandScreen(title: String, workspace: WorkspaceView) : Screen(title) {
     var workspace by mutableStateOf(workspace)
     var pending by mutableStateOf<WorkspaceCommand?>(null)
+    /** An earlier attempt went unanswered, so it may have been saved. */
+    private var uncertain = false
     var sending by mutableStateOf(false)
     var conflict by mutableStateOf(false)
     var complete by mutableStateOf(false)
@@ -59,6 +67,9 @@ abstract class CommandScreen(title: String, workspace: WorkspaceView) : Screen(t
         } catch (error: VergeException) {
             if (account.session != session) return
             if (error is WorkspaceException && error.kind == WorkspaceException.Kind.Conflict) conflict = true
+            // A first attempt that was refused saved nothing, so the person may correct it.
+            else if (error is WorkspaceException && error.isDefiniteRefusal) { if (!uncertain) pending = null }
+            else if (pending != null) uncertain = true
             message = error.message
         } finally { sending = false }
     }

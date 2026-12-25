@@ -111,6 +111,8 @@ class DeviceAccount(private val service: Service, private val tokens: TokenStore
     private var token by mutableStateOf<String?>(null)
     val connected get() = token != null
     var workspaces by mutableStateOf(emptyList<WorkspaceSummary>()); private set
+    /** Whether the list has been read since sign-in, so a lost connection never reads as "no co-ops". */
+    var listed by mutableStateOf(false); private set
     var loading by mutableStateOf(false); private set
     var message by mutableStateOf<String?>(null)
     var pendingRecovery by mutableStateOf<AccountSession?>(null); private set
@@ -136,7 +138,7 @@ class DeviceAccount(private val service: Service, private val tokens: TokenStore
     }
     private fun install(credential: String, user: AccountUser, list: List<WorkspaceSummary> = emptyList()) {
         tokens.save(credential)
-        token = credential; workspaces = list; displayName = user.displayName; userId = user.id
+        token = credential; workspaces = list; listed = false; displayName = user.displayName; userId = user.id
         pendingRecovery = null; deleted = false; session++; sessionChanged()
     }
     suspend fun authenticate(action: AccountAction, username: String, displayName: String, password: String, recoveryCode: String) {
@@ -165,8 +167,12 @@ class DeviceAccount(private val service: Service, private val tokens: TokenStore
         try {
             val user = evidenceClient().identity()
             val list = workspaceClient().list()
-            if (current()) { workspaces = list; userId = user.id; displayName = user.displayName }
-        } catch (error: VergeException) { if (current()) workspaces = emptyList(); throw error }
+            if (current()) { workspaces = list; listed = true; userId = user.id; displayName = user.displayName }
+        } catch (error: VergeException) { 
+            // Without a connection the last list stays; losing access clears it.
+            if (current() && error is WorkspaceException && error.requiresAccessRefresh) { workspaces = emptyList(); listed = false }
+            throw VergeException(WorkspaceException.readMessage(error).orEmpty())
+        }
     }
     suspend fun refresh() { if (connected) run { loadList(it) } }
     suspend fun signOut() {
@@ -188,7 +194,7 @@ class DeviceAccount(private val service: Service, private val tokens: TokenStore
     }
     fun disconnect() {
         operation++; loading = false; token = null
-        workspaces = emptyList(); message = null; pendingRecovery = null; displayName = null; userId = null
+        workspaces = emptyList(); listed = false; message = null; pendingRecovery = null; displayName = null; userId = null
         session++; sessionChanged()
         try { tokens.remove() }
         catch (_: VergeException) { message = "This session is disconnected, but the saved sign-in could not be removed. Tap Remove saved sign-in again, and revoke device access on the website. Your local journal is preserved." }

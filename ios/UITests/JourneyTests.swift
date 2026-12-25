@@ -16,6 +16,8 @@ final class JourneyTests: XCTestCase {
         reveal(text("(sample)"))
         for _ in 0..<4 { app.swipeDown(velocity: .fast) }
     }
+    override func record(_ issue: XCTIssue) { picture("99-stopped-\(name.split(separator: " ").last?.dropLast() ?? "")"); super.record(issue) }
+    override func tearDown() { if environment["VERGE_SAMPLE"] != nil { relay("normal") }; super.tearDown() }
     private func picture(_ name: String) {
         Thread.sleep(forTimeInterval: 0.7)
         let attachment = XCTAttachment(screenshot: XCUIScreen.main.screenshot())
@@ -26,7 +28,13 @@ final class JourneyTests: XCTestCase {
         XCTAssertTrue(text(part).waitForExistence(timeout: timeout), "Missing: \(part)", file: file, line: line)
     }
     @discardableResult private func reveal(_ element: XCUIElement, file: StaticString = #filePath, line: UInt = #line) -> XCUIElement {
-        for _ in 0..<25 where !(element.exists && element.isHittable) { app.swipeUp(velocity: .slow) }
+        for _ in 0..<30 where !(element.exists && element.isHittable) {
+            guard element.exists else { app.swipeUp(velocity: .slow); continue }
+            // On the page but covered, by the keyboard or a bar: a short drag, so it is not passed by.
+            let above = element.frame.midY < app.frame.height * 0.25
+            let from = app.coordinate(withNormalizedOffset: CGVector(dx: 0.02, dy: above ? 0.3 : 0.45))
+            from.press(forDuration: 0.05, thenDragTo: app.coordinate(withNormalizedOffset: CGVector(dx: 0.02, dy: above ? 0.45 : 0.3)))
+        }
         XCTAssertTrue(element.exists, "Not found: \(element)", file: file, line: line)
         return element
     }
@@ -40,7 +48,12 @@ final class JourneyTests: XCTestCase {
     private func type(_ field: String, _ value: String, secure: Bool = false) {
         let kinds = secure ? [app.secureTextFields[field]] : [app.textFields[field], app.textViews[field]]
         let element = kinds.first { $0.waitForExistence(timeout: 3) } ?? kinds[0]
-        reveal(element).tap(); element.typeText(value)
+        reveal(element)
+        // Under the title bar a tap would land on the bar.
+        for _ in 0..<3 where element.frame.midY < 120 { app.coordinate(withNormalizedOffset: CGVector(dx: 0.02, dy: 0.3)).press(forDuration: 0.05, thenDragTo: app.coordinate(withNormalizedOffset: CGVector(dx: 0.02, dy: 0.45))) }
+        element.tap()
+        for _ in 0..<3 where (element.value(forKey: "hasKeyboardFocus") as? Bool) != true { Thread.sleep(forTimeInterval: 0.6); element.tap() }
+        element.typeText(value)
     }
     private func choose(_ picker: String, _ option: String) {
         let menu = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", picker)).firstMatch
@@ -86,9 +99,176 @@ final class JourneyTests: XCTestCase {
         reveal(text("Two hemlocks came down"))
         press("Open discussion · 1 reply"); see("hold gravel for the trout")
         type("Your reply", "Agreed, leaving them in place."); press("Send reply"); see("Reply saved for co-op members"); picture("6-discussion")
-        app.navigationBars.buttons.firstMatch.tap(); see("Member updates"); app.navigationBars.buttons.firstMatch.tap()
+        app.navigationBars.buttons.firstMatch.tap(); see("Two hemlocks came down"); app.navigationBars.buttons.firstMatch.tap()
         for _ in 0..<3 { app.swipeDown(velocity: .fast) }
         press("Sign out"); see("Join your conservation community")
     }
     func testSupport() { tab("Support"); see("Your community"); picture("7-support") }
+
+    // --- Awkward cases. These need scripts/mobile-fault-proxy.mjs and the sample details file. ---
+
+    private func sample() throws -> [String: Any] {
+        guard let path = environment["VERGE_SAMPLE"], let data = FileManager.default.contents(atPath: path),
+              let details = try JSONSerialization.jsonObject(with: data) as? [String: Any] else { throw XCTSkip("Needs the sample details file.") }
+        return details
+    }
+    private func who(_ name: String) throws -> [String: String] { try XCTUnwrap(sample()[name] as? [String: String]) }
+    private func relay(_ mode: String) { _ = try? http("http://127.0.0.1:3199/\(mode)", body: Data()) }
+    @discardableResult private func http(_ address: String, token: String? = nil, body: Data? = nil) throws -> [String: Any] {
+        var request = URLRequest(url: try XCTUnwrap(URL(string: address)))
+        request.setValue(environment["VERGE_ORIGIN"], forHTTPHeaderField: "Origin")
+        if let token { request.setValue("Bearer \(token)", forHTTPHeaderField: "Authorization") }
+        if let body { request.httpMethod = "POST"; request.httpBody = body; request.setValue("application/json", forHTTPHeaderField: "Content-Type") }
+        let done = expectation(description: address); var answer = Data()
+        URLSession.shared.dataTask(with: request) { data, _, _ in answer = data ?? Data(); done.fulfill() }.resume()
+        wait(for: [done], timeout: 20)
+        return (try? JSONSerialization.jsonObject(with: answer) as? [String: Any]) ?? [:]
+    }
+    private func coop(_ name: String = "steward") throws -> [String: Any] {
+        try http("\(environment["VERGE_ORIGIN"]!)/api/workspaces?id=\(sample()["coopId"]!)", token: who(name)["token"])
+    }
+    private func act(_ name: String, _ op: String, _ payload: [String: Any]) throws {
+        let body: [String: Any] = ["id": try sample()["coopId"]!, "version": try coop(name)["version"]!, "op": op, "payload": payload, "requestId": UUID().uuidString.lowercased()]
+        let answer = try http("\(environment["VERGE_ORIGIN"]!)/api/workspaces", token: who(name)["token"], body: JSONSerialization.data(withJSONObject: body))
+        XCTAssertNil(answer["error"], "\(op): \(answer)")
+    }
+    private func copies(of text: String, in list: String) throws -> Int {
+        let state = try XCTUnwrap(coop()["state"] as? [String: Any])
+        return (state[list] as? [[String: Any]] ?? []).filter { $0["text"] as? String == text }.count
+    }
+    private func signIn(as name: String = "member") throws {
+        let person = try who(name)
+        tab("My co-ops")
+        if app.buttons["Sign out"].waitForExistence(timeout: 3) { press("Sign out"); see("Join your conservation community") }
+        for _ in 0..<3 { app.swipeDown(velocity: .fast) }
+        type("Username", person["username"]!); type("Password", person["password"]!, secure: true); app.typeText("\n")
+        see("Signed in as")
+    }
+    private func pull() { let top = app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.3)); top.press(forDuration: 0.1, thenDragTo: app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.95))) }
+    private func openCoop() { reveal(app.buttons.matching(NSPredicate(format: "label CONTAINS 'Cedar Brook Woods'")).firstMatch).tap(); see("Your role") }
+    private func gone(_ part: String, file: StaticString = #filePath, line: UInt = #line) {
+        XCTAssertTrue(text(part).waitForNonExistence(timeout: 20), "Still there: \(part)", file: file, line: line)
+    }
+
+    func testAnAccountFromStartToDeletion() throws {
+        _ = try sample()
+        let name = "phone_\(UUID().uuidString.prefix(8).lowercased())", first = UUID().uuidString, second = UUID().uuidString
+        tab("My co-ops")
+        if app.buttons["Sign out"].waitForExistence(timeout: 3) { press("Sign out"); see("Join your conservation community") }
+        choose("Account action", "Create account")
+        type("Username", name); type("Display name", "Phone test"); type("Password", "short", secure: true)
+        press("Agree and create account"); see("Use a password of 12 to 128 characters"); picture("20-short-password")
+        type("Password", first, secure: true); press("Agree and create account"); see("Save your recovery code"); picture("21-recovery-code")
+        let label = text("Recovery code: ").label; let code = String(label.dropFirst("Recovery code: ".count))
+        XCTAssertEqual(code.filter { $0 != " " }.count, 43, "The code on screen is not the code: \(code.unicodeScalars.map { $0.value })")
+        press("Copy code"); see("Code copied")
+        XCTAssertFalse(app.buttons["Continue to my co-ops"].isEnabled)
+        let saved = app.switches["I have saved my recovery code"]; reveal(saved); (saved.switches.firstMatch.exists ? saved.switches.firstMatch : saved).tap()
+        press("Continue to my co-ops"); see("Signed in as Phone test"); reveal(text("No co-ops to show")); picture("22-no-coops")
+        for _ in 0..<3 { app.swipeDown(velocity: .fast) }
+        press("Sign out"); see("Join your conservation community")
+        type("Username", name); type("Password", "not-the-password-1", secure: true); app.typeText("\n"); see("Username or password is incorrect"); picture("23-wrong-password")
+        for _ in 0..<3 { app.swipeDown(velocity: .fast) }
+        choose("Account action", "Recover account")
+        type("Saved recovery code", code); picture("26-recover")
+        XCTAssertEqual(app.textFields["Saved recovery code"].value as? String, code, "The code box dropped what was typed")
+        // iOS covers a new password box with its own "Use Strong Password?" card; a person closes it to choose their own.
+        let new = app.secureTextFields["New password"]; reveal(new).tap()
+        if app.buttons["GenerateStrongPasswordButton"].waitForExistence(timeout: 5) { app.buttons["Close"].firstMatch.tap(); new.tap() }
+        new.typeText(second)
+        XCTAssertEqual((new.value as? String)?.count, second.count, "The password box dropped what was typed")
+        app.typeText("\n")
+        see("Save your recovery code"); XCTAssertTrue(text("Recovery code: ").isHittable, "The new code is off the screen"); picture("27-new-code"); XCTAssertNotEqual(text("Recovery code: ").label, label)
+        let again = app.switches["I have saved my recovery code"]; reveal(again); (again.switches.firstMatch.exists ? again.switches.firstMatch : again).tap()
+        press("Continue to my co-ops"); see("Signed in as Phone test")
+        press("Delete account"); see("Permanently delete your account")
+        type("Current password", first, secure: true); type("Type DELETE", "DELETE"); press("Permanently delete account"); see("incorrect"); picture("24-delete-refused")
+        type("Current password", second, secure: true); press("Permanently delete account"); see("Your online account has been deleted", timeout: 30); picture("25-deleted")
+    }
+    func testARefusedPostCanBeCorrected() throws {
+        try signIn(); openCoop(); press("Post an update to members")
+        type("Your update", "You are worthless"); press("Post to members"); see("Remove threats or personal attacks"); picture("30-refused")
+        let field = app.textViews["Your update"].exists ? app.textViews["Your update"] : app.textFields["Your update"]
+        XCTAssertTrue(field.isEnabled, "The person cannot correct a refused post")
+        let kind = "Thank you all \(UUID().uuidString.prefix(4))"
+        field.tap(); field.typeText(String(repeating: XCUIKeyboardKey.delete.rawValue, count: 40) + kind)
+        press("Post to members"); reveal(text(kind)); XCTAssertEqual(try copies(of: kind, in: "updates"), 1)
+    }
+    func testALostReplyNeverPostsTwice() throws {
+        try signIn(); openCoop(); press("Post an update to members")
+        let update = "Bridge walked \(UUID().uuidString.prefix(4))"; type("Your update", update)
+        relay("lose-reply"); press("Post to members"); see("Your change may have arrived"); picture("31-lost-reply")
+        XCTAssertEqual(try copies(of: update, in: "updates"), 1)
+        press("Retry the same update"); see("Post an update to members"); reveal(text(update))
+        XCTAssertEqual(try copies(of: update, in: "updates"), 1)
+    }
+    func testWithNoConnection() throws {
+        try signIn(); reveal(text("Cedar Brook Woods")); for _ in 0..<3 { app.swipeDown(velocity: .fast) }
+        relay("down"); defer { relay("normal") }
+        pull(); see("Check your connection and try again", timeout: 40); picture("32-offline-list")
+        for _ in 0..<4 { app.swipeUp() }
+        XCTAssertFalse(text("No co-ops to show").exists, "Offline must not read as having no co-ops"); picture("33-offline-list-below")
+        tab("Journal"); press("Add observation"); type("Place name (up to 200 characters)", "Offline spot")
+        type("Method, sampling locations and units", "Walked"); type("Findings, measurements and uncertainty", "Works without a connection")
+        app.buttons["Save"].tap(); see("Offline spot")
+        tab("Discover"); pull(); see("Unable to load communities", timeout: 40); picture("34-offline-discover")
+        relay("normal"); press("Try again"); gone("Unable to load communities")
+    }
+    func testBlockReportAndUnblock() throws {
+        try signIn(); openCoop(); reveal(text("Two hemlocks came down")); press("Report update by Theo"); see("Report the update by Theo")
+        type("Describe the concern", "Synthetic report from the device test"); press("Report update"); see("Your report was saved for the co-op stewards"); press("Done")
+        press("Block a member"); press("Block Theo"); see("Block Theo in Cedar Brook Woods?"); picture("40-block"); press("Block member"); see("This member is blocked"); press("Done")
+        for _ in 0..<6 { app.swipeDown(velocity: .fast) }
+        for _ in 0..<12 where !text("Member safety").exists { XCTAssertFalse(text("Two hemlocks came down").exists, "A blocked member's update is still shown"); app.swipeUp(velocity: .slow) }
+        press("Unblock Theo"); see("Unblock Theo in Cedar Brook Woods?"); press("Unblock member"); see("Your block has been removed"); press("Done")
+        for _ in 0..<6 { app.swipeDown(velocity: .fast) }
+        reveal(text("Two hemlocks came down"))
+        press("Report a concern to the project operator"); see("Send a concern directly"); picture("41-operator-report")
+    }
+    func testAPhotoGoesToReview() throws {
+        try signIn(); openCoop(); press("Prepare a photo or evidence file"); choose("Project", "Brookside corridor")
+        press("Choose a photo")
+        let shot = app.scrollViews.images.matching(NSPredicate(format: "label CONTAINS 'Photo'")).firstMatch
+        XCTAssertTrue(shot.waitForExistence(timeout: 30)); shot.tap()
+        reveal(text("Prepared photo preview")); picture("50-photo")
+        reveal(text("Still needed: title, method, period covered, notes")); reveal(app.buttons["Save to private queue"]); picture("51-missing-details"); XCTAssertFalse(app.buttons["Save to private queue"].isEnabled)
+        for _ in 0..<8 where !text("Destination").isHittable { app.swipeDown(velocity: .fast) }
+        type("Title", "Crossing photo"); type("Method", "Phone photo"); type("Period covered", "December 2026"); type("Notes for the steward", "Synthetic")
+        press("Save to private queue"); picture("52-after-save")
+        see("Review before sending")
+        press("Send evidence for review"); see("Submitted for steward review", timeout: 40); picture("53-sent")
+        let state = try XCTUnwrap(coop()["state"] as? [String: Any])
+        XCTAssertEqual((state["evidence"] as? [[String: Any]] ?? []).filter { $0["title"] as? String == "Crossing photo" }.count, 1)
+    }
+    func testFindHideAndShowACoop() throws {
+        let search = app.searchFields.firstMatch
+        search.tap(); search.typeText("Mill Pond"); see("Mill Pond Stewards"); gone("North Ridge Commons"); picture("60-search")
+        search.buttons.firstMatch.tap(); search.typeText("zzzz"); see("No matching public co-ops"); picture("61-no-match")
+        search.buttons.firstMatch.tap(); search.typeText("Mill Pond"); gone("North Ridge Commons"); reveal(text("Mill Pond Stewards")).tap(); see("A small group looking after the pond")
+        press("Hide this co-op on this device"); app.buttons["Hide co-op"].firstMatch.tap(); see("The loaded co-ops are hidden"); picture("62-hidden")
+        press("Hidden co-ops on this device"); see("Mill Pond Stewards"); picture("63-hidden-list")
+        app.buttons.matching(NSPredicate(format: "label CONTAINS[c] 'show'")).firstMatch.tap(); app.navigationBars.buttons.firstMatch.tap(); see("Mill Pond Stewards")
+    }
+    func testEditingANote() throws {
+        tab("Journal"); press("Add observation"); app.buttons["Save"].tap(); picture("70-empty-note"); XCTAssertTrue(text("Still needed: the place name").isHittable, "The reason a note was not saved must be on screen")
+        XCTAssertTrue(app.navigationBars["Field observation"].exists)
+        let place = "Note \(UUID().uuidString.prefix(4))"
+        type("Place name (up to 200 characters)", place); type("Method, sampling locations and units", "Walked"); type("Findings, measurements and uncertainty", "First")
+        app.buttons["Save"].tap(); see(place)
+        reveal(text(place)).tap(); type("Findings, measurements and uncertainty", " and more")
+        app.buttons["Cancel"].tap(); see("have not been saved"); picture("71-cancel-with-changes")
+        app.buttons["Leave without saving"].firstMatch.tap(); see(place); XCTAssertFalse(text("First and more").exists)
+    }
+    func testLosingAccess() throws {
+        try signIn(); openCoop()
+        let rowan = try XCTUnwrap(((coop()["state"] as? [String: Any])?["members"] as? [[String: Any]])?.first { $0["name"] as? String == "Rowan" }?["id"] as? String)
+        try act("steward", "member_status", ["id": rowan, "status": "removed"]); defer { try? act("steward", "member_status", ["id": rowan, "status": "active"]) }
+        press("Post an update to members"); type("Your update", "After removal"); press("Post to members"); Thread.sleep(forTimeInterval: 3); picture("80-removed-post")
+        XCTAssertEqual(try copies(of: "After removal", in: "updates"), 0)
+        app.buttons["Close"].firstMatch.tap(); press("Refresh workspace"); see("Your membership is"); picture("81-removed")
+        XCTAssertFalse(text("Post an update to members").exists)
+    }
+    func testAsASteward() throws {
+        try signIn(as: "reviewer"); openCoop(); see("Your role: steward"); reveal(text("Members’ land you review")); picture("90-steward")
+    }
 }

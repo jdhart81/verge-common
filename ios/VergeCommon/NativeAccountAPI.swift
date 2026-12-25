@@ -12,6 +12,13 @@ struct NativeAccountSession: Decodable {
     let token: String
     let expiresAt: Double
     let recoveryCode: String?
+    /// The code in groups of four, for the screen. iOS hyphenates a long word at a line break, and a person
+    /// writing the code down would copy that hyphen. The spaces are ignored when the code is entered.
+    var readableRecoveryCode: String {
+        var groups: [String] = [], rest = Substring(recoveryCode ?? "")
+        while !rest.isEmpty { groups.append(String(rest.prefix(4))); rest = rest.dropFirst(4) }
+        return groups.joined(separator: " ")
+    }
 }
 struct NativeAccountCompletion: Decodable {
     let ok: Bool
@@ -53,7 +60,7 @@ struct NativeAccountClient {
             payload["acceptTerms"] = "yes"
         }
         if action == .recover {
-            let code = recoveryCode.trimmingCharacters(in: .whitespacesAndNewlines)
+            let code = recoveryCode.trimmingCharacters(in: .whitespacesAndNewlines).replacingOccurrences(of: " ", with: "")
             guard (20...256).contains(code.utf8.count), code.unicodeScalars.allSatisfy({ (33...126).contains($0.value) }) else {
                 throw NativeAccountError.rejected("Enter the recovery code you saved when creating or recovering your account.")
             }

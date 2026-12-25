@@ -147,9 +147,10 @@ await test('recovery rotates the one-time code and revokes every old session and
     }),
     /incorrect/,
   );
+  // Entered as the phone apps show it: in groups of four.
   const recovered = await f.auth.recover({
     username: 'alice',
-    recoveryCode: alice.recoveryCode,
+    recoveryCode: alice.recoveryCode.replace(/(.{4})/g, '$1 '),
     password: replacement,
   });
   assert.notEqual(recovered.recoveryCode, alice.recoveryCode);

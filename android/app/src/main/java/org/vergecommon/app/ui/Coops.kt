@@ -1,5 +1,8 @@
 package org.vergecommon.app.ui
 
+import android.content.ClipData
+import android.content.ClipboardManager
+import android.os.PersistableBundle
 import android.view.WindowManager
 import androidx.activity.compose.LocalActivity
 import androidx.compose.foundation.text.selection.SelectionContainer
@@ -7,8 +10,10 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Text
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.*
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.input.KeyboardCapitalization
+import androidx.compose.ui.text.input.KeyboardType
 import org.vergecommon.app.Screen
 import org.vergecommon.app.core.*
 
@@ -33,11 +38,12 @@ class DeleteAccountScreen : Screen("Delete account") {
     LaunchedEffect(account.session) { if (account.workspaces.isEmpty()) account.refresh() }
     val pending = account.pendingRecovery
     PullToRefreshBox(false, { stores.launch { account.refresh() } }) {
-        Page {
+        // Signing in, saving the code and signing out each start at the top of the page.
+        key(pending != null, account.connected) { Page {
             if (pending != null) item { RecoveryNotice(pending) }
             else if (account.connected) {
                 section("Your co-ops") {
-                    if (account.workspaces.isEmpty() && !account.loading) Note("No co-ops to show. Start one or accept an invitation on the website, then refresh.")
+                    if (account.workspaces.isEmpty() && account.listed && !account.loading) Note("No co-ops to show. Start one or accept an invitation on the website, then refresh.")
                     account.workspaces.forEach { workspace ->
                         Name(workspace.name); Note(workspace.region)
                         Action("Open ${workspace.name}") { stores.navigator.open(WorkspaceScreen(workspace.id, workspace.name)) }
@@ -51,8 +57,8 @@ class DeleteAccountScreen : Screen("Delete account") {
                 }
                 item { SignInForm() }
             }
-            if (account.loading) item { Working("Working…") }
-            account.message?.let { message -> section { Problem(message) } }
+            if (account.loading && account.connected) item { Working("Working…") }
+            if (account.connected || pending != null) account.message?.let { message -> section { Problem(message) } }
             section("Saved on this device") {
                 Quiet("Evidence queue") { stores.navigator.open(EvidenceListScreen()) }
                 Quiet("Saved replies and receipts") { stores.navigator.open(RepliesScreen()) }
@@ -70,7 +76,7 @@ class DeleteAccountScreen : Screen("Delete account") {
                 Danger("Delete account", !account.loading) { account.message = null; stores.navigator.open(DeleteAccountScreen()) }
                 Note("Account deletion is permanent. It is separate from deleting your local field journal and exported copies.")
             }
-        }
+        } }
     }
 }
 @Composable private fun SignInForm() {
@@ -94,7 +100,9 @@ class DeleteAccountScreen : Screen("Delete account") {
             Note("Your co-op members see your display name. Use a name you are comfortable sharing.")
         }
         if (mode == AccountAction.Recover) {
-            Field(recoveryCode, { recoveryCode = it }, "Saved recovery code", free, secret = true)
+            // Visible, so a long code can be checked while it is typed; the password keyboard learns nothing from it.
+            ScreenSecret()
+            Field(recoveryCode, { recoveryCode = it }, "Saved recovery code", free, keyboard = KeyboardType.Password, capitals = KeyboardCapitalization.None)
             Note("Recovery replaces your password and recovery code and signs out existing sessions and devices.")
         }
         Field(password, { password = it }, if (mode == AccountAction.Recover) "New password" else "Password", free, secret = true)
@@ -105,6 +113,9 @@ class DeleteAccountScreen : Screen("Delete account") {
             WebLink("Read the Privacy policy", stores.service.page("privacy/"))
         }
         val ready = username.isNotEmpty() && password.isNotEmpty() && (mode != AccountAction.Register || displayName.isNotBlank()) && (mode != AccountAction.Recover || recoveryCode.isNotEmpty())
+        // Beside the button, so the reason is seen without scrolling.
+        if (account.loading) Working("Working…")
+        account.message?.let { Problem(it) }
         Primary(if (mode == AccountAction.Register) "Agree and create account" else modes.first { it.first == mode }.second, free && ready) {
             val secret = password; val code = recoveryCode; val action = mode
             password = ""; recoveryCode = ""
@@ -121,11 +132,21 @@ class DeleteAccountScreen : Screen("Delete account") {
 }
 @Composable private fun RecoveryNotice(session: AccountSession) {
     val stores = LocalStores.current
+    val context = LocalContext.current
     var saved by remember { mutableStateOf(false) }
+    var copied by remember { mutableStateOf(false) }
     ScreenSecret()
     Block("Save your recovery code") {
         Body("Your account is ready, ${session.user.displayName}. Before continuing, save this code somewhere private, such as a password manager.")
-        SelectionContainer { Text(session.recoveryCode.orEmpty(), fontFamily = FontFamily.Monospace) }
+        SelectionContainer { Text(session.readableRecoveryCode, fontFamily = FontFamily.Monospace) }
+        Action(if (copied) "Code copied" else "Copy code") {
+            context.getSystemService(ClipboardManager::class.java).setPrimaryClip(ClipData.newPlainText("Recovery code", session.recoveryCode.orEmpty()).apply {
+                // Keeps the code out of the clipboard preview.
+                description.extras = PersistableBundle().apply { putBoolean("android.content.extra.IS_SENSITIVE", true) }
+            })
+            copied = true
+        }
+        Note("If you write it down, capital and small letters matter. The spaces are only there to make it easier to read.")
         Note("This code is shown only now. It lets you replace a forgotten password. If you recovered your account, it replaces your previous code. Keep it secret.")
         Check("I have saved my recovery code", saved) { saved = it }
         Primary("Continue to my co-ops", saved && !stores.account.loading) { stores.launch { stores.account.confirmRecoverySaved() } }

@@ -26,4 +26,14 @@ final class FieldDraftTests: XCTestCase {
         XCTAssertEqual(FieldDraft.today(now: instant, timeZone: TimeZone(identifier: "Asia/Tokyo")!), "2026-09-20")
         XCTAssertEqual(FieldDraft.today(now: instant, timeZone: TimeZone(identifier: "America/Los_Angeles")!), "2026-09-19")
     }
+    func testANewNoteSaysWhatItLacks() {
+        var draft = FieldDraft(place: " ", date: "2026-12-25", method: "", finding: "Seep")
+        XCTAssertEqual(draft.missing, "Not saved yet. Still needed: the place name, how you checked.")
+        draft.place = "Lower crossing"; draft.method = "Walked"; XCTAssertNil(draft.missing)
+    }
+    func testOnlyAnAnswerCountsAsARefusal() {
+        for refused in [WorkspaceError.rejected("No"), .denied, .unauthorized, .inactive("removed")] { XCTAssertTrue(refused.isDefiniteRefusal) }
+        for open in [WorkspaceError.unavailable, .invalid, .oversized, .conflict] { XCTAssertFalse(open.isDefiniteRefusal) }
+        XCTAssertFalse(WorkspaceError.readMessage(WorkspaceError.unavailable).contains("may have arrived"))
+    }
 }

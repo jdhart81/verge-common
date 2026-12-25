@@ -165,10 +165,14 @@ struct DraftEditor: View {
     @EnvironmentObject var store: JournalStore
     @Environment(\.dismiss) private var dismiss
     @State var draft: FieldDraft
+    private let original: FieldDraft
+    init(draft: FieldDraft) { _draft = State(initialValue: draft); original = draft }
     @State private var error: String?
+    @State private var leaving = false
     var body: some View {
         NavigationStack {
-            Form {
+            ScrollViewReader { page in Form {
+                if let error { Section { Text(error).foregroundStyle(.red) }.id("problem") }
                 Section("Place and date") {
                     TextField("Place name (up to 200 characters)", text: $draft.place)
                     DatePicker("Observation date", selection: Binding(get: { draft.observationDay ?? Date() }, set: { draft.date = FieldDraft.dateFormatter(in: draft.observationTimeZone).string(from: $0) }), displayedComponents: .date)
@@ -176,17 +180,20 @@ struct DraftEditor: View {
                         .environment(\.calendar, Calendar(identifier: .gregorian))
                     Text("Time zone: \(draft.timeZone ?? "UTC (original draft)"). The date stays with this note when you travel.").font(.caption).foregroundStyle(.secondary)
                 }
-                Section("How did you check?") { TextField("Method, sampling locations and units", text: $draft.method, axis: .vertical).lineLimit(3...8); Text("Up to 1,000 characters").font(.caption) }
-                Section("What did you find?") { TextField("Findings, measurements and uncertainty", text: $draft.finding, axis: .vertical).lineLimit(5...12); Text("Up to 2,000 characters").font(.caption) }
+                Section("How did you check?") { TextField("Method, sampling locations and units", text: $draft.method, axis: .vertical).accessibilityLabel("Method, sampling locations and units").lineLimit(3...8); Text("Up to 1,000 characters").font(.caption) }
+                Section("What did you find?") { TextField("Findings, measurements and uncertainty", text: $draft.finding, axis: .vertical).accessibilityLabel("Findings, measurements and uncertainty").lineLimit(5...12); Text("Up to 2,000 characters").font(.caption) }
                 Section("Optional reference") { TextField("https://…", text: $draft.reference).keyboardType(.URL).textInputAutocapitalization(.never).autocorrectionDisabled() }
-                if let error { Section { Text(error).foregroundStyle(.red) } }
                 Section { Text("Save keeps a draft on this device. A co-op steward must review any submitted observation.").font(.subheadline) }
-            }.navigationTitle("Field observation")
+            }.onChange(of: error) { _, problem in if problem != nil { withAnimation { page.scrollTo("problem", anchor: .top) } } } }.navigationTitle("Field observation")
                 .toolbar {
-                    ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } }
-                    ToolbarItem(placement: .confirmationAction) { Button("Save") { do { try store.save(draft); dismiss() } catch { self.error = error.localizedDescription } } }
+                    ToolbarItem(placement: .cancellationAction) { Button("Cancel") { if draft == original { dismiss() } else { leaving = true } } }
+                    ToolbarItem(placement: .confirmationAction) { Button("Save") { do { if let missing = draft.missing { error = missing; return }; try store.save(draft); dismiss() } catch { self.error = error.localizedDescription } } }
                 }
                 .interactiveDismissDisabled()
+                .confirmationDialog("Leave without saving?", isPresented: $leaving, titleVisibility: .visible) {
+                    Button("Leave without saving", role: .destructive) { dismiss() }
+                    Button("Keep writing", role: .cancel) {}
+                } message: { Text("Your changes to this note have not been saved.") }
         }
     }
 }
@@ -257,18 +264,6 @@ struct CommunityDiscovery: View {
     var body: some View {
         NavigationStack {
             List {
-                Section {
-                    BrandLogo()
-                    LandMapLink()
-                }
-                Section("Find a co-op") {
-                    Text("Find people caring for a place. Only information a co-op has made public appears here.").foregroundStyle(.secondary)
-                    Link("Open my co-ops in the browser", destination: CommunityService.page("workspace/"))
-                }
-                Section {
-                    NavigationLink("Hidden co-ops on this device") { HiddenCoopsView() }
-                    if let error = safety.error { Text(error).foregroundStyle(.red); Button("Reload hidden co-ops") { safety.reload() } }
-                }
                 if model.loading { ProgressView("Loading communities…") }
                 if let message = model.message {
                     Section("Unable to load communities") {
@@ -277,6 +272,21 @@ struct CommunityDiscovery: View {
                         Link("Check access on the website", destination: CommunityService.page("network/"))
                     }
                 }
+                // While searching, the results come first.
+                if query.isEmpty {
+                    Section {
+                        BrandLogo()
+                        LandMapLink()
+                    }
+                    Section("Find a co-op") {
+                        Text("Find people caring for a place. Only information a co-op has made public appears here.").foregroundStyle(.secondary)
+                        Link("Open my co-ops in the browser", destination: CommunityService.page("workspace/"))
+                    }
+                }
+                if query.isEmpty || !safety.hidden.isEmpty || safety.error != nil { Section {
+                    NavigationLink("Hidden co-ops on this device") { HiddenCoopsView() }
+                    if let error = safety.error { Text(error).foregroundStyle(.red); Button("Reload hidden co-ops") { safety.reload() } }
+                } }
                 if model.loaded && model.coops.isEmpty {
                     ContentUnavailableView(model.hasMore ? "No matches in this portion" : query.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty ? "No public co-ops yet" : "No matching public co-ops", systemImage: "person.3", description: Text(model.hasMore ? "Load more communities to search the next part of the public directory, or try another name, region or conservation interest." : "Try a co-op name, region or conservation interest. Private co-ops are not listed; use their invitation to join."))
                 }
@@ -298,7 +308,7 @@ struct CommunityDiscovery: View {
                 if model.loaded {
                     Section {
                         if model.hasMore { Button("Load more communities") { Task { await model.loadMore() } }.disabled(model.loading) }
-                        Text("\(model.coops.count) matching public co-ops loaded, ordered by most recently updated. Search checks each portion as you load it. Details reflect the last refresh.").font(.subheadline).foregroundStyle(.secondary)
+                        Text("\(model.coops.count) matching public \(model.coops.count == 1 ? "co-op" : "co-ops") loaded, ordered by most recently updated. Search checks each portion as you load it. Details reflect the last refresh.").font(.subheadline).foregroundStyle(.secondary)
                         Link("Browse the full network", destination: CommunityService.page("network/")) }
                 }
             }

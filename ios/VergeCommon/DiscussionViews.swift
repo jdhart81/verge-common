@@ -175,7 +175,7 @@ struct MemberDiscussion: View {
                 if let pending {
                     Section("Your saved reply") {
                         if pending.phase == .rejected {
-                            TextField("Correct your reply", text: $text, axis: .vertical).lineLimit(3...10).disabled(queue.busy)
+                            TextField("Correct your reply", text: $text, axis: .vertical).accessibilityLabel("Correct your reply").lineLimit(3...10).disabled(queue.busy)
                             Text("The first attempt was explicitly rejected. Edit this reply, then send a new request. Other saved replies and receipts remain intact.").font(.caption).foregroundStyle(.secondary)
                         } else {
                             Text(pending.text ?? "")
@@ -190,7 +190,7 @@ struct MemberDiscussion: View {
                     }
                 } else if workspace.canParticipate {
                     Section("Reply to members") {
-                        TextField("Your reply", text: $text, axis: .vertical).lineLimit(3...10)
+                        TextField("Your reply", text: $text, axis: .vertical).accessibilityLabel("Your reply").lineLimit(3...10)
                         Text("Up to 2,000 characters. Keep private addresses, credentials and land documents in their dedicated forms.").font(.caption).foregroundStyle(.secondary)
                         Button("Send reply") { Task { await send(workspace, pending: nil) } }
                             .disabled(queue.busy || loading || !queue.isVerified(account) || text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty || text.utf16.count > 2000)
@@ -231,7 +231,7 @@ struct MemberDiscussion: View {
             queue.confirmAccess(workspaceID); workspace = latest; saved(latest)
         } catch {
             guard account.sessionID == session else { return }
-            workspace = nil; reporting = nil; queue.accessFailure(error, workspaceID: workspaceID); message = error.localizedDescription
+            workspace = nil; reporting = nil; queue.accessFailure(error, workspaceID: workspaceID); message = WorkspaceError.readMessage(error)
         }
     }
     private func send(_ workspace: WorkspaceView, pending: QueuedReply?) async {

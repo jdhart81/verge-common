@@ -3,6 +3,8 @@ import SwiftUI
 @MainActor final class DeviceAccount: ObservableObject {
     @Published private(set) var connected = false
     @Published private(set) var workspaces: [WorkspaceSummary] = []
+    /// Whether the list has been read since sign-in, so a lost connection never reads as "no co-ops".
+    @Published private(set) var listed = false
     @Published private(set) var loading = false
     @Published var message: String?
     @Published private(set) var pendingRecovery: NativeAccountSession?
@@ -36,7 +38,7 @@ import SwiftUI
     }
     private func install(_ credential: String, name: String? = nil, userID: String? = nil, list: [WorkspaceSummary] = []) throws {
         try tokenStore.save(credential)
-        token = credential; sessionID = UUID(); connected = true; workspaces = list
+        token = credential; sessionID = UUID(); connected = true; workspaces = list; listed = false
         displayName = name; self.userID = userID; pendingRecovery = nil; accountDeleted = false
     }
     func authenticate(_ action: NativeAccountAction, username: String, displayName: String, password: String, recoveryCode: String) async {
@@ -73,10 +75,12 @@ import SwiftUI
             let identity = try await evidenceClient().identity()
             let list = try await client().list()
             guard operationID == operation, current == sessionID else { return }
-            workspaces = list; userID = identity.id; displayName = identity.displayName
+            workspaces = list; listed = true; userID = identity.id; displayName = identity.displayName
         } catch {
             guard operationID == operation, current == sessionID else { return }
-            workspaces = []; message = error.localizedDescription
+            // Without a connection the last list stays; losing access clears it.
+            if (error as? WorkspaceError)?.requiresAccessRefresh == true { workspaces = []; listed = false }
+            message = WorkspaceError.readMessage(error)
         }
     }
     func signOut() async {
@@ -100,9 +104,17 @@ import SwiftUI
     }
     func disconnect() {
         operationID = nil; loading = false; sessionID = UUID()
-        token = nil; connected = false; workspaces = []; message = nil; pendingRecovery = nil; displayName = nil; userID = nil
+        token = nil; connected = false; workspaces = []; listed = false; message = nil; pendingRecovery = nil; displayName = nil; userID = nil
         do { try tokenStore.remove() }
         catch { message = "This session is disconnected, but the saved sign-in could not be removed. Unlock the device, tap Remove saved sign-in again, and revoke device access on the website. Your local journal is preserved." }
+    }
+}
+
+private struct AccountStatus: View {
+    @EnvironmentObject var account: DeviceAccount
+    var body: some View {
+        if account.loading { ProgressView("Working…") }
+        if let message = account.message { Section { Text(message).foregroundStyle(.red) } }
     }
 }
 
@@ -112,9 +124,21 @@ struct MyCoops: View {
     var body: some View {
         NavigationStack {
             List {
+                if account.connected || account.pendingRecovery != nil { AccountStatus() }
                 if let pending = account.pendingRecovery {
                     RecoveryCodeNotice(session: pending)
                 } else if account.connected {
+                    Section("Your co-ops") {
+                        if account.workspaces.isEmpty && account.listed && !account.loading {
+                            Text("No co-ops to show. Start one or accept an invitation on the website.").foregroundStyle(.secondary)
+                        }
+                        ForEach(account.workspaces) { workspace in
+                            NavigationLink { PrivateWorkspace(id: workspace.id) } label: {
+                                VStack(alignment: .leading) { Text(workspace.name); Text(workspace.region).font(.caption).foregroundStyle(.secondary) }
+                            }
+                        }
+                        Link("Start or join a co-op", destination: CommunityService.page("workspace/"))
+                    }
                     Section("Your account") {
                         Text(account.displayName.map { "Signed in as \($0)." } ?? "You’re signed in on this device.")
                         Button("Sign out") { Task { await account.signOut() } }.disabled(account.loading)
@@ -133,8 +157,6 @@ struct MyCoops: View {
                     }
                     NativeSignInForm()
                 }
-                if account.loading { ProgressView("Working…") }
-                if let message = account.message { Section { Text(message).foregroundStyle(.red) } }
                 Section("Prepared evidence") {
                     NavigationLink("Evidence queue") { EvidenceQueueView() }
                     Text("Files stay on this device until you choose Send. No background uploads.").font(.caption).foregroundStyle(.secondary)
@@ -142,19 +164,6 @@ struct MyCoops: View {
                 Section("Member conversations") {
                     NavigationLink("Saved replies and receipts") { ReplyQueueView() }
                     Text("Replies send only when you choose Send. Unconfirmed replies keep their original retry identity across app restarts.").font(.caption).foregroundStyle(.secondary)
-                }
-                if account.connected {
-                    Section("Your co-ops") {
-                        if account.workspaces.isEmpty && !account.loading {
-                            Text("No co-ops to show. Start one or accept an invitation on the website.").foregroundStyle(.secondary)
-                        }
-                        ForEach(account.workspaces) { workspace in
-                            NavigationLink { PrivateWorkspace(id: workspace.id) } label: {
-                                VStack(alignment: .leading) { Text(workspace.name); Text(workspace.region).font(.caption).foregroundStyle(.secondary) }
-                            }
-                        }
-                        Link("Start or join a co-op", destination: CommunityService.page("workspace/"))
-                    }
                 }
                 Section("Privacy and support") {
                     Link("Privacy and your records", destination: CommunityService.page("privacy/"))
@@ -168,7 +177,8 @@ struct MyCoops: View {
                         Button("Remove saved sign-in", role: .destructive) { account.disconnect() }.disabled(account.loading)
                     }
                 }
-            }.navigationTitle("My co-ops").scrollDismissesKeyboard(.interactively)
+            }.id(account.pendingRecovery != nil) // A new recovery code starts at the top of the page, not scrolled past.
+                .navigationTitle("My co-ops").scrollDismissesKeyboard(.interactively)
                 .refreshable { await account.refresh() }
                 .task(id: account.sessionID) { await account.refresh() }
                 .sheet(isPresented: $deletingAccount) { DeleteAccountForm() }
@@ -185,10 +195,13 @@ struct PrivateWorkspace: View {
     @State private var composing = false
     @State private var submittingDraft = false
     @State private var preparingEvidence = false
+    @State private var preparedEvidence: UUID?
     @State private var safetyAction: MemberSafetyAction?
     @State private var operatorReporting = false
+    /// The update whose discussion was opened, so going back returns to it.
+    @State private var opened: String?
     var body: some View {
-        List {
+        ScrollViewReader { page in List {
             if loading { ProgressView("Loading co-op…") }
             if let message { Section { Text(message).foregroundStyle(.red) } }
             if let workspace, account.connected {
@@ -202,9 +215,9 @@ struct PrivateWorkspace: View {
                 }
                 if workspace.state.visibility != "archived" {
                     Section("Participate") {
-                        Button("Post an update to members") { composing = true }
-                        Button("Submit a field journal draft") { submittingDraft = true }
-                        Button("Prepare a photo or evidence file") { preparingEvidence = true }.disabled(account.userID == nil || workspace.state.projects.isEmpty)
+                        Button("Post an update to members") { composing = true }.disabled(!workspace.canParticipate)
+                        Button("Submit a field journal draft") { submittingDraft = true }.disabled(!workspace.canParticipate)
+                        Button("Prepare a photo or evidence file") { preparingEvidence = true }.disabled(!workspace.canParticipate || account.userID == nil || workspace.state.projects.isEmpty)
                         NavigationLink("Open evidence queue") { EvidenceQueueView() }
                         Text("Submitted observations need steward review. Nothing is uploaded automatically.").font(.caption).foregroundStyle(.secondary)
                     }
@@ -225,7 +238,7 @@ struct PrivateWorkspace: View {
                                 MemberDiscussion(workspaceID: id, updateID: update.id, saved: { self.workspace = $0 }, accessLost: {
                                     self.workspace = nil; safetyAction = nil
                                     message = "Your current co-op access could not be confirmed. Refresh before continuing."
-                                })
+                                }).onAppear { opened = update.id }
                             } label: {
                                 let count = workspace.state.visibleComments(for: update.id).count
                                 Text(count == 1 ? "Open discussion · 1 reply" : "Open discussion · \(count) replies")
@@ -273,14 +286,15 @@ struct PrivateWorkspace: View {
                 }
             }
             Button("Refresh workspace") { Task { await refresh() } }.disabled(loading)
-        }.navigationTitle(workspace?.state.name ?? "Co-op")
+        }.onAppear { if let opened { page.scrollTo(opened, anchor: .center); self.opened = nil } } }.navigationTitle(workspace?.state.name ?? "Co-op")
             .task { await refresh() }.refreshable { await refresh() }
             .onChange(of: account.connected) { _, connected in if !connected { workspace = nil; composing = false; submittingDraft = false; safetyAction = nil } }
             .sheet(isPresented: $composing) {
                 if let workspace { MemberPostComposer(workspace: workspace) { self.workspace = $0 } }
             }
+            .navigationDestination(item: $preparedEvidence) { EvidenceQueueDetail(id: $0) }
             .sheet(isPresented: $preparingEvidence) {
-                if let workspace, let owner = account.userID { EvidenceComposer(workspace: workspace, ownerID: owner) }
+                if let workspace, let owner = account.userID { EvidenceComposer(workspace: workspace, ownerID: owner) { preparedEvidence = $0 } }
             }
             .sheet(isPresented: $submittingDraft) {
                 if let workspace { FieldSubmission(workspace: workspace) { self.workspace = $0 } }
@@ -299,7 +313,12 @@ struct PrivateWorkspace: View {
             let latest = try await account.client().detail(id)
             guard account.connected, account.sessionID == current else { return }
             workspace = latest
-        } catch { guard account.connected, account.sessionID == current else { return }; workspace = nil; message = error.localizedDescription }
+        } catch { guard account.connected, account.sessionID == current else { return }; 
+            // Losing access clears private records; a lost connection keeps what was last loaded.
+            if let failure = error as? WorkspaceError, !failure.requiresAccessRefresh, workspace != nil {
+                message = "Couldn’t refresh. This is what was last loaded. \(WorkspaceError.readMessage(failure))"
+            } else { workspace = nil; message = WorkspaceError.readMessage(error) }
+        }
     }
 }
 
@@ -321,6 +340,8 @@ struct MemberSafetyForm: View {
     var saved: (WorkspaceView) -> Void
     @State private var reason = ""
     @State private var pending: WorkspaceCommand?
+    /// An earlier attempt went unanswered, so it may have been saved.
+    @State private var uncertain = false
     @State private var sending = false
     @State private var message: String?
     @State private var conflict = false
@@ -335,7 +356,7 @@ struct MemberSafetyForm: View {
                     Section {
                         Text(action.isReport ? "Report the \(action.reportKind == "comment" ? "reply" : "update") by \(action.name)." : "\(action.blocked ? "Block" : "Unblock") \(action.name) in \(workspace.state.name)?")
                         if action.isReport {
-                            TextField("Describe the concern", text: $reason, axis: .vertical).lineLimit(4...10).disabled(pending != nil)
+                            TextField("Describe the concern", text: $reason, axis: .vertical).accessibilityLabel("Describe the concern").lineLimit(4...10).disabled(pending != nil)
                             Text("Up to 2,000 characters. Do not include passwords, access tokens, private addresses or unnecessary personal details.").font(.caption).foregroundStyle(.secondary)
                         } else {
                             Text("This affects social interaction in this co-op. Shared project, governance and land records remain available under existing permissions. Public pages can still be viewed.").font(.caption).foregroundStyle(.secondary)
@@ -375,7 +396,12 @@ struct MemberSafetyForm: View {
             guard account.connected, account.sessionID == session else { return }
             workspace = updated; saved(updated); complete = true
         } catch WorkspaceError.conflict { guard account.connected, account.sessionID == session else { return }; conflict = true; message = WorkspaceError.conflict.localizedDescription }
-        catch { guard account.connected, account.sessionID == session else { return }; message = error.localizedDescription }
+        catch {
+            guard account.connected, account.sessionID == session else { return }
+            message = error.localizedDescription
+            // A first attempt that was refused saved nothing, so the person may correct it.
+            if (error as? WorkspaceError)?.isDefiniteRefusal == true { if !uncertain { pending = nil } } else { uncertain = true }
+        }
     }
     private func resolveConflict() async {
         sending = true
@@ -398,21 +424,23 @@ struct MemberPostComposer: View {
     @State private var projectId = ""
     @State private var text = ""
     @State private var pending: WorkspaceCommand?
+    /// An earlier attempt went unanswered, so it may have been saved.
+    @State private var uncertain = false
     @State private var sending = false
     @State private var message: String?
     @State private var conflict = false
     var body: some View {
         NavigationStack {
             Form {
+                if let message { Section { Text(message).foregroundStyle(.red) } }
                 Section("Share with co-op members") {
                     Picker("About", selection: $projectId) {
                         Text("The whole co-op").tag("")
                         ForEach(workspace.state.projects) { Text($0.name).tag($0.id) }
                     }.disabled(pending != nil)
-                    TextField("Your update", text: $text, axis: .vertical).lineLimit(5...12).disabled(pending != nil)
+                    TextField("Your update", text: $text, axis: .vertical).accessibilityLabel("Your update").lineLimit(5...12).disabled(pending != nil)
                     Text("Up to 2,000 characters. This update is shared with members; public publishing uses the website.").font(.caption)
                 }
-                if let message { Section { Text(message).foregroundStyle(.red) } }
                 if conflict {
                     Button("Refresh before confirming again") { Task { await resolveConflict() } }.disabled(sending)
                 } else {
@@ -437,7 +465,12 @@ struct MemberPostComposer: View {
             saved(updated); dismiss()
         }
         catch WorkspaceError.conflict { guard account.connected, account.sessionID == session else { return }; conflict = true; message = WorkspaceError.conflict.localizedDescription }
-        catch { guard account.connected, account.sessionID == session else { return }; message = error.localizedDescription }
+        catch {
+            guard account.connected, account.sessionID == session else { return }
+            message = error.localizedDescription
+            // A first attempt that was refused saved nothing, so the person may correct it.
+            if (error as? WorkspaceError)?.isDefiniteRefusal == true { if !uncertain { pending = nil } } else { uncertain = true }
+        }
     }
     private func resolveConflict() async {
         sending = true; defer { sending = false }
@@ -460,6 +493,8 @@ struct FieldSubmission: View {
     @State private var draftId = ""
     @State private var parcelId = ""
     @State private var pending: WorkspaceCommand?
+    /// An earlier attempt went unanswered, so it may have been saved.
+    @State private var uncertain = false
     @State private var sending = false
     @State private var message: String?
     @State private var conflict = false
@@ -472,10 +507,12 @@ struct FieldSubmission: View {
                     Section("Submitted for review") { Text("The observation is saved in this co-op for steward review. Your local journal draft is preserved. Submission does not verify a conservation outcome."); Button("Done") { dismiss() } }
                 } else {
                     Section("Choose the records") {
+                        if journal.drafts.isEmpty { Text("Your journal has no drafts yet. Add an observation in Journal first.") }
                         Picker("Local field draft", selection: $draftId) {
                             Text("Choose a draft").tag("")
                             ForEach(journal.drafts) { Text("\($0.place) · \($0.date)").tag($0.id.uuidString) }
                         }.disabled(pending != nil)
+                        if !workspace.state.parcels.contains(where: \.acceptsObservation) { Text("You have no parcel with a reviewed boundary in this co-op. A steward can review boundaries on the website.") }
                         Picker("Co-op parcel", selection: $parcelId) {
                             Text("Choose a reviewed parcel").tag("")
                             ForEach(workspace.state.parcels.filter(\.acceptsObservation)) { Text($0.name).tag($0.id) }
@@ -513,7 +550,12 @@ struct FieldSubmission: View {
             guard account.connected, account.sessionID == session else { return }
             saved(updated); submitted = true
         } catch WorkspaceError.conflict { guard account.connected, account.sessionID == session else { return }; conflict = true; message = WorkspaceError.conflict.localizedDescription }
-        catch { guard account.connected, account.sessionID == session else { return }; message = error.localizedDescription }
+        catch {
+            guard account.connected, account.sessionID == session else { return }
+            message = error.localizedDescription
+            // A first attempt that was refused saved nothing, so the person may correct it.
+            if (error as? WorkspaceError)?.isDefiniteRefusal == true { if !uncertain { pending = nil } } else { uncertain = true }
+        }
     }
     private func resolveConflict() async {
         sending = true; defer { sending = false }

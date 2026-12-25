@@ -498,7 +498,8 @@ export function createAuth(db, now = Date.now, lifecycle = {}) {
         typeof recoveryCode !== 'string' ||
         !timingSafeEqual(
           Buffer.from(row.recovery_hash, 'hex'),
-          Buffer.from(digest(recoveryCode), 'hex'),
+          // The apps show the code in groups of four; the spaces are not part of it.
+          Buffer.from(digest(recoveryCode.replace(/\s/g, '')), 'hex'),
         )
       )
         throw new Error('Username or recovery code is incorrect.');

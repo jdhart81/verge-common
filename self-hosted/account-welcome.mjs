@@ -70,7 +70,12 @@ export function welcomePage({
   const fields =
     username +
     (recovery
-      ? field('recoveryCode', 'Recovery code', 'password', 'autocomplete="off"')
+      ? field(
+          'recoveryCode',
+          'Recovery code',
+          'text',
+          'autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false"',
+        )
       : register
         ? field(
             'displayName',

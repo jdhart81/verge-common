@@ -32,18 +32,19 @@ class ReceiptsScreen : Screen("Report receipts")
     val visible = PublicSafety.visible(model.coops, stores.hidden.hidden)
     PullToRefreshBox(model.loading && model.loaded, { stores.launch { model.refresh() } }) {
         Page {
-            section { BrandLogo(); MapYourLand() }
-            section("Find a co-op") {
-                Note("People caring for a place near you. Only information a co-op has made public appears here.")
-                Field(query, { query = it }, "Name, region or conservation interest", capitals = KeyboardCapitalization.None)
-            }
-            if (model.loading && !model.loaded) item { Working("Loading communities…") }
             model.message?.let { message ->
                 section("Unable to load communities") {
                     Problem(message)
                     Action("Try again", !model.loading) { stores.launch { model.retry() } }
                 }
             }
+            // While searching, the results come first.
+            if (query.isEmpty()) section { BrandLogo(); MapYourLand() }
+            section("Find a co-op") {
+                Note("People caring for a place near you. Only information a co-op has made public appears here.")
+                Field(query, { query = it }, "Name, region or conservation interest", capitals = KeyboardCapitalization.None)
+            }
+            if (model.loading && !model.loaded) item { Working("Loading communities…") }
             if (model.loaded && model.coops.isEmpty()) section(if (model.hasMore) "No matches in this portion" else if (query.isBlank()) "No public co-ops yet" else "No matching public co-ops") {
                 Body(if (model.hasMore) "Load more communities to search the next part of the public directory, or try another name, region or conservation interest." else "Try a co-op name, region or conservation interest. Private co-ops are not listed; use their invitation to join.")
             }

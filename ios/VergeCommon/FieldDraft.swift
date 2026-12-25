@@ -29,6 +29,11 @@ struct FieldDraft: Codable, Identifiable, Equatable {
         dateFormatter(in: timeZone).string(from: now)
     }
 
+    /// What a new note still lacks, in the order of the form.
+    var missing: String? {
+        let needed = [("the place name", place), ("how you checked", method), ("what you found", finding)].filter { $0.1.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty }.map(\.0)
+        return needed.isEmpty ? nil : "Not saved yet. Still needed: \(needed.joined(separator: ", "))."
+    }
     func validated() throws -> FieldDraft {
         func check(_ value: String, _ max: Int, required: Bool = true) throws {
             if value.utf16.count > max || (required && value.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty) { throw DraftError.invalid }

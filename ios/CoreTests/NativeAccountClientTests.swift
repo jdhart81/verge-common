@@ -35,6 +35,12 @@ final class NativeAccountClientTests: XCTestCase {
         XCTAssertEqual(request.url?.path, "/auth/native/recover")
         XCTAssertEqual(try payload(request), ["username": "native_tester", "password": "  password-spaces-are-intentional  ", "recoveryCode": recovery])
     }
+    func testTheRecoveryCodeIsShownInGroupsAndEnteredWithOrWithoutThem() async throws {
+        WorkspaceStub.status = 201; WorkspaceStub.data = try response(recoveryCode: recovery)
+        let session = try await NativeAccountClient().authenticate(.register, username: "native_tester", displayName: "Tester", password: password, recoveryCode: "", configuration: configuration())
+        XCTAssertEqual(session.readableRecoveryCode, "synt heti c-re cove ry-c ode- not- a-se cret")
+        XCTAssertEqual(try payload(NativeAccountClient.request(.recover, username: "native_tester", password: password, recoveryCode: session.readableRecoveryCode))["recoveryCode"], recovery)
+    }
     func testAccountInputValidationMatchesServerBounds() throws {
         for username in ["a", "a b", "-start", "😀tester", String(repeating: "x", count: 41)] {
             XCTAssertThrowsError(try NativeAccountClient.request(.login, username: username, password: password))

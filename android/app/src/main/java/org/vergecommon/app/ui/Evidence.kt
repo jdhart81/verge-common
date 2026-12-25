@@ -33,7 +33,11 @@ class EvidenceFormScreen(val workspace: WorkspaceView, val owner: String) : Scre
     override val isPrivate get() = true
     override val busy get() = preparing
     override val leaveWarning get() = if (prepared != null) "This prepared copy has not been saved to your private queue. Your original file is unchanged." else null
-    val ready get() = projectId != null && prepared != null && heading.isWithin(160) && method.isWithin(200) && period.isWithin(80) && notes.isWithin(2000)
+    /** What is blank or too long, in the order of the form. */
+    val missing get() = listOfNotNull(
+        "project".takeIf { projectId == null }, "title".takeIf { !heading.isWithin(160) }, "method".takeIf { !method.isWithin(200) },
+        "period covered".takeIf { !period.isWithin(80) }, "notes".takeIf { !notes.isWithin(2000) }, "a photo or file".takeIf { prepared == null },
+    )
 }
 class EvidenceListScreen : Screen("Evidence queue")
 class EvidenceDetailScreen(val id: String) : Screen("Prepared evidence") { override val isPrivate get() = true }
@@ -83,7 +87,8 @@ class EvidenceDetailScreen(val id: String) : Screen("Prepared evidence") { overr
         }
         section {
             screen.message?.let { Problem(it) }
-            Primary("Save to private queue", screen.ready && !screen.preparing && !stores.evidence.busy) {
+            if (screen.missing.isNotEmpty()) Note("Still needed: ${screen.missing.joinToString(", ")}.")
+            Primary("Save to private queue", screen.missing.isEmpty() && !screen.preparing && !stores.evidence.busy) {
                 stores.launch {
                     screen.preparing = true; screen.message = null
                     try {
