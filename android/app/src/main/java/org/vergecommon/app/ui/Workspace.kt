@@ -95,10 +95,10 @@ abstract class CommandScreen(title: String, workspace: WorkspaceView) : Screen(t
     if (screen.pending != null) Note("If the connection fails, keep this form open to retry the same request safely.")
 }
 
-class PostScreen(workspace: WorkspaceView) : CommandScreen("Member update", workspace) {
+class PostScreen(workspace: WorkspaceView, text: String = "") : CommandScreen("Member update", workspace) {
     /** Empty: the update is for the whole co-op. */
     var projectId by mutableStateOf("")
-    var text by mutableStateOf("")
+    var text by mutableStateOf(text)
     override fun compose() = WorkspaceCommand.postUpdate(projectId, text, workspace)
 }
 class SubmissionScreen(workspace: WorkspaceView) : CommandScreen("Submit field draft", workspace) {
@@ -151,7 +151,16 @@ class MemberSafetyScreen(workspace: WorkspaceView, val action: SafetyAction, val
                 if (state.projects.isEmpty()) Note("No projects yet.")
                 state.projects.forEach { Name(it.name); Body(it.summary); Note(it.status) }
             }
-            if (state.visibleUpdates.isEmpty()) section("Member updates") { Note("No updates to show.") }
+            if (state.visibleUpdates.isEmpty()) section("Member updates") {
+                Note("No updates to show.")
+                if (state.visibility != "archived") {
+                    val season = stores.season
+                    val activity = stores.seasons.pick(season)
+                    Body("Someone has to go first. Here is a start: ask who wants to ${activity.together}.")
+                    Action("Write the first post", workspace.canParticipate) { navigator.open(PostScreen(workspace, activity.opening(season))) }
+                    Note("You can change every word. Nothing is sent until you post it.")
+                }
+            }
             items(state.visibleUpdates, { "update-${it.id}" }) { update ->
                 Block("Member update") {
                     Body(update.text); Note("${update.author} · ${day(update.createdAt)}")

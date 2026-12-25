@@ -351,4 +351,18 @@ class CoreTest {
         val sent = AccountClient(service).request(AccountAction.Recover, "alex", password = "a long password", recoveryCode = " abcd efgh ijkl mnop qrst ")
         assertTrue(sent.body!!.decodeToString().contains("\"abcdefghijklmnopqrst\""))
     }
+    private val guide = SeasonGuide.read(java.io.File("../../content/season-activities.json").readBytes())
+    private fun noon(day: String) = java.time.Instant.parse("${day}T12:00:00Z")
+    @Test fun seasonsFollowTheHemisphere() {
+        assertEquals(Season.Winter, guide.season("US", noon("2026-12-25"))); assertEquals(Season.Summer, guide.season("NZ", noon("2026-12-25")))
+        assertEquals(Season.Spring, guide.season("", noon("2026-03-15"))); assertEquals(Season.Spring, guide.season("ZA", noon("2026-10-15")))
+    }
+    @Test fun theSuggestionLastsAWeek() {
+        assertEquals(guide.pick(Season.Winter, noon("2026-12-25")).id, guide.pick(Season.Winter, noon("2026-12-26")).id)
+        assertNotEquals(guide.pick(Season.Winter, noon("2026-12-25")).id, guide.pick(Season.Winter, noon("2027-01-01")).id)
+    }
+    @Test fun aStartedNoteLeavesTheFindingToThePerson() = guide.activities.forEach {
+        val note = it.note(); assertEquals("", note.finding); assertEquals("", note.place)
+        note.copy(place = "Back field", finding = "Two").validated(); assertTrue(it.opening(Season.Winter).isWithin(2000))
+    }
 }

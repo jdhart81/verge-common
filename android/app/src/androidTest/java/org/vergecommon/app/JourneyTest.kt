@@ -69,7 +69,7 @@ class JourneyTest {
     @Before fun onlyTheSampleServer() { check(BuildConfig.ORIGIN.startsWith("http://127.0.0.1:")) { "Build with -PvergeOrigin" } }
 
     @Test fun a_discoverAndReport() {
-        see("Map your land"); see("Cedar Brook Woods")
+        see("Map your land"); reveal("Find a co-op"); app.waitUntil(15_000) { runCatching { reveal("Open Cedar Brook Woods") }.isSuccess }
         picture("1-discover")
         press("Open Cedar Brook Woods")
         see("Brookside corridor"); picture("2-coop")
@@ -229,5 +229,26 @@ class JourneyTest {
             app.onNodeWithContentDescription("Back").performClick(); app.waitForIdle(); press("Refresh co-op"); see("Your membership is"); picture("81-removed"); check(!shows("Post an update to members"))
         } finally { act("member_status", JSONObject().put("id", rowan).put("status", "active")) }
         signOut()
+    }
+    /** A newcomer with no account, no co-op and no signal still has something real to do. */
+    @Test fun n_thingsToDoAlone() {
+        argument("steward"); see("on your land"); relay("down")
+        try {
+            press("More things to do"); picture("100-things-to-do"); choose("Season where you are", "Spring")
+            press("Open Listen for ten minutes at dawn"); see("What to do"); picture("101-activity")
+            press("Start a note"); type("Place name", "Back step"); reveal("Sat still for 10 minutes"); type("Findings, measurements and uncertainty", "Four songs, one of them a robin")
+            press("Save on this device"); reveal("Saved in your Journal"); picture("102-saved")
+        } finally { relay("normal") }
+        tab("Journal"); see("Back step")
+    }
+    /** A co-op that has just started says so, and helps with the first post. */
+    @Test fun o_aQuietCoop() {
+        app.waitUntil(15_000) { runCatching { reveal("Open New Meadow Neighbors") }.isSuccess }; press("Open New Meadow Neighbors"); see("Just getting started"); see("1 neighbor so far"); check(!shows("No public projects")); picture("110-quiet-coop")
+        val member = http("${BuildConfig.ORIGIN}/auth/native/login", body = JSONObject().put("username", argument("username")).put("password", argument("password")).toString()).getString("token")
+        val words = JSONObject().put("name", "Hollow Lane").put("region", "Hollow Lane (sample)").put("summary", "Two gardens and a hedge.").put("displayName", "Rowan")
+        http("${BuildConfig.ORIGIN}/api/workspaces", member, JSONObject().put("op", "create").put("requestId", UUID.randomUUID().toString()).put("payload", words).toString())
+        signIn(); see("Open Hollow Lane"); press("Open Hollow Lane"); see("Your role")
+        press("Write the first post"); see("Share with co-op members"); picture("111-first-post"); press("Post to members"); reveal("Hello neighbors"); picture("112-posted")
+        app.onNodeWithContentDescription("Back").performClick(); signOut()
     }
 }

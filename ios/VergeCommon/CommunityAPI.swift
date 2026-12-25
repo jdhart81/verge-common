@@ -58,6 +58,12 @@ struct PublicCoop: Decodable, Identifiable {
     let projects: [PublicProject]
     let updates: [PublicUpdate]
     let events: [PublicEvent]
+    /// Nothing public yet: the co-op is new, not empty.
+    var isQuiet: Bool { projects.isEmpty && updates.isEmpty && events.isEmpty }
+    var standing: String {
+        let members = "\(memberCount) \(memberCount == 1 ? "member" : "members")"
+        return members + (isQuiet ? " · just getting started" : " · \(projects.count) public \(projects.count == 1 ? "project" : "projects")")
+    }
 }
 struct PublicProject: Decodable, Identifiable {
     let id: String

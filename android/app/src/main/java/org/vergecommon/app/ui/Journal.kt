@@ -47,7 +47,7 @@ class DraftScreen(draft: FieldDraft) : Screen("Field observation") {
             Body("Keep field observations on this device, even without a connection. Submit a draft from My co-ops, or export it, when you’re ready.")
             Primary("Add observation") { stores.navigator.open(DraftScreen(FieldDraft.blank())) }
         }
-        if (store.drafts.isEmpty()) section("Your first field visit") { Body("Add a place, describe how you checked it, and record what you found.") }
+        if (store.drafts.isEmpty()) { section("Your first field visit") { Body("Add a place, describe how you checked it, and record what you found.") }; seasonSection(stores) }
         items(store.drafts, { it.id }) { draft ->
             Block(draft.place) {
                 Note(draft.date); Text(draft.finding, maxLines = 3)

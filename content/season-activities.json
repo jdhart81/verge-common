@@ -1,0 +1,322 @@
+{
+ "version": 1,
+ "permission": "Only on your own land, or where the owner has said yes. Tell someone where you are going.",
+ "southern": [
+  "AO",
+  "AR",
+  "AU",
+  "BI",
+  "BO",
+  "BR",
+  "BW",
+  "CD",
+  "CL",
+  "FJ",
+  "FK",
+  "ID",
+  "KM",
+  "LS",
+  "MG",
+  "MU",
+  "MW",
+  "MZ",
+  "NA",
+  "NC",
+  "NZ",
+  "PE",
+  "PG",
+  "PY",
+  "RE",
+  "RW",
+  "SB",
+  "SC",
+  "SZ",
+  "TL",
+  "TZ",
+  "UY",
+  "VU",
+  "WS",
+  "ZA",
+  "ZM",
+  "ZW"
+ ],
+ "activities": [
+  {
+   "id": "track-walk",
+   "title": "Read the tracks",
+   "minutes": 40,
+   "seasons": [
+    "winter"
+   ],
+   "why": "Fresh snow or mud shows which animals pass through, and where they cross from one piece of woods to the next.",
+   "steps": [
+    "Go out a day after fresh snow, or walk a soft muddy edge.",
+    "Walk one edge of your woods, slowly.",
+    "Where tracks cross, stop. Put something of a known size beside one, such as a glove, and take a photo.",
+    "Follow the line a short way. Note where it came from and where it was heading."
+   ],
+   "record": "How many places tracks crossed, which way they went, and what you think made them. A guess is fine if you say it is a guess.",
+   "method": "Walked one edge of the woods looking for tracks. Distance walked: ",
+   "together": "look for animal tracks along the edge of the woods",
+   "safety": ""
+  },
+  {
+   "id": "find-seeps",
+   "title": "Find where the ground stays wet",
+   "minutes": 30,
+   "seasons": [
+    "winter",
+    "spring"
+   ],
+   "why": "Seeps are places where groundwater comes up. They often stay open when the ground around them freezes, and they are easy to miss in summer.",
+   "steps": [
+    "Walk the foot of a slope on a cold day, or in early spring.",
+    "Look for open water, green moss or soft ground where the rest is frozen or dry.",
+    "Mark the place on a map or with a ribbon.",
+    "Take a photo from the downhill side."
+   ],
+   "record": "Where each wet place is, how wide it is in steps, and whether water was moving.",
+   "method": "Walked the foot of the slope looking for open water and soft ground.",
+   "together": "look for the places where groundwater comes up",
+   "safety": "Test soft ground with a stick before you step on it."
+  },
+  {
+   "id": "standing-dead",
+   "title": "Count the standing dead trees",
+   "minutes": 30,
+   "seasons": [
+    "winter",
+    "autumn"
+   ],
+   "why": "Owls, woodpeckers, bats and many insects use standing dead trees. Older woods usually have more of them.",
+   "steps": [
+    "Pick a stretch you can walk in half an hour.",
+    "Count each dead tree that is still standing and thicker than your leg.",
+    "Look for holes, loose bark and shelf fungus.",
+    "Take one photo of the biggest."
+   ],
+   "record": "How many you counted, how far you walked, and how many had holes.",
+   "method": "Counted standing dead trees thicker than a leg on one walk. Distance walked: ",
+   "together": "count the standing dead trees in the woods",
+   "safety": "Look up. Stay out from under dead trees and hanging limbs, and do not go on a windy day."
+  },
+  {
+   "id": "see-the-gaps",
+   "title": "See where the woods are cut off",
+   "minutes": 30,
+   "seasons": [
+    "winter"
+   ],
+   "why": "With the leaves down you can see how far your trees are from the next trees. Those gaps are where a corridor would need help.",
+   "steps": [
+    "Stand at each side of your woods and look out.",
+    "Find the nearest trees that are not yours.",
+    "Pace the distance if you may walk there. If not, estimate it.",
+    "Write down what lies between: field, road, lawn or water."
+   ],
+   "record": "For each side: how far to the next trees, and what is in between.",
+   "method": "Stood at each side of the woods and paced or estimated the distance to the next trees.",
+   "together": "find the gaps between our woods",
+   "safety": ""
+  },
+  {
+   "id": "spring-pools",
+   "title": "Look for spring pools",
+   "minutes": 30,
+   "seasons": [
+    "spring"
+   ],
+   "why": "Pools that fill in spring and dry up by late summer have no fish, so frogs and salamanders can raise their young in them.",
+   "steps": [
+    "Walk low ground in the woods in early spring.",
+    "Look for standing water with no stream running in or out.",
+    "Watch quietly for a few minutes. Listen for frogs.",
+    "Look for egg masses from the edge. Leave everything where it is."
+   ],
+   "record": "Where the pool is, how long and wide it is in steps, and what you saw or heard.",
+   "method": "Walked low ground in the woods looking for standing water. Looked from the edge only.",
+   "together": "look for spring pools in the woods",
+   "safety": "Stay on the edge. Do not wade in or handle the eggs."
+  },
+  {
+   "id": "dawn-birds",
+   "title": "Listen for ten minutes at dawn",
+   "minutes": 15,
+   "seasons": [
+    "spring"
+   ],
+   "why": "The same ten minutes from the same spot each year is one of the simplest records you can keep of a place.",
+   "steps": [
+    "Choose a spot you can find again.",
+    "Be there around sunrise on a still, dry morning.",
+    "Sit for ten minutes. Write down each different song or call.",
+    "If you do not know a bird, describe it or record it on your phone."
+   ],
+   "record": "The start time, the weather, and how many different birds you heard.",
+   "method": "Sat still for 10 minutes around sunrise and listened. Start time: ",
+   "together": "listen to the birds at dawn",
+   "safety": ""
+  },
+  {
+   "id": "young-trees",
+   "title": "Count the young trees",
+   "minutes": 40,
+   "seasons": [
+    "spring",
+    "summer"
+   ],
+   "why": "The young trees are your next woods. Many deer or deep shade can leave a woods with no young trees at all.",
+   "steps": [
+    "Pick three spots in the woods, well apart.",
+    "At each, mark a circle two big steps from the center in every direction.",
+    "Count the trees inside that are shorter than you.",
+    "Look at the tips. Note how many have been bitten."
+   ],
+   "record": "The count at each of the three spots, and how many had bitten tips.",
+   "method": "Counted trees shorter than a person in three circles, each two big steps from center to edge.",
+   "together": "count the young trees in the woods",
+   "safety": ""
+  },
+  {
+   "id": "flower-watch",
+   "title": "Watch one patch of flowers",
+   "minutes": 15,
+   "seasons": [
+    "summer"
+   ],
+   "why": "Bees, flies, beetles and butterflies need flowers from spring to autumn. Watching one patch shows you what your place offers them now.",
+   "steps": [
+    "Pick a patch of flowers about as wide as you are tall.",
+    "Watch for ten minutes on a warm, calm day.",
+    "Count each insect that lands on a flower.",
+    "Sort them simply: bees, flies, beetles, butterflies, other."
+   ],
+   "record": "The flower, the time, the weather, and the count of each kind.",
+   "method": "Watched one patch of flowers for 10 minutes and counted insects that landed on a flower. Start time: ",
+   "together": "watch which insects come to the flowers",
+   "safety": "If you are allergic to stings, keep your distance."
+  },
+  {
+   "id": "stream-crossing",
+   "title": "Check a stream crossing",
+   "minutes": 20,
+   "seasons": [
+    "spring",
+    "summer",
+    "autumn"
+   ],
+   "why": "A pipe set too high or too small can stop fish and wash out in a storm. It is often the easiest break in a stream to find.",
+   "steps": [
+    "Go to a culvert or ford on your land.",
+    "Look at the downstream end. Does the water drop out of the pipe, or flow out level?",
+    "Compare the pipe with the stream. Is the pipe narrower?",
+    "Take a photo of each end from the bank."
+   ],
+   "record": "Whether the water drops at the outlet and by how much, and how wide the pipe and the stream are.",
+   "method": "Looked at both ends of the crossing from the bank and estimated widths.",
+   "together": "check the stream crossings",
+   "safety": "Stay on the bank, and stay away when the water is high. Never go inside a pipe."
+  },
+  {
+   "id": "shade-by-water",
+   "title": "Walk the stream for shade",
+   "minutes": 30,
+   "seasons": [
+    "summer"
+   ],
+   "why": "Trees keep a stream cool and hold its banks. A sunny stretch is often the best place to begin planting.",
+   "steps": [
+    "Walk along a stream or ditch on a sunny day near noon.",
+    "Stop every fifty steps.",
+    "At each stop, note shade or sun on the water.",
+    "Note any bare or slumping bank."
+   ],
+   "record": "How many stops were in shade, how many in sun, and where the bank was bare.",
+   "method": "Walked the bank near noon and noted shade or sun on the water every 50 steps.",
+   "together": "walk the stream and look for shade",
+   "safety": "Keep back from undercut banks."
+  },
+  {
+   "id": "late-green",
+   "title": "Spot the shrubs that stay green too long",
+   "minutes": 30,
+   "seasons": [
+    "autumn"
+   ],
+   "why": "In many places some introduced shrubs keep their leaves after the native ones have dropped theirs, so autumn is when they are easiest to find.",
+   "steps": [
+    "Go out after most leaves have fallen.",
+    "Look for shrubs that are still green.",
+    "Take a photo of a leaf, a twig and the whole shrub.",
+    "Check what it is with a local expert before you cut anything. Some natives stay green too."
+   ],
+   "record": "Where the green patches are, about how big, and what you think they are.",
+   "method": "Walked the woods edge after leaf fall and noted shrubs that were still green. Not yet identified by an expert.",
+   "together": "find the shrubs that stay green too long",
+   "safety": ""
+  },
+  {
+   "id": "nuts-and-fruit",
+   "title": "See what the trees made this year",
+   "minutes": 30,
+   "seasons": [
+    "autumn"
+   ],
+   "why": "Nuts and fruit feed wildlife through winter. Crops change a lot from year to year, so a record over several years is worth far more than one.",
+   "steps": [
+    "Walk under your oaks, beeches, apples or other nut and fruit trees.",
+    "At each tree, look at the ground for one minute.",
+    "Score it: none, a few, or many.",
+    "Note signs that animals have been eating."
+   ],
+   "record": "Each kind of tree and its score: none, a few, or many.",
+   "method": "Looked at the ground under each tree for one minute and scored nuts or fruit as none, a few or many.",
+   "together": "see what the nut and fruit trees made this year",
+   "safety": ""
+  },
+  {
+   "id": "same-photo",
+   "title": "Take the photo you will take again",
+   "minutes": 10,
+   "seasons": [
+    "winter",
+    "spring",
+    "summer",
+    "autumn"
+   ],
+   "why": "One photo from the same spot each season shows change that nobody notices day to day.",
+   "steps": [
+    "Choose a spot you can find again: a gate, a big rock, a corner post.",
+    "Stand on it and face something that will still be there in ten years.",
+    "Take one photo, held level.",
+    "Write down where you stood and what you faced."
+   ],
+   "record": "The exact spot, the direction you faced, and the date you will come back.",
+   "method": "Took one photo from a fixed spot. Stood at: ",
+   "together": "start a photo we can repeat every season",
+   "safety": ""
+  },
+  {
+   "id": "biggest-tree",
+   "title": "Measure your biggest tree",
+   "minutes": 20,
+   "seasons": [
+    "winter",
+    "spring",
+    "summer",
+    "autumn"
+   ],
+   "why": "The oldest trees are the anchors of a corridor. Knowing where they are is the first step to keeping them.",
+   "steps": [
+    "Find the thickest tree on your land.",
+    "Wrap a string around it at chest height, about 1.3 meters or 4.5 feet from the ground.",
+    "Measure the string. Divide by 3.14 to get the width of the trunk.",
+    "Take a photo with a person beside it."
+   ],
+   "record": "The kind of tree if you know it, the distance around, and where it stands.",
+   "method": "Measured the distance around the trunk at chest height with a string.",
+   "together": "find and measure the biggest tree",
+   "safety": ""
+  }
+ ]
+}
