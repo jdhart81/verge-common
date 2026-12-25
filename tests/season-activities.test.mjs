@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import test from 'node:test';
+import { activityFor, isQuiet, regionOf, seasonAt } from '../lib/season-guide.mjs';
 // SA1 Every season has something to do, so a newcomer never meets an empty first screen.
 // SA2 A note started from an activity can always be saved: its method is within the journal's limit
 //     and says only how it was done. What was found is left to the person.
@@ -37,4 +38,22 @@ await test('SA3 no claims and no names', () => {
 await test('SA4 both apps use the shared file', () => {
   assert.match(read('ios/VergeCommon.xcodeproj/project.pbxproj'), /\.\.\/content\/season-activities\.json/);
   assert.match(read('android/app/build.gradle.kts'), /\.\.\/\.\.\/content/);
+});
+const noon = (day) => Date.parse(`${day}T12:00:00Z`);
+await test('SA5 the season follows the month and the hemisphere', () => {
+  assert.equal(seasonAt(guide, noon('2026-12-25'), 'US'), 'winter');
+  assert.equal(seasonAt(guide, noon('2026-12-25'), 'NZ'), 'summer');
+  assert.equal(seasonAt(guide, noon('2026-03-15'), ''), 'spring');
+  assert.equal(seasonAt(guide, noon('2026-10-15'), 'ZA'), 'spring');
+  assert.deepEqual([regionOf('en-NZ'), regionOf('en'), regionOf(undefined)], ['NZ', '', '']);
+});
+await test('SA6 the suggestion lasts a week', () => {
+  const id = (day) => activityFor(guide, 'winter', noon(day)).id;
+  assert.equal(id('2026-12-25'), id('2026-12-26'));
+  assert.notEqual(id('2026-12-25'), id('2027-01-01'));
+});
+await test('SA7 one public thing is enough not to be quiet', () => {
+  assert.ok(isQuiet({ projects: [], updates: [], events: [] }) && isQuiet({ projects: [], updates: [] }));
+  for (const key of ['projects', 'updates', 'events'])
+    assert.ok(!isQuiet({ projects: [], updates: [], events: [], [key]: [{}] }));
 });

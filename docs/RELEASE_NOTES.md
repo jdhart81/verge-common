@@ -7,6 +7,8 @@ Most places have no co-op yet, and new co-ops have nothing in them. The phone ap
 - **The first post.** In a co-op with no posts, one press drafts an invitation to do the season's activity together. Nothing is sent until the person posts it.
 - **No co-op near you?** Discover explains how to start one and offers words to send a neighbor. The person chooses who gets them.
 
+- **The website too.** A public co-op page with nothing on it yet shows the same welcome and the season's activity.
+
 No example co-op, member or post is shown as real.
 
 ## The end-to-end test of the apps (server part deployed 25 December 2026, 16:43 UTC, commit `c53df0c`; the apps are not in a store yet)

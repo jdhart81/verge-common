@@ -32,6 +32,8 @@ import { allocateCents } from '@/lib/allocation.mjs';
 import { LINK_HELP, linkUrl, linkWords } from '@/lib/valley-link.mjs';
 import { noticeCard } from '@/lib/print-card.mjs';
 import { PrintCard, type Card } from '@/components/print-card';
+import { QuietCoop } from '@/components/quiet-coop';
+import { isQuiet } from '@/lib/season-guide.mjs';
 import { coopInviteCard } from '@/lib/share-card.mjs';
 import { allocationReconciliation } from '@/lib/allocation-reconciliation.mjs';
 import { startWorkspaceRefresh } from '@/lib/workspace-refresh.mjs';
@@ -2778,6 +2780,13 @@ export function NetworkApp({
                 )}
                 <div className="network-columns">
                   <section>
+                    {isQuiet(data.coop) ? (
+                      <QuietCoop
+                        memberCount={data.coop.memberCount}
+                        now={now}
+                      />
+                    ) : (
+                      <>
                     <PublicEvents
                       events={data.coop.events ?? []}
                       coopId={selected}
@@ -2820,6 +2829,8 @@ export function NetworkApp({
                       ))
                     ) : (
                       <Empty>No public updates yet.</Empty>
+                    )}
+                      </>
                     )}
                   </section>
                   <aside className="panel">
