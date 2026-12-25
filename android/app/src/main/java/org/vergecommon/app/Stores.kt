@@ -394,6 +394,7 @@ class EvidenceStore(private val directory: File, private val account: DeviceAcco
 class AppStores(context: Context, private val scope: CoroutineScope) {
     val service = Service(BuildConfig.ORIGIN)
     val navigator = Navigator()
+    val seasons by lazy { SeasonGuide.read(context.assets.open("season-activities.json").use { it.readBytes() }) }
     val journal = JournalStore(File(context.filesDir, "field-journal.json"))
     val hidden = HiddenStore(File(context.filesDir, "hidden-public-coops.json"))
     val receipts = ReceiptStore(File(context.filesDir, "safety-report-receipts.json"))

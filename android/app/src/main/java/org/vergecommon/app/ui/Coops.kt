@@ -51,6 +51,7 @@ class DeleteAccountScreen : Screen("Delete account") {
                     WebLink("Start or join a co-op", stores.service.page("workspace/"))
                     Quiet("Refresh", !account.loading) { stores.launch { account.refresh() } }
                 }
+                if (account.workspaces.isEmpty() && account.listed) seasonSection(stores)
             } else {
                 if (account.deleted) section("Account deleted") {
                     Body("Your online account has been deleted. Your local field journal is still on this device; delete its drafts in Support if you want to remove them too. Prepared evidence and saved replies are also kept privately, but the deleted account can no longer resume them. Erase them from their own pages below.")

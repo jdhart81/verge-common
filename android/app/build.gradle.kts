@@ -51,6 +51,8 @@ android {
             signingConfig = signingConfigs.findByName("upload")
         }
     }
+    // Content both phone apps share.
+    sourceSets["main"].assets.srcDir("../../content")
     buildFeatures { compose = true; buildConfig = true }
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17

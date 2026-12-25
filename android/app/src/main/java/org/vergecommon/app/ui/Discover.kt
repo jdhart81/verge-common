@@ -39,7 +39,7 @@ class ReceiptsScreen : Screen("Report receipts")
                 }
             }
             // While searching, the results come first.
-            if (query.isEmpty()) section { BrandLogo(); MapYourLand() }
+            if (query.isEmpty()) { section { BrandLogo(); MapYourLand() }; seasonSection(stores) }
             section("Find a co-op") {
                 Note("People caring for a place near you. Only information a co-op has made public appears here.")
                 Field(query, { query = it }, "Name, region or conservation interest", capitals = KeyboardCapitalization.None)
@@ -52,10 +52,11 @@ class ReceiptsScreen : Screen("Report receipts")
             items(visible, { it.id }) { coop ->
                 Block(coop.name) {
                     Note(coop.region); Body(coop.summary)
-                    Note("${count(coop.memberCount, "member")} · ${count(coop.projects.size, "public project")}")
+                    Note(count(coop.memberCount, "member") + " · " + if (coop.isQuiet) "just getting started" else count(coop.projects.size, "public project"))
                     Action("Open ${coop.name}") { stores.navigator.open(CoopScreen(coop)) }
                 }
             }
+            if (model.loaded && query.isEmpty()) item { StartNearYou() }
             if (model.loaded) section {
                 if (model.hasMore) Action("Load more communities", !model.loading) { stores.launch { model.loadMore() } }
                 Quiet("Hidden co-ops on this device") { stores.navigator.open(HiddenScreen()) }
@@ -72,6 +73,7 @@ fun count(number: Int, noun: String) = "$number $noun${if (number == 1) "" else 
 }
 @Composable fun CoopDetail(screen: CoopScreen) {
     val stores = LocalStores.current
+    val context = LocalContext.current
     val coop = screen.coop
     var hiding by remember { mutableStateOf(false) }
     Page {
@@ -81,6 +83,13 @@ fun count(number: Int, noun: String) = "$number $noun${if (number == 1) "" else 
             Note("After you join, sign in from My co-ops to post member updates and submit field observations.")
         }
         section("Your woods and this co-op") { MapYourLand(coop.id) }
+        if (coop.isQuiet) {
+            section("Just getting started") {
+                Body("${count(coop.memberCount, "neighbor")} so far, and nothing shared publicly yet. The people who join now shape what it does first.")
+                Action("Tell a neighbor about it") { shareText(context, "Have a look at ${coop.name}, neighbors caring for the land around ${coop.region}: ${stores.service.coopPage("network/", coop.id)}") }
+            }
+            seasonSection(stores)
+        } else {
         section("Public projects") {
             if (coop.projects.isEmpty()) Note("No public projects shared yet.")
             coop.projects.forEach { Name(it.name); Body(it.summary); Note(it.status); ReportLink(coop.id, ReportKind.Project, it.id) }
@@ -95,6 +104,7 @@ fun count(number: Int, noun: String) = "$number $noun${if (number == 1) "" else 
                 Name(it.title); Body(it.summary); Body(moment(it.startsAt)); Note("Time shown in your device’s time zone · ${it.status}")
                 ReportLink(coop.id, ReportKind.Event, it.id)
             }
+        }
         }
         section("Safety") {
             ReportLink(coop.id, ReportKind.Coop, null)

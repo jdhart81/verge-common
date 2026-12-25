@@ -139,6 +139,7 @@ struct MyCoops: View {
                         }
                         Link("Start or join a co-op", destination: CommunityService.page("workspace/"))
                     }
+                    if account.workspaces.isEmpty && account.listed { SeasonSection() }
                     Section("Your account") {
                         Text(account.displayName.map { "Signed in as \($0)." } ?? "You’re signed in on this device.")
                         Button("Sign out") { Task { await account.signOut() } }.disabled(account.loading)
@@ -200,6 +201,8 @@ struct PrivateWorkspace: View {
     @State private var operatorReporting = false
     /// The update whose discussion was opened, so going back returns to it.
     @State private var opened: String?
+    private struct Opening: Identifiable { let id = UUID(); let text: String }
+    @State private var opening: Opening?
     var body: some View {
         ScrollViewReader { page in List {
             if loading { ProgressView("Loading co-op…") }
@@ -223,12 +226,23 @@ struct PrivateWorkspace: View {
                     }
                 }
                 Section("Projects") {
+                    if workspace.state.projects.isEmpty { Text("No projects yet.").foregroundStyle(.secondary) }
                     ForEach(workspace.state.projects) { project in
                         VStack(alignment: .leading) { Text(project.name).font(.headline); Text(project.summary); Text(project.status).font(.caption).foregroundStyle(.secondary) }
                     }
                 }
                 Section("Member updates") {
-                    if workspace.state.visibleUpdates.isEmpty { Text("No updates to show.").foregroundStyle(.secondary) }
+                    if workspace.state.visibleUpdates.isEmpty {
+                        Text("No updates to show.").foregroundStyle(.secondary)
+                        if workspace.state.visibility != "archived", let guide = SeasonGuide.bundled {
+                            let season = guide.season(region: Locale.current.region?.identifier)
+                            if let activity = guide.pick(season) {
+                                Text("Someone has to go first. Here is a start: ask who wants to \(activity.together).")
+                                Button("Write the first post") { opening = Opening(text: activity.opening(season: season)) }.disabled(!workspace.canParticipate)
+                                Text("You can change every word. Nothing is sent until you post it.").font(.caption).foregroundStyle(.secondary)
+                            }
+                        }
+                    }
                     ForEach(workspace.state.visibleUpdates) { update in
                         VStack(alignment: .leading, spacing: 5) {
                             Text(update.text)
@@ -271,6 +285,7 @@ struct PrivateWorkspace: View {
                     Text("Use this separate route for complaints about a steward or concerns you cannot safely raise within this co-op.").font(.caption).foregroundStyle(.secondary)
                 }
                 Section("Tasks") {
+                    if workspace.state.tasks.isEmpty { Text("No tasks yet.").foregroundStyle(.secondary) }
                     ForEach(workspace.state.tasks) { task in
                         VStack(alignment: .leading) { Text(task.title); Text(task.status).font(.caption).foregroundStyle(.secondary) }
                     }
@@ -288,9 +303,12 @@ struct PrivateWorkspace: View {
             Button("Refresh workspace") { Task { await refresh() } }.disabled(loading)
         }.onAppear { if let opened { page.scrollTo(opened, anchor: .center); self.opened = nil } } }.navigationTitle(workspace?.state.name ?? "Co-op")
             .task { await refresh() }.refreshable { await refresh() }
-            .onChange(of: account.connected) { _, connected in if !connected { workspace = nil; composing = false; submittingDraft = false; safetyAction = nil } }
+            .onChange(of: account.connected) { _, connected in if !connected { workspace = nil; composing = false; opening = nil; submittingDraft = false; safetyAction = nil } }
             .sheet(isPresented: $composing) {
                 if let workspace { MemberPostComposer(workspace: workspace) { self.workspace = $0 } }
+            }
+            .sheet(item: $opening) { opening in
+                if let workspace { MemberPostComposer(workspace: workspace, text: opening.text) { self.workspace = $0 } }
             }
             .navigationDestination(item: $preparedEvidence) { EvidenceQueueDetail(id: $0) }
             .sheet(isPresented: $preparingEvidence) {
@@ -420,9 +438,9 @@ struct MemberPostComposer: View {
     @EnvironmentObject var account: DeviceAccount
     @Environment(\.dismiss) private var dismiss
     @State var workspace: WorkspaceView
+    @State var text = ""
     var saved: (WorkspaceView) -> Void
     @State private var projectId = ""
-    @State private var text = ""
     @State private var pending: WorkspaceCommand?
     /// An earlier attempt went unanswered, so it may have been saved.
     @State private var uncertain = false

@@ -71,6 +71,7 @@ struct JournalHome: View {
                     }
                     if store.drafts.isEmpty {
                         ContentUnavailableView("Your first field visit", systemImage: "leaf", description: Text("Add a place, describe how you checked it, and record what you found."))
+                        SeasonSection()
                     }
                     ForEach(store.drafts) { draft in
                         Button { editor = draft } label: {
@@ -278,6 +279,7 @@ struct CommunityDiscovery: View {
                         BrandLogo()
                         LandMapLink()
                     }
+                    SeasonSection()
                     Section("Find a co-op") {
                         Text("Find people caring for a place. Only information a co-op has made public appears here.").foregroundStyle(.secondary)
                         Link("Open my co-ops in the browser", destination: CommunityService.page("workspace/"))
@@ -301,10 +303,11 @@ struct CommunityDiscovery: View {
                             Text(coop.name).font(.headline)
                             Text(coop.region).font(.subheadline).foregroundStyle(.secondary)
                             Text(coop.summary).lineLimit(3)
-                            Text("\(coop.memberCount) \(coop.memberCount == 1 ? "member" : "members") · \(coop.projects.count) public \(coop.projects.count == 1 ? "project" : "projects")").font(.caption).foregroundStyle(.secondary)
+                            Text(coop.standing).font(.caption).foregroundStyle(.secondary)
                         }.padding(.vertical, 6)
                     }
                 }
+                if model.loaded && query.isEmpty { StartNearYou() }
                 if model.loaded {
                     Section {
                         if model.hasMore { Button("Load more communities") { Task { await model.loadMore() } }.disabled(model.loading) }
@@ -333,6 +336,13 @@ struct CommunityDetail: View {
                 Link("Join or participate on the website", destination: CommunityService.coopPage("network/", id: coop.id))
                 Text("Join on the website, then sign in from My co-ops to post member updates and submit field observations. Membership, public publishing and RSVPs use the website’s sign-in and permissions.").font(.subheadline).foregroundStyle(.secondary) }
             Section("Your woods and this co-op") { LandMapLink(coopID: coop.id) }
+            if coop.isQuiet {
+                Section("Just getting started") {
+                    Text("\(coop.memberCount) \(coop.memberCount == 1 ? "neighbor" : "neighbors") so far, and nothing shared publicly yet. The people who join now shape what it does first.")
+                    ShareLink(item: "Have a look at \(coop.name), neighbors caring for the land around \(coop.region): \(CommunityService.coopPage("network/", id: coop.id).absoluteString)") { Text("Tell a neighbor about it") }
+                }
+                SeasonSection()
+            } else {
             Section("Public projects") {
                 if coop.projects.isEmpty { Text("No public projects shared yet.").foregroundStyle(.secondary) }
                 ForEach(coop.projects) { project in VStack(alignment: .leading) { Text(project.name).font(.headline); Text(project.summary); Text(project.status).font(.caption).foregroundStyle(.secondary); PublicReportLink(coopID: coop.id, kind: .project, itemID: project.id) } }
@@ -351,6 +361,7 @@ struct CommunityDetail: View {
                         Text("Time shown in your device’s time zone · \(event.status)").font(.caption).foregroundStyle(.secondary)
                         PublicReportLink(coopID: coop.id, kind: .event, itemID: event.id) }
                 }
+            }
             }
             Section("Safety") {
                 PublicReportLink(coopID: coop.id, kind: .coop, itemID: nil)

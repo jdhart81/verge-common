@@ -1,4 +1,17 @@
-## Unreleased — end-to-end test of the apps
+## Unreleased — something to do before the neighbors arrive
+
+Most places have no co-op yet, and new co-ops have nothing in them. The phone apps no longer depend on that:
+
+- **"This season on your land".** Fourteen short things a person can do alone, by season, with steps, safety and what to write down. No account, co-op or signal needed. Starting one opens a journal note with only the method filled in; what was found is left to the person. Both apps read `content/season-activities.json`.
+- **A new co-op says it is new.** Instead of three "nothing shared yet" lists it shows how many neighbors have joined, the season's activity and a way to tell a neighbor.
+- **The first post.** In a co-op with no posts, one press drafts an invitation to do the season's activity together. Nothing is sent until the person posts it.
+- **No co-op near you?** Discover explains how to start one and offers words to send a neighbor. The person chooses who gets them.
+
+- **The website too.** A public co-op page with nothing on it yet shows the same welcome and the season's activity.
+
+No example co-op, member or post is shown as real.
+
+## The end-to-end test of the apps (server part deployed 25 December 2026, 16:43 UTC, commit `c53df0c`; the apps are not in a store yet)
 
 Both phone apps were walked function by function against a private copy, with refused requests, lost replies, no connection and lost access. What that found is fixed:
 

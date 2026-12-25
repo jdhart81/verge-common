@@ -64,6 +64,8 @@ import org.vergecommon.app.Tab
 @Composable private fun Show(screen: Screen) = when (screen) {
     is CoopScreen -> CoopDetail(screen)
     is HiddenScreen -> HiddenCoops()
+    is SeasonListScreen -> SeasonList(screen)
+    is ActivityScreen -> ActivityDetail(screen)
     is ReportScreen -> ReportForm(screen)
     is ReceiptsScreen -> Receipts()
     is DraftScreen -> DraftEditor(screen)
