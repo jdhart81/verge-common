@@ -97,5 +97,13 @@ result = await main.act(member, 'save_boundary', {
 });
 const boundary = result.state.parcels.find((p) => p.id === parcelId).boundaries.at(-1);
 await main.act(reviewer, 'review_boundary', { parcelId, id: boundary.id, decision: 'approve' });
+// Theo's woods sit beside Rowan's, and Theo chose to show them: the co-op map has two pieces.
+result = await main.act(reviewer, 'record_parcel', { projectId, name: 'Upper woodlot', landReference: 'Synthetic', areaSquareMetres: 50_000, consentReference: 'Synthetic consent' });
+const beside = result.state.parcels.at(-1).id;
+await main.act(reviewer, 'save_boundary', {
+  parcelId: beside, consentReference: 'Synthetic consent',
+  geometry: { type: 'Polygon', coordinates: [[[-73.1968, 44.4004], [-73.1935, 44.4009], [-73.1939, 44.4031], [-73.197, 44.4026], [-73.1968, 44.4004]]] },
+});
+await main.act(reviewer, 'share_land_outline', { parcelId: beside, shared: true });
 await writeFile(out, JSON.stringify({ origin: base, coopId: main.id, steward, reviewer, member }, null, 2), { mode: 0o600 });
 console.log(`Sample co-op ready at ${base}. Sign-in details: ${out}`);

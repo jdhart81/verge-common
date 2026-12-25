@@ -82,9 +82,9 @@ class JourneyTest {
         press("Save on this device"); see("Lower crossing"); picture("5-journal")
 
         tab("My co-ops"); type("Username", username); type("Password", password); press("Sign in"); see("Your co-ops")
-        press("Open Cedar Brook Woods"); see("Your role: member"); picture("3-workspace")
+        press("Open Cedar Brook Woods"); see("Your role: member"); reveal("Two of them sit side by side"); picture("3-workspace")
 
-        press("Post an update to members"); choose("Project", "Brookside corridor")
+        press("Post an update to members"); choose("About", "Brookside corridor")
         val update = "Checked the lower crossing today ${UUID.randomUUID().toString().take(4)}"
         type("Your update", update); press("Post to members"); see("Your role: member"); reveal(update)
 

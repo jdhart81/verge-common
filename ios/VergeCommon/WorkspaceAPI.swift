@@ -84,6 +84,8 @@ struct MemberWorkspace: Decodable, Identifiable {
     let members: [WorkspaceMember]?
     let blocks: [MemberBlock]?
     let comments: [MemberComment]?
+    var sharedLand: JSONValue? = nil
+    var woodlandLayers: JSONValue? = nil
     var visibleUpdates: [MemberUpdate] { updates.filter(\.isVisible).sorted { $0.createdAt > $1.createdAt } }
     func visibleComments(for updateID: String) -> [MemberComment] {
         guard visibleUpdates.contains(where: { $0.id == updateID }) else { return [] }
@@ -136,9 +138,11 @@ struct MemberParcel: Decodable, Identifiable {
     let id: String
     let name: String
     let boundaries: [ParcelBoundary]?
+    var status: String? = nil
+    var mine: Bool? = nil
     var acceptsObservation: Bool { boundaries?.last?.status == "reviewed" }
 }
-struct ParcelBoundary: Decodable { let id: String; let status: String }
+struct ParcelBoundary: Decodable { let id: String; let status: String; var geometry: JSONValue? = nil }
 struct MemberObservation: Decodable, Identifiable {
     let id: String
     let parcelId: String

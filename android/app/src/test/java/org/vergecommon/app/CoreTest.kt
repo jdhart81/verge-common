@@ -8,7 +8,13 @@ import java.time.Instant
 import java.time.ZoneId
 import kotlin.concurrent.thread
 import kotlinx.coroutines.runBlocking
+import kotlinx.serialization.json.JsonArray
+import kotlinx.serialization.json.JsonElement
+import kotlinx.serialization.json.JsonNull
+import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.decodeFromJsonElement
+import kotlinx.serialization.json.double
 import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
@@ -296,5 +302,38 @@ class CoreTest {
         assertEquals("https://vergecommon.com/api/files?workspace=coop-a&uploadId=${item.uploadId}", request.url)
         assertEquals("--VergeCommon-${item.uploadId}\r\nContent-Disposition: form-data; name=\"file\"; filename=\"field-evidence.txt\"\r\nContent-Type: text/plain\r\n\r\nField notes\r\n--VergeCommon-${item.uploadId}--\r\n", request.body!!.decodeToString())
         assertArrayEquals(request.body, EvidenceClient(service, TOKEN).uploadRequest(item, bytes).body)
+    }
+
+    // --- The co-op map: the same drawing as the website and the iPhone app ----------------------
+
+    private fun coopState(case: JsonObject) = vergeJson.decodeFromJsonElement<MemberWorkspace>(JsonObject(mapOf(
+        "id" to JsonPrimitive("c"), "name" to JsonPrimitive("n"), "summary" to JsonPrimitive("s"), "visibility" to JsonPrimitive("public"),
+        "updates" to JsonArray(emptyList()), "tasks" to JsonArray(emptyList()), "observations" to JsonArray(emptyList()),
+    ) + case.getValue("state").jsonObject))
+    @Test fun coopMapMatchesTheWebsite() {
+        val cases = vergeJson.parseToJsonElement(File(fixtures, "coop-map.json").readText()).jsonArray.map { it.jsonObject }
+        assertTrue(cases.size >= 8)
+        fun same(name: String, expected: JsonElement, p: CoopMap.Point) = expected.jsonArray.map { it.jsonPrimitive.double }.let { assertEquals(name, it[0], p.x, 0.06); assertEquals(name, it[1], p.y, 0.06) }
+        for (case in cases) {
+            val name = case.getValue("name").jsonPrimitive.content
+            val map = CoopMap.of(coopState(case))
+            if (case["expected"] is JsonNull) { assertNull(name, map); continue }
+            val expected = case.getValue("expected").jsonObject
+            assertEquals(name, expected.getValue("label").jsonPrimitive.content, map!!.label)
+            val pieces = expected.getValue("pieces").jsonArray.map { it.jsonObject }
+            assertEquals(name, pieces.map { it.getValue("who").jsonPrimitive.content to it.getValue("name").jsonPrimitive.content }, map.pieces.map { it.who.name.lowercase() to it.name })
+            pieces.zip(map.pieces).forEach { (e, p) -> e.getValue("points").jsonArray.also { assertEquals(it.size, p.points.size) }.zip(p.points).forEach { (a, b) -> same(name, a, b) } }
+            val meets = expected.getValue("meets").jsonArray
+            assertEquals(name, meets.size, map.meets.size); meets.zip(map.meets).forEach { (a, b) -> same(name, a, b) }
+            val network = expected.getValue("network").jsonArray
+            assertEquals(name, network.size, map.network.size)
+            network.zip(map.network).forEach { (ring, drawn) -> ring.jsonArray.zip(drawn).forEach { (a, b) -> same(name, a, b) } }
+            assertEquals(name, expected.getValue("scale").jsonObject.getValue("words").jsonPrimitive.content, map.scaleWords)
+            assertEquals(name, expected.getValue("scale").jsonObject.getValue("px").jsonPrimitive.double, map.scalePx, 0.06)
+        }
+    }
+    @Test fun anUpdateCanBeForTheWholeCoop() {
+        assertEquals("", WorkspaceCommand.postUpdate("", "Hello", workspace).payload.getValue("projectId").content)
+        refuses<WorkspaceException> { WorkspaceCommand.postUpdate("nowhere", "Hello", workspace) }
     }
 }

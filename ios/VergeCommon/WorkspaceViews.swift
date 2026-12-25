@@ -197,9 +197,12 @@ struct PrivateWorkspace: View {
                     Text("Your role: \(workspace.role)").font(.caption).foregroundStyle(.secondary)
                     Link("Open complete workspace", destination: CommunityService.coopPage("workspace/", id: id))
                 }
+                if let map = CoopMap(workspace.state) {
+                    Section("The co-op map") { CoopMapView(map: map, coopID: id) }
+                }
                 if workspace.state.visibility != "archived" {
                     Section("Participate") {
-                        Button("Post an update to members") { composing = true }.disabled(workspace.state.projects.isEmpty)
+                        Button("Post an update to members") { composing = true }
                         Button("Submit a field journal draft") { submittingDraft = true }
                         Button("Prepare a photo or evidence file") { preparingEvidence = true }.disabled(account.userID == nil || workspace.state.projects.isEmpty)
                         NavigationLink("Open evidence queue") { EvidenceQueueView() }
@@ -402,8 +405,8 @@ struct MemberPostComposer: View {
         NavigationStack {
             Form {
                 Section("Share with co-op members") {
-                    Picker("Project", selection: $projectId) {
-                        Text("Choose a project").tag("")
+                    Picker("About", selection: $projectId) {
+                        Text("The whole co-op").tag("")
                         ForEach(workspace.state.projects) { Text($0.name).tag($0.id) }
                     }.disabled(pending != nil)
                     TextField("Your update", text: $text, axis: .vertical).lineLimit(5...12).disabled(pending != nil)
@@ -414,7 +417,7 @@ struct MemberPostComposer: View {
                     Button("Refresh before confirming again") { Task { await resolveConflict() } }.disabled(sending)
                 } else {
                     Button(pending == nil ? "Post to members" : "Retry the same update") { Task { await submit() } }
-                        .disabled(sending || projectId.isEmpty || text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty || text.utf16.count > 2000)
+                        .disabled(sending || text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty || text.utf16.count > 2000)
                 }
                 if sending { ProgressView("Saving…") }
                 if pending != nil { Text("This request is retained for a safe retry. Closing this form after a connection failure may leave an update already saved on the server; check your co-op before composing it again.").font(.caption) }
