@@ -86,3 +86,4 @@ New deployment receipts should be added here with a dated filename, and STATUS.m
 | 2026-12-24 | [Website wording for the phone apps](RELEASE_PHONE_APPS_2026-12-24.md) |
 | 2026-12-24 | [A new user can see the network](RELEASE_FIRST_USER_JOURNEY_2026-12-24.md) |
 | 2026-12-25 | [Draw our corridor](RELEASE_DRAW_OUR_CORRIDOR_2026-12-25.md) |
+| 2026-12-25 | [The end-to-end test of the apps](RELEASE_APP_END_TO_END_2026-12-25.md)|

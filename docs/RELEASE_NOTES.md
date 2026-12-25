@@ -1,4 +1,4 @@
-## Unreleased — end-to-end test of the apps
+## The end-to-end test of the apps (server part deployed 25 December 2026, 16:43 UTC, commit `c53df0c`; the apps are not in a store yet)
 
 Both phone apps were walked function by function against a private copy, with refused requests, lost replies, no connection and lost access. What that found is fixed:
 
