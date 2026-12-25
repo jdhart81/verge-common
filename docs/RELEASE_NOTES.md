@@ -4,6 +4,11 @@
 - An update can be for the whole co-op, with no project.
 - Left to the website: choosing what neighbors see, and the band of your own woods sketch.
 
+## Unreleased — a beginner can draw the co-op's corridor
+
+- **Draw our corridor.** A steward picks members' woods, answers two questions and sees a first corridor, checked by the DFM engine. Roads and water must be ruled out before it can be sent. Another steward reviews it with a picture. The map tools are folded below. Rules: `lib/corridor-start.mjs` (CG1 to CG9); guide: [WOODLAND.md](WOODLAND.md).
+- **Fixed: a detour could clip land whose owner said no.** The clearance ignored the engine's 10% margin and widths set by stream order. Maps already saved are not changed: draft the detour again to get the wider clearance.
+
 ## v0.11.0 — a new user can see the network (deployed 24 December 2026, 21:38 UTC, commit `f228a27`)
 
 From a walk through the site as two new neighbors. The rules are written at the top of `lib/shared-land.mjs` (SL1 to SL7) and `lib/coop-land-map.mjs` (LM1 to LM6).

@@ -246,6 +246,7 @@ try {
 
   // Steward imports the package, redrafts the spine and keeps the recorded ages.
   await open(steward);
+  await steward.locator('[data-map-tools] > summary').click();
   const editor = steward.locator('[data-woodland-editor="layers"]');
   await editor.getByLabel('Landscape Package upload', { exact: true }).setInputFiles({
     name: 'watershed.json',

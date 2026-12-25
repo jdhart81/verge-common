@@ -14,7 +14,7 @@ import {
   WoodlandContextParcels,
   type ContextRecord,
 } from '@/components/woodland-context-parcels';
-import { lazy, Suspense, useId, useMemo, useState } from 'react';
+import { lazy, Suspense, useId, useMemo, useRef, useState } from 'react';
 import { offeredLinks } from '@/lib/offered-links.mjs';
 import { BACKUP_LIMITS } from '@/lib/loop-links.mjs';
 import {
@@ -38,6 +38,12 @@ import {
   landOutsideCorridor,
   sharedRegion,
 } from '@/lib/shared-land.mjs';
+import {
+  CorridorGuide,
+  SubmittedCorridor,
+  type FirstDrawing,
+} from './corridor-guide';
+import { mayStart } from '@/lib/corridor-start.mjs';
 import { declinedLand } from '@/lib/corridor-reroute.mjs';
 import { emptyLayers } from '@/lib/woodland-editor.mjs';
 import { DFM_SITE_URL } from '@/lib/dfm-site.mjs';
@@ -131,6 +137,7 @@ export type WoodlandState = {
   /** Ground members marked as kept, as this viewer may see it (KG5, lib/kept-ground.mjs). */
   keptGround?: KeptRecord[];
   projects: { id: string; name: string; kind: string }[];
+  members?: { role?: string; status?: string; isYou?: boolean }[];
   woodlandLayers?: LayersVersion[];
   treatmentPlans?: Plan[];
   /** Recreation uses along the corridor, as this viewer may see them (RC8). */
@@ -320,6 +327,13 @@ export function WoodlandPanel({
   const [projectId, setProjectId] = useState(woodland[0]?.id ?? '');
   const [error, setError] = useState('');
   const [notes, setNotes] = useState('');
+  // CG8: a first drawing handed to the map tools, and whether those tools are open
+  const [handed, setHanded] = useState<{
+    projectId: string;
+    made: FirstDrawing;
+    n: number;
+  } | null>(null);
+  const tools = useRef<HTMLDetailsElement>(null);
   // JN2: the joins last read in this project, drawn on its maps
   const [joinsShown, setJoinsShown] = useState<{
     projectId: string;
@@ -406,6 +420,9 @@ export function WoodlandPanel({
     (v) => v.projectId === projectId,
   );
   const current = [...versions].reverse().find((v) => v.status === 'reviewed');
+  // CG7: the guided drawing, for a steward, while no map made another way is there
+  const guided = steward && mayStart(versions);
+  const given = handed?.projectId === projectId ? handed : null;
   const plans = (state.treatmentPlans ?? [])
     .filter((p) => p.projectId === projectId)
     .slice()
@@ -459,6 +476,27 @@ export function WoodlandPanel({
           onOpenTab={onOpenTab}
         />
       )}
+      {guided && (
+        <CorridorGuide
+          key={`${projectId}-${versions.length}`}
+          state={state}
+          projectId={projectId}
+          otherSteward={(state.members ?? []).some(
+            (m) => m.role === 'steward' && m.status === 'active' && !m.isYou,
+          )}
+          redraw={!!current}
+          disabled={disabled}
+          mutate={mutate}
+          onOpenTab={onOpenTab}
+          onOpenInTools={(made) => {
+            setHanded((was) => ({ projectId, made, n: (was?.n ?? 0) + 1 }));
+            if (tools.current) {
+              tools.current.open = true;
+              tools.current.scrollIntoView({ block: 'start' });
+            }
+          }}
+        />
+      )}
       <WoodlandCarePanel
         parcels={
           (state.parcels ?? []).filter(
@@ -478,7 +516,7 @@ export function WoodlandPanel({
         mutate={mutate}
       />
 
-      <h3 className="mt-6">Corridor layers</h3>
+      <h3 className="mt-6">{current ? 'Corridor layers' : 'The co-op’s corridor map'}</h3>
       {current ? (
         <p className="small">
           Current reviewed layers: minimum width {current.params.minWidthM} m (
@@ -497,24 +535,13 @@ export function WoodlandPanel({
       ) : (
         <div className="notice" data-woodland-first-steps>
           <p>
-            <strong>No reviewed layers yet.</strong> This is the first job for a
-            woodland co-op. A steward uploads them and another steward reviews
-            them. There are three ways to get them:
+            <strong>No reviewed corridor yet.</strong>{' '}
+            {versions.some((v) => v.status === 'submitted')
+              ? 'A drawing is waiting for another steward to approve it.'
+              : steward
+                ? 'Draw a first one above. If a forester or conservation partner has made a map, or you want to draw each part yourself, use the map tools below.'
+                : 'A steward draws it and another steward approves it. You will see it on the co-op map.'}
           </p>
-          <ol className="list-decimal pl-5">
-            <li>
-              Draw them below: at least two core areas, the retained corridors
-              that link them, then roads and open water.
-            </li>
-            <li>
-              Upload a Landscape Package made in the Dendritic Forest Management
-              mapping workspace.
-            </li>
-            <li>
-              Ask a forester or your conservation partner for their GIS layers
-              and upload those as a Landscape Package.
-            </li>
-          </ol>
         </div>
       )}
       {versions
@@ -525,6 +552,13 @@ export function WoodlandPanel({
               Layers submitted {new Date(v.createdAt).toLocaleDateString()} ·
               minimum width {v.params.minWidthM} m · {v.notes}
             </p>
+            {steward && v.layers && (
+              <SubmittedCorridor
+                state={state}
+                projectId={projectId}
+                layers={v.layers}
+              />
+            )}
             {v.canReview && (
               <>
                 <Textarea
@@ -576,7 +610,21 @@ export function WoodlandPanel({
           </article>
         ))}
       {steward && (
-        <>
+        <details
+          ref={tools}
+          className="mt-4"
+          data-map-tools
+          open={!guided || undefined}
+        >
+          <summary>
+            Map tools: draw each part, or upload a map from a forester or the
+            DFM workspace
+          </summary>
+          <p className="small">
+            A corridor map needs at least two core areas, the retained
+            corridors that link them, and the roads and open water that cross
+            them. Another steward reviews it.
+          </p>
           <Textarea
             aria-label="Layer notes"
             placeholder="Notes: data sources, field checks"
@@ -586,16 +634,18 @@ export function WoodlandPanel({
             onChange={(e) => setNotes(e.target.value)}
           />
           <WoodlandMapEditor
-            key={projectId + 'layers'}
+            key={`${projectId}layers${given?.n ?? ''}`}
             mode="layers"
             projectId={projectId}
             initialLayers={
-              (current?.layers ??
+              (given?.made.layers ??
+                current?.layers ??
                 versions.at(-1)?.layers ??
                 emptyLayers()) as WoodlandLayers
             }
             initialParams={
-              (current?.params ??
+              (given?.made.params ??
+                current?.params ??
                 versions.at(-1)?.params ?? {
                   minWidthM: 100,
                   minWidthSource: '',
@@ -616,7 +666,7 @@ export function WoodlandPanel({
             notes={notes}
             envelope={{ ...requestEnvelope, op: 'save_woodland_layers' }}
           />
-        </>
+        </details>
       )}
       <WoodlandPlanLines
         key={projectId + 'plan'}
