@@ -271,4 +271,21 @@ final class JourneyTests: XCTestCase {
     func testAsASteward() throws {
         try signIn(as: "reviewer"); openCoop(); see("Your role: steward"); reveal(text("Members’ land you review")); picture("90-steward")
     }
+    /// A newcomer with no account, no co-op and no signal still has something real to do.
+    func testThingsToDoAlone() throws {
+        _ = try sample(); see("on your land"); relay("down"); defer { relay("normal") }
+        press("More things to do"); picture("100-things-to-do"); choose("Season where you are", "Spring")
+        reveal(text("Listen for ten minutes at dawn")).tap(); see("What to do"); picture("101-activity")
+        press("Start a note"); type("Place name (up to 200 characters)", "Back step")
+        XCTAssertTrue((app.textViews["Method, sampling locations and units"].exists ? app.textViews["Method, sampling locations and units"] : app.textFields["Method, sampling locations and units"]).value as? String ?? "" != "", "The method is filled in")
+        type("Findings, measurements and uncertainty", "Four songs, one of them a robin"); app.buttons["Save"].tap()
+        reveal(text("Saved in your Journal")); picture("102-saved"); tab("Journal"); see("Back step")
+    }
+    /// A co-op that has just started says so, and helps with the first post.
+    func testAQuietCoop() throws {
+        reveal(text("New Meadow Neighbors")); XCTAssertTrue(text("just getting started").exists); reveal(text("New Meadow Neighbors")).tap()
+        see("Just getting started"); XCTAssertTrue(text("1 neighbor so far").exists); XCTAssertFalse(text("No public projects").exists); picture("110-quiet-coop")
+        try signIn(as: "steward"); reveal(app.buttons.matching(NSPredicate(format: "label CONTAINS 'New Meadow Neighbors'")).firstMatch).tap(); see("Your role")
+        press("Write the first post"); see("Share with co-op members"); picture("111-first-post"); press("Post to members"); reveal(text("Hello neighbors")); picture("112-posted")
+    }
 }

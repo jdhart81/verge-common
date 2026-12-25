@@ -51,6 +51,7 @@ async function coop(name, region, summary, project) {
     });
   };
   await act(steward, 'update_coop', { name, region, summary, visibility: 'public' });
+  if (!project) return { id, state, act };
   const made = await act(steward, 'create_project', { ...project, region, kind: 'restoration' });
   const projectId = made.state.projects[0].id;
   await act(steward, 'project_status', { id: projectId, status: 'active', visibility: 'public' });
@@ -66,6 +67,9 @@ for (const [name, region, summary] of [
   ['North Ridge Commons', 'North Ridge (sample)', 'Hedgerows and field edges between three farms, planted and watched by the people who live there.'],
   ['Mill Pond Stewards', 'Mill Pond (sample)', 'A small group looking after the pond, its feeder streams and the old mill woodlot.'],
 ]) await coop(name, region, summary, { name: 'First season', summary: 'Walk the ground, map it, agree what comes first.' });
+
+// A co-op that has only just started, as most real ones are.
+await coop('New Meadow Neighbors', 'New Meadow (sample)', 'Three farms that would like to join up their hedges.');
 
 for (const who of [reviewer, member]) {
   await call('/api/workspaces', {
