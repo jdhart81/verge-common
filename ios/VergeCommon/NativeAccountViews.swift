@@ -1,4 +1,6 @@
 import SwiftUI
+import UIKit
+import UniformTypeIdentifiers
 
 private enum AccountFormMode: String, CaseIterable, Identifiable {
     case login = "Sign in", register = "Create account", recover = "Recover account"
@@ -45,7 +47,9 @@ struct NativeSignInForm: View {
                 Link("Read the Privacy policy", destination: CommunityService.page("privacy"))
             }
             if mode == .recover {
-                SecureField("Saved recovery code", text: $recoveryCode).textInputAutocapitalization(.never).autocorrectionDisabled().disabled(account.loading)
+                // Not a SecureField: with a second one on the page iOS offers to fill a new password in it and does not take what is typed.
+                // The code works once and is long, so it also has to be visible to be checked.
+                TextField("Saved recovery code", text: $recoveryCode).font(.system(.body, design: .monospaced)).textContentType(.oneTimeCode).keyboardType(.asciiCapable).privacySensitive().textInputAutocapitalization(.never).autocorrectionDisabled().disabled(account.loading)
                 Text("Recovery replaces your password and recovery code and signs out existing sessions and devices. You’ll need to save the new recovery code.").font(.caption).foregroundStyle(.secondary)
             }
             SecureField(mode == .recover ? "New password" : "Password", text: $password)
@@ -57,6 +61,9 @@ struct NativeSignInForm: View {
             if mode != .login {
                 Text("Use 12–128 characters. Save your password and the recovery code shown next in a password manager. There is no email password reset.").font(.caption).foregroundStyle(.secondary)
             }
+            // Beside the button, so the reason is seen without scrolling.
+            if account.loading { ProgressView("Working…") }
+            if let message = account.message { Text(message).foregroundStyle(.red) }
             Button(mode == .register ? "Agree and create account" : mode.rawValue) {
                 submit()
             }.disabled(!ready)
@@ -65,7 +72,7 @@ struct NativeSignInForm: View {
         Section {
             DisclosureGroup("Advanced: use a device token") {
                 Text("If you already created an app:read or app:write token in your website account, you can connect it here.").font(.caption)
-                SecureField("Personal device token", text: $pastedToken).textInputAutocapitalization(.never).autocorrectionDisabled().disabled(account.loading)
+                SecureField("Personal device token", text: $pastedToken).textContentType(.oneTimeCode).textInputAutocapitalization(.never).autocorrectionDisabled().disabled(account.loading)
                 Button("Connect device token") {
                     let input = pastedToken; pastedToken = ""
                     Task { await account.connect(input) }
@@ -83,12 +90,19 @@ struct RecoveryCodeNotice: View {
     @Environment(\.scenePhase) private var scenePhase
     let session: NativeAccountSession
     @State private var saved = false
+    @State private var copied = false
     var body: some View {
         Section("Save your recovery code") {
             Text("Your account is ready, \(session.user.displayName). Before continuing, save this code somewhere private, such as a password manager.")
             if scenePhase == .active {
-                Text(session.recoveryCode ?? "").font(.system(.body, design: .monospaced))
-                    .textSelection(.enabled).privacySensitive().accessibilityLabel("Recovery code: \(session.recoveryCode ?? "")")
+                Text(session.readableRecoveryCode).font(.system(.body, design: .monospaced))
+                    .textSelection(.enabled).privacySensitive().accessibilityLabel("Recovery code: \(session.readableRecoveryCode)")
+                // Stays on this device and leaves the clipboard after ten minutes.
+                Button(copied ? "Code copied" : "Copy code") {
+                    UIPasteboard.general.setItems([[UTType.utf8PlainText.identifier: session.recoveryCode ?? ""]], options: [.localOnly: true, .expirationDate: Date().addingTimeInterval(600)])
+                    copied = true
+                }
+                Text("If you write it down, capital and small letters matter. The spaces are only there to make it easier to read.").font(.caption).foregroundStyle(.secondary)
             } else { Text("Recovery code hidden while the app is inactive.") }
             Text("This code is shown only now. It lets you replace a forgotten password. If you recovered your account, it replaces your previous code. Keep it secret.").font(.caption).foregroundStyle(.secondary)
             Toggle("I have saved my recovery code", isOn: $saved)

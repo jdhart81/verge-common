@@ -1,11 +1,16 @@
 package org.vergecommon.app
 
 import android.graphics.Bitmap
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.*
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import androidx.lifecycle.ViewModelProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import java.io.File
+import java.net.HttpURLConnection
+import java.net.URL
 import java.util.UUID
 import org.junit.Assume.assumeTrue
 import org.junit.Before
@@ -14,6 +19,8 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.junit.runners.MethodSorters
+import org.json.JSONObject
+import org.vergecommon.app.ui.EvidenceFormScreen
 
 /**
  * Walks the app as a person would, against a local test server filled by
@@ -114,4 +121,113 @@ class JourneyTest {
         press("Permanently delete account"); see("Your online account has been deleted", 30_000)
     }
     @Test fun d_support() { tab("Support"); see("Journal backup"); picture("7-support") }
+
+    // --- Awkward cases. These need scripts/mobile-fault-proxy.mjs and the sample co-op's details. ---
+
+    private fun argument(name: String) = arguments.getString(name).orEmpty().also { assumeTrue("Needs $name", it.isNotEmpty()) }
+    private fun http(address: String, token: String? = null, body: String? = null): JSONObject {
+        val connection = URL(address).openConnection() as HttpURLConnection
+        connection.setRequestProperty("Origin", BuildConfig.ORIGIN)
+        token?.let { connection.setRequestProperty("Authorization", "Bearer $it") }
+        if (body != null) { connection.requestMethod = "POST"; connection.doOutput = true; connection.setRequestProperty("Content-Type", "application/json"); connection.outputStream.use { it.write(body.encodeToByteArray()) } }
+        val stream = if (connection.responseCode < 400) connection.inputStream else connection.errorStream
+        val text = stream?.use { it.readBytes().decodeToString() }.orEmpty()
+        return if (text.startsWith("{")) JSONObject(text) else JSONObject()
+    }
+    private fun relay(mode: String) { http("http://127.0.0.1:3199/$mode", body = "") }
+    private fun coop() = http("${BuildConfig.ORIGIN}/api/workspaces?id=${argument("coopId")}", argument("steward"))
+    private fun act(op: String, payload: JSONObject) {
+        val body = JSONObject().put("id", argument("coopId")).put("version", coop().getInt("version")).put("op", op).put("payload", payload).put("requestId", UUID.randomUUID().toString())
+        val answer = http("${BuildConfig.ORIGIN}/api/workspaces", argument("steward"), body.toString()); check(!answer.has("error")) { "$op: $answer" }
+    }
+    private fun list(name: String) = coop().getJSONObject("state").optJSONArray(name).let { found -> (0 until (found?.length() ?: 0)).map { found!!.getJSONObject(it) } }
+    private fun copies(text: String) = list("updates").count { it.optString("text") == text }
+    private fun shows(text: String) = app.onAllNodesWithText(text, substring = true).fetchSemanticsNodes().isNotEmpty()
+    private fun signIn() {
+        tab("My co-ops")
+        if (shows("Join your conservation community").not() && shows("Your co-ops")) return
+        type("Username", argument("username")); type("Password", argument("password")); press("Sign in"); see("Your co-ops")
+    }
+    private fun openCoop() { see("Open Cedar Brook Woods"); press("Open Cedar Brook Woods"); see("Your role") }
+    private fun signOut() { tab("My co-ops"); tab("My co-ops"); press("Sign out"); see("Join your conservation community") }
+
+    @Test fun e_anAccountIsRecoveredThenDeleted() {
+        argument("steward")
+        val name = "device_${UUID.randomUUID().toString().take(8)}"
+        val first = UUID.randomUUID().toString()
+        val second = UUID.randomUUID().toString()
+        tab("My co-ops"); choose("Account action", "Create account"); type("Username", name); type("Display name", "Device test"); type("Password", "short")
+        press("Agree and create account"); see("Use a password of 12 to 128 characters")
+        type("Password", first); press("Agree and create account"); see("Save your recovery code")
+        val pattern = Regex("^([A-Za-z0-9_-]{4} ){10}[A-Za-z0-9_-]{3}$")
+        fun code() = app.onAllNodes(SemanticsMatcher("a recovery code") { node -> node.config.getOrNull(SemanticsProperties.Text)?.any { pattern.matches(it.text) } == true }).onFirst().fetchSemanticsNode().config[SemanticsProperties.Text].first().text
+        val saved = code(); press("Copy code"); see("Code copied")
+        press("I have saved my recovery code"); press("Continue to my co-ops"); see("No co-ops to show"); press("Sign out"); see("Join your conservation community")
+        type("Username", name); type("Password", "not-the-password-1"); press("Sign in"); reveal("Username or password is incorrect")
+        choose("Account action", "Recover account"); type("Saved recovery code", saved); type("New password", second); press("Recover account"); see("Save your recovery code")
+        check(code() != saved) { "Recovery must replace the code" }
+        press("I have saved my recovery code"); press("Continue to my co-ops"); see("No co-ops to show")
+        press("Delete account"); type("Current password", first); type("Type DELETE", "DELETE"); press("Permanently delete account"); reveal("incorrect")
+        type("Current password", second); press("Permanently delete account"); see("Your online account has been deleted", 30_000)
+    }
+    @Test fun f_aRefusedPostCanBeCorrected() {
+        argument("steward"); signIn(); openCoop(); press("Post an update to members")
+        type("Your update", "You are worthless"); press("Post to members"); see("Remove threats or personal attacks"); picture("30-refused")
+        app.onAllNodes(hasText("Your update") and hasSetTextAction()).onFirst().assertIsEnabled().performTextClearance()
+        val kind = "Thank you all ${UUID.randomUUID().toString().take(4)}"
+        type("Your update", kind); press("Post to members"); see("Post an update to members"); reveal(kind); check(copies(kind) == 1); signOut()
+    }
+    @Test fun g_aLostReplyNeverPostsTwice() {
+        argument("steward"); signIn(); openCoop(); press("Post an update to members")
+        val update = "Bridge walked ${UUID.randomUUID().toString().take(4)}"
+        type("Your update", update); relay("lose-reply"); press("Post to members"); see("Your change may have arrived", 40_000); picture("31-lost-reply"); check(copies(update) == 1)
+        press("Retry the same update"); see("Post an update to members"); reveal(update); check(copies(update) == 1); signOut()
+    }
+    @Test fun h_withNoConnection() {
+        argument("steward"); signIn(); see("Cedar Brook Woods")
+        relay("down")
+        try {
+            press("Refresh"); reveal("Couldn’t reach the community service"); picture("32-offline-list")
+            check(!shows("No co-ops to show")) { "Offline must not read as having no co-ops" }; reveal("Cedar Brook Woods")
+            tab("Journal"); press("Add observation"); type("Place name", "Offline spot"); type("Method, sampling locations and units", "Walked"); type("Findings, measurements and uncertainty", "Works without a connection")
+            press("Save on this device"); reveal("Offline spot")
+        } finally { relay("normal") }
+        tab("My co-ops"); press("Refresh"); app.waitUntil(20_000) { !shows("Couldn’t reach the community service") }; signOut()
+    }
+    @Test fun i_blockReportAndUnblock() {
+        argument("steward"); signIn(); openCoop(); press("Report update by Theo"); type("Describe the concern", "Synthetic report from the device test"); press("Report update"); see("Your report was saved for the co-op stewards"); press("Done")
+        press("Block a member ▾"); press("Block Theo"); see("Block Theo in Cedar Brook Woods?"); press("Block member"); see("This member is blocked"); press("Done")
+        app.waitForIdle(); check(app.onAllNodes(hasScrollToNodeAction()).onFirst().let { list -> runCatching { list.performScrollToNode(hasText("Two hemlocks came down", substring = true)) }.isFailure }) { "A blocked member's update is still shown" }
+        press("Unblock Theo"); press("Unblock member"); see("Your block has been removed"); press("Done"); reveal("Two hemlocks came down"); signOut()
+    }
+    @Test fun j_aPhotoGoesToReview() {
+        argument("steward"); signIn(); openCoop(); press("Prepare a photo or evidence file"); reveal("Still needed: project, title"); choose("Project", "Brookside corridor")
+        // The system photo picker belongs to Android, so the prepared copy is handed to the form directly.
+        val picture = Bitmap.createBitmap(1200, 900, Bitmap.Config.ARGB_8888).run { java.io.ByteArrayOutputStream().also { compress(Bitmap.CompressFormat.JPEG, 90, it) }.toByteArray() }
+        app.runOnUiThread {
+            val stores = ViewModelProvider(app.activity)[AppModel::class.java].stores
+            (stores.navigator.top as EvidenceFormScreen).prepared = EvidencePreparation.image(picture)
+        }
+        type("Title", "Crossing photo"); type("Method", "Phone photo"); type("Period covered", "December 2026"); type("Notes for the steward", "Synthetic")
+        press("Save to private queue"); see("Saved locally"); press("Send evidence for review"); see("Submitted for steward review", 40_000); picture("53-sent")
+        check(list("evidence").count { it.optString("title") == "Crossing photo" } == 1); signOut()
+    }
+    @Test fun k_findHideAndShowACoop() {
+        type("Name, region or conservation interest", "Mill Pond"); see("Mill Pond Stewards"); app.waitUntil(15_000) { !shows("North Ridge Commons") }
+        press("Open Mill Pond Stewards"); press("Hide this co-op on this device"); app.onNode(hasText("Hide co-op") and hasClickAction()).performClick(); see("The loaded co-ops are hidden")
+        press("Hidden co-ops on this device"); press("Show Mill Pond Stewards in Discover"); see("No co-ops hidden"); app.onNodeWithContentDescription("Back").performClick(); reveal("Open Mill Pond Stewards")
+    }
+    @Test fun l_leavingANoteAsksFirst() {
+        tab("Journal"); press("Add observation"); press("Save on this device"); see("Still needed: the place name"); picture("70-empty-note"); type("Place name", "Unsaved"); app.onNodeWithContentDescription("Back").performClick(); see("have not been saved"); picture("71-leave-note")
+    }
+    @Test fun m_losingAccess() {
+        argument("steward"); signIn(); openCoop()
+        val rowan = list("members").first { it.optString("name") == "Rowan" }.getString("id")
+        act("member_status", JSONObject().put("id", rowan).put("status", "removed"))
+        try {
+            press("Post an update to members"); type("Your update", "After removal"); press("Post to members"); Thread.sleep(3000); picture("80-removed-post"); check(copies("After removal") == 0)
+            app.onNodeWithContentDescription("Back").performClick(); app.waitForIdle(); press("Refresh co-op"); see("Your membership is"); picture("81-removed"); check(!shows("Post an update to members"))
+        } finally { act("member_status", JSONObject().put("id", rowan).put("status", "active")) }
+        signOut()
+    }
 }

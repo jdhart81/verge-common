@@ -25,6 +25,8 @@ cd android
   -Pandroid.testInstrumentationRunnerArguments.password=<member password>
 ```
 
+The awkward cases (a lost reply, no connection, a refused post, lost access) also need the server on port 3110 with `scripts/mobile-fault-proxy.mjs` in front of it on 3100, `adb reverse tcp:3199 tcp:3199`, and two more arguments from `/tmp/demo.json`: `steward` (the steward's token) and `coopId`. Without them those tests are skipped.
+
 Only a debug build accepts `vergeOrigin`, and only a `127.0.0.1` address. A release build talks to `https://vergecommon.com` over HTTPS and nothing else. Self-hosters change `ORIGIN` in `app/build.gradle.kts`.
 
 ## Release bundle

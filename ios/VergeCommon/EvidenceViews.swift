@@ -132,6 +132,7 @@ struct EvidenceComposer: View {
     @Environment(\.dismiss) private var dismiss
     let workspace: WorkspaceView
     let ownerID: String
+    var saved: (UUID) -> Void = { _ in }
     @State private var projectID = ""
     @State private var title = ""
     @State private var method = ""
@@ -156,7 +157,7 @@ struct EvidenceComposer: View {
                 Section("Evidence details") {
                     TextField("Title", text: $title); TextField("Method", text: $method)
                     TextField("Period covered", text: $period)
-                    TextField("Notes for the steward", text: $notes, axis: .vertical).lineLimit(3...8)
+                    TextField("Notes for the steward", text: $notes, axis: .vertical).accessibilityLabel("Notes for the steward").lineLimit(3...8)
                     Text("Title up to 160 characters, method 200, period 80 and notes 2,000. All fields are required.").font(.caption).foregroundStyle(.secondary)
                 }
                 Section("Choose an existing file") {
@@ -173,7 +174,8 @@ struct EvidenceComposer: View {
                     }
                 }
                 if let message { Text(message).foregroundStyle(.red) }
-                Button("Save to private queue") { save() }.disabled(preparing || prepared == nil || projectID.isEmpty || queue.busy)
+                if !missing.isEmpty { Text("Still needed: \(missing.joined(separator: ", ")).").font(.subheadline).foregroundStyle(.secondary) }
+                Button("Save to private queue") { save() }.disabled(preparing || !missing.isEmpty || queue.busy)
             }.disabled(preparing)
                 .navigationTitle("Prepare evidence")
                 .toolbar { ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() }.disabled(preparing) } }
@@ -196,12 +198,21 @@ struct EvidenceComposer: View {
                 .onChange(of: account.sessionID) { _, _ in dismiss() }
         }
     }
+    /// What is blank or too long, in the order of the form.
+    private var missing: [String] {
+        var needed = projectID.isEmpty ? ["project"] : []
+        for (name, text, limit) in [("title", title, 160), ("method", method, 200), ("period covered", period, 80), ("notes", notes, 2000)] {
+            let trimmed = text.trimmingCharacters(in: .whitespacesAndNewlines)
+            if trimmed.isEmpty { needed.append(name) } else if trimmed.utf16.count > limit { needed.append("a shorter \(name)") }
+        }
+        return prepared == nil ? needed + ["a photo or file"] : needed
+    }
     private func save() {
         do {
             guard account.userID == ownerID, account.connected else { throw EvidenceQueueError.owner }
             guard let prepared, let project = workspace.state.projects.first(where: { $0.id == projectID }) else { throw EvidenceQueueError.invalid }
-            try queue.save(EvidenceItem(ownerID: ownerID, workspace: workspace, project: project, title: title, method: method, period: period, notes: notes, filename: prepared.filename, contentType: prepared.contentType, bytes: prepared.bytes))
-            dismiss()
+            let item = try EvidenceItem(ownerID: ownerID, workspace: workspace, project: project, title: title, method: method, period: period, notes: notes, filename: prepared.filename, contentType: prepared.contentType, bytes: prepared.bytes)
+            try queue.save(item); dismiss(); saved(item.id)
         } catch { message = error.localizedDescription }
     }
 }

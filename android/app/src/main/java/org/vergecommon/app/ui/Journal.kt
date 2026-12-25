@@ -77,7 +77,7 @@ class DraftScreen(draft: FieldDraft) : Screen("Field observation") {
         section("Optional reference") { Field(draft.reference, { screen.draft = screen.draft.copy(reference = it) }, "https://…", keyboard = KeyboardType.Uri, capitals = KeyboardCapitalization.None) }
         section {
             screen.message?.let { Problem(it) }
-            Primary("Save on this device") { try { stores.journal.save(screen.draft); stores.navigator.close(screen) } catch (error: VergeException) { screen.message = error.message } }
+            Primary("Save on this device") { val missing = screen.draft.missing; if (missing != null) screen.message = missing else try { stores.journal.save(screen.draft); stores.navigator.close(screen) } catch (error: VergeException) { screen.message = error.message } }
             Note("A co-op steward must review any observation you submit.")
         }
     }

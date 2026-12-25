@@ -36,6 +36,9 @@ class DraftException(val kind: Kind) : VergeException(kind.text) {
         LocalDate.parse(date).takeIf { it.year in 1..9999 }?.atStartOfDay(zone)?.toInstant()
     } catch (_: DateTimeException) { null }
 
+    /** What a new note still lacks, in the order of the form. */
+    val missing: String? get() = listOf("the place name" to place, "how you checked" to method, "what you found" to finding).filter { it.second.isBlank() }
+        .takeIf { it.isNotEmpty() }?.joinToString(", ", "Not saved yet. Still needed: ", ".") { it.first }
     fun validated(): FieldDraft {
         val zoneIsKnown = timeZone == null || try { ZoneId.of(timeZone); true } catch (_: DateTimeException) { false }
         if (!isUuid(id) || !place.isWithin(200) || !method.isWithin(1000) || !finding.isWithin(2000) ||

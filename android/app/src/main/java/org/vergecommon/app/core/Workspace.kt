@@ -65,6 +65,8 @@ class WorkspaceException(val kind: Kind, message: String) : VergeException(messa
         fun oversized() = WorkspaceException(Kind.Oversized, "This co-op is too large to load on this device. Open it on the website.")
         fun unavailable() = WorkspaceException(Kind.Unavailable, "Couldn’t reach the community service. Your change may have arrived. Keep this form open and retry to check it safely.")
         fun rejected(message: String) = WorkspaceException(Kind.Rejected, message)
+        /** For a refresh, which changes nothing: an unanswered one leaves nothing in doubt. */
+        fun readMessage(error: VergeException) = if ((error as? WorkspaceException)?.kind == Kind.Unavailable) "Couldn’t reach the community service. Check your connection and try again." else error.message
     }
 }
 

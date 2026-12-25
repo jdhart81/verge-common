@@ -11,7 +11,10 @@ import kotlinx.serialization.json.JsonPrimitive
 enum class AccountAction(val path: String) { Login("login"), Register("register"), Recover("recover"), Logout("logout"), Delete("delete") }
 
 @Serializable data class AccountUser(val id: String, val username: String, val displayName: String)
-@Serializable class AccountSession(val user: AccountUser, val token: String, val expiresAt: Double, val recoveryCode: String? = null)
+@Serializable class AccountSession(val user: AccountUser, val token: String, val expiresAt: Double, val recoveryCode: String? = null) {
+    /** The code in groups of four, so it can be written down correctly. The spaces are ignored when it is entered. */
+    val readableRecoveryCode get() = recoveryCode.orEmpty().chunked(4).joinToString(" ")
+}
 @Serializable class AccountCompletion(val ok: Boolean, val deleted: Boolean? = null)
 @Serializable class AccountIdentity(val user: AccountUser)
 
@@ -62,7 +65,7 @@ class AccountClient(private val service: Service) {
             payload["acceptTerms"] = "yes"
         }
         if (action == AccountAction.Recover) {
-            val code = recoveryCode.trim()
+            val code = recoveryCode.trim().replace(" ", "")
             if (code.length !in 20..256 || !code.all { it.code in 33..126 }) throw AccountException("Enter the recovery code you saved when creating or recovering your account.")
             payload["recoveryCode"] = code
         }

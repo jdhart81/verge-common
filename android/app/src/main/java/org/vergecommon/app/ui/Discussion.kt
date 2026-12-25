@@ -23,7 +23,7 @@ private suspend fun AppStores.refresh(screen: DiscussionScreen) {
     catch (error: VergeException) {
         if (account.session == session) {
             if (error is WorkspaceException && error.requiresAccessRefresh) accessLost(screen.workspaceId)
-            screen.workspace = null; screen.message = error.message
+            screen.workspace = null; screen.message = WorkspaceException.readMessage(error)
         }
     } finally { screen.loading = false }
 }

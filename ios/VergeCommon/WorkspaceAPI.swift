@@ -157,6 +157,13 @@ enum WorkspaceError: Error, LocalizedError {
     var requiresAccessRefresh: Bool {
         switch self { case .unauthorized, .denied, .inactive: return true; default: return false }
     }
+    /// The service answered and refused. It says nothing about an earlier unanswered attempt.
+    var isDefiniteRefusal: Bool { if case .rejected = self { return true }; return requiresAccessRefresh }
+    /// For a refresh, which changes nothing: an unanswered one leaves nothing in doubt.
+    static func readMessage(_ error: Error) -> String {
+        if case .unavailable? = error as? WorkspaceError { return "Couldn’t reach the community service. Check your connection and try again." }
+        return error.localizedDescription
+    }
     var errorDescription: String? {
         switch self {
         case .unauthorized: return "Your sign-in is missing, expired or revoked. Sign out or remove the saved sign-in in My co-ops, then sign in again."

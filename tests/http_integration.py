@@ -31,8 +31,14 @@ code,public=call('/api/network?id='+id);assert code==404,(code,public)
 project=result['state']['projects'][0]['id']
 commands=[{'id':id,'version':1,'op':'create_task','requestId':str(uuid.uuid4()),'payload':{'projectId':project,'title':'Concurrent task '+str(i)}} for i in range(2)]
 with concurrent.futures.ThreadPoolExecutor(max_workers=2) as pool: outcomes=list(pool.map(lambda c:call('/api/workspaces',c),commands))
+# Two neighbors add an action at once: both are kept (CR1 in server/workspaces.ts).
+assert [c for c,_ in outcomes]==[200,200],outcomes
+code,current=call('/api/workspaces?id='+id);assert len(current['state']['tasks'])==2 and current['version']==3
+# Other commands still need the latest version, and only one of two at once is saved.
+commands=[{'id':id,'version':3,'op':'create_project','requestId':str(uuid.uuid4()),'payload':{'name':'Concurrent project '+str(i),'region':'Test area','summary':'Test project','kind':'ecohedge'}} for i in range(2)]
+with concurrent.futures.ThreadPoolExecutor(max_workers=2) as pool: outcomes=list(pool.map(lambda c:call('/api/workspaces',c),commands))
 assert sorted(c for c,_ in outcomes)==[200,409],outcomes
-code,current=call('/api/workspaces?id='+id);assert len(current['state']['tasks'])==1
+code,current=call('/api/workspaces?id='+id);assert len(current['state']['projects'])==2
 assert current['state']['audit'][-1]['hash'] and current['state']['audit'][-1]['previousHash']
 # Community records survive reloads and hide meeting instructions from discovery.
 import time

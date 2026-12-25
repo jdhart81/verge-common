@@ -336,4 +336,19 @@ class CoreTest {
         assertEquals("", WorkspaceCommand.postUpdate("", "Hello", workspace).payload.getValue("projectId").content)
         refuses<WorkspaceException> { WorkspaceCommand.postUpdate("nowhere", "Hello", workspace) }
     }
+    @Test fun aNewNoteSaysWhatItLacks() {
+        val draft = FieldDraft("a", " ", "2026-12-25", "", "Seep")
+        assertEquals("Not saved yet. Still needed: the place name, how you checked.", draft.missing)
+        assertNull(draft.copy(place = "Lower crossing", method = "Walked").missing)
+    }
+    @Test fun aRefreshThatFailsLeavesNothingInDoubt() {
+        assertFalse(WorkspaceException.readMessage(WorkspaceException.unavailable()).orEmpty().contains("may have arrived"))
+        assertTrue(WorkspaceException.rejected("No").isDefiniteRefusal); assertFalse(WorkspaceException.unavailable().isDefiniteRefusal)
+    }
+    @Test fun theRecoveryCodeIsShownInGroupsAndEnteredWithOrWithoutThem() {
+        val session = AccountSession(AccountUser("u", "alex", "Alex"), TOKEN, 0.0, "abcd-fghIJ")
+        assertEquals("abcd -fgh IJ", session.readableRecoveryCode)
+        val sent = AccountClient(service).request(AccountAction.Recover, "alex", password = "a long password", recoveryCode = " abcd efgh ijkl mnop qrst ")
+        assertTrue(sent.body!!.decodeToString().contains("\"abcdefghijklmnopqrst\""))
+    }
 }

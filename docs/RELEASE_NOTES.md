@@ -1,3 +1,18 @@
+## Unreleased — end-to-end test of the apps
+
+Both phone apps were walked function by function against a private copy, with refused requests, lost replies, no connection and lost access. What that found is fixed:
+
+- **Fixed: the iPhone showed a recovery code with a hyphen that is not in it.** iOS hyphenated the code at the line break, so a code copied by hand would not have worked. Both apps now show it in groups of four with a Copy button, and the service ignores spaces when a code is entered.
+- **Fixed: the recovery code box.** An iPhone treated the hidden box as a new password, offered to fill it and did not take what was typed. The code is now visible as it is typed, in both apps and on the website, so all 43 characters can be checked. After recovering, the new code is at the top of the page instead of scrolled out of sight.
+- **A refused post is no longer a dead end.** A first attempt the service refuses unlocks the text so it can be corrected. After an unanswered attempt the exact retry is still kept.
+- **No connection no longer reads as "no co-ops".** The last list and co-op stay on screen with the reason. Losing access still clears them.
+- **iPhone:** co-ops come first in My co-ops; an unsaved note asks before it is thrown away; a note that cannot be saved says why where it can be seen; long text boxes keep their name for VoiceOver; going back from a discussion returns to the post.
+- **Both phones:** search results and connection problems come first in Discover, and the reason an account could not be made or a sign-in failed sits beside the button. A failed refresh no longer says a change may have arrived.
+- **Photos and files:** the form lists what is still needed instead of calling the file unreadable, and saving opens the prepared item.
+- **Fewer "a neighbor changed this co-op" stops.** A new action, event or piece of evidence, and blocking or unblocking someone, are saved even if a neighbor saved first, like posts and replies already were (CR1 in `server/workspaces.ts`).
+
+`scripts/mobile-fault-proxy.mjs` loses the connection on request for the device tests.
+
 ## The co-op map in the phone apps (merged 25 December 2026, commit `0612dad`; not in a store yet)
 
 - The iPhone and Android apps draw the co-op map: your land, land a neighbor chose to show, the reviewed corridor and a count of the rest. It is drawn on the phone from what the member already receives; the server is unchanged. The website, iPhone and Android tests share one example file (`scripts/coop-map-fixture.mjs`), so the three stay the same.

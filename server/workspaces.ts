@@ -93,7 +93,8 @@ async function hash(value: string) {
   ).join('');
 }
 // Commands that only add the sender's own new record: an update, a comment, an RSVP, a report,
-// a parcel of their own, a vote on a frozen proposal. A stale view cannot mislead them, so they
+// a parcel of their own, a vote on a frozen proposal, a new action, event or piece of evidence,
+// a block of their own. A stale view cannot mislead them, so they
 // are applied to the co-op as it stands instead of failing because a neighbour saved first.
 //   CR1 Every other command still needs the version the sender saw: reviews, approvals, roles,
 //       consent, layers, plans, money and anything that changes or judges an existing record.
@@ -108,8 +109,13 @@ export const STALE_VIEW_SAFE_OPS = new Set([
   'report_content',
   'record_parcel',
   'vote',
+  'create_task',
+  'create_event',
+  'submit_evidence',
+  'block_member',
+  'unblock_member',
 ]);
-const CONFLICT = 'Someone updated this co-op. Refresh before saving your change.';
+const CONFLICT = 'A neighbor changed this co-op while you were writing. Check the latest version, then save again.';
 //   CR4 Saves to one co-op run one after another in this process. Without the queue, members
 //       saving at the same moment each read, apply and hash the whole record and all but one
 //       lose the compare-and-swap and start again: measured, 30 simultaneous posts took 17 s.

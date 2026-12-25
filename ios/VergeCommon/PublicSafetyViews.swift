@@ -108,7 +108,7 @@ struct SafetyReportForm: View {
                             Text("Access or stewardship").tag("access")
                             Text("Other").tag("other")
                         }.disabled(pending != nil)
-                        TextField("Describe what happened and where", text: $reason, axis: .vertical)
+                        TextField("Describe what happened and where", text: $reason, axis: .vertical).accessibilityLabel("Describe what happened and where")
                             .lineLimit(6...14).disabled(pending != nil)
                         Text("20–4,000 characters. Include enough context to locate the concern. Do not include passwords, recovery codes, unnecessary personal details or emergency requests.").font(.caption).foregroundStyle(.secondary)
                     }
