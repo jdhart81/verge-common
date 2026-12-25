@@ -1,3 +1,7 @@
+## Unreleased — a sign-in that ran out of time says so
+
+- Someone who took too long on Google's or Apple's screen landed on the home page with no message. They now return to the sign-in page, which says it took too long, that nothing was changed, and to try again.
+
 ## Something to do before the neighbors arrive (website part deployed 25 December 2026, 22:37 UTC, commit `112f2df`; the apps are not in a store yet)
 
 Most places have no co-op yet, and new co-ops have nothing in them. The phone apps no longer depend on that:
