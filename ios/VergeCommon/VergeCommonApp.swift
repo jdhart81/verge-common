@@ -54,15 +54,13 @@ struct JournalHome: View {
     @State private var removing: FieldDraft?
     @State private var export = DraftDocument()
     @State private var exporting = false
-    @State private var importing = false
-    @State private var removingAll = false
     @State private var exportName = "verge-field-draft"
-    @State private var reporting = false
     // Named tabs keep a person where they are when a sign-in rebuilds My co-ops.
     @EnvironmentObject private var place: AppPlace
     var body: some View {
         TabView(selection: $place.tab) {
             HomeView().tabItem { Label("Home", systemImage: "house") }.tag(AppPlace.Tab.home)
+            LandMapTab().tabItem { Label("Map", systemImage: "map") }.tag(AppPlace.Tab.map)
             CommunityDiscovery().tabItem { Label("Discover", systemImage: "globe") }.tag(AppPlace.Tab.discover)
             MyCoops().tabItem { Label("My co-ops", systemImage: "person.3") }.tag(AppPlace.Tab.coops)
             NavigationStack {
@@ -95,7 +93,7 @@ struct JournalHome: View {
                     }
                 }
                 .navigationTitle("Field journal")
-                .toolbar { Button { editor = FieldDraft(place: "", date: Self.today, method: "", finding: "") } label: { Label("Add observation", systemImage: "plus") } }
+                .toolbar { SupportButton(); Button { editor = FieldDraft(place: "", date: Self.today, method: "", finding: "") } label: { Label("Add observation", systemImage: "plus") } }
                 .sheet(item: $editor) { draft in DraftEditor(draft: draft) }
                 .confirmationDialog("Delete this local draft? Export a copy first if you need to keep it.", isPresented: Binding(get: { removing != nil }, set: { if !$0 { removing = nil } }), titleVisibility: .visible) {
                     Button("Delete draft", role: .destructive) {
@@ -104,47 +102,70 @@ struct JournalHome: View {
                     }
                 }
             }.tabItem { Label("Journal", systemImage: "leaf") }.tag(AppPlace.Tab.journal)
-            NavigationStack {
-                List {
-                    Section("Your community") {
-                        Link("Discover conservation co-ops", destination: CommunityService.page("network/"))
-                        Link("Open my co-op workspace", destination: CommunityService.page("workspace/"))
-                        Text("Opens your browser. Sign-in and the site’s access rules apply. Sign in from My co-ops to participate directly in the app.").font(.subheadline).foregroundStyle(.secondary)
-                    }
-                    Section("Submit a field draft") {
-                        Text("In My co-ops, open a co-op and choose Submit a field journal draft. Select the draft and reviewed parcel, check the details, then explicitly submit for steward review.")
-                        Text("You can also use the manual export workflow:").font(.subheadline)
-                        Text("1. Swipe a journal entry and choose Export. Save the JSON file somewhere private.")
-                        Text("2. Open your co-op’s Monitoring page in the browser and select the correct parcel.")
-                        Text("3. Import the draft, check its details, then save the observation for steward review.")
-                        Text("Exporting does not submit an observation or verify a conservation outcome.").foregroundStyle(.secondary)
-                    }
-                    Section("Journal backup") {
-                        Button("Export all drafts") {
-                            do { export = DraftDocument(data: try store.backup()); exportName = "verge-journal-backup"; exporting = true }
-                            catch { store.error = error.localizedDescription }
-                        }
-                        Button("Import journal backup") { importing = true }
-                        Button("Reload journal") { store.reload() }
-                        Button("Delete all local drafts", role: .destructive) { removingAll = true }.disabled(store.drafts.isEmpty)
-                        Text("Import adds missing notes and skips identical copies. Conflicting edits cancel the import. Store backups privately; they contain all your field notes.").font(.subheadline).foregroundStyle(.secondary)
-                    }
-                    Section("Your records") {
-                        Text("Drafts stay in this app’s storage until you export or delete them. Your device backup settings may include this storage. Removing the app may remove its drafts. Exported copies are controlled by the destination you choose.")
-                        Text("This app does not read your location and has no analytics or advertising identifiers. Posts, replies, reports, photos, files and observations are sent only when you confirm them. Nothing uploads in the background.")
-                        Link("Privacy and your records", destination: CommunityService.page("privacy/"))
-                        Link("Support and safety", destination: CommunityService.page("support/"))
-                        Button("Report a concern to the project operator") { reporting = true }
-                        NavigationLink("Report receipts") { SafetyReportHistory() }
-                        Link("Manage website account", destination: CommunityService.page("account"))
-                        Link("Open-source project", destination: URL(string: "https://github.com/jdhart81/verge-common")!)
-                    }
-                }.navigationTitle("Support & tools")
-            }.tabItem { Label("Support", systemImage: "gearshape") }.tag(AppPlace.Tab.support)
         }
                 .fileExporter(isPresented: $exporting, document: export, contentType: .json, defaultFilename: exportName) { result in
                     if case .failure(let error) = result { store.error = error.localizedDescription }
                 }
+        .alert("Journal", isPresented: Binding(get: { store.error != nil && !place.supporting }, set: { if !$0 { store.error = nil } })) { Button("OK") { store.error = nil } } message: { Text(store.error ?? "") }
+        .sheet(isPresented: $place.supporting) { SupportView() }
+    }
+    static var today: String { FieldDraft.today() }
+}
+/// Help, journal backup and records, from the button at the top of every tab.
+struct SupportButton: ToolbarContent {
+    @EnvironmentObject private var place: AppPlace
+    var body: some ToolbarContent { ToolbarItem(placement: .topBarLeading) { Button { place.supporting = true } label: { Label("Support", systemImage: "questionmark.circle") } } }
+}
+struct SupportView: View {
+    @EnvironmentObject var store: JournalStore
+    @Environment(\.dismiss) private var dismiss
+    @State private var export = DraftDocument()
+    @State private var exporting = false
+    @State private var importing = false
+    @State private var removingAll = false
+    @State private var exportName = "verge-journal-backup"
+    @State private var reporting = false
+    var body: some View {
+        NavigationStack {
+            List {
+                Section("Your community") {
+                    Link("Discover conservation co-ops", destination: CommunityService.page("network/"))
+                    Link("Open my co-op workspace", destination: CommunityService.page("workspace/"))
+                    Text("Opens your browser. Sign-in and the site’s access rules apply. Sign in from My co-ops to participate directly in the app.").font(.subheadline).foregroundStyle(.secondary)
+                }
+                Section("Submit a field draft") {
+                    Text("In My co-ops, open a co-op and choose Submit a field journal draft. Select the draft and reviewed parcel, check the details, then explicitly submit for steward review.")
+                    Text("You can also use the manual export workflow:").font(.subheadline)
+                    Text("1. Swipe a journal entry and choose Export. Save the JSON file somewhere private.")
+                    Text("2. Open your co-op’s Monitoring page in the browser and select the correct parcel.")
+                    Text("3. Import the draft, check its details, then save the observation for steward review.")
+                    Text("Exporting does not submit an observation or verify a conservation outcome.").foregroundStyle(.secondary)
+                }
+                Section("Journal backup") {
+                    Button("Export all drafts") {
+                        do { export = DraftDocument(data: try store.backup()); exportName = "verge-journal-backup"; exporting = true }
+                        catch { store.error = error.localizedDescription }
+                    }
+                    Button("Import journal backup") { importing = true }
+                    Button("Reload journal") { store.reload() }
+                    Button("Delete all local drafts", role: .destructive) { removingAll = true }.disabled(store.drafts.isEmpty)
+                    Text("Import adds missing notes and skips identical copies. Conflicting edits cancel the import. Store backups privately; they contain all your field notes.").font(.subheadline).foregroundStyle(.secondary)
+                }
+                Section("Your records") {
+                    Text("Drafts stay in this app’s storage until you export or delete them. Your device backup settings may include this storage. Removing the app may remove its drafts. Exported copies are controlled by the destination you choose.")
+                    Text("The map uses your position only while you ask it to; the position itself is never sent or kept. There are no analytics or advertising identifiers. Posts, replies, reports, photos, files and observations are sent only when you confirm them. Nothing uploads in the background.")
+                    Link("Privacy and your records", destination: CommunityService.page("privacy/"))
+                    Link("Support and safety", destination: CommunityService.page("support/"))
+                    Button("Report a concern to the project operator") { reporting = true }
+                    NavigationLink("Report receipts") { SafetyReportHistory() }
+                    Link("Manage website account", destination: CommunityService.page("account"))
+                    Link("Open-source project", destination: URL(string: "https://github.com/jdhart81/verge-common")!)
+                }
+            }.navigationTitle("Support & tools").toolbar { Button("Done") { dismiss() } }
+        }
+        .fileExporter(isPresented: $exporting, document: export, contentType: .json, defaultFilename: exportName) { result in
+            if case .failure(let error) = result { store.error = error.localizedDescription }
+        }
         .fileImporter(isPresented: $importing, allowedContentTypes: [.json]) { result in
             do {
                 let url = try result.get()
@@ -162,7 +183,6 @@ struct JournalHome: View {
         .alert("Journal", isPresented: Binding(get: { store.error != nil }, set: { if !$0 { store.error = nil } })) { Button("OK") { store.error = nil } } message: { Text(store.error ?? "") }
         .sheet(isPresented: $reporting) { SafetyReportForm(kind: .general, coopId: nil, targetId: nil) }
     }
-    static var today: String { FieldDraft.today() }
 }
 struct DraftEditor: View {
     @EnvironmentObject var store: JournalStore
@@ -318,6 +338,7 @@ struct CommunityDiscovery: View {
                 }
             }
             .navigationTitle("Discover")
+            .toolbar { SupportButton() }
             .searchable(text: $query, prompt: "Name, region or conservation interest")
             .refreshable { await model.refresh() }
             .task(id: query) {

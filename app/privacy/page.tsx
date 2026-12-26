@@ -195,6 +195,16 @@ export default function PrivacyPage() {
           location is requested only when you choose the location control.
         </p>
         <p>
+          The land map, on the website and in the phone apps, can show where you
+          are and draw your land as you walk its edge. It asks your device first,
+          and uses your position only while the map is showing it or you are
+          walking. The position itself is never sent to VergeCommon or kept, and
+          the apps never read it in the background. What is saved is the outline
+          you review and confirm: that shows where your land is, so only you and
+          the co-op’s stewards see it unless you choose to show it to members.
+          The phone keeps recently viewed map pictures; signing out clears them.
+        </p>
+        <p>
           Satellite catalogue searches separately require confirmation before
           sending a parcel’s bounding box and a date window to Copernicus Data
           Space. Member identities, land references and consent documents are
@@ -394,7 +404,7 @@ export default function PrivacyPage() {
           What the photo itself shows is up to you. Taking your post back
           deletes its words and photo, unless a report about it is still open;
           copies can remain in backups for a while.
-          The apps do not use your camera or read your location.
+          The apps do not use your camera.
         </p>
         <p>
           Prepared evidence is saved in protected storage on your device,

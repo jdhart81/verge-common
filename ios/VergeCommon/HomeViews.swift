@@ -3,8 +3,9 @@ import SwiftUI
 
 /// Which tab is showing, so one screen can send a person to another.
 @MainActor final class AppPlace: ObservableObject {
-    enum Tab { case home, discover, coops, journal, support }
+    enum Tab { case home, map, discover, coops, journal }
     @Published var tab: Tab = .discover
+    @Published var supporting = false
 }
 /// Post photos, in memory only and only while this person is signed in.
 @MainActor final class PostPhotos: ObservableObject {
@@ -97,6 +98,7 @@ struct HomeView: View {
             }
             .navigationTitle("Home")
             .toolbar {
+                SupportButton()
                 if let feed = model.feed, !feed.open.isEmpty { Button { composing = true } label: { Label("New post", systemImage: "square.and.pencil") } }
             }
             .refreshable { await model.refresh(account) }

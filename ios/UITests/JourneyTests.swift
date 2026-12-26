@@ -1,3 +1,4 @@
+import CoreLocation
 import XCTest
 
 /// Walks the app as a person would, against a local test server filled by
@@ -73,7 +74,7 @@ final class JourneyTests: XCTestCase {
         press("Report this co-op"); see("Send a concern directly")
         type("Describe what happened and where", "Synthetic concern from the device journey test.")
         press("Send report to project operator"); see("The project operator received your report"); press("Done")
-        tab("Support"); press("Report receipts"); press("Check report status"); see("Received by the project operator")
+        press("Support"); press("Report receipts"); press("Check report status"); see("Received by the project operator")
     }
     func testWriteANoteThenSendIt() throws {
         guard let username = environment["VERGE_USERNAME"], let password = environment["VERGE_PASSWORD"] else { throw XCTSkip("Needs a test account.") }
@@ -104,7 +105,7 @@ final class JourneyTests: XCTestCase {
         for _ in 0..<3 { app.swipeDown(velocity: .fast) }
         press("Sign out"); see("Join your conservation community")
     }
-    func testSupport() { tab("Support"); see("Your community"); picture("7-support") }
+    func testSupport() { press("Support"); see("Your community"); picture("7-support") }
 
     // --- Awkward cases. These need scripts/mobile-fault-proxy.mjs and the sample details file. ---
 
@@ -341,6 +342,36 @@ final class JourneyTests: XCTestCase {
         type("Your post", words); relay("lose-reply"); app.navigationBars.buttons["Post"].tap()
         see("this may already be posted", timeout: 40); picture("124-no-answer"); XCTAssertEqual(try copies(of: words, in: "updates"), 1)
         app.navigationBars.buttons["Try again"].tap(); see("What’s new"); reveal(text(words)); XCTAssertEqual(try copies(of: words, in: "updates"), 1)
+    }
+    private func spot(_ x: CGFloat, _ y: CGFloat) -> XCUICoordinate { app.otherElements["land-map"].firstMatch.coordinate(withNormalizedOffset: CGVector(dx: x, dy: y)) }
+    private func lands() throws -> [[String: Any]] { try http("\(environment["VERGE_ORIGIN"]!)/api/map", token: who("member")["token"])["land"] as? [[String: Any]] ?? [] }
+    /// The land map: what is on it, drawing by tapping, and walking the edge with a simulated position.
+    func testTheLandMap() throws {
+        try signIn(); tab("Map"); see("Map pictures load from OpenFreeMap"); picture("130-map-ask"); press("Show the map")
+        see("Draw my land"); Thread.sleep(forTimeInterval: 6); picture("131-map")
+        spot(0.35, 0.5).tap(); Thread.sleep(forTimeInterval: 1); picture("132-picked")
+        app.buttons["Land on the map"].tap(); see("Lower woodlot"); see("shown with their agreement"); picture("133-list"); app.buttons.matching(NSPredicate(format: "label CONTAINS 'Lower woodlot'")).firstMatch.tap(); see("Yours.")
+        press("Aerial photo"); Thread.sleep(forTimeInterval: 5); picture("134-photo"); press("Street map")
+        press("Draw my land"); let before = try lands().count
+        for (x, y) in [(0.3, 0.12), (0.6, 0.12), (0.6, 0.26), (0.3, 0.26)] as [(CGFloat, CGFloat)] { spot(x, y).tap(); Thread.sleep(forTimeInterval: 1) }
+        see("4 corners, about"); picture("135-drawn")
+        spot(0.6, 0.26).tap(); see("Tap its new place"); spot(0.66, 0.3).tap(); see("4 corners, about")
+        let name = "Tapped \(UUID().uuidString.prefix(4))"
+        press("Use this outline"); type("What do you call it?", name); press("Mostly woods"); picture("136-form")
+        XCTAssertFalse(app.buttons["Save my land"].isEnabled, "Nothing is saved until the person confirms it is theirs")
+        app.swipeUp(); app.switches.firstMatch.switches.firstMatch.tap()
+        relay("lose-reply"); press("Save my land"); see("may already be saved", timeout: 40); picture("137-no-answer"); press("Try again")
+        see("Your land is saved.", timeout: 30); Thread.sleep(forTimeInterval: 2); picture("138-saved")
+        XCTAssertEqual(try lands().filter { $0["name"] as? String == name }.count, 1, "Saved once"); XCTAssertEqual(try lands().count, before + 1)
+        // Walk a small field.
+        func stand(_ x: Double, _ y: Double) { XCUIDevice.shared.location = XCUILocation(location: CLLocation(coordinate: CLLocationCoordinate2D(latitude: 44.41 + y / 111_195, longitude: -73.2 + x / 79_400), altitude: 100, horizontalAccuracy: 5, verticalAccuracy: 5, timestamp: Date())) }
+        stand(0, 0); press("Walk the edge")
+        let allow = XCUIApplication(bundleIdentifier: "com.apple.springboard").buttons["Allow While Using App"]
+        if allow.waitForExistence(timeout: 10) { allow.tap() }
+        for (x, y) in [(0, 0), (20, 0), (40, 0), (60, 0), (60, 20), (60, 40), (40, 40), (20, 40), (0, 40), (0, 20), (0, 4)] as [(Double, Double)] { stand(x, y); Thread.sleep(forTimeInterval: 2.5) }
+        see("m walked"); picture("139-walk"); press("I’m back at the start"); see("corners, about"); picture("140-walked"); press("Cancel")
+        XCTAssertFalse(text("Your position is used only").exists, "The position stops with the walk")
+        press("Support"); see("Journal backup"); press("Done")
     }
     /// Joining a co-op and inviting a neighbor, without the website.
     func testJoinAndInviteInTheApp() throws {

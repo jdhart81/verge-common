@@ -40,7 +40,7 @@ await test('QS2 the steps are the existing commands, and the domain accepts them
   assert.equal(new Set(plan.steps.map((s) => s.requestId)).size, 4);
   assert.equal(plan.steps[0].payload.name, 'Back woods');
   assert.equal('displayName' in plan.steps[0].payload, false, 'the member’s name is the account’s');
-  assert.match(route, /displayName:\s*data\.payload\?\.displayName \|\|\s*\(await getChatGPTUser\(\)\)\?\.displayName/);
+  assert.match(read('../server/workspaces.ts'), /displayName:\s*payload\?\.displayName \|\|\s*\(await getChatGPTUser\(\)\)\?\.displayName/);
   // run them through the real domain code, as the route does
   const user = { id: 'u1' };
   let state = null;

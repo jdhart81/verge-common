@@ -1,0 +1,111 @@
+{
+ "coops": [
+  {
+   "id": "coop-1",
+   "name": "Example Woods",
+   "visibility": "public",
+   "steward": false,
+   "version": 9,
+   "hidden": 0,
+   "canAdd": true
+  }
+ ],
+ "land": [
+  {
+   "id": "land-1",
+   "coopId": "coop-1",
+   "coopName": "Example Woods",
+   "who": "mine",
+   "name": "North lot",
+   "woods": true,
+   "reviewed": false,
+   "shown": false,
+   "squareMetres": 141821,
+   "ring": [
+    [
+     -72.796,
+     44.2
+    ],
+    [
+     -72.792,
+     44.2
+    ],
+    [
+     -72.792,
+     44.204
+    ],
+    [
+     -72.796,
+     44.204
+    ],
+    [
+     -72.796,
+     44.2
+    ]
+   ]
+  },
+  {
+   "id": "coop-1/shown/0",
+   "coopId": "coop-1",
+   "coopName": "Example Woods",
+   "who": "shown",
+   "name": "",
+   "woods": true,
+   "reviewed": false,
+   "shown": true,
+   "squareMetres": null,
+   "ring": [
+    [
+     -72.8,
+     44.2
+    ],
+    [
+     -72.79599999999999,
+     44.2
+    ],
+    [
+     -72.79599999999999,
+     44.204
+    ],
+    [
+     -72.8,
+     44.204
+    ],
+    [
+     -72.8,
+     44.2
+    ]
+   ]
+  }
+ ],
+ "more": 0,
+ "corridor": [
+  {
+   "coopId": "coop-1",
+   "rings": [
+    [
+     [
+      -72.8,
+      44.2
+     ],
+     [
+      -72.79899999999999,
+      44.2
+     ],
+     [
+      -72.79899999999999,
+      44.201
+     ],
+     [
+      -72.8,
+      44.201
+     ],
+     [
+      -72.8,
+      44.2
+     ]
+    ]
+   ]
+  }
+ ]
+}
