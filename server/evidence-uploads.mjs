@@ -1,4 +1,5 @@
 import { DomainError } from '../lib/network.mjs';
+import { isPostPhoto, PHOTO_LIMIT } from '../lib/post-photo.mjs';
 
 export const UPLOAD_RETENTION_MS = 24 * 60 * 60 * 1000;
 export const WORKSPACE_FILE_LIMIT = 200;
@@ -129,7 +130,9 @@ export async function persistUpload(db, store, asset, bytes, uploadId = null) {
     const receipt = await uploadReceipt(db, asset, request);
     if (!receipt.repeated)
       throw new DomainError(
-        'This co-op has reached its 200-file limit. Discard an unused file, then retry this same upload attempt.',
+        isPostPhoto(asset)
+          ? `This co-op has reached its limit of ${PHOTO_LIMIT} photos on posts. Post without a photo, or remove one of your older photo posts.`
+          : 'This co-op has reached its 200-file limit. Discard an unused file, then retry this same upload attempt.',
         429,
       );
     await queueUncommittedObject(db, store, asset.objectKey);
@@ -250,7 +253,7 @@ export async function saveUploadMetadata(db, asset, request = null) {
     .prepare(`INSERT INTO assets
     (id,workspace_id,uploader_id,object_key,filename,content_type,sha256,size,created_at)
     SELECT ?,?,?,?,?,?,?,?,?
-    WHERE (SELECT count(*) FROM assets WHERE workspace_id = ?) < ?
+    WHERE (SELECT count(*) FROM assets WHERE workspace_id = ? AND (filename LIKE 'post photo.%') = ?) < ?
     AND EXISTS (SELECT 1 FROM workspaces w, json_each(w.state_json,'$.members') m
       WHERE w.id = ? AND w.visibility != 'archived'
       AND json_extract(m.value,'$.userId') = ?
@@ -270,7 +273,8 @@ export async function saveUploadMetadata(db, asset, request = null) {
       asset.size,
       asset.createdAt,
       asset.workspaceId,
-      WORKSPACE_FILE_LIMIT,
+      isPostPhoto(asset) ? 1 : 0,
+      isPostPhoto(asset) ? PHOTO_LIMIT : WORKSPACE_FILE_LIMIT,
       asset.workspaceId,
       asset.uploaderId,
       request?.key ?? null,
@@ -281,7 +285,7 @@ export async function saveUploadMetadata(db, asset, request = null) {
     .first();
   if (!result && !request)
     throw new DomainError(
-      'Upload could not be saved. Check your membership or discard an unused file if the co-op has reached its 200-file limit.',
+      isPostPhoto(asset) ? 'The photo could not be saved. Check your membership, or post without a photo.' : 'Upload could not be saved. Check your membership or discard an unused file if the co-op has reached its 200-file limit.',
       409,
     );
   return Boolean(result);

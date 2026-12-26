@@ -66,6 +66,10 @@ export function initializeErasure(db) {
           WHERE w.id=NEW.workspace_id AND w.visibility != 'archived'
           AND json_extract(m.value,'$.userId')=NEW.uploader_id AND json_extract(m.value,'$.status')='active')
       BEGIN SELECT RAISE(ABORT, 'Active membership is required to store evidence'); END;`);
+  // Thanks go with the account (EP1 in docs/SOCIAL_CORE.md), on deletion and on a restore's replay.
+  if (db.prepare("SELECT 1 FROM sqlite_master WHERE type='table' AND name='post_thanks'").get())
+    db.exec(`CREATE TRIGGER IF NOT EXISTS erasure_post_thanks AFTER DELETE ON users
+      BEGIN DELETE FROM post_thanks WHERE user_id = OLD.id; END;`);
 }
 
 /** Pure transform. No names, credentials, file paths or content enter its receipt. */

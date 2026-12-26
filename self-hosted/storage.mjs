@@ -26,6 +26,7 @@ export function openDatabase(path = resolve(dataDir, 'vergecommon.sqlite')) {
     '0000_famous_nighthawk',
     '0001_evidence_upload_lifecycle',
     '0002_idempotent_evidence_uploads',
+    '0003_post_thanks',
   ]) {
     if (db.prepare('SELECT name FROM schema_migrations WHERE name=?').get(name))
       continue;

@@ -1,0 +1,25 @@
+/* Home (components/home-feed.tsx) and photos on posts. */
+.home-columns { display: grid; grid-template-columns: minmax(0, 1.7fr) minmax(0, 1fr); gap: 28px; align-items: start; margin-top: 20px; }
+.home-columns .panel { margin-bottom: 20px; }
+.home-heading { font-size: 23px; margin: 8px 0 14px; }
+.home-step { background: #eaf0e9; }
+.home-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin-top: 14px; }
+.home-actions button, .home-composer button, .home-replies button { min-height: 44px; }
+.home-actions button[aria-pressed='true'] { background: #17513b; color: #fff; }
+.home-check { display: flex; align-items: center; gap: 10px; min-height: 44px; }
+.home-check input { width: 20px; height: 20px; }
+.home-replies { border-left: 3px solid var(--border); padding-left: 16px; margin-top: 16px; }
+.home-replies p { margin: 8px 0; }
+.thanks-count { display: inline-flex; align-items: center; gap: 6px; }
+.post-photo { display: block; width: 100%; max-height: 560px; object-fit: contain; background: #eef2ec; border-radius: 6px; margin-top: 12px; }
+@media (max-width: 860px) { .home-columns { grid-template-columns: minmax(0, 1fr); } }
+.photo-choose { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 14px; border: 1px solid var(--border); border-radius: 8px; background: #f7f9f6; cursor: pointer; position: relative; }
+.photo-choose:hover { background: #eaf0e9; }
+.photo-choose:focus-within { outline: 3px solid #17513b; outline-offset: 2px; }
+.photo-choose input { position: absolute; inset: 0; opacity: 0; cursor: pointer; }
+.home-step .button { margin-top: 14px; }
+.home-composer label:first-child { margin-top: 0; }
+.panel label.home-check { display: flex; }
+.home-joined h3 { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.home-joined svg { flex: none; }
+.home-replies form label { margin-top: 12px; }

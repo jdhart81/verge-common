@@ -1,7 +1,7 @@
 'use client';
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
-import { Compass, Users, Smartphone } from 'lucide-react';
+import { Compass, House, Users, Smartphone } from 'lucide-react';
 
 type InstallPrompt = Event & { prompt: () => Promise<void>; userChoice: Promise<{ outcome: string }> };
 export function AppShell() {
@@ -47,6 +47,7 @@ export function AppShell() {
     {message && <output className="connection-note">{message}<button onClick={() => setMessage('')} aria-label="Dismiss installation message">×</button></output>}
     <nav className="mobile-app-nav" aria-label="App navigation">
       {/* UC1: the same words as the header (lib/site-nav.mjs MAIN_NAV) */}
+      <Link href="/home/"><House size={21} aria-hidden="true"/>Home</Link>
       <Link href="/network/"><Compass size={21} aria-hidden="true"/>Find a co-op</Link>
       <Link href="/workspace/"><Users size={21} aria-hidden="true"/>My co-ops</Link>
       <Link href="/app/"><Smartphone size={21} aria-hidden="true"/>{installed ? 'App help' : 'Get the app'}</Link>

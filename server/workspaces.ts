@@ -104,6 +104,7 @@ async function hash(value: string) {
 //       a request ID is still answered once: no update is lost or duplicated.
 export const STALE_VIEW_SAFE_OPS = new Set([
   'post_update',
+  'remove_own_update',
   'post_comment',
   'event_rsvp',
   'report_content',
@@ -227,7 +228,7 @@ async function commandOnce(
     if (taken) throw new DomainError(LINK_TAKEN, 409);
   }
   const attachedAsset =
-    input.op === 'submit_evidence'
+    input.op === 'submit_evidence' || input.op === 'post_update'
       ? ((input.payload.asset as { id?: string } | undefined)?.id ?? null)
       : null;
   const result = await getD1()

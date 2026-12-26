@@ -3,6 +3,7 @@ import {
   sqliteTable,
   text,
   index,
+  primaryKey,
   uniqueIndex,
 } from 'drizzle-orm/sqlite-core';
 export const workspaces = sqliteTable(
@@ -45,6 +46,22 @@ export const evidenceFileDeletions = sqliteTable('evidence_file_deletions', {
   objectKey: text('object_key').primaryKey(),
   requestedAt: integer('requested_at').notNull(),
 });
+
+// Thanks on a post (TH1 to TH3 in lib/social-feed.mjs). One row per member per post.
+export const postThanks = sqliteTable(
+  'post_thanks',
+  {
+    workspaceId: text('workspace_id').notNull(),
+    postId: text('post_id').notNull(),
+    userId: text('user_id').notNull(),
+    createdAt: integer('created_at').notNull(),
+  },
+  (t) => [
+    primaryKey({ columns: [t.postId, t.userId] }),
+    index('post_thanks_user').on(t.userId),
+    index('post_thanks_workspace').on(t.workspaceId),
+  ],
+);
 
 // Retired requests retain only a scoped hash, status and time, never file data.
 export const evidenceUploadReceipts = sqliteTable(
