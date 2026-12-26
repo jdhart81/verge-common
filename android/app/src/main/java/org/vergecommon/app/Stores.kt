@@ -1,10 +1,14 @@
 package org.vergecommon.app
 
 import android.content.Context
+import android.graphics.BitmapFactory
+import android.util.LruCache
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.asImageBitmap
 import java.io.File
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -132,6 +136,8 @@ class DeviceAccount(private val service: Service, private val tokens: TokenStore
 
     fun workspaceClient() = WorkspaceClient(service, token ?: throw WorkspaceException.unauthorized())
     fun evidenceClient() = EvidenceClient(service, token ?: throw WorkspaceException.unauthorized())
+    /** Signed out it can only read photos on public pages. */
+    fun socialClient() = SocialClient(service, token)
 
     private suspend fun run(work: suspend (current: () -> Boolean) -> Unit) {
         if (loading) return
@@ -422,6 +428,48 @@ class EvidenceStore(private val directory: File, private val account: DeviceAcco
 }
 
 /** One set of stores for the process, so a rotated or reopened screen sees the same state. */
+/** Home: the newest page and any older ones loaded after it. Kept in memory only. */
+class HomeStore(private val account: DeviceAccount) {
+    var feed by mutableStateOf<HomeFeed?>(null); private set
+    var loading by mutableStateOf(false); private set
+    var message by mutableStateOf<String?>(null)
+    private var turn = 0
+    fun clear() { turn++; feed = null; loading = false; message = null }
+    suspend fun refresh() {
+        if (!account.connected) return clear()
+        val mine = ++turn
+        loading = true
+        try { val latest = account.socialClient().feed(); if (turn == mine) { feed = latest; message = null } }
+        catch (error: VergeException) {
+            if (turn != mine) return
+            // Losing access clears private posts; a lost connection keeps what was last loaded.
+            if ((error as? WorkspaceException)?.requiresAccessRefresh == true) feed = null
+            message = WorkspaceException.readMessage(error)
+        } finally { if (turn == mine) loading = false }
+    }
+    suspend fun older() {
+        val known = feed ?: return
+        val page = known.next ?: return
+        if (loading) return
+        val mine = turn
+        loading = true
+        try { val more = account.socialClient().feed(page); if (turn == mine) feed = known.adding(more) }
+        catch (error: VergeException) { if (turn == mine) message = WorkspaceException.readMessage(error) }
+        finally { if (turn == mine) loading = false }
+    }
+}
+/** Post photos, in memory only and only while this person is signed in. */
+class PhotoStore {
+    private val images = object : LruCache<String, ImageBitmap>(48 * 1024) { override fun sizeOf(key: String, value: ImageBitmap) = value.width * value.height / 256 + 1 }
+    fun clear() = images.evictAll()
+    fun known(coopId: String, postId: String): ImageBitmap? = images.get("$coopId/$postId")
+    suspend fun load(coopId: String, postId: String, client: SocialClient): ImageBitmap? {
+        val bytes = client.photo(coopId, postId) ?: return null
+        val image = withContext(Dispatchers.Default) { BitmapFactory.decodeByteArray(bytes, 0, bytes.size)?.asImageBitmap() } ?: return null
+        images.put("$coopId/$postId", image)
+        return image
+    }
+}
 class AppStores(context: Context, private val scope: CoroutineScope) {
     val service = Service(BuildConfig.ORIGIN)
     val navigator = Navigator()
@@ -433,6 +481,9 @@ class AppStores(context: Context, private val scope: CoroutineScope) {
     val account = DeviceAccount(service, TokenStore(File(context.noBackupFilesDir, "device-token"), service.origin)) { onSessionChanged() }
     val replies = ReplyStore(File(context.noBackupFilesDir, "member-replies"), account)
     val evidence = EvidenceStore(File(context.noBackupFilesDir, "prepared-evidence"), account)
+    val home = HomeStore(account)
+    val photos = PhotoStore()
+    init { if (account.connected) navigator.go(Tab.Home) }
     fun launch(work: suspend () -> Unit) { scope.launch { work() } }
-    private fun onSessionChanged() { navigator.leavePrivate(); replies.lock() }
+    private fun onSessionChanged() { navigator.leavePrivate(); replies.lock(); home.clear(); photos.clear() }
 }

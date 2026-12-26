@@ -79,9 +79,9 @@ fun count(number: Int, noun: String) = "$number $noun${if (number == 1) "" else 
     Page {
         section {
             Body(coop.summary); Note(listOf(coop.region, coop.country).filter { it.isNotEmpty() }.joinToString(" · "))
-            WebLink("Join or take part on the website", stores.service.coopPage("network/", coop.id))
-            Note("After you join, sign in from My co-ops to post member updates and submit field observations.")
+            WebLink("See its page on the website", stores.service.coopPage("network/", coop.id))
         }
+        item { JoinCoop(coop) }
         section("Your woods and this co-op") { MapYourLand(coop.id) }
         if (coop.isQuiet) {
             section("Just getting started") {
@@ -96,7 +96,7 @@ fun count(number: Int, noun: String) = "$number $noun${if (number == 1) "" else 
         }
         section("Community updates") {
             if (coop.updates.isEmpty()) Note("No public updates shared yet.")
-            coop.updates.sortedByDescending { it.createdAt }.forEach { Body(it.text); Note(day(it.createdAt)); ReportLink(coop.id, ReportKind.Update, it.id) }
+            coop.updates.sortedByDescending { it.createdAt }.forEach { Body(it.text); it.photo?.let { photo -> PostPhoto(coop.id, it.id, photo.alt) }; Note(day(it.createdAt)); ReportLink(coop.id, ReportKind.Update, it.id) }
         }
         section("Events") {
             if (coop.events.isEmpty()) Note("No public events shared yet.")

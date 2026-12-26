@@ -8,12 +8,14 @@ import kotlinx.serialization.Serializable
 @Serializable data class PublicCoop(
     val id: String, val name: String, val region: String, val country: String, val summary: String,
     val memberCount: Int, val projects: List<PublicProject>, val updates: List<PublicUpdate>, val events: List<PublicEvent>,
+    /** "open" when anyone can join straight away; otherwise a steward approves. */
+    val joinPolicy: String? = null,
 ) {
     /** Nothing public yet: the co-op is new, not empty. */
     val isQuiet get() = projects.isEmpty() && updates.isEmpty() && events.isEmpty()
 }
 @Serializable data class PublicProject(val id: String, val name: String, val summary: String, val status: String, val kind: String? = null)
-@Serializable data class PublicUpdate(val id: String, val projectId: String, val text: String, val createdAt: Double)
+@Serializable data class PublicUpdate(val id: String, val projectId: String, val text: String, val createdAt: Double, val photo: PostPhotoNote? = null)
 @Serializable data class PublicEvent(
     val id: String, val projectId: String, val title: String, val summary: String,
     val startsAt: Double, val endsAt: Double, val timeZone: String, val status: String,

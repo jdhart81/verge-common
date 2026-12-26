@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Edit
+import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.Person
 import androidx.compose.material.icons.filled.Search
@@ -40,8 +41,8 @@ import org.vergecommon.app.Tab
             bottomBar = {
                 NavigationBar {
                     Tab.entries.forEach { tab ->
-                        val icon = when (tab) { Tab.Discover -> Icons.Default.Search; Tab.Coops -> Icons.Default.Person; Tab.Journal -> Icons.Default.Edit; Tab.Support -> Icons.Default.Info }
-                        NavigationBarItem(navigator.tab == tab, { navigator.select(tab) }, { Icon(icon, null) }, label = { Text(tab.label) })
+                        val icon = when (tab) { Tab.Home -> Icons.Default.Home; Tab.Discover -> Icons.Default.Search; Tab.Coops -> Icons.Default.Person; Tab.Journal -> Icons.Default.Edit; Tab.Support -> Icons.Default.Info }
+                        NavigationBarItem(navigator.tab == tab, { navigator.select(tab) }, { Icon(icon, null) }, label = { Text(tab.label, maxLines = 1) })
                     }
                 }
             },
@@ -49,7 +50,7 @@ import org.vergecommon.app.Tab
             Box(Modifier.padding(padding).consumeWindowInsets(padding)) {
                 positions.SaveableStateProvider(screen?.let { "${navigator.tab}-${System.identityHashCode(it)}" } ?: navigator.tab.name) {
                     if (screen != null) Show(screen) else when (navigator.tab) {
-                        Tab.Discover -> DiscoverTab(); Tab.Coops -> CoopsTab(); Tab.Journal -> JournalTab(); Tab.Support -> SupportTab()
+                        Tab.Home -> HomeTab(); Tab.Discover -> DiscoverTab(); Tab.Coops -> CoopsTab(); Tab.Journal -> JournalTab(); Tab.Support -> SupportTab()
                     }
                 }
             }
@@ -62,6 +63,9 @@ import org.vergecommon.app.Tab
 }
 
 @Composable private fun Show(screen: Screen) = when (screen) {
+    is ComposeScreen -> ComposeForm(screen)
+    is InviteScreen -> InviteForm(screen)
+    is HomeSafetyScreen -> HomeSafetyForm(screen)
     is CoopScreen -> CoopDetail(screen)
     is HiddenScreen -> HiddenCoops()
     is SeasonListScreen -> SeasonList(screen)
