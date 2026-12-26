@@ -421,6 +421,16 @@ A co-op that keeps 100 ha in one block and one that keeps 100 ha in twenty scatt
 - Every member sees the same result. It is drawn from the reviewed layers, names no woodlot and changes nothing in the project.
 - Structure only: it does not show that any plant or animal moves between pieces, kept is not the same as old, and nothing in it shows that a corridor is protected in law.
 
+## The reserve record
+
+One reading says how much kept ground works as one piece today. A record of readings says what has held. Once a year a steward can record the project's reading (`lib/reserve-record.mjs`, rules RR1 to RR7; `components/woodland-reserve-record.tsx`):
+
+- The server takes the reading from the reviewed layers with the engine's `connectedArea`. No number comes from the person who records it.
+- One reading a calendar year, and it stands: there is no command that changes, replaces or removes one, so a good year cannot be picked after the fact.
+- **What has held** is the lower of this year's reading and last year's. A loss counts at once; a gain counts only when it is still there at the next year's reading; cutting and regrowing earns nothing. A first reading has not yet held a year. A missed year starts the run again.
+- Every member sees the record. It holds no woodlot, owner, member or note.
+- It is a record, not a certificate. It is what a co-op can show a funder or a reviewer; it certifies nothing and promises no payment, and it shows the shape of kept ground only.
+
 ## Ground a member will keep
 
 A member can mark a patch inside their own woodlot as the ground they mean to leave to grow old ("Ground you will keep"; `set_kept_ground`; `lib/kept-ground.mjs`, rules KG1 to KG5). Only the member who recorded the woodlot can mark, redraw or remove it; a steward cannot for them. The patch is one outline without holes that lies inside the woodlot's reviewed boundary. One a woodlot.

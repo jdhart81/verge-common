@@ -383,6 +383,28 @@ try {
   await memberConnected.waitFor({ timeout: 60_000 });
   assert.equal(await memberConnected.getAttribute('data-connected-ha'), connectedHa, 'a member sees the same reading');
   mark(`CN1-CN5 connected area: the kept ground works like ${connectedHa} ha, the same for a member`);
+  // ---- the reserve record (RR1 to RR7)
+  const year = new Date().getUTCFullYear();
+  await open(steward);   // the member's readings above changed the co-op; a stale page would be refused
+  const reserve = steward.locator('[data-reserve-record]');
+  assert.equal(await reserve.getAttribute('data-readings'), '0');
+  assert.match(await reserve.locator('[data-reserve-words]').innerText(), /No reading has been recorded yet\./);
+  assert.equal(await member.locator('[data-reserve-record]').count(), 0, 'a member sees no empty record and no button');
+  await reserve.getByRole('button', { name: `Record the ${year} reading`, exact: true }).click();
+  await steward.waitForFunction(() => document.querySelector('[data-reserve-record]')?.getAttribute('data-readings') === '1', null, { timeout: 60_000 });
+  const reserveText = (await reserve.innerText()).replace(/\s+/g, ' ');
+  assert.match(reserveText, new RegExp(`On record since ${year}: 1 reading\\. In ${year} the kept ground works like one unbroken patch of [\\d.]+ ha\\. It has not yet held a year`));
+  assert.match(reserveText, /This is a record, not a certificate\./);
+  assert.equal(await reserve.getByRole('button', { name: /Record the/ }).count(), 0, 'one reading a year: the button is gone');
+  // readings are kept to a tenth of a hectare
+  assert.equal(Number(await reserve.getAttribute('data-on-record-ha')), Math.round(Number(connectedHa) * 10) / 10, 'the reading is the connected-area reading, taken by the server');
+  await reserve.screenshot({ path: out + '/steward-reserve-record.png' });
+  await open(member);
+  const memberReserve = member.locator('[data-reserve-record]');
+  await memberReserve.waitFor({ timeout: 30_000 });
+  assert.equal(await memberReserve.getAttribute('data-readings'), '1');
+  assert.equal(await memberReserve.getByRole('button', { name: /Record the/ }).count(), 0);
+  mark(`RR1-RR7 reserve record: the ${year} reading stands at ${connectedHa} ha, seen by a member, with no way to record a second`);
   await open(steward);
   await steward.locator('[data-forest-remove]').click();
   await steward.locator('[data-forest-layers]').getByText('No forest blocks or roads are stored for this project.', { exact: true }).waitFor();
