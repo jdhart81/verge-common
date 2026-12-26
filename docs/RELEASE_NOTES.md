@@ -1,3 +1,11 @@
+## Home, thanks and photos on posts (deployed 26 December 2026, 22:47 UTC, commit `9cc3740`)
+
+- **Home** shows what is new in all your co-ops, coming events, and one next step.
+- **Say thanks** for a neighbor's post. Members see a count, never who.
+- **Add a photo** to a post. Where it was taken is removed before it is stored.
+- **Take your own post back**, with its photo.
+- Links to public posts that belong to no project open again.
+
 ## A co-op points its members at its corridor design (deployed 26 December 2026, 22:15 UTC, commit `10c02ae`)
 
 - **Corridor design**, under Profile: a steward pastes the address of the co-op's design on dendriticforest.com.
