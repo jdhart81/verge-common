@@ -176,6 +176,11 @@ final class JourneyTests: XCTestCase {
         let new = app.secureTextFields["New password"]; reveal(new).tap()
         if app.buttons["GenerateStrongPasswordButton"].waitForExistence(timeout: 5) { app.buttons["Close"].firstMatch.tap(); new.tap() }
         new.typeText(second)
+        // On a slow machine the card comes late and takes the typing; close it and type again.
+        if (new.value as? String)?.count != second.count {
+            if app.buttons["GenerateStrongPasswordButton"].waitForExistence(timeout: 5) { app.buttons["Close"].firstMatch.tap() }
+            new.tap(); new.typeText(String(repeating: XCUIKeyboardKey.delete.rawValue, count: second.count) + second)
+        }
         XCTAssertEqual((new.value as? String)?.count, second.count, "The password box dropped what was typed")
         app.typeText("\n")
         see("Save your recovery code"); XCTAssertTrue(text("Recovery code: ").isHittable, "The new code is off the screen"); picture("27-new-code"); XCTAssertNotEqual(text("Recovery code: ").label, label)
