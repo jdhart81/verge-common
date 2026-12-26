@@ -141,7 +141,7 @@ class JourneyTest {
         app.waitUntil(20_000) { app.onAllNodes(hasContentDescription("Photo: A pool")).fetchSemanticsNodes().isNotEmpty() }; Thread.sleep(1500); picture("123-posted")
         list("updates").filter { it.optString("text") == words }.let { check(it.size == 1 && it[0].has("photo")) { "$it" } }
         describe("Options for your post").performScrollTo().performClick(); app.onNodeWithText("Remove my post").performClick(); app.onNode(hasText("Remove my post") and hasAnyAncestor(isDialog())).performClick()
-        app.waitUntil(20_000) { !shows(words) }; check(copies(words) == 0); signOut()
+        app.waitUntil(20_000) { !shows(words) }; check(copies(words) == 0)   // stays signed in: the service allows 12 sign-ins in 15 minutes
     }
     /** A button in the bar at the top, which does not scroll. */
     private fun bar(text: String) {
@@ -155,7 +155,7 @@ class JourneyTest {
         argument("steward"); signIn(); tab("Home"); see("Your next step"); press("Share something you saw")
         val words = "Snow on the bridge ${UUID.randomUUID().toString().take(4)}"
         type("What did you see or do on your land?", words); relay("lose-reply"); bar("Post"); see("this may already be posted", 40_000); picture("124-no-answer"); check(copies(words) == 1)
-        bar("Try again"); arrives(words); check(copies(words) == 1); signOut()
+        bar("Try again"); arrives(words); check(copies(words) == 1)
     }
     /** Joining a co-op and inviting a neighbor, without the website. */
     @Test fun s_joinAndInviteInTheApp() {
