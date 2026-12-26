@@ -17,6 +17,7 @@ The software supports that loop with these pieces. None of them tracks a person.
 | Try from a co-op page | Every public co-op page offers "Try it on your woods". A visitor sketches their woods with no account, then "Join <co-op> with this land" takes them through sign-up and into the co-op with the outline ready | `lib/viral-loop.mjs`, VG1, VG2, VG4 |
 | Show a neighbor | After any sketch, ready words and a link send the next neighbor to the same two-minute try. The visitor shares it; the app posts nothing | `lib/viral-loop.mjs`, VG3 |
 | Try counts | Tries per day, how many came from a shared link and how many from a co-op page, in the weekly counts as `tries`. One number per kind per day; no cookie, address or person | `lib/viral-loop.mjs`, VG5 |
+| Home | The first page a member sees, on the website and in the apps: posts with photos, thanks, coming events, new neighbors, one next step, and the words for inviting a neighbor | `lib/social-feed.mjs`, `lib/post-photo.mjs`; [SOCIAL_CORE.md](SOCIAL_CORE.md) |
 | Agents | An agent asking what VergeCommon can do is given the try page as the next step for a landowner | `lib/viral-loop.mjs`, VG6 |
 
 A landowner's own plan stays theirs: a steward sees and reviews the land, but sees a plan only once the landowner shares it, and cannot remove one that is not shared (FD12).

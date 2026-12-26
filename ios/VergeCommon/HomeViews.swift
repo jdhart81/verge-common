@@ -231,6 +231,7 @@ struct HomePost: View {
         guard !busy else { return }
         busy = true; message = nil; defer { busy = false }
         do { _ = try await account.client().submit(WorkspaceCommand(id: item.coopId, version: coop?.version ?? 0, op: "remove_own_update", payload: ["id": .text(item.id)])); saved() }
+        catch WorkspaceError.conflict { message = "Your co-op changed a moment ago. Remove it again now."; saved() }
         catch { message = error.localizedDescription }
     }
 }

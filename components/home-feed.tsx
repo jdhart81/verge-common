@@ -123,6 +123,8 @@ function PostCard({ post, coop, save, reload }: { post: Post; coop?: Coop; save:
       return true;
     } catch (error) {
       setMessage((error as Error).message);
+      // a removal is decided on the latest version (CR1): bring it, then the same press works
+      if (op === 'remove_own_update') reload();
       return false;
     } finally {
       setBusy(false);

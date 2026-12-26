@@ -1,6 +1,6 @@
 # VergeCommon for Android
 
-A native Kotlin and Compose app for Android 9 (API 28) and later, built for Android 16 (API 36). It offers what the [iPhone and iPad app](../ios/README.md) offers, on the same service: public co-op discovery, accounts, member co-ops, posts and replies, a field journal that works offline, photo and file evidence, reports and blocking. Mapping, governance and money records use the website. The release plan for both apps is in [docs/MOBILE_RELEASE.md](../docs/MOBILE_RELEASE.md).
+A native Kotlin and Compose app for Android 9 (API 28) and later, built for Android 16 (API 36). It offers what the [iPhone and iPad app](../ios/README.md) offers, on the same service: Home (posts with photos, thanks, events, invitations), public co-op discovery and joining, accounts, member co-ops, posts and replies, a field journal that works offline, photo and file evidence, reports and blocking. Mapping, governance and money records use the website. The release plan for both apps is in [docs/MOBILE_RELEASE.md](../docs/MOBILE_RELEASE.md).
 
 It has not been published on Google Play.
 

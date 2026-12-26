@@ -104,7 +104,6 @@ async function hash(value: string) {
 //       a request ID is still answered once: no update is lost or duplicated.
 export const STALE_VIEW_SAFE_OPS = new Set([
   'post_update',
-  'remove_own_update',
   'post_comment',
   'event_rsvp',
   'report_content',

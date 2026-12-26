@@ -196,7 +196,11 @@ private fun refused(error: VergeException) = error !is WorkspaceException || err
         stores.launch {
             message = null
             try { stores.account.workspaceClient().submit(WorkspaceCommand(item.coopId, coop?.version ?: 0, "remove_own_update", texts("id" to item.id))); stores.home.refresh() }
-            catch (error: VergeException) { message = error.message }
+            catch (error: VergeException) {
+                val changed = (error as? WorkspaceException)?.kind == WorkspaceException.Kind.Conflict
+                message = if (changed) "Your co-op changed a moment ago. Remove it again now." else error.message
+                if (changed) stores.home.refresh()
+            }
         }
     }
 }
