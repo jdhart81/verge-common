@@ -93,7 +93,9 @@ struct LandMapTab: View {
                 SupportButton()
                 if agreed, let answer = model.answer, !answer.land.isEmpty { ToolbarItem(placement: .topBarTrailing) { Button { listing = true } label: { Label("Land on the map", systemImage: "list.bullet") } } }
             }
-            .task(id: account.sessionID) { position.stop(); model.clear(); MLNOfflineStorage.shared.clearAmbientCache { _ in }; await model.refresh(account) }
+            .task(id: account.sessionID) { position.stop(); model.clear(); await model.refresh(account) }
+            // Signing out clears the pictures of places looked at, too (LV4).
+            .onChange(of: account.sessionID) { _, _ in if agreed { Task { try? await MLNOfflineStorage.shared.clearAmbientCache() } } }
             .onChange(of: place.tab) { _, tab in
                 if tab == .map { Task { await model.refresh(account) } } else if model.mode != .walk { position.stop() }
             }

@@ -15,7 +15,6 @@ import { applyCommand, newWorkspace } from '../lib/network.mjs';
 const read = (path) => readFileSync(new URL(path, import.meta.url), 'utf8');
 const screen = read('../components/quick-start.tsx');
 const app = read('../components/network-app.tsx');
-const route = read('../app/api/workspaces/route.ts');
 const geometry = { type: 'Polygon', coordinates: [[[-40, 30], [-39.996, 30], [-39.996, 30.003], [-40, 30.003], [-40, 30]]] };
 let n = 0;
 const newId = () => `00000000-0000-4000-8000-${String(++n).padStart(12, '0')}`;

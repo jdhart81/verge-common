@@ -371,7 +371,7 @@ final class JourneyTests: XCTestCase {
         for (x, y) in [(0, 0), (20, 0), (40, 0), (60, 0), (60, 20), (60, 40), (40, 40), (20, 40), (0, 40), (0, 20), (0, 4)] as [(Double, Double)] { stand(x, y); Thread.sleep(forTimeInterval: 2.5) }
         see("m walked"); picture("139-walk"); press("I’m back at the start"); see("corners, about"); picture("140-walked"); press("Cancel")
         XCTAssertFalse(text("Your position is used only").exists, "The position stops with the walk")
-        press("Support"); see("Journal backup"); press("Done")
+        press("Support"); see("Your community"); press("Done")
     }
     /// Joining a co-op and inviting a neighbor, without the website.
     func testJoinAndInviteInTheApp() throws {
