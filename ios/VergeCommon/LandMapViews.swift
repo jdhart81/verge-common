@@ -118,11 +118,11 @@ struct LandMapTab: View {
     private func map(_ content: LandMapContent) -> some View {
         LandMapCanvas(model: model, content: content, here: position.last).ignoresSafeArea(edges: .horizontal)
             .overlay(alignment: .topTrailing) {
-                VStack(spacing: 10) {
+                VStack(alignment: .trailing, spacing: 10) {
                     control(position.on ? "Stop showing my position" : "Show my position", position.on ? "location.fill" : "location") {
                         if position.on, model.mode != .walk { position.stop() } else { model.message = nil; position.start(); follow() }
                     }
-                    control(model.photo ? "Street map" : "Aerial photo", model.photo ? "map" : "camera.aperture") { model.photo.toggle() }
+                    Button { model.photo.toggle() } label: { Text(model.photo ? "Street map" : "Aerial photo").font(.subheadline.weight(.semibold)).padding(.horizontal, 14).frame(minHeight: 48).background(.regularMaterial, in: RoundedRectangle(cornerRadius: 12)) }
                 }.padding(12)
             }
             .safeAreaInset(edge: .bottom, spacing: 0) { panel(content) }
@@ -311,7 +311,8 @@ private struct LandMapCanvas: UIViewRepresentable {
         func mapView(_ map: MLNMapView, regionDidChangeAnimated animated: Bool) { let zoom = map.zoomLevel; Task { @MainActor in if model.zoom != zoom { model.zoom = zoom } } }
         func draw(_ map: MLNMapView, here: CLLocation?) {
             self.here = here
-            if target != model.target.number { target = model.target.number; move(map) }
+            // Not before the map has a size, or it cannot tell what fits.
+            if target != model.target.number, map.bounds.width > 0, map.style != nil { target = model.target.number; move(map) }
             guard let style = map.style, let land = style.source(withIdentifier: "land") as? MLNShapeSource else { return }
             func set(_ id: String, _ shapes: [MLNShape & MLNFeature]) { (style.source(withIdentifier: id) as? MLNShapeSource)?.shape = MLNShapeCollectionFeature(shapes: shapes) }
             land.shape = MLNShapeCollectionFeature(shapes: (model.answer?.land ?? []).compactMap { polygon([$0.ring], ["id": $0.id, "who": $0.who, "name": $0.name]) })

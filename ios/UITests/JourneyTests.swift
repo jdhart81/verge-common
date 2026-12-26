@@ -349,7 +349,7 @@ final class JourneyTests: XCTestCase {
     func testTheLandMap() throws {
         try signIn(); tab("Map"); see("Map pictures load from OpenFreeMap"); picture("130-map-ask"); press("Show the map")
         see("Draw my land"); Thread.sleep(forTimeInterval: 6); picture("131-map")
-        spot(0.35, 0.5).tap(); Thread.sleep(forTimeInterval: 1); picture("132-picked")
+        spot(0.4, 0.5).tap(); see("Lower woodlot", timeout: 5); picture("132-picked")
         app.buttons["Land on the map"].tap(); see("Lower woodlot"); see("shown with their agreement"); picture("133-list"); app.buttons.matching(NSPredicate(format: "label CONTAINS 'Lower woodlot'")).firstMatch.tap(); see("Yours.")
         press("Aerial photo"); Thread.sleep(forTimeInterval: 5); picture("134-photo"); press("Street map")
         press("Draw my land"); let before = try lands().count
