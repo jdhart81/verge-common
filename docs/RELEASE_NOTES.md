@@ -1,3 +1,7 @@
+## The Terms name Viridis North LLC from January 15, 2027 (deployed 26 December 2026, 14:11 UTC, commit `c955917`)
+
+From January 15, 2027 Viridis North LLC, a Montana company, operates VergeCommon in place of Viridis LLC. Accounts, content and choices stay the same. The public footers carry the notice.
+
 ## The reserve record as one file (deployed 26 December 2026, 02:53 UTC, commit `e30c1a5`)
 
 A steward can download a woodland project's reserve record: the yearly readings, where the record stands and the rule, in one file with a SHA-256 of its own contents, so whoever is handed it can tell if it was altered. It holds no woodlot, member or map line. The checksum does not show who made the file, and the file is a record, not a certificate.
