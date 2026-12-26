@@ -82,31 +82,43 @@ struct LandMapTab: View {
     @State private var listing = false
     var body: some View {
         NavigationStack {
-            Group {
-                if !account.connected { signedOut }
-                else if let content = model.content {
-                    if agreed { map(content) } else { List { Section { Text(content.words.providers); Button("Show the map") { agreed = true } } } }
-                }
-            }
-            .navigationTitle("Map").navigationBarTitleDisplayMode(.inline)
-            .toolbar {
-                SupportButton()
-                if agreed, let answer = model.answer, !answer.land.isEmpty { ToolbarItem(placement: .topBarTrailing) { Button { listing = true } label: { Label("Land on the map", systemImage: "list.bullet") } } }
-            }
-            .task(id: account.sessionID) { position.stop(); model.clear(); await model.refresh(account) }
-            // Signing out clears the pictures of places looked at, too (LV4).
-            .onChange(of: account.sessionID) { _, _ in if agreed { Task { try? await MLNOfflineStorage.shared.clearAmbientCache() } } }
-            .onChange(of: place.tab) { _, tab in
-                if tab == .map { Task { await model.refresh(account) }; followWalk() } else { position.stop() }
-            }
-            .onChange(of: phase) { _, phase in if phase == .background { position.stop() } else if phase == .active, place.tab == .map, !position.on { followWalk() } }
-            .onChange(of: model.mode) { _, mode in UIApplication.shared.isIdleTimerDisabled = mode == .walk }
-            .onChange(of: position.refused) { _, refused in
-                if refused { if model.mode == .walk { model.stopDrawing() }; model.message = "This app may not use your position. Allow it in Settings, or tap the corners instead." }
-            }
-            .sheet(isPresented: $saving) { if let answer = model.answer { LandForm(coops: answer.coops.filter(\.canAdd), outline: model.outline, words: model.content?.words.private ?? "") { model.saved($0) } } }
-            .sheet(isPresented: $listing) { LandList(answer: model.answer) { land in model.picked = land.id; model.show(land.ring) } }
+            page
+                .navigationTitle("Map").navigationBarTitleDisplayMode(.inline)
+                .toolbar { SupportButton(); listButton }
+                .sheet(isPresented: $saving) { form }
+                .sheet(isPresented: $listing) { LandList(answer: model.answer) { land in model.picked = land.id; model.show(land.ring) } }
         }
+        .task(id: account.sessionID) { position.stop(); model.clear(); await model.refresh(account) }
+        // Signing out clears the pictures of places looked at, too (LV4).
+        .onChange(of: account.sessionID) { _, _ in if agreed { Task { try? await MLNOfflineStorage.shared.clearAmbientCache() } } }
+        .onChange(of: place.tab) { _, tab in changed(tab) }
+        .onChange(of: phase) { _, phase in changed(phase) }
+        .onChange(of: model.mode) { _, mode in UIApplication.shared.isIdleTimerDisabled = mode == .walk }
+        .onChange(of: position.refused) { _, refused in if refused { refusedPosition() } }
+    }
+    @ViewBuilder private var page: some View {
+        if !account.connected { signedOut }
+        else if let content = model.content {
+            if agreed { map(content) } else { List { Section { Text(content.words.providers); Button("Show the map") { agreed = true } } } }
+        }
+    }
+    @ToolbarContentBuilder private var listButton: some ToolbarContent {
+        ToolbarItem(placement: .topBarTrailing) {
+            if agreed, model.answer?.land.isEmpty == false { Button { listing = true } label: { Label("Land on the map", systemImage: "list.bullet") } }
+        }
+    }
+    @ViewBuilder private var form: some View {
+        if let answer = model.answer { LandForm(coops: answer.coops.filter(\.canAdd), outline: model.outline, words: model.content?.words.private ?? "") { model.saved($0) } }
+    }
+    private func changed(_ tab: AppPlace.Tab) {
+        if tab == .map { Task { await model.refresh(account) }; followWalk() } else { position.stop() }
+    }
+    private func changed(_ phase: ScenePhase) {
+        if phase == .background { position.stop() } else if phase == .active, place.tab == .map, !position.on { followWalk() }
+    }
+    private func refusedPosition() {
+        if model.mode == .walk { model.stopDrawing() }
+        model.message = "This app may not use your position. Allow it in Settings, or tap the corners instead."
     }
     private var signedOut: some View {
         List { Section {
@@ -153,40 +165,50 @@ struct LandMapTab: View {
         VStack(alignment: .leading, spacing: 10) {
             if let message = model.message { Text(message).foregroundStyle(.red); if model.answer == nil { Button("Try again") { Task { await model.refresh(account) } }.disabled(model.loading) } }
             switch model.mode {
-            case .look:
-                if let notice = model.notice { Text(notice).font(.headline) }
-                if let land = model.answer?.land.first(where: { $0.id == model.picked }) { Text(land.title).font(.headline); Text(land.about).font(.subheadline) }
-                else if model.answer?.land.isEmpty == true { Text(content.words.empty) }
-                if let hidden = model.answer?.hiddenWords { Text(hidden).font(.footnote).foregroundStyle(.secondary) }
-                if model.answer != nil {
-                    HStack {
-                        Button("Draw my land") { model.message = nil; model.notice = nil; model.picked = nil; model.mode = .tap }.buttonStyle(.borderedProminent)
-                        Button("Walk the edge") { startWalk(content) }.buttonStyle(.bordered)
-                    }
-                } else if model.loading { ProgressView("Loading your land…") }
-            case .tap:
-                Text(model.outline.chosen != nil ? "Tap its new place, or remove it." : model.zoom < content.drawZoom && model.outline.corners.isEmpty ? content.words.zoom : model.outline.words)
-                HStack {
-                    if model.outline.chosen != nil { Button("Remove corner") { model.outline.removeChosen() }.buttonStyle(.bordered) }
-                    else {
-                        Button("Use this outline") { saving = true }.buttonStyle(.borderedProminent).disabled(!ready)
-                        Button("Undo") { model.outline.undo() }.buttonStyle(.bordered).disabled(model.outline.corners.isEmpty)
-                    }
-                    Button("Cancel") { model.stopDrawing() }.buttonStyle(.bordered)
-                }
-            case .walk:
-                let weak = (position.last?.horizontalAccuracy ?? .infinity) > content.walk.accuracyMetres
-                Text(weak ? content.words.walkWeak : content.words.walkStart)
-                if let walk = model.walk, walk.path.count > 1 { Text("\(Int(walk.metres.rounded())) m walked").font(.headline) }
-                Text(content.words.walkNote).font(.footnote).foregroundStyle(.secondary)
-                HStack {
-                    Button("I’m back at the start") { position.stop(); model.finishWalk() }.buttonStyle(.borderedProminent).disabled((model.walk?.path.count ?? 0) < 3)
-                    Button("Cancel") { position.stop(); model.stopDrawing() }.buttonStyle(.bordered)
-                }
+            case .look: looking(content)
+            case .tap: tapping(content)
+            case .walk: walking(content)
             }
             if position.on { Text(content.words.location).font(.footnote).foregroundStyle(.secondary) }
         }
         .controlSize(.large).frame(maxWidth: .infinity, alignment: .leading).padding(16).background(.regularMaterial)
+    }
+    @ViewBuilder private func looking(_ content: LandMapContent) -> some View {
+        if let notice = model.notice { Text(notice).font(.headline) }
+        if let land = model.answer?.land.first(where: { $0.id == model.picked }) { Text(land.title).font(.headline); Text(land.about).font(.subheadline) }
+        else if model.answer?.land.isEmpty == true { Text(content.words.empty) }
+        if let hidden = model.answer?.hiddenWords { Text(hidden).font(.footnote).foregroundStyle(.secondary) }
+        if model.answer != nil {
+            HStack {
+                Button("Draw my land") { model.message = nil; model.notice = nil; model.picked = nil; model.mode = .tap }.buttonStyle(.borderedProminent)
+                Button("Walk the edge") { startWalk(content) }.buttonStyle(.bordered)
+            }
+        } else if model.loading { ProgressView("Loading your land…") }
+    }
+    @ViewBuilder private func tapping(_ content: LandMapContent) -> some View {
+        Text(drawingWords(content))
+        HStack {
+            if model.outline.chosen != nil { Button("Remove corner") { model.outline.removeChosen() }.buttonStyle(.bordered) }
+            else {
+                Button("Use this outline") { saving = true }.buttonStyle(.borderedProminent).disabled(!ready)
+                Button("Undo") { model.outline.undo() }.buttonStyle(.bordered).disabled(model.outline.corners.isEmpty)
+            }
+            Button("Cancel") { model.stopDrawing() }.buttonStyle(.bordered)
+        }
+    }
+    @ViewBuilder private func walking(_ content: LandMapContent) -> some View {
+        let weak = (position.last?.horizontalAccuracy ?? .infinity) > content.walk.accuracyMetres
+        Text(weak ? content.words.walkWeak : content.words.walkStart)
+        if let walk = model.walk, walk.path.count > 1 { Text("\(Int(walk.metres.rounded())) m walked").font(.headline) }
+        Text(content.words.walkNote).font(.footnote).foregroundStyle(.secondary)
+        HStack {
+            Button("I’m back at the start") { position.stop(); model.finishWalk() }.buttonStyle(.borderedProminent).disabled((model.walk?.path.count ?? 0) < 3)
+            Button("Cancel") { position.stop(); model.stopDrawing() }.buttonStyle(.bordered)
+        }
+    }
+    private func drawingWords(_ content: LandMapContent) -> String {
+        if model.outline.chosen != nil { return "Tap its new place, or remove it." }
+        return model.zoom < content.drawZoom && model.outline.corners.isEmpty ? content.words.zoom : model.outline.words
     }
     private var ready: Bool { if case .ready = model.outline.verdict { return true }; return false }
 }
