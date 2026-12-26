@@ -93,3 +93,4 @@ New deployment receipts should be added here with a dated filename, and STATUS.m
 | 2026-12-26 | [The reserve record](RELEASE_RESERVE_RECORD_2026-12-26.md) |
 | 2026-12-26 | [The reserve record as one file](RELEASE_RESERVE_DOWNLOAD_2026-12-26.md) | Release receipt: a steward can download the reserve record with a checksum of its own contents (#325), commit `e30c1a5`. |
 | 2026-12-26 | [The Terms name Viridis North LLC from January 15, 2027](RELEASE_TERMS_OPERATOR_2026-12-26.md) | Release receipt: the operator change and its notice (#320), commit `c955917`. |
+| 2026-12-26 | [The phone apps sign in with Google and Apple](RELEASE_APP_SIGN_IN_2026-12-26.md) | Release receipt: the server part of the apps’ Google and Apple sign-in (#328), commit `cd7c775`. |

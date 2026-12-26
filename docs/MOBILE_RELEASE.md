@@ -42,7 +42,7 @@ Owner decisions and steps:
 2. **Apple:** a distribution certificate, an App Store Connect app record, the privacy and age answers in [APPLE_SUBMISSION_DRAFT.md](APPLE_SUBMISSION_DRAFT.md).
 3. **Google:** a Play Console app record, an upload key kept in the owner's custody, the answers in [GOOGLE_PLAY_SUBMISSION_DRAFT.md](GOOGLE_PLAY_SUBMISSION_DRAFT.md).
 4. **Website first:** deploy the child safety standards and phone app privacy wording that come with this change. The store forms link to them.
-5. **Review account:** a synthetic co-op and member on the live service, with its password entered only in each store's private review field.
+5. **Review account:** a synthetic co-op and member on the live service, with its password entered only in each store's private review field. Made 26 December 2026: a private co-op named "Sample co-op for app review" with two made-up accounts. The logins are kept by the owner, not here.
 6. **Real phones:** one iPhone and one Android phone through sign-in, a photo, a lost connection, a restart and account deletion, plus VoiceOver and TalkBack. Simulators do not prove these.
 7. **Someone to answer reports.** Both stores expect reports about people's posts to be handled promptly.
 
