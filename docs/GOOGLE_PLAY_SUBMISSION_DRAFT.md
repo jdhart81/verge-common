@@ -58,6 +58,6 @@ Google counts data sent off the phone, even when the person sends it on purpose.
 
 ## Reviewer notes
 
-> Discover, Map your land and the field journal work without an account. Sign in from My co-ops with the review account, using the username and password boxes. Continue with Google and Continue with Apple open the website's sign-in in the browser and return to the app. Open the review co-op to post an update, open a discussion and reply, submit a journal draft to the sample parcel, or prepare a photo. Nothing is sent until you choose Send. Reports are in every post and in Support; blocking is under Member safety. Account deletion is at the bottom of My co-ops. The app sells nothing.
+> Discover, Map your land and the field journal work without an account. Sign in from My co-ops with the review account, using the username and password boxes. Continue with Google and Continue with Apple open the website's sign-in in the browser and return to the app. Open the review co-op to post an update, open a discussion and reply, submit a journal draft to the sample parcel, or prepare a photo. Nothing is sent until you choose Send. Reports are in every post and in Support; blocking is under Member safety. Account deletion is at the bottom of My co-ops; please make a new account to try it, so the review account stays. The app sells nothing.
 
 Do not put review credentials in this repository.
