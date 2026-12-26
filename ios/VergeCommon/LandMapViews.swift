@@ -5,16 +5,17 @@ import SwiftUI
 /// The phone's position, only while the map asks for it (LV2). Nothing here is stored or sent.
 @MainActor final class PhonePosition: NSObject, ObservableObject, CLLocationManagerDelegate {
     @Published private(set) var last: CLLocation?
-    @Published private(set) var refused = false
+    /// How many times the phone has said no, so every refusal is explained.
+    @Published private(set) var refusals = 0
     @Published private(set) var on = false
     var received: ((CLLocation) -> Void)?
     private let manager = CLLocationManager()
     override init() { super.init(); manager.delegate = self; manager.desiredAccuracy = kCLLocationAccuracyBest; manager.activityType = .fitness }
     func start() {
-        on = true; refused = false
+        on = true
         switch manager.authorizationStatus {
         case .notDetermined: manager.requestWhenInUseAuthorization()
-        case .denied, .restricted: stop(); refused = true
+        case .denied, .restricted: stop(); refusals += 1
         default: manager.startUpdatingLocation()
         }
     }
@@ -94,7 +95,7 @@ struct LandMapTab: View {
         .onChange(of: place.tab) { _, tab in changed(tab) }
         .onChange(of: phase) { _, phase in changed(phase) }
         .onChange(of: model.mode) { _, mode in UIApplication.shared.isIdleTimerDisabled = mode == .walk }
-        .onChange(of: position.refused) { _, refused in if refused { refusedPosition() } }
+        .onChange(of: position.refusals) { _, _ in refusedPosition() }
     }
     @ViewBuilder private var page: some View {
         if !account.connected { signedOut }
