@@ -429,6 +429,7 @@ One reading says how much kept ground works as one piece today. A record of read
 - One reading a calendar year, and it stands: there is no command that changes, replaces or removes one, so a good year cannot be picked after the fact.
 - **What has held** is the lower of this year's reading and last year's. A loss counts at once; a gain counts only when it is still there at the next year's reading; cutting and regrowing earns nothing. A first reading has not yet held a year. A missed year starts the run again.
 - Every member sees the record. It holds no woodlot, owner, member or note.
+- A steward can download the record as one file (`vergecommon-reserve-record/1`): the readings, where the record stands and the rule, with a SHA-256 of its own contents so a reader can tell if it was altered. It holds no woodlot, member or map line, and the checksum does not show who made it.
 - It is a record, not a certificate. It is what a co-op can show a funder or a reviewer; it certifies nothing and promises no payment, and it shows the shape of kept ground only.
 
 ## Ground a member will keep

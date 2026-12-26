@@ -3,7 +3,8 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { connectedArea } from '@viridis/dfm-core';
-import { RESERVE_LIMITS, RESERVE_NOTE, readReserve, reserveReadings, reserveStanding, reserveWords, yearOf } from '../lib/reserve-record.mjs';
+import { createHash } from 'node:crypto';
+import { RESERVE_FORMAT, RESERVE_RULE, canonicalJson, reserveExportBody, RESERVE_LIMITS, RESERVE_NOTE, readReserve, reserveReadings, reserveStanding, reserveWords, yearOf } from '../lib/reserve-record.mjs';
 import { connectedReading } from '../lib/connected-area.mjs';
 import { WOODLAND_OPS, currentLayers } from '../lib/woodland.mjs';
 import { memberView, publicWorkspace } from '../lib/network.mjs';
@@ -90,4 +91,31 @@ await test('RR7 the screen calls it a record, says what it does not show, and pr
   assert.match(screen, /RESERVE_NOTE/); assert.match(screen, /reserveWords/); assert.match(screen, /record_reserve_reading/);
   assert.doesNotMatch(screen + read('../lib/reserve-record.mjs').replace(/^\/\/.*$/gm, ''), /certified|guarantee|credit|\$\d/i);
   assert.match(read('../components/woodland-panel.tsx'), /<WoodlandReserveRecord/);
+});
+
+await test('RR8 the downloaded record holds the readings, the standing and the rule, and nothing else', () => {
+  const f = spineCoop(); reviewWatershedLayers(f);
+  f.run('record_reserve_reading', { projectId: f.project });
+  f.run('record_reserve_reading', { projectId: f.project }, owner, inYear(2027));
+  const body = reserveExportBody({ coop: 'Watershed co-op', project: 'Upper valley', readings: reserveReadings(f.s, f.project).reverse(), exportedAt: inYear(2027) });
+  assert.equal(body.format, RESERVE_FORMAT); assert.equal(body.rule, RESERVE_RULE); assert.equal(body.note, RESERVE_NOTE);
+  assert.deepEqual(Object.keys(body).sort(), ['coop', 'exportedAt', 'format', 'measure', 'note', 'project', 'readings', 'rule', 'standing']);
+  assert.deepEqual(body.readings.map((r) => r.year), [2026, 2027], 'oldest year first, whatever order they were given in');
+  assert.deepEqual(Object.keys(body.readings[0]).sort(), ['areaHa', 'connectedHa', 'coresAloneConnectedHa', 'coresAloneHa', 'engine', 'groups', 'layersVersionId', 'pieces', 'recordedAt', 'year']);
+  assert.equal(body.standing.heldHa, Math.min(body.readings[0].connectedHa, body.readings[1].connectedHa));
+  // no record id, project id, woodlot or member is in the file
+  const text = JSON.stringify(body);
+  for (const r of f.s.reserveReadings) assert.ok(!text.includes(`"${r.id}"`));
+  assert.ok(!text.includes(f.project));
+  for (const p of f.s.parcels ?? []) assert.ok(!text.includes(p.id));
+  for (const m of f.s.members ?? []) assert.ok(!text.includes(m.userId));
+  // the same contents give the same text whatever the key order, so the checksum is stable
+  assert.equal(canonicalJson({ b: 1, a: [{ d: 2, c: null }], e: undefined }), '{"a":[{"c":null,"d":2}],"b":1}');
+  const sum = (v) => createHash('sha256').update(canonicalJson(v)).digest('hex');
+  assert.equal(sum(body), sum(JSON.parse(JSON.stringify(body))));
+  assert.notEqual(sum(body), sum({ ...body, readings: [{ ...body.readings[0], connectedHa: body.readings[0].connectedHa + 1 }, body.readings[1]] }), 'a changed reading changes the checksum');
+  // the screen offers it to a steward only, once there is a reading
+  const screen = read('../components/woodland-reserve-record.tsx');
+  assert.match(screen, /steward && rows\.length > 0 && \([\s\S]{0,200}data-reserve-download/);
+  assert.match(screen, /crypto\.subtle\.digest\(\s*'SHA-256'/);
 });

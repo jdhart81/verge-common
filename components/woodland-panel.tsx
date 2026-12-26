@@ -140,6 +140,8 @@ export type WoodlandState = {
   }[];
   /** Ground members marked as kept, as this viewer may see it (KG5, lib/kept-ground.mjs). */
   keptGround?: KeptRecord[];
+  /** The co-op's name. */
+  name?: string;
   projects: { id: string; name: string; kind: string }[];
   members?: { role?: string; status?: string; isYou?: boolean }[];
   woodlandLayers?: LayersVersion[];
@@ -724,6 +726,10 @@ export function WoodlandPanel({
       <WoodlandReserveRecord
         key={projectId + 'reserve'}
         projectId={projectId}
+        coopName={state.name ?? ''}
+        projectName={
+          state.projects.find((p) => p.id === projectId)?.name ?? ''
+        }
         readings={(state.reserveReadings ?? []).filter(
           (r) => r.projectId === projectId,
         )}
