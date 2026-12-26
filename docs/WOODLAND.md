@@ -45,6 +45,16 @@ A design made on [dendriticforest.com](https://dendriticforest.com/studio/open/)
 - **Proposed loops (HO3).** Links the engine proposed arrive as `planned` links still marked `proposed`, named `loop-1` and so on. They are a line on a map to walk, not a route, and nothing is committed by importing them.
 - **What does not come across (HO4).** Woodlots and their consent are recorded here, per holder, never imported. Treatment units are uploaded as a plan. A water polygon with a hole (a lake with an island) must be redrawn. The import notes name each of these.
 
+
+### Pointing a co-op at its design
+
+The DFM site hosts a design; a co-op refers to it. Under **Profile**, a steward pastes the design's address in **Corridor design** (the `set_design` command). Two kinds of address are accepted and nothing else (DL1 to DL5 in `lib/design-link.mjs`, tested in `tests/design-link.test.mjs`):
+
+- a published design page, `dendriticforest.com/designs/<name>/`, which members see and which also shows on the co-op's public page once the profile has passed moderation;
+- a private share link, `dendriticforest.com/s/<token>/`, which only members see. It never appears on the public page, in the directory or in any public answer, and the app does not write the address out as text. Anyone given a share address can open it, and the app says so.
+
+VergeCommon stores the address and nothing of the design. The link opens in a new tab and sends no referrer.
+
 ## A proposed loop for the weakest point
 
 "Test the network" shows where one disturbance would part core areas. "Propose a loop for the weakest point", for stewards, asks the engine (dfm-core `placeLoops`) for one link that would fix the worst of them. Rules LO1 to LO3 are in `lib/woodland-spine.mjs`, tested in `tests/woodland-loops.test.mjs`.
