@@ -361,7 +361,7 @@ final class JourneyTests: XCTestCase {
     /// A co-op that has just started says so, and helps with the first post.
     func testAQuietCoop() throws {
         reveal(text("New Meadow Neighbors")); XCTAssertTrue(text("just getting started").exists); reveal(text("New Meadow Neighbors")).tap()
-        see("Just getting started"); XCTAssertTrue(text("1 neighbor so far").exists); XCTAssertFalse(text("No public projects").exists); picture("110-quiet-coop")
+        reveal(text("1 neighbor so far")); XCTAssertTrue(text("Just getting started").exists); XCTAssertFalse(text("No public projects").exists); picture("110-quiet-coop")
         try signIn(as: "steward"); reveal(app.buttons.matching(NSPredicate(format: "label CONTAINS 'New Meadow Neighbors'")).firstMatch).tap(); see("Your role")
         press("Write the first post"); see("Share with co-op members"); picture("111-first-post"); press("Post to members"); reveal(text("Hello neighbors")); picture("112-posted")
     }
