@@ -5,6 +5,7 @@ import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import {
   RELATED_PROJECTS,
+  VIRIDIS_LAND_PLANS_HREF,
   VIRIDIS_SERVICES_HREF,
 } from '../lib/related-projects.mjs';
 import { DFM_SITE_URL } from '../lib/dfm-site.mjs';
@@ -27,6 +28,7 @@ await test('R3: every link is a plain https address with nothing about the visit
   for (const href of [
     ...RELATED_PROJECTS.map((p) => p.href),
     VIRIDIS_SERVICES_HREF,
+    VIRIDIS_LAND_PLANS_HREF,
   ]) {
     const u = new URL(href);
     assert.equal(u.protocol, 'https:', href);
@@ -36,13 +38,16 @@ await test('R3: every link is a plain https address with nothing about the visit
   }
 });
 
-await test('R2: one services link, on Viridis, labelled as a separate service', async () => {
+await test('R2: two services links, on Viridis, each labelled as a separate service', async () => {
   assert.equal(
     new URL(VIRIDIS_SERVICES_HREF).hostname,
     'viridisconservation.com',
   );
   const component = await read('components/related-projects.tsx');
   assert.equal(component.match(/href=\{VIRIDIS_SERVICES_HREF\}/g)?.length, 1);
+  assert.equal(component.match(/href=\{VIRIDIS_LAND_PLANS_HREF\}/g)?.length, 1);
+  assert.equal(VIRIDIS_LAND_PLANS_HREF, 'https://viridisconservation.com/land-plans');
+  assert.match(component, /Land plans from Viridis \(separate service\)/);
   assert.match(
     component,
     /Old-growth corridor mapping from Viridis \(separate service\)/,
@@ -52,7 +57,9 @@ await test('R2: one services link, on Viridis, labelled as a separate service', 
     en,
     /viridisServices:\s+'Old-growth corridor mapping from Viridis \(separate service\)'/,
   );
+  assert.match(en, /viridisLandPlans: 'Land plans from Viridis \(separate service\)'/);
   const hi = await read('lib/i18n/hi.ts');
+  assert.match(hi, /viridisLandPlans: 'Viridis /);
   assert.match(
     hi,
     /viridisServices: 'Viridis /,
@@ -79,7 +86,7 @@ await test('both public footers render the related projects from the one module'
   const home = await read('components/home-content.tsx');
   assert.match(
     home,
-    /<RelatedProjects\s+label=\{t\.relatedProjects\}\s+servicesLabel=\{t\.viridisServices\}/,
+    /<RelatedProjects\s+label=\{t\.relatedProjects\}\s+servicesLabel=\{t\.viridisServices\}\s+landPlansLabel=\{t\.viridisLandPlans\}/,
   );
   const info = await read('components/site-chrome.tsx');
   assert.match(info, /<RelatedProjects \/>/);
