@@ -185,7 +185,7 @@ struct LandAttempt: Encodable {
     let outside: Bool
     let locale: String
     let requestId = UUID().uuidString.lowercased()
-    init(name: String, land: String, coopId: String?, outline: LandOutline, confirmed: Bool, outside: Bool, locale: String = Locale.current.identifier(.bcp47)) throws {
+    init(name: String, land: String, coopId: String?, outline: LandOutline, confirmed: Bool, outside: Bool, locale: String = Locale.current.identifier.replacingOccurrences(of: "_", with: "-")) throws {
         let name = name.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !name.isEmpty, name.utf16.count <= 100 else { throw WorkspaceError.rejected("Give your land a name of up to 100 characters.") }
         guard ["woods", "open"].contains(land) else { throw WorkspaceError.rejected("Say whether it is mostly woods, or a field or yard.") }

@@ -127,6 +127,10 @@ class SocialClient(private val service: Service, private val token: String?) {
         if (!made.message.url.startsWith(service.origin)) throw WorkspaceException.invalid()
         return made.message
     }
+    fun mapRequest() = HttpRequest(service.page("api/map"), headers = headers())
+    fun landRequest(attempt: LandAttempt) = HttpRequest(service.page("api/land"), "POST", headers().apply { put("Content-Type", "application/json") }, attempt.body())
+    suspend fun landMap(): LandMapAnswer { signedIn(); return WorkspaceClient.send(mapRequest(), WorkspaceClient.MAXIMUM_BYTES) }
+    suspend fun addLand(attempt: LandAttempt): SavedLand { signedIn(); return WorkspaceClient.send(landRequest(attempt), WorkspaceClient.MAXIMUM_BYTES, 30_000) }
     fun photoRequest(coopId: String, postId: String) = HttpRequest(service.page("api/photos", listOf("coop" to coopId, "post" to postId)), headers = headers())
     /** Null when the photo cannot be shown now. */
     suspend fun photo(coopId: String, postId: String): ByteArray? = try {
