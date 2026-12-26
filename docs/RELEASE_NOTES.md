@@ -1,3 +1,10 @@
+## The apps sign in with Google and Apple (not deployed)
+
+- **Continue with Apple, Continue with Google** in both phone apps. Someone who joined on the website that way had no password and could not get into the app. The sign-in happens on the website, in the phone's own browser; the app gets a one-time code and never sees a Google or Apple password (`self-hosted/app-sign-in.mjs`, rules AS1 to AS5).
+- A new account made this way accepts the Terms and sees its recovery code, as before.
+- **Deleting an account with no password** works in the app: the person verifies with Google or Apple again.
+- The apps need this server version. The store packages must not be built or submitted before it is live.
+
 ## The reserve record as one file (deployed 26 December 2026, 02:53 UTC, commit `e30c1a5`)
 
 A steward can download a woodland project's reserve record: the yearly readings, where the record stands and the rule, in one file with a SHA-256 of its own contents, so whoever is handed it can tell if it was altered. It holds no woodlot, member or map line. The checksum does not show who made the file, and the file is a record, not a certificate.

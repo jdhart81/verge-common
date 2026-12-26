@@ -180,15 +180,18 @@ class JourneyTest {
         if (press == null) { picture("99-$name"); error("The website did not show: $button") }
         if (terms) { phone.wait(Until.findObject(By.checkable(true)), 5_000).click(); phone.wait(Until.hasObject(By.checked(true)), 5_000) }
         picture(name); phone.findObject(By.text(button)).click()
-        phone.wait(Until.hasObject(By.pkg(app.activity.packageName).depth(0)), 20_000)
+        check(inFront(phone, 30_000)) { "The website did not open the app" }
     }
+    private fun inFront(phone: UiDevice, timeout: Long) = phone.wait(Until.hasObject(By.pkg(BuildConfig.APPLICATION_ID).depth(0)), timeout) == true
     @Test fun p_signingInWithGoogle() {
         assumeTrue("Needs scripts/mobile-sign-in-demo.mjs", arguments.getString("social") != null)
         tab("My co-ops"); if (shows("Your co-ops")) signOut()
         picture("70-sign-in")
         // Coming back without finishing leaves the form as it was.
         press("Continue with Apple"); val phone = UiDevice.getInstance(InstrumentationRegistry.getInstrumentation())
-        phone.wait(Until.findObject(By.text("Continue to the app")), 30_000); phone.pressBack(); see("Join your conservation community")
+        phone.wait(Until.findObject(By.text("Continue to the app")), 30_000); picture("69-browser")
+        for (i in 1..3) { if (inFront(phone, 3_000)) break; phone.pressBack() }
+        check(inFront(phone, 10_000)) { "The browser did not close" }; see("Join your conservation community")
         press("Continue with Google"); onTheWebsite("Continue to the app", terms = true, name = "71-website")
         see("Save your recovery code", 30_000); press("I have saved my recovery code"); press("Continue to my co-ops"); see("No co-ops to show")
         press("Sign out"); see("Join your conservation community")
