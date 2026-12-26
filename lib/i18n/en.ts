@@ -160,7 +160,7 @@ export const en = {
   fundingEyebrow: 'CARE FOR THE TOOLS, TOO',
   fundingTitle: 'Help the commons grow.',
   fundingDescription:
-    'VergeCommon is a Viridis LLC project. Field knowledge, code and feedback help sustain the tools we share.',
+    'VergeCommon is a Viridis project. Field knowledge, code and feedback help sustain the tools we share.',
   supportProject: 'Support the project',
 
   // Invitation

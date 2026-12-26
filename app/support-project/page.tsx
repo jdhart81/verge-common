@@ -36,8 +36,8 @@ export default function SupportProjectPage() {
             are handled by Stripe and are not entered into your co-op workspace.
           </p>
           <p>
-            Project support goes to Viridis LLC, and no charitable tax receipt
-            is offered. It is not a purchase of carbon credits or land rights,
+            Project support goes to Viridis North LLC, and no charitable tax
+            receipt is offered. It is not a purchase of carbon credits or land rights,
             or an investment. Contributions do not buy priority access,
             influence over co-op decisions or a share of future payouts.
           </p>

@@ -1,6 +1,6 @@
 # Privacy and visibility
 
-VergeCommon's hosted public beta at https://vergecommon.com is operated by Viridis LLC. The hosted [privacy summary](https://vergecommon.com/privacy/) and [support page](https://vergecommon.com/support/) provide account controls and current contact options. Keep beta records nonsensitive while getting familiar with the permissions and support available.
+VergeCommon's hosted public beta at https://vergecommon.com is operated by Viridis LLC until January 15, 2027, and by Viridis North LLC, a Montana company, from that date. Viridis North LLC then becomes responsible for the personal information described here; how it is used does not change. The hosted [privacy summary](https://vergecommon.com/privacy/) and [support page](https://vergecommon.com/support/) provide account controls and current contact options. Keep beta records nonsensitive while getting familiar with the permissions and support available.
 
 The self-hosted conservation system stores co-op records in a private SQLite database and evidence files on the dedicated server. Accounts use a chosen username, display name, salted password hash and a hashed recovery code. Email addresses are not required. Browser sessions and optional device/agent tokens are stored as hashes with expiry and revocation. The alternate Sites build uses its trusted identity gateway with D1/R2 storage.
 
@@ -84,7 +84,7 @@ The service retains a minimal private deletion receipt with the opaque account I
 
 ## Optional project support
 
-If enabled, the project-support page links to a verified Stripe-hosted payment page for voluntary contributions to Viridis LLC. Payment details are entered with Stripe, not stored in the shared co-op workspace. Stripe and the operator process the payment information under their respective responsibilities. Project support does not buy co-op membership privileges, land rights, carbon credits, priority access or a share of future payouts, and is separate from any co-op's own financial records.
+If enabled, the project-support page links to a verified Stripe-hosted payment page for voluntary contributions to Viridis North LLC. Payment details are entered with Stripe, not stored in the shared co-op workspace. Stripe and the operator process the payment information under their respective responsibilities. Project support does not buy co-op membership privileges, land rights, carbon credits, priority access or a share of future payouts, and is separate from any co-op's own financial records.
 
 ## Activities, care records, sharing and opt-in reminders (v0.9.0)
 

@@ -11,7 +11,7 @@ export const metadata: Metadata = {
 
 // Keep in step with TERMS_VERSION in self-hosted/terms.mjs. Changing the
 // substance of these terms requires a new version so acceptance is re-recorded.
-const EFFECTIVE = 'September 28, 2026';
+const EFFECTIVE = 'January 15, 2027';
 
 export default function TermsPage() {
   return (
@@ -20,11 +20,20 @@ export default function TermsPage() {
       intro="The ground rules for using VergeCommon at vergecommon.com. They are written to be read. Creating an account means you agree to them."
     >
       <p>
-        Effective {EFFECTIVE}. VergeCommon is operated by Viridis LLC, a Vermont
-        company (“we”). These terms cover the hosted service at vergecommon.com,
+        Effective {EFFECTIVE}. From that date VergeCommon is operated by Viridis
+        North LLC, a Montana company (“we”). These terms cover the hosted service at vergecommon.com,
         its apps and its agent (MCP) endpoint. The open-source code is licensed
         separately under the <a href={documentBranch + '/LICENSE'}>AGPL-3.0</a>;
         if you run your own copy, these terms do not apply to it.
+      </p>
+      <p>
+        <strong>What is changing.</strong> Until {EFFECTIVE}, VergeCommon is
+        operated by Viridis LLC, a Vermont company, under the terms dated
+        September 28, 2026. Both companies are owned by Justin Hart. On that
+        date Viridis North LLC takes over the service and Viridis LLC’s
+        agreement with you. Your account, your content and your choices stay the
+        same, and nothing else in these terms has changed. If you do not agree,
+        you can download your records and delete your account before then.
       </p>
 
       <section>
@@ -152,7 +161,7 @@ export default function TermsPage() {
         <p>
           The service is provided “as is” and “as available”, without warranties
           of any kind, to the extent the law allows. To the extent the law
-          allows, Viridis LLC is not liable for indirect, incidental or
+          allows, Viridis North LLC is not liable for indirect, incidental or
           consequential losses, or for lost data, profits or opportunities, and
           our total liability for any claim about the service is limited to US
           $100. Some places do not allow these limits, so they may not all apply
