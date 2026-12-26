@@ -93,7 +93,7 @@ struct JournalHome: View {
                     }
                 }
                 .navigationTitle("Field journal")
-                .toolbar { SupportButton(); Button { editor = FieldDraft(place: "", date: Self.today, method: "", finding: "") } label: { Label("Add observation", systemImage: "plus") } }
+                .toolbar { SupportButton(); ToolbarItem(placement: .primaryAction) { Button { editor = FieldDraft(place: "", date: Self.today, method: "", finding: "") } label: { Label("Add observation", systemImage: "plus") } } }
                 .sheet(item: $editor) { draft in DraftEditor(draft: draft) }
                 .confirmationDialog("Delete this local draft? Export a copy first if you need to keep it.", isPresented: Binding(get: { removing != nil }, set: { if !$0 { removing = nil } }), titleVisibility: .visible) {
                     Button("Delete draft", role: .destructive) {

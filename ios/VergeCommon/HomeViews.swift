@@ -99,7 +99,7 @@ struct HomeView: View {
             .navigationTitle("Home")
             .toolbar {
                 SupportButton()
-                if let feed = model.feed, !feed.open.isEmpty { Button { composing = true } label: { Label("New post", systemImage: "square.and.pencil") } }
+                if let feed = model.feed, !feed.open.isEmpty { ToolbarItem(placement: .primaryAction) { Button { composing = true } label: { Label("New post", systemImage: "square.and.pencil") } } }
             }
             .refreshable { await model.refresh(account) }
             .navigationDestination(item: $opened) { HomeDiscussion(opening: $0) }
