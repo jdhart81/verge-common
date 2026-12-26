@@ -116,6 +116,7 @@ struct MemberUpdate: Decodable, Identifiable {
     let createdAt: Double
     let hidden: Bool
     let blocked: Bool?
+    var photo: PostPhotoNote? = nil
     var isVisible: Bool { !hidden && blocked != true }
 }
 struct MemberComment: Decodable, Identifiable {
@@ -280,7 +281,7 @@ struct WorkspaceClient {
         }
         return request
     }
-    private func send<T: Decodable>(_ type: T.Type, request: URLRequest, configuration: URLSessionConfiguration) async throws -> T {
+    func send<T: Decodable>(_ type: T.Type, request: URLRequest, configuration: URLSessionConfiguration) async throws -> T {
         configuration.httpCookieStorage = nil; configuration.urlCredentialStorage = nil; configuration.urlCache = nil
         configuration.httpShouldSetCookies = false
         configuration.timeoutIntervalForRequest = 20; configuration.timeoutIntervalForResource = 30

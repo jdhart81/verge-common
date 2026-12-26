@@ -32,6 +32,8 @@ import SwiftUI
         guard let token else { throw WorkspaceError.unauthorized }
         return EvidenceClient(token: token)
     }
+    /// Signed out it can only read photos on public pages.
+    func socialClient() -> SocialClient { SocialClient(token: token) }
     private func begin() -> UUID? {
         guard !loading else { return nil }
         let operation = UUID(); operationID = operation; loading = true; message = nil
@@ -165,14 +167,14 @@ struct MyCoops: View {
                 } else if account.connected {
                     Section("Your co-ops") {
                         if account.workspaces.isEmpty && account.listed && !account.loading {
-                            Text("No co-ops to show. Start one or accept an invitation on the website.").foregroundStyle(.secondary)
+                            Text("No co-ops to show. Find one in Discover, or start one on the website.").foregroundStyle(.secondary)
                         }
                         ForEach(account.workspaces) { workspace in
                             NavigationLink { PrivateWorkspace(id: workspace.id) } label: {
                                 VStack(alignment: .leading) { Text(workspace.name); Text(workspace.region).font(.caption).foregroundStyle(.secondary) }
                             }
                         }
-                        Link("Start or join a co-op", destination: CommunityService.page("workspace/"))
+                        Link("Start a co-op, or use an invitation", destination: CommunityService.page("workspace/"))
                     }
                     if account.workspaces.isEmpty && account.listed { SeasonSection() }
                     Section("Your account") {
@@ -281,6 +283,7 @@ struct PrivateWorkspace: View {
                     ForEach(workspace.state.visibleUpdates) { update in
                         VStack(alignment: .leading, spacing: 5) {
                             Text(update.text)
+                            if let photo = update.photo { PostPhotoView(coopID: id, postID: update.id, alt: photo.alt) }
                             Text(update.author).font(.caption).foregroundStyle(.secondary)
                             Text(Date(timeIntervalSince1970: update.createdAt / 1000), style: .date).font(.caption).foregroundStyle(.secondary)
                             NavigationLink {

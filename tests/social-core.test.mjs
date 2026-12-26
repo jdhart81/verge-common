@@ -1,7 +1,7 @@
 // Home, thanks and photos on posts (docs/SOCIAL_CORE.md).
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { mkdtempSync, rmSync } from 'node:fs';
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { tmpdir } from 'node:os';
 import { randomUUID } from 'node:crypto';
@@ -249,4 +249,22 @@ await test('a public post for the whole co-op has a page of its own to share', (
   const id = c.post(ana, 'We begin', { visibility: 'public', asset: asset(randomUUID(), 'ana') });
   const page = publicActivity(c.s, 'update', id);
   assert.equal(page.title, 'Example Woods · Progress'); assert.deepEqual(page.record.photo, { alt: '' });
+});
+
+// Both phone apps read this same page in their own tests (ios/CoreTests, android/app/src/test).
+// VERGE_WRITE_FIXTURE=1 writes it again after a deliberate change.
+await test('the page the phone apps are tested on has the shape Home answers today', () => {
+  const c = coop(); c.join(ben, 'Ben');
+  c.do(ana, 'create_project', { name: 'Hedge', summary: 'A hedge', region: 'A valley', kind: 'ecohedge', visibility: 'members' });
+  c.do(ana, 'create_event', { projectId: c.s.projects[0].id, title: 'Woods walk', summary: 'An easy hour', startsAt: NOW + 3 * DAY, endsAt: NOW + 3 * DAY + 3_600_000, timeZone: 'America/New_York', meetingDetails: 'The red gate', capacity: 0, visibility: 'members' });
+  const id = c.post(ana, 'A vernal pool', { visibility: 'public', asset: asset(randomUUID(), 'ana'), alt: 'A small pool' });
+  c.do(ben, 'post_comment', { updateId: id, text: 'We have one too' });
+  c.join(cy, 'Cy');
+  const other = coop('Waiting Woods'); other.do(ben, 'request_membership', { name: 'Ben' });
+  for (let i = 0; i < FEED_PAGE; i++) c.post(ana, `Older ${i}`, {}, NOW + 1000 + i);
+  const page = withThanks(feed(ben, [c, other]), [c.s, other.s], 'ben', [{ post_id: id, user_id: 'ben' }]);
+  const shape = (value) => (Array.isArray(value) ? [...new Set(value.map((v) => JSON.stringify(shape(v))))].sort() : value && typeof value === 'object' ? Object.fromEntries(Object.keys(value).sort().map((k) => [k, shape(value[k])])) : value === null ? 'null' : typeof value);
+  const file = new URL('../ios/CoreTests/Fixtures/home-feed.json', import.meta.url);
+  if (process.env.VERGE_WRITE_FIXTURE) writeFileSync(file, `${JSON.stringify(page, null, 1)}\n`);
+  assert.deepEqual(shape(JSON.parse(readFileSync(file, 'utf8'))), shape(page));
 });

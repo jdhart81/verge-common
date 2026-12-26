@@ -11,7 +11,6 @@ import { ControlLabel } from '@/components/ui/label';
 import { NativeSelect, NativeSelectOption } from '@/components/ui/native-select';
 import { PhotoPicker, PostPhoto, uploadPhoto, type ChosenPhoto } from '@/components/post-photo';
 import { ThanksButton } from '@/components/thanks-button';
-import { inviteMessage } from '@/lib/neighbor-invite.mjs';
 import './home-feed.css';
 
 type Message = { title: string; text: string; url: string };
@@ -291,8 +290,8 @@ function Invite({ coops }: { coops: Coop[] }) {
             setBusy(true);
             setStatus('');
             try {
-              const v = await read<{ link: string }>(await fetch('/api/invitations', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ action: 'create', id: coop.id, label: who.trim() }) }));
-              setMade(inviteMessage({ coopName: coop.name, link: new URL(v.link, location.origin).href, kind: 'invitation' }) as Message);
+              const v = await read<{ message: Message }>(await fetch('/api/invitations', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ action: 'create', id: coop.id, label: who.trim() }) }));
+              setMade(v.message);
               setWho('');
             } catch (error) {
               setStatus((error as Error).message);

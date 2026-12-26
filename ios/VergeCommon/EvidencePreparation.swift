@@ -8,17 +8,20 @@ struct PreparedEvidenceFile {
     let contentType: String
     static let maximumSourceBytes = 20 * 1024 * 1024
     /// Rebuild image pixels with normalized orientation. Source metadata is never copied.
-    static func image(_ data: Data) throws -> PreparedEvidenceFile {
+    static func image(_ data: Data) throws -> PreparedEvidenceFile { try redraw(data, side: 2048, limit: EvidenceItem.maximumBytes, filename: "field-evidence.jpg") }
+    /// A photo for a post: smaller, and redrawn the same way.
+    static func postPhoto(_ data: Data) throws -> PreparedEvidenceFile { try redraw(data, side: 1600, limit: SocialClient.maximumPhotoBytes, filename: "photo.jpg") }
+    private static func redraw(_ data: Data, side: Int, limit: Int, filename: String) throws -> PreparedEvidenceFile {
         guard !data.isEmpty, data.count <= maximumSourceBytes,
               let source = CGImageSourceCreateWithData(data as CFData, [kCGImageSourceShouldCache: false] as CFDictionary),
               CGImageSourceGetCount(source) == 1,
-              let thumbnail = CGImageSourceCreateThumbnailAtIndex(source, 0, [kCGImageSourceCreateThumbnailFromImageAlways: true, kCGImageSourceCreateThumbnailWithTransform: true, kCGImageSourceThumbnailMaxPixelSize: 2048, kCGImageSourceShouldCacheImmediately: true] as CFDictionary) else { throw EvidenceQueueError.invalid }
+              let thumbnail = CGImageSourceCreateThumbnailAtIndex(source, 0, [kCGImageSourceCreateThumbnailFromImageAlways: true, kCGImageSourceCreateThumbnailWithTransform: true, kCGImageSourceThumbnailMaxPixelSize: side, kCGImageSourceShouldCacheImmediately: true] as CFDictionary) else { throw EvidenceQueueError.invalid }
         for quality in [0.85, 0.65, 0.45] {
             let result = NSMutableData()
             guard let destination = CGImageDestinationCreateWithData(result, UTType.jpeg.identifier as CFString, 1, nil) else { throw EvidenceQueueError.invalid }
             CGImageDestinationAddImage(destination, thumbnail, [kCGImageDestinationLossyCompressionQuality: quality] as CFDictionary)
             guard CGImageDestinationFinalize(destination) else { throw EvidenceQueueError.invalid }
-            if result.length <= EvidenceItem.maximumBytes { return PreparedEvidenceFile(bytes: result as Data, filename: "field-evidence.jpg", contentType: "image/jpeg") }
+            if result.length <= limit { return PreparedEvidenceFile(bytes: result as Data, filename: filename, contentType: "image/jpeg") }
         }
         throw EvidenceQueueError.capacity
     }
