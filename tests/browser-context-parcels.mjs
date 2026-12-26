@@ -399,11 +399,24 @@ try {
   // readings are kept to a tenth of a hectare
   assert.equal(Number(await reserve.getAttribute('data-on-record-ha')), Math.round(Number(connectedHa) * 10) / 10, 'the reading is the connected-area reading, taken by the server');
   await reserve.screenshot({ path: out + '/steward-reserve-record.png' });
+  // RR8: the record as one file, with a checksum of its own contents
+  const [fileDownload] = await Promise.all([steward.waitForEvent('download'), reserve.locator('[data-reserve-download]').click()]);
+  assert.equal(fileDownload.suggestedFilename(), `reserve-record-${year}.json`);
+  const { readFileSync } = await import('node:fs');
+  const { createHash } = await import('node:crypto');
+  const { canonicalJson } = await import('../lib/reserve-record.mjs');
+  const { sha256, ...recordBody } = JSON.parse(readFileSync(await fileDownload.path(), 'utf8'));
+  assert.equal(recordBody.format, 'vergecommon-reserve-record/1');
+  assert.equal(recordBody.readings.length, 1); assert.equal(recordBody.readings[0].year, year);
+  assert.equal(sha256, createHash('sha256').update(canonicalJson(recordBody)).digest('hex'), 'the checksum is of the file\u2019s own contents');
+  assert.ok(recordBody.coop && recordBody.project, 'the co-op and project are named');
+
   await open(member);
   const memberReserve = member.locator('[data-reserve-record]');
   await memberReserve.waitFor({ timeout: 30_000 });
   assert.equal(await memberReserve.getAttribute('data-readings'), '1');
   assert.equal(await memberReserve.getByRole('button', { name: /Record the/ }).count(), 0);
+  assert.equal(await memberReserve.locator('[data-reserve-download]').count(), 0, 'only a steward downloads the record');
   mark(`RR1-RR7 reserve record: the ${year} reading stands at ${connectedHa} ha, seen by a member, with no way to record a second`);
   await open(steward);
   await steward.locator('[data-forest-remove]').click();

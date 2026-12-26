@@ -6,6 +6,8 @@ import { useState } from 'react';
 import { Button } from '@/components/ui/button';
 import {
   RESERVE_NOTE,
+  canonicalJson,
+  reserveExportBody,
   reserveStanding,
   reserveWords,
 } from '@/lib/reserve-record.mjs';
@@ -16,6 +18,8 @@ export type ReserveReading = {
   projectId: string;
   year: number;
   at: number;
+  engine?: string;
+  layersVersionId?: string;
   areaHa: number;
   connectedHa: number;
   pieces: number;
@@ -26,6 +30,8 @@ export type ReserveReading = {
 
 export function WoodlandReserveRecord({
   projectId,
+  coopName,
+  projectName,
   readings,
   steward,
   reviewed,
@@ -33,6 +39,8 @@ export function WoodlandReserveRecord({
   mutate,
 }: {
   projectId: string;
+  coopName: string;
+  projectName: string;
   /** This project's readings. */
   readings: ReserveReading[];
   steward: boolean;
@@ -62,6 +70,32 @@ export function WoodlandReserveRecord({
     } finally {
       setBusy(false);
     }
+  };
+  // RR8: the record as one file, with a checksum of its own contents.
+  const download = async () => {
+    const body = reserveExportBody({
+      coop: coopName,
+      project: projectName,
+      readings: rows,
+      exportedAt: new Date().getTime(),
+    });
+    const digest = await crypto.subtle.digest(
+      'SHA-256',
+      new TextEncoder().encode(canonicalJson(body)),
+    );
+    const sha256 = [...new Uint8Array(digest)]
+      .map((b) => b.toString(16).padStart(2, '0'))
+      .join('');
+    const url = URL.createObjectURL(
+      new Blob([JSON.stringify({ ...body, sha256 }, null, 2)], {
+        type: 'application/json',
+      }),
+    );
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `reserve-record-${rows.at(-1)?.year ?? thisYear}.json`;
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
   };
   return (
     <section
@@ -121,6 +155,23 @@ export function WoodlandReserveRecord({
           >
             {busy ? 'Reading the kept ground…' : `Record the ${thisYear} reading`}
           </Button>
+        </p>
+      )}
+      {steward && rows.length > 0 && (
+        <p>
+          <Button
+            type="button"
+            size="sm"
+            variant="secondary"
+            data-reserve-download
+            onClick={() => void download()}
+          >
+            Download this record
+          </Button>{' '}
+          <span className="muted small">
+            One file with the readings and a checksum, to show a funder or a
+            reviewer. It holds no woodlot, member or map line.
+          </span>
         </p>
       )}
       {words && (
