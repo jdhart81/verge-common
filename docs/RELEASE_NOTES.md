@@ -1,3 +1,9 @@
+## A co-op points its members at its corridor design (deployed 26 December 2026, 22:15 UTC, commit `10c02ae`)
+
+- **Corridor design**, under Profile: a steward pastes the address of the co-op's design on dendriticforest.com.
+- A published design page shows to members and on the co-op's public page. A private share link shows to members only.
+- Any other address is refused. VergeCommon stores the address and nothing of the design.
+
 ## The apps sign in with Google and Apple (server part deployed 26 December 2026, 14:43 UTC, commit `cd7c775`; the apps are not in a store yet)
 
 - **Continue with Apple, Continue with Google** in both phone apps. Someone who joined on the website that way had no password and could not get into the app. The sign-in happens on the website, in the phone's own browser; the app gets a one-time code and never sees a Google or Apple password (`self-hosted/app-sign-in.mjs`, rules AS1 to AS5).
