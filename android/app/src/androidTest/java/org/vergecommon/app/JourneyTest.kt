@@ -76,7 +76,7 @@ class JourneyTest {
         see("Map your land"); reveal("Find a co-op"); app.waitUntil(15_000) { runCatching { reveal("Open Cedar Brook Woods") }.isSuccess }
         picture("1-discover")
         press("Open Cedar Brook Woods")
-        see("Brookside corridor"); picture("2-coop")
+        picture("2-coop"); reveal("Brookside corridor")
         reveal("Bank planting morning")
         press("Report this co-op"); see("Send a concern directly")
         type("Describe what happened and where", "Synthetic concern from the device journey test.")
@@ -129,24 +129,27 @@ class JourneyTest {
         argument("steward"); signIn(); tab("Home"); see("Your next step"); picture("120-home")
         press("I’m going"); see("1 going")
         reveal("Two hemlocks came down"); describe("Say thanks").performScrollTo().performClick()
+        press("1 reply"); see("hold gravel for the trout"); app.onNodeWithContentDescription("Back").performClick(); arrives("Two hemlocks came down")
         app.waitUntil(15_000) { app.onAllNodes(hasContentDescription("Take back thanks", substring = true)).fetchSemanticsNodes().isNotEmpty() }; picture("121-thanked")
         press("Share something you saw")
         val words = "A vernal pool ${UUID.randomUUID().toString().take(4)}"
         type("What did you see or do on your land?", words)
         val shot = Bitmap.createBitmap(1200, 900, Bitmap.Config.ARGB_8888).apply { eraseColor(0xFF7FA36B.toInt()) }.run { java.io.ByteArrayOutputStream().also { compress(Bitmap.CompressFormat.JPEG, 90, it) }.toByteArray() }
         app.runOnUiThread { (ViewModelProvider(app.activity)[AppModel::class.java].stores.navigator.top as ComposeScreen).photo = EvidencePreparation.postPhoto(shot) }
-        type("What does it show? (optional)", "A pool"); picture("122-compose"); press("Post"); see("What’s new", 40_000); reveal(words)
+        type("What does it show? (optional)", "A pool"); picture("122-compose"); press("Post"); arrives(words)
         app.waitUntil(20_000) { app.onAllNodes(hasContentDescription("Photo: A pool")).fetchSemanticsNodes().isNotEmpty() }; Thread.sleep(1500); picture("123-posted")
         list("updates").filter { it.optString("text") == words }.let { check(it.size == 1 && it[0].has("photo")) { "$it" } }
         describe("Options for your post").performScrollTo().performClick(); app.onNodeWithText("Remove my post").performClick(); app.onNode(hasText("Remove my post") and hasAnyAncestor(isDialog())).performClick()
         app.waitUntil(20_000) { !shows(words) }; check(copies(words) == 0); signOut()
     }
+    /** Back on Home, once its newest page has come. */
+    private fun arrives(words: String) = app.waitUntil(40_000) { runCatching { reveal(words) }.isSuccess }
     private fun describe(words: String) = app.onAllNodes(hasContentDescription(words, substring = true) and hasClickAction()).onFirst()
     @Test fun r_aPostFromHomeIsNeverSentTwice() {
         argument("steward"); signIn(); tab("Home"); see("Your next step"); press("Share something you saw")
         val words = "Snow on the bridge ${UUID.randomUUID().toString().take(4)}"
         type("What did you see or do on your land?", words); relay("lose-reply"); press("Post"); see("this may already be posted", 40_000); picture("124-no-answer"); check(copies(words) == 1)
-        press("Try again"); see("What’s new", 40_000); reveal(words); check(copies(words) == 1); signOut()
+        press("Try again"); arrives(words); check(copies(words) == 1); signOut()
     }
     /** Joining a co-op and inviting a neighbor, without the website. */
     @Test fun s_joinAndInviteInTheApp() {
@@ -310,7 +313,7 @@ class JourneyTest {
     }
     /** A co-op that has just started says so, and helps with the first post. */
     @Test fun o_aQuietCoop() {
-        app.waitUntil(15_000) { runCatching { reveal("Open New Meadow Neighbors") }.isSuccess }; press("Open New Meadow Neighbors"); see("Just getting started"); see("1 neighbor so far"); check(!shows("No public projects")); picture("110-quiet-coop")
+        app.waitUntil(15_000) { runCatching { reveal("Open New Meadow Neighbors") }.isSuccess }; press("Open New Meadow Neighbors"); reveal("Just getting started"); see("1 neighbor so far"); check(!shows("No public projects")); picture("110-quiet-coop")
         val member = http("${BuildConfig.ORIGIN}/auth/native/login", body = JSONObject().put("username", argument("username")).put("password", argument("password")).toString()).getString("token")
         val words = JSONObject().put("name", "Hollow Lane").put("region", "Hollow Lane (sample)").put("summary", "Two gardens and a hedge.").put("displayName", "Rowan")
         http("${BuildConfig.ORIGIN}/api/workspaces", member, JSONObject().put("op", "create").put("requestId", UUID.randomUUID().toString()).put("payload", words).toString())
