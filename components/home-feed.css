@@ -13,7 +13,7 @@
 .thanks-count { display: inline-flex; align-items: center; gap: 6px; }
 .post-photo { display: block; width: 100%; max-height: 560px; object-fit: contain; background: #eef2ec; border-radius: 6px; margin-top: 12px; }
 @media (max-width: 860px) { .home-columns { grid-template-columns: minmax(0, 1fr); } }
-.photo-choose { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 14px; border: 1px solid var(--border); border-radius: 8px; background: #f7f9f6; cursor: pointer; position: relative; }
+.photo-choose, .panel label.photo-choose { display: inline-flex; width: auto; margin: 14px 0 0; align-items: center; gap: 8px; min-height: 44px; padding: 0 14px; border: 1px solid var(--border); border-radius: 8px; background: #f7f9f6; cursor: pointer; position: relative; }
 .photo-choose:hover { background: #eaf0e9; }
 .photo-choose:focus-within { outline: 3px solid #17513b; outline-offset: 2px; }
 .photo-choose input { position: absolute; inset: 0; opacity: 0; cursor: pointer; }
