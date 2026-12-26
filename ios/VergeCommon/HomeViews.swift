@@ -86,6 +86,7 @@ struct HomeView: View {
     @State private var composing = false
     @State private var inviting = false
     @State private var safety: HomeSafetyAction?
+    @State private var opened: HomeOpening?
     var body: some View {
         NavigationStack {
             List {
@@ -99,7 +100,9 @@ struct HomeView: View {
                 if let feed = model.feed, !feed.open.isEmpty { Button { composing = true } label: { Label("New post", systemImage: "square.and.pencil") } }
             }
             .refreshable { await model.refresh(account) }
-            .task(id: account.sessionID) { model.clear(); await model.refresh(account) }
+            .navigationDestination(item: $opened) { HomeDiscussion(opening: $0) }
+            .onChange(of: opened) { before, now in if before != nil, now == nil { reload() } }
+            .task(id: account.sessionID) { opened = nil; model.clear(); await model.refresh(account) }
             .onChange(of: place.tab) { _, tab in if tab == .home, account.connected { Task { await model.refresh(account) } } }
             .sheet(isPresented: $composing) { if let feed = model.feed { HomeComposer(coops: feed.open) { reload() } } }
             .sheet(isPresented: $inviting) { if let feed = model.feed { InviteNeighbor(coops: feed.open.filter { $0.invite.message != nil || $0.invite.invitation }) } }
@@ -143,7 +146,7 @@ struct HomeView: View {
             Section("What’s new") {
                 if feed.items.isEmpty { Text("Nothing yet. Say hello, or share a photo of something you saw today.").foregroundStyle(.secondary) }
                 ForEach(feed.items) { item in
-                    if item.kind == "post" { HomePost(item: item, coop: feed.coops.first { $0.id == item.coopId }, safety: $safety, saved: reload) }
+                    if item.kind == "post" { HomePost(item: item, coop: feed.coops.first { $0.id == item.coopId }, safety: $safety, opened: $opened, saved: reload) }
                     else if item.kind == "joined" {
                         VStack(alignment: .leading, spacing: 4) {
                             Label("\(item.author) joined \(item.coopName)", systemImage: "person.badge.plus").font(.headline)
@@ -171,6 +174,7 @@ struct HomePost: View {
     let item: HomeItem
     let coop: HomeCoop?
     @Binding var safety: HomeSafetyAction?
+    @Binding var opened: HomeOpening?
     var saved: () -> Void
     @State private var thanks: ThanksCount?
     @State private var busy = false
@@ -206,9 +210,10 @@ struct HomePost: View {
                         Label(now.count > 0 ? "\(now.you ? "Thanked" : "Thank") · \(now.count)" : now.you ? "Thanked" : "Thank", systemImage: now.you ? "heart.fill" : "heart").frame(minHeight: 44)
                     }.disabled(busy).accessibilityLabel(now.you ? "Take back thanks" : "Say thanks").accessibilityValue(now.count > 0 ? now.words : "")
                 }
-                NavigationLink { HomeDiscussion(item: item) } label: {
+                // A link inside a list row would claim the whole row and drop its words, so this is a button.
+                Button { opened = HomeOpening(coopID: item.coopId, postID: item.id) } label: {
                     Label(item.replies == 0 ? "Reply" : item.replies == 1 ? "1 reply" : "\(item.replies ?? 0) replies", systemImage: "bubble.left").frame(minHeight: 44)
-                }.fixedSize()
+                }
                 if item.visibility == "public", coop?.visibility == "public" {
                     ShareLink(item: CommunityService.page("activity/\(item.coopId)/update/\(item.id)/")) { Label("Share", systemImage: "square.and.arrow.up").frame(minHeight: 44) }
                 }
@@ -236,11 +241,12 @@ struct HomePost: View {
     }
 }
 
+struct HomeOpening: Hashable { let coopID: String; let postID: String }
 /// The whole conversation, on the same screen My co-ops uses.
 struct HomeDiscussion: View {
     @Environment(\.dismiss) private var dismiss
-    let item: HomeItem
-    var body: some View { MemberDiscussion(workspaceID: item.coopId, updateID: item.id, saved: { _ in }, accessLost: { dismiss() }) }
+    let opening: HomeOpening
+    var body: some View { MemberDiscussion(workspaceID: opening.coopID, updateID: opening.postID, saved: { _ in }, accessLost: { dismiss() }) }
 }
 
 struct HomeEventRow: View {
