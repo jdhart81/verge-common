@@ -185,6 +185,43 @@ final class JourneyTests: XCTestCase {
         type("Current password", first, secure: true); type("Type DELETE", "DELETE"); press("Permanently delete account"); see("incorrect"); picture("24-delete-refused")
         type("Current password", second, secure: true); press("Permanently delete account"); see("Your online account has been deleted", timeout: 30); picture("25-deleted")
     }
+    /// The website's sign-in page belongs to the system, so it is read through whichever app shows it.
+    private func onTheWebsite(_ button: String, terms: Bool = false, picture name: String) {
+        let consent = XCUIApplication(bundleIdentifier: "com.apple.springboard").buttons["Continue"]
+        if consent.waitForExistence(timeout: 10) { consent.tap() }
+        let places = [app!, XCUIApplication(bundleIdentifier: "com.apple.SafariViewService")]
+        var place: XCUIApplication?
+        for _ in 0..<20 where place == nil { place = places.first { $0.buttons[button].waitForExistence(timeout: 1) } }
+        guard let place else { return XCTFail("The website did not show: \(button)") }
+        if terms {
+            let agree = place.webViews.switches.firstMatch
+            (agree.exists ? agree : place.webViews.checkBoxes.firstMatch).tap()
+        }
+        picture(name); place.buttons[button].tap()
+    }
+    func testSigningInWithApple() throws {
+        guard environment["VERGE_SOCIAL"] != nil else { throw XCTSkip("Needs scripts/mobile-sign-in-demo.mjs.") }
+        tab("My co-ops")
+        if app.buttons["Sign out"].waitForExistence(timeout: 3) { press("Sign out"); see("Join your conservation community") }
+        picture("70-sign-in")
+        // Stopping leaves the form as it was.
+        press("Continue with Google")
+        let consent = XCUIApplication(bundleIdentifier: "com.apple.springboard").buttons["Cancel"]
+        if consent.waitForExistence(timeout: 10) { consent.tap() }
+        see("Join your conservation community"); XCTAssertTrue(app.buttons["Continue with Apple"].isEnabled)
+        press("Continue with Apple"); onTheWebsite("Continue to the app", terms: true, picture: "71-website")
+        see("Save your recovery code"); picture("72-recovery-code")
+        let saved = app.switches["I have saved my recovery code"]; reveal(saved); (saved.switches.firstMatch.exists ? saved.switches.firstMatch : saved).tap()
+        press("Continue to my co-ops"); see("Signed in as Wren"); reveal(text("No co-ops to show"))
+        for _ in 0..<3 { app.swipeDown(velocity: .fast) }
+        press("Sign out"); see("Join your conservation community")
+        // Coming back: no terms, no new code.
+        press("Continue with Apple"); onTheWebsite("Continue to the app", picture: "73-coming-back"); see("Signed in as Wren")
+        press("Delete account"); see("Permanently delete your account"); reveal(app.buttons["Verify with Apple and delete account"])
+        XCTAssertFalse(app.secureTextFields["Current password"].exists, "This account has no password")
+        type("Type DELETE", "DELETE"); picture("74-delete"); press("Verify with Apple and delete account")
+        onTheWebsite("Delete my account in the app", picture: "75-verify"); see("Your online account has been deleted", timeout: 30)
+    }
     func testARefusedPostCanBeCorrected() throws {
         try signIn(); openCoop(); press("Post an update to members")
         type("Your update", "You are worthless"); press("Post to members"); see("Remove threats or personal attacks"); picture("30-refused")

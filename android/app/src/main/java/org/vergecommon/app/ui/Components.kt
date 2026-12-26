@@ -37,6 +37,7 @@ import java.text.DateFormat
 import java.util.Date
 import org.vergecommon.app.AppStores
 import org.vergecommon.app.R
+import org.vergecommon.app.core.SocialProvider
 
 val LocalStores = staticCompositionLocalOf<AppStores> { error("stores") }
 
@@ -85,6 +86,12 @@ fun LazyListScope.section(title: String? = null, content: @Composable ColumnScop
     Button(onClick, Modifier.fillMaxWidth().heightIn(min = 48.dp), enabled) { Text(text) }
 @Composable fun Action(text: String, enabled: Boolean = true, onClick: () -> Unit) =
     OutlinedButton(onClick, Modifier.fillMaxWidth().heightIn(min = 48.dp), enabled) { Text(text) }
+@Composable fun SocialButton(provider: SocialProvider, enabled: Boolean, onClick: () -> Unit) =
+    OutlinedButton(onClick, Modifier.fillMaxWidth().heightIn(min = 48.dp), enabled) {
+        if (provider == SocialProvider.Google) Image(painterResource(R.drawable.google_mark), null, Modifier.size(20.dp))
+        else Icon(painterResource(R.drawable.apple_mark), null, Modifier.size(20.dp))
+        Spacer(Modifier.width(8.dp)); Text("Continue with ${provider.name}")
+    }
 @Composable fun Quiet(text: String, enabled: Boolean = true, onClick: () -> Unit) =
     TextButton(onClick, Modifier.heightIn(min = 48.dp), enabled, contentPadding = PaddingValues(horizontal = 4.dp)) { Text(text) }
 @Composable fun Danger(text: String, enabled: Boolean = true, onClick: () -> Unit) =
@@ -95,9 +102,9 @@ fun LazyListScope.section(title: String? = null, content: @Composable ColumnScop
     val context = LocalContext.current
     Quiet("$text ↗") { openWeb(context, url) }
 }
-fun openWeb(context: Context, url: String) {
-    try { CustomTabsIntent.Builder().setShowTitle(true).build().launchUrl(context, url.toUri()) } catch (_: ActivityNotFoundException) { }
-}
+/** False when the phone has no browser. */
+fun openWeb(context: Context, url: String) =
+    try { CustomTabsIntent.Builder().setShowTitle(true).build().launchUrl(context, url.toUri()); true } catch (_: ActivityNotFoundException) { false }
 fun sendMail(context: Context, address: String) {
     try { context.startActivity(Intent(Intent.ACTION_SENDTO, Uri.fromParts("mailto", address, null))) } catch (_: ActivityNotFoundException) { }
 }

@@ -1,3 +1,4 @@
+import AuthenticationServices
 import SwiftUI
 import UIKit
 import UniformTypeIdentifiers
@@ -10,7 +11,30 @@ private enum AccountFormMode: String, CaseIterable, Identifiable {
     }
 }
 
+/// The same size and weight for both, as Apple asks.
+struct SocialButton: View {
+    let provider: SocialSignIn.Provider
+    let title: String
+    let action: () -> Void
+    @Environment(\.colorScheme) private var colorScheme
+    var body: some View {
+        let dark = provider == .apple && colorScheme == .light
+        Button(action: action) {
+            HStack(spacing: 8) {
+                if provider == .apple { Image(systemName: "apple.logo") } else { Image("GoogleMark").resizable().scaledToFit().frame(width: 18, height: 18) }
+                Text(title).fontWeight(.medium)
+            }
+            .accessibilityElement(children: .ignore).accessibilityLabel(title)
+            .frame(maxWidth: .infinity, minHeight: 48)
+            .foregroundStyle(dark ? Color.white : Color.black)
+            .background(dark ? Color.black : Color.white, in: RoundedRectangle(cornerRadius: 10))
+            .overlay(RoundedRectangle(cornerRadius: 10).stroke(Color.gray.opacity(dark ? 0 : 0.6)))
+        }.buttonStyle(.plain)
+    }
+}
+
 struct NativeSignInForm: View {
+    @Environment(\.webAuthenticationSession) private var browser
     @EnvironmentObject var account: DeviceAccount
     @State private var mode = AccountFormMode.login
     @State private var username = ""
@@ -32,6 +56,15 @@ struct NativeSignInForm: View {
         Section("Join your conservation community") {
             BrandLogo()
             Text("Sign in to see your co-ops and share field observations. You can use Discover and your local field journal without an account.")
+            if mode != .recover {
+                ForEach(SocialSignIn.Provider.allCases) { provider in
+                    SocialButton(provider: provider, title: "Continue with \(provider.name)") {
+                        Task { await account.authenticate(with: provider) { try await browser.authenticate(using: $0, callbackURLScheme: SocialSignIn.scheme) } }
+                    }.disabled(account.loading)
+                }
+                Text("Opens the VergeCommon website’s sign-in. Use the same choice you use there, or make a new account. The app never sees your Google or Apple password.").font(.caption).foregroundStyle(.secondary)
+                Text("Or use a username and password").font(.subheadline.weight(.semibold))
+            }
             Picker("Account action", selection: $mode) {
                 ForEach(AccountFormMode.allCases) { Text($0.rawValue).tag($0) }
             }.disabled(account.loading)
@@ -112,6 +145,7 @@ struct RecoveryCodeNotice: View {
 }
 
 struct DeleteAccountForm: View {
+    @Environment(\.webAuthenticationSession) private var browser
     @EnvironmentObject var account: DeviceAccount
     @Environment(\.dismiss) private var dismiss
     @State private var password = ""
@@ -129,13 +163,21 @@ struct DeleteAccountForm: View {
                     Text("Your journal drafts and exported copies are kept. Prepared evidence is tied to this account and cannot be resumed by a different one. You can erase all local prepared copies from Evidence queue even after account deletion. After deleting your account, you can remove local journal drafts in Journal tools. Exports and device backups must be managed separately.")
                 }
                 Section("Confirm deletion") {
-                    SecureField("Current password", text: $password).textContentType(.password).textInputAutocapitalization(.never).autocorrectionDisabled().disabled(account.loading)
                     TextField("Type DELETE", text: $confirmation).textInputAutocapitalization(.characters).autocorrectionDisabled().disabled(account.loading)
                     if let message = account.message { Text(message).foregroundStyle(.red) }
+                    ForEach(account.providers) { provider in
+                        Button("Verify with \(provider.name) and delete account", role: .destructive) {
+                            let typed = confirmation
+                            Task { if await account.deleteAccount(with: provider, confirmation: typed, open: { try await browser.authenticate(using: $0, callbackURLScheme: SocialSignIn.scheme) }) { dismiss() } }
+                        }.disabled(account.loading || confirmation != "DELETE")
+                    }
+                    if account.hasPassword != false {
+                    SecureField("Current password", text: $password).textContentType(.password).textInputAutocapitalization(.never).autocorrectionDisabled().disabled(account.loading)
                     Button("Permanently delete account", role: .destructive) {
                         let secret = password, typed = confirmation; password = ""
                         Task { if await account.deleteAccount(password: secret, confirmation: typed) { dismiss() } }
                     }.disabled(account.loading || password.isEmpty || confirmation != "DELETE")
+                    }
                     if account.loading { ProgressView("Deleting account…") }
                 }
             }.navigationTitle("Delete account")

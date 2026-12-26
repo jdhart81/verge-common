@@ -543,6 +543,9 @@ export function createGateway({
               id: principal.id,
               username: principal.username,
               displayName: principal.displayName,
+              // The app asks for a password to delete an account only if there is one.
+              hasPassword: auth.hasPassword(principal.id),
+              providers: auth.identities(principal.id),
             },
           });
         }
@@ -574,9 +577,20 @@ export function createGateway({
           });
         const action = url.pathname.slice('/auth/native/'.length);
         if (
-          !['register', 'login', 'recover', 'logout', 'delete'].includes(action)
+          !['register', 'login', 'recover', 'social', 'logout', 'delete'].includes(action)
         )
           return json(404, { error: 'Unknown account action.' });
+        if (action === 'social') {
+          if (!social)
+            return json(404, { error: 'Google and Apple sign-in are not set up here.' });
+          if (principal || req.headers.cookie)
+            return json(400, { error: 'Sign out before starting a new app session.' });
+          try {
+            return json(200, await social.appSession(data));
+          } catch (error) {
+            return json(error.status || 400, { error: userMessage(error) });
+          }
+        }
         if (['register', 'login', 'recover'].includes(action)) {
           if (principal || req.headers.cookie)
             return json(400, {
@@ -624,8 +638,12 @@ export function createGateway({
             error: 'Type DELETE to confirm account deletion.',
           });
         try {
-          await billing?.beforeAccountDeleted(principal.id); // BP8
-          await auth.closeAccount(principal.id, data.password);
+          if (social && data.code !== undefined)
+            await social.appDelete(principal.id, data, () => billing?.beforeAccountDeleted(principal.id)); // BP8
+          else {
+            await billing?.beforeAccountDeleted(principal.id); // BP8
+            await auth.closeAccount(principal.id, data.password);
+          }
           return json(200, { ok: true, deleted: true });
         } catch (error) {
           return json(error.status || 400, { error: userMessage(error) });

@@ -8,6 +8,9 @@ import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.lifecycle.ViewModelProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
+import androidx.test.uiautomator.By
+import androidx.test.uiautomator.UiDevice
+import androidx.test.uiautomator.Until
 import java.io.File
 import java.net.HttpURLConnection
 import java.net.URL
@@ -169,6 +172,30 @@ class JourneyTest {
         press("I have saved my recovery code"); press("Continue to my co-ops"); see("No co-ops to show")
         press("Delete account"); type("Current password", first); type("Type DELETE", "DELETE"); press("Permanently delete account"); reveal("incorrect")
         type("Current password", second); press("Permanently delete account"); see("Your online account has been deleted", 30_000)
+    }
+    /** The website's sign-in page is in the phone's browser, outside the app. */
+    private fun onTheWebsite(button: String, terms: Boolean = false, name: String) {
+        val phone = UiDevice.getInstance(InstrumentationRegistry.getInstrumentation())
+        val press = phone.wait(Until.findObject(By.text(button)), 30_000)
+        if (press == null) { picture("99-$name"); error("The website did not show: $button") }
+        if (terms) { phone.wait(Until.findObject(By.checkable(true)), 5_000).click(); phone.wait(Until.hasObject(By.checked(true)), 5_000) }
+        picture(name); phone.findObject(By.text(button)).click()
+        phone.wait(Until.hasObject(By.pkg(app.activity.packageName).depth(0)), 20_000)
+    }
+    @Test fun p_signingInWithGoogle() {
+        assumeTrue("Needs scripts/mobile-sign-in-demo.mjs", arguments.getString("social") != null)
+        tab("My co-ops"); if (shows("Your co-ops")) signOut()
+        picture("70-sign-in")
+        // Coming back without finishing leaves the form as it was.
+        press("Continue with Apple"); val phone = UiDevice.getInstance(InstrumentationRegistry.getInstrumentation())
+        phone.wait(Until.findObject(By.text("Continue to the app")), 30_000); phone.pressBack(); see("Join your conservation community")
+        press("Continue with Google"); onTheWebsite("Continue to the app", terms = true, name = "71-website")
+        see("Save your recovery code", 30_000); press("I have saved my recovery code"); press("Continue to my co-ops"); see("No co-ops to show")
+        press("Sign out"); see("Join your conservation community")
+        press("Continue with Google"); onTheWebsite("Continue to the app", name = "72-coming-back"); see("No co-ops to show", 30_000)
+        press("Delete account"); reveal("Verify with Google and delete account"); check(!shows("Current password")) { "This account has no password" }
+        type("Type DELETE", "DELETE"); picture("73-delete"); press("Verify with Google and delete account")
+        onTheWebsite("Delete my account in the app", name = "74-verify"); see("Your online account has been deleted", 30_000)
     }
     @Test fun f_aRefusedPostCanBeCorrected() {
         argument("steward"); signIn(); openCoop(); press("Post an update to members")

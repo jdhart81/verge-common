@@ -1,3 +1,4 @@
+import AuthenticationServices
 import SwiftUI
 
 @MainActor final class DeviceAccount: ObservableObject {
@@ -11,6 +12,9 @@ import SwiftUI
     @Published private(set) var displayName: String?
     @Published private(set) var userID: String?
     @Published private(set) var accountDeleted = false
+    /// Known once this device's identity is read. An account made with Google or Apple has no password.
+    @Published private(set) var hasPassword: Bool?
+    @Published private(set) var providers: [SocialSignIn.Provider] = []
     private var token: String?
     private let tokenStore: DeviceTokenStore
     private var operationID: UUID?
@@ -51,6 +55,24 @@ import SwiftUI
             else { try install(result.token, name: result.user.displayName, userID: result.user.id); finish(operation); await refresh() }
         } catch { if operationID == operation { message = error.localizedDescription } }
     }
+    /// Opens the website's sign-in and returns its one-time code, or nil when the person stops.
+    private func code(for signIn: SocialSignIn, open: (URL) async throws -> URL) async throws -> String? {
+        do { return try signIn.code(from: try await open(signIn.page)) }
+        catch let error as ASWebAuthenticationSessionError where error.code == .canceledLogin { return nil }
+        catch is ASWebAuthenticationSessionError { throw NativeAccountError.rejected("The sign-in page could not be opened. Try again.") }
+    }
+    func authenticate(with provider: SocialSignIn.Provider, open: (URL) async throws -> URL) async {
+        guard !connected, pendingRecovery == nil, let operation = begin() else { return }
+        defer { finish(operation) }
+        do {
+            let signIn = SocialSignIn(provider)
+            guard let code = try await code(for: signIn, open: open), operationID == operation else { return }
+            let result = try await NativeAccountClient().authenticate(code: code, verifier: signIn.verifier)
+            guard operationID == operation else { return }
+            if result.recoveryCode != nil { pendingRecovery = result }
+            else { try install(result.token, name: result.user.displayName, userID: result.user.id); finish(operation); await refresh() }
+        } catch { if operationID == operation { message = error.localizedDescription } }
+    }
     func confirmRecoverySaved() {
         guard !loading, let result = pendingRecovery else { return }
         do { try install(result.token, name: result.user.displayName, userID: result.user.id); message = nil }
@@ -76,6 +98,7 @@ import SwiftUI
             let list = try await client().list()
             guard operationID == operation, current == sessionID else { return }
             workspaces = list; listed = true; userID = identity.id; displayName = identity.displayName
+            hasPassword = identity.hasPassword; providers = (identity.providers ?? []).compactMap(SocialSignIn.Provider.init)
         } catch {
             guard operationID == operation, current == sessionID else { return }
             // Without a connection the last list stays; losing access clears it.
@@ -102,9 +125,21 @@ import SwiftUI
             return true
         } catch { if operationID == operation { message = error.localizedDescription }; return false }
     }
+    func deleteAccount(with provider: SocialSignIn.Provider, confirmation: String, open: (URL) async throws -> URL) async -> Bool {
+        guard let token, let operation = begin() else { return false }
+        defer { finish(operation) }
+        do {
+            let signIn = SocialSignIn(provider, deleting: true)
+            guard let code = try await code(for: signIn, open: open), operationID == operation else { return false }
+            try await NativeAccountClient().delete(token: token, social: (code, signIn.verifier), confirmation: confirmation)
+            guard operationID == operation else { return false }
+            disconnect(); accountDeleted = true
+            return true
+        } catch { if operationID == operation { message = error.localizedDescription }; return false }
+    }
     func disconnect() {
         operationID = nil; loading = false; sessionID = UUID()
-        token = nil; connected = false; workspaces = []; listed = false; message = nil; pendingRecovery = nil; displayName = nil; userID = nil
+        token = nil; connected = false; workspaces = []; listed = false; message = nil; pendingRecovery = nil; displayName = nil; userID = nil; hasPassword = nil; providers = []
         do { try tokenStore.remove() }
         catch { message = "This session is disconnected, but the saved sign-in could not be removed. Unlock the device, tap Remove saved sign-in again, and revoke device access on the website. Your local journal is preserved." }
     }

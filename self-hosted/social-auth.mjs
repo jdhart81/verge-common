@@ -10,6 +10,7 @@ import { importPKCS8, SignJWT } from 'jose';
 import { randomBytes, createCipheriv, createDecipheriv } from 'node:crypto';
 import { readFile } from 'node:fs/promises';
 import { digest } from './auth.mjs';
+import { APP_SCHEME, appRequest, createAppSignIn } from './app-sign-in.mjs';
 import { escape } from './account.mjs';
 import {
   createSupabaseProviderAdapter,
@@ -277,6 +278,10 @@ export async function createSocialAuth({
   db.exec(
     `CREATE TABLE IF NOT EXISTS social_flows (hash TEXT PRIMARY KEY, proof_hash TEXT NOT NULL, provider TEXT NOT NULL, action TEXT NOT NULL, user_id TEXT REFERENCES users(id) ON DELETE CASCADE, session_hash TEXT, return_to TEXT NOT NULL, nonce TEXT NOT NULL, verifier TEXT NOT NULL, expires_at INTEGER NOT NULL, phase TEXT NOT NULL, result TEXT);`,
   );
+  const appSignIn = createAppSignIn({ now });
+  // The app's challenge and state travel in return_to, which an app sign-in does not otherwise use.
+  const appOf = (flow) =>
+    flow?.action === 'app' ? appRequest(new URLSearchParams(flow.return_to)) : null;
   const cookieName = 'vc_social_flow';
   const flowCookie = (value, age = 600) =>
     `${cookieName}=${value}; HttpOnly; Path=/auth/social/; Max-Age=${age}; ${origin.startsWith('https:') ? 'Secure; SameSite=None' : 'SameSite=Lax'}`;
@@ -301,6 +306,7 @@ export async function createSocialAuth({
     return flow;
   };
   const sameAccount = (flow, headers, principal) => {
+    if (flow.action === 'app') return; // AS5: the website session plays no part.
     if (flow.action === 'login') {
       if (principal)
         throw new Error('Sign out before signing in to another account.');
@@ -320,7 +326,25 @@ export async function createSocialAuth({
       'https://accounts.google.com',
       'https://appleid.apple.com',
       ...(adapter.authorizationOrigin ? [adapter.authorizationOrigin] : []),
+      APP_SCHEME, // Continue opens the phone app (AS4).
     ],
+    /** A device session for the app's one-time code. The account is made here if it is new (AS5). */
+    async appSession(data) {
+      const { identity, terms } = appSignIn.take(data);
+      if (!terms && !auth.hasSocialIdentity(identity))
+        throw new Error(TERMS_REQUIRED_MESSAGE);
+      const result = await auth.socialLogin(identity);
+      if (result.recoveryCode) auth.recordTerms(result.user.id, TERMS_VERSION);
+      return auth.nativeSession(result);
+    },
+    /** Deletes the account of a person who has just verified with a sign-in linked to it. */
+    async appDelete(id, data, before) {
+      const { identity } = appSignIn.take(data);
+      if (!auth.ownsSocialIdentity(id, identity))
+        throw new Error('Use the Google or Apple account you sign in to VergeCommon with.');
+      await before?.();
+      await auth.closeSocial(id, identity);
+    },
     available(id) {
       const linked = id ? auth.identities(id) : [];
       return enabled.map((provider) => ({
@@ -364,6 +388,38 @@ export async function createSocialAuth({
       // Keep state/code query strings out of referrers without causing browser
       // form POSTs to send Origin: null and fail our same-origin protection.
       res.setHeader('referrer-policy', 'strict-origin');
+      let app = null;
+      const begin = async (provider, action, returnTo, email) => {
+        const state = secret(),
+          proof = secret(),
+          flow = { nonce: email ? emailDigest(email) : secret(), verifier: oidc.randomPKCECodeVerifier() };
+        db.prepare(
+          'INSERT INTO social_flows VALUES (?,?,?,?,?,?,?,?,?,?,?,NULL)',
+        ).run(
+          digest(state),
+          digest(proof),
+          provider,
+          action,
+          (action !== 'app' && principal?.id) || null,
+          action !== 'app' && principal ? digest(cookieValue(req.headers, 'vc_session')) : null,
+          returnTo,
+          flow.nonce,
+          flow.verifier,
+          now() + 600000,
+          'pending',
+        );
+        res.setHeader('set-cookie', flowCookie(proof));
+        return { state, flow };
+      };
+      const authorize = async (provider, { state, flow }) =>
+        redirect(
+          await adapter.authorize(
+            provider,
+            flow,
+            state,
+            `${origin}/auth/social/${provider}/${adapter.supportsSupabase ? 'supabase-callback' : 'callback'}`,
+          ),
+        );
       try {
         if (req.headers.authorization)
           throw new Error('Use a signed-in browser for account changes.');
@@ -375,6 +431,17 @@ export async function createSocialAuth({
             error: 'Too many sign-in attempts. Try again later.',
           });
         db.prepare('DELETE FROM social_flows WHERE expires_at<=?').run(now());
+        const appMatch = /^\/auth\/social\/app\/(google|apple)$/.exec(url.pathname);
+        if (appMatch) {
+          const request = appRequest(url.searchParams);
+          if (req.method !== 'GET' || !request || !settings[appMatch[1]])
+            throw new Error('Start this sign-in from the app.');
+          app = request;
+          return await authorize(
+            appMatch[1],
+            await begin(appMatch[1], 'app', new URLSearchParams(request).toString()),
+          );
+        }
         const callbackMatch =
           /^\/auth\/social\/(google|apple|email)\/(callback|supabase-callback)$/.exec(
             url.pathname,
@@ -401,6 +468,7 @@ export async function createSocialAuth({
           const params = new URLSearchParams(raw),
             state = params.get('state'),
             flow = getFlow(state, req.headers, 'pending');
+          app = appOf(flow);
           if (
             flow.provider !== provider ||
             [...params.keys()].some((k) => params.getAll(k).length !== 1)
@@ -458,19 +526,26 @@ export async function createSocialAuth({
         if (url.pathname === '/auth/social/finish' && req.method === 'GET') {
           const state = url.searchParams.get('state'),
             flow = getFlow(state, req.headers, 'verified');
+          app = appOf(flow);
           sameAccount(flow, req.headers, principal);
+          if (app?.purpose === 'delete' && !auth.hasSocialIdentity(JSON.parse(flow.result)))
+            throw new Error('This sign-in has no VergeCommon account.');
           const newAccount =
-            flow.action === 'login' &&
+            ['login', 'app'].includes(flow.action) &&
             !auth.hasSocialIdentity(JSON.parse(flow.result));
           const verb =
             flow.action === 'delete'
               ? 'Permanently delete my account'
               : flow.action === 'link'
                 ? 'Link this sign-in method'
-                : 'Continue to VergeCommon';
+                : app
+                  ? app.purpose === 'delete'
+                    ? 'Delete my account in the app'
+                    : 'Continue to the app'
+                  : 'Continue to VergeCommon';
           return page(200, {
             user: principal,
-            socialContent: `<h1>${flow.action === 'delete' ? 'Confirm account deletion' : newAccount ? 'Create your account' : 'Account verified'}</h1><p>Your ${escape(labels[flow.provider])} account was verified.</p>${flow.action === 'delete' ? '<p>This permanently removes your VergeCommon account and authored personal records. Shared de-identified governance records may remain. This does not delete your Google or Apple account.</p>' : ''}<form method="post" action="/auth/social/finish"><input type="hidden" name="state" value="${escape(state)}">${flow.action === 'link' ? '<label><input type="checkbox" name="consent" value="yes" required> I agree to link this provider identity to my VergeCommon account and records.</label>' : ''}${newAccount ? termsCheckbox() : ''}<button>${verb}</button></form><p><a href="/account">Cancel and return to account</a></p>`,
+            socialContent: `<h1>${flow.action === 'delete' ? 'Confirm account deletion' : newAccount ? 'Create your account' : 'Account verified'}</h1><p>Your ${escape(labels[flow.provider])} account was verified.</p>${flow.action === 'delete' ? '<p>This permanently removes your VergeCommon account and authored personal records. Shared de-identified governance records may remain. This does not delete your Google or Apple account.</p>' : ''}<form method="post" action="/auth/social/finish"><input type="hidden" name="state" value="${escape(state)}">${flow.action === 'link' ? '<label><input type="checkbox" name="consent" value="yes" required> I agree to link this provider identity to my VergeCommon account and records.</label>' : ''}${newAccount ? termsCheckbox() : ''}<button>${verb}</button></form><p>${app ? `<a href="${escape(appSignIn.cancelled(app))}">Cancel and go back to the app</a>` : '<a href="/account">Cancel and return to account</a>'}</p>`,
           });
         }
         if (
@@ -485,18 +560,21 @@ export async function createSocialAuth({
         );
         if (url.pathname === '/auth/social/finish') {
           const flow = getFlow(data.state, req.headers, 'verified');
+          app = appOf(flow);
           sameAccount(flow, req.headers, principal);
           if (flow.action === 'link' && data.consent !== 'yes')
             throw new Error('Confirm that you want to link these accounts.');
           const identity = JSON.parse(flow.result);
           if (
-            flow.action === 'login' &&
+            ['login', 'app'].includes(flow.action) &&
             !auth.hasSocialIdentity(identity) &&
             !termsAccepted(data.acceptTerms)
           )
             throw new Error(TERMS_REQUIRED_MESSAGE);
           db.prepare('DELETE FROM social_flows WHERE hash=?').run(flow.hash);
           res.setHeader('set-cookie', flowCookie('', 0));
+          if (app)
+            return redirect(appSignIn.open(app, identity, termsAccepted(data.acceptTerms)));
           if (flow.action === 'login') {
             const result = await auth.socialLogin(identity);
             if (result.recoveryCode)
@@ -558,15 +636,11 @@ export async function createSocialAuth({
           throw new Error('Choose a linked provider to verify deletion.');
         if (url.pathname !== '/auth/social/start')
           return json(404, { error: 'Unknown sign-in action.' });
-        const state = secret(),
-          proof = secret(),
-          flow = { nonce: secret(), verifier: oidc.randomPKCECodeVerifier() };
         let email;
         if (data.provider === 'email') {
           email = normalizeLoginEmail(data.email);
-          flow.nonce = emailDigest(email);
           if (
-            !auth.rateLimit(`email:${flow.nonce}`, 1, 60000) ||
+            !auth.rateLimit(`email:${emailDigest(email)}`, 1, 60000) ||
             !auth.rateLimit(`email-client:${client}`, 5, 15 * 60000) ||
             !auth.rateLimit('email:global', 30, 60 * 60000)
           )
@@ -575,22 +649,8 @@ export async function createSocialAuth({
                 'Too many email requests. Wait a minute before trying again.',
             });
         }
-        db.prepare(
-          'INSERT INTO social_flows VALUES (?,?,?,?,?,?,?,?,?,?,?,NULL)',
-        ).run(
-          digest(state),
-          digest(proof),
-          data.provider,
-          data.action,
-          principal?.id || null,
-          principal ? digest(cookieValue(req.headers, 'vc_session')) : null,
-          safeReturn(data.returnTo),
-          flow.nonce,
-          flow.verifier,
-          now() + 600000,
-          'pending',
-        );
-        res.setHeader('set-cookie', flowCookie(proof));
+        const started = await begin(data.provider, data.action, safeReturn(data.returnTo), email),
+          { state, flow } = started;
         if (data.provider === 'email') {
           try {
             await adapter.sendEmail(
@@ -616,15 +676,13 @@ export async function createSocialAuth({
               '<h1>Check your email</h1><p role="status">If this address can receive sign-in emails, a one-time link is on its way. Open it in this same browser within 10 minutes to continue.</p><p>Your first verified sign-in can create an account. Existing members should link email from Your account to keep their co-ops.</p><p><a href="/account">Use another sign-in method or request a new link</a></p>',
           });
         }
-        return redirect(
-          await adapter.authorize(
-            data.provider,
-            flow,
-            state,
-            `${origin}/auth/social/${data.provider}/${adapter.supportsSupabase ? 'supabase-callback' : 'callback'}`,
-          ),
-        );
+        return await authorize(data.provider, started);
       } catch (error) {
+        if (app)
+          return page(error.status === 503 ? 503 : 400, {
+            user: null,
+            socialContent: `<h1>Sign-in did not finish</h1><p>${error.message === TERMS_REQUIRED_MESSAGE ? escape(error.message) : 'It may have been cancelled or run out of time. Nothing was changed.'}</p><p><a class="button" href="${escape(appSignIn.cancelled(app))}">Go back to the app</a></p>`,
+          });
         return page(error.status === 503 ? 503 : 400, {
           user: auth.authenticate(req.headers),
           message:

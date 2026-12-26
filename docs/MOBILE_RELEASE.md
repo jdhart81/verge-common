@@ -28,6 +28,7 @@ Each has a test in `ios/CoreTests` or `android/app/src/test`, or was walked on a
 | MA4 | A failed or damaged save never replaces or empties existing records. | Tests, both |
 | MA5 | One account's private records and queues are never shown to, or sent by, another. | Tests, both |
 | MA6 | The sign-in goes only to the service's own address, never through a redirect, and is kept out of backups. | Tests, both |
+| MA11 | Google and Apple sign-in happens on the website, in the phone's own browser. The app sends only the digest of a secret, and gets back a one-time code that works once, for two minutes, with that secret (rules AS1 to AS5, `self-hosted/app-sign-in.mjs`). | Tests, all three; device walk |
 | MA7 | Photo location and other metadata are removed before a photo is saved or sent. | Tests, both (Android on an emulator) |
 | MA8 | No tracking, analytics, advertising, location, camera or contacts. | Manifests, both |
 | MA9 | An account can be made and deleted in the app. | Tests; device walk |

@@ -119,6 +119,11 @@ class DeviceAccount(private val service: Service, private val tokens: TokenStore
     var displayName by mutableStateOf<String?>(null); private set
     var userId by mutableStateOf<String?>(null); private set
     var deleted by mutableStateOf(false); private set
+    /** Known once this device's identity is read. An account made with Google or Apple has no password. */
+    var hasPassword by mutableStateOf<Boolean?>(null); private set
+    var providers by mutableStateOf(emptyList<SocialProvider>()); private set
+    /** A Google or Apple sign-in now open in the browser. */
+    var social: SocialSignIn? = null
     var session by mutableIntStateOf(0); private set
     private val client = AccountClient(service)
     private var operation = 0
@@ -150,6 +155,31 @@ class DeviceAccount(private val service: Service, private val tokens: TokenStore
             else { install(result.token, result.user); loadList(current) }
         }
     }
+    /** The website page to open for this provider. */
+    fun startSocial(provider: SocialProvider, deleting: Boolean = false): String {
+        message = null
+        return SocialSignIn(provider, deleting).also { social = it }.page(service)
+    }
+    /** An address the website opened. Anything this device did not ask for is ignored. */
+    suspend fun finishSocial(address: String) {
+        val signIn = social?.takeIf { it.answers(address) } ?: return
+        if (loading) return
+        social = null
+        val credential = token
+        if (signIn.deleting == (credential == null) || pendingRecovery != null) return
+        run { current ->
+            val code = signIn.code(address) ?: return@run
+            if (credential != null) {
+                client.delete(credential, confirmation = "DELETE", code = code, verifier = signIn.verifier)
+                if (current()) { disconnect(); deleted = true }
+                return@run
+            }
+            val result = client.authenticate(code, signIn.verifier)
+            if (!current()) return@run
+            if (result.recoveryCode != null) pendingRecovery = result
+            else { install(result.token, result.user); loadList(current) }
+        }
+    }
     suspend fun confirmRecoverySaved() {
         val result = pendingRecovery ?: return
         run { current -> install(result.token, result.user); loadList(current) }
@@ -167,7 +197,8 @@ class DeviceAccount(private val service: Service, private val tokens: TokenStore
         try {
             val user = evidenceClient().identity()
             val list = workspaceClient().list()
-            if (current()) { workspaces = list; listed = true; userId = user.id; displayName = user.displayName }
+            if (current()) { workspaces = list; listed = true; userId = user.id; displayName = user.displayName
+                hasPassword = user.hasPassword; providers = SocialProvider.entries.filter { it.path in user.providers.orEmpty() } }
         } catch (error: VergeException) { 
             // Without a connection the last list stays; losing access clears it.
             if (current() && error is WorkspaceException && error.requiresAccessRefresh) { workspaces = emptyList(); listed = false }
@@ -194,7 +225,7 @@ class DeviceAccount(private val service: Service, private val tokens: TokenStore
     }
     fun disconnect() {
         operation++; loading = false; token = null
-        workspaces = emptyList(); listed = false; message = null; pendingRecovery = null; displayName = null; userId = null
+        workspaces = emptyList(); listed = false; message = null; pendingRecovery = null; displayName = null; userId = null; hasPassword = null; providers = emptyList(); social = null
         session++; sessionChanged()
         try { tokens.remove() }
         catch (_: VergeException) { message = "This session is disconnected, but the saved sign-in could not be removed. Tap Remove saved sign-in again, and revoke device access on the website. Your local journal is preserved." }
