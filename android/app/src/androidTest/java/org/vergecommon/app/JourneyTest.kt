@@ -170,7 +170,7 @@ class JourneyTest {
     /** The land map: what is on it, drawing by tapping, and walking the edge with positions the test supplies. */
     @Test fun t_theLandMap() {
         argument("steward"); signIn(); tab("Map"); see("Map pictures load from OpenFreeMap"); picture("130-map-ask"); press("Show the map")
-        see("Draw my land"); Thread.sleep(6000); picture("131-map"); spot(0.35f, 0.5f); picture("132-picked")
+        see("Draw my land"); repeat(4) { Thread.sleep(2000); app.waitForIdle() }; picture("131-map"); spot(0.35f, 0.5f); picture("132-picked")
         app.onNodeWithContentDescription("Land on the map").performClick(); see("shown with their agreement"); picture("133-list"); press("Show Lower woodlot on the map"); see("Lower woodlot"); Thread.sleep(1500)
         tapText("Aerial photo"); Thread.sleep(5000); picture("134-photo"); tapText("Street map")
         tapText("Draw my land"); for ((x, y) in listOf(0.2f to 0.08f, 0.55f to 0.08f, 0.55f to 0.22f, 0.2f to 0.22f)) spot(x, y)
