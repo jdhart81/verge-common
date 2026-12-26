@@ -1,4 +1,4 @@
-## Unreleased — a sign-in that ran out of time says so
+## A sign-in that ran out of time says so (deployed 26 December 2026, 02:03 UTC, commit `371c3e1`)
 
 - Someone who took too long on Google's or Apple's screen landed on the home page with no message. They now return to the sign-in page, which says it took too long, that nothing was changed, and to try again.
 
