@@ -197,6 +197,32 @@ class CoreTest {
         assertEquals("Wrong", refuses<AccountException> { AccountClient.decode<AccountCompletion>(json(401, """{"error":"Wrong"}""")) }.message)
     }
 
+    @Test fun googleAndAppleSignInSendOnlyADigestAndAcceptOnlyTheirOwnAnswer() {
+        val signIn = SocialSignIn(SocialProvider.Google)
+        assertEquals("https://vergecommon.com/auth/social/app/google?challenge=${SocialSignIn.challenge(signIn.verifier)}&state=${signIn.state}", signIn.page(service))
+        assertTrue(SocialSignIn(SocialProvider.Apple, deleting = true).page(service).endsWith("&purpose=delete"))
+        // The worked example in RFC 7636, so the app and the website agree.
+        assertEquals("E9Melhoa2OwvFrEMTJguCHaoeK1t8URWbuGJSstw-cM", SocialSignIn.challenge("dBjftJeZ4CVP-mB92K27uhbUJU1p1r_wW1gFWFOEjXk"))
+        val code = "c".repeat(43); val base = "org.vergecommon.app:/signed-in"
+        assertEquals(code, signIn.code("$base?code=$code&state=${signIn.state}"))
+        assertNull(signIn.code("$base?error=cancelled&state=${signIn.state}"))
+        for (address in listOf("$base?code=$code&state=other", "$base?code=$code", "$base?code=short&state=${signIn.state}", "$base?code=$code&code=$code&state=${signIn.state}", "https://vergecommon.com/?code=$code&state=${signIn.state}", "not an address"))
+            refuses<AccountException> { signIn.code(address) }
+        val restored = SocialSignIn.restore(signIn.saved())!!
+        assertEquals(code, restored.code("$base?code=$code&state=${signIn.state}")); assertEquals(signIn.verifier, restored.verifier)
+        assertNull(SocialSignIn.restore(null)); assertNull(SocialSignIn.restore("damaged"))
+    }
+    @Test fun aOneTimeCodeSignsInOrDeletesWithoutAPassword() {
+        val client = AccountClient(service)
+        val signIn = client.request(AccountAction.Social, code = "one", verifier = "two")
+        assertEquals("https://vergecommon.com/auth/native/social", signIn.url)
+        assertEquals("{\"code\":\"one\",\"verifier\":\"two\"}", signIn.body!!.decodeToString()); assertNull(signIn.headers["Authorization"])
+        refuses<AccountException> { client.request(AccountAction.Social, password = "a long password") }
+        val delete = client.request(AccountAction.Delete, token = TOKEN, confirmation = "DELETE", code = "one", verifier = "two")
+        assertEquals("{\"code\":\"one\",\"verifier\":\"two\",\"confirmation\":\"DELETE\"}", delete.body!!.decodeToString())
+        refuses<AccountException> { client.request(AccountAction.Delete, token = TOKEN, confirmation = "delete", code = "one", verifier = "two") }
+    }
+
     // --- Safety reports ---------------------------------------------------------------------
 
     @Test fun reportsAreAnonymousAndKeepTheirReceipt() {

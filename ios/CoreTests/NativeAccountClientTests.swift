@@ -93,6 +93,35 @@ final class NativeAccountClientTests: XCTestCase {
             } catch {}
         }
     }
+    func testGoogleAndAppleSignInSendOnlyADigestAndAcceptOnlyTheirOwnAnswer() throws {
+        let signIn = SocialSignIn(.apple), page = URLComponents(url: signIn.page, resolvingAgainstBaseURL: false)!
+        XCTAssertEqual(page.path, "/auth/social/app/apple"); XCTAssertEqual(page.host, "vergecommon.com"); XCTAssertEqual(page.scheme, "https")
+        XCTAssertEqual(page.queryItems?.map(\.name), ["challenge", "state"])
+        XCTAssertFalse(signIn.page.absoluteString.contains(signIn.verifier))
+        // The worked example in RFC 7636, so the app and the website agree.
+        XCTAssertEqual(SocialSignIn.challenge(for: "dBjftJeZ4CVP-mB92K27uhbUJU1p1r_wW1gFWFOEjXk"), "E9Melhoa2OwvFrEMTJguCHaoeK1t8URWbuGJSstw-cM")
+        XCTAssertNotEqual(SocialSignIn(.apple).verifier, signIn.verifier)
+        XCTAssertEqual(URLComponents(url: SocialSignIn(.google, deleting: true).page, resolvingAgainstBaseURL: false)?.queryItems?.last?.value, "delete")
+        let code = String(repeating: "c", count: 43), base = "org.vergecommon.app:/signed-in"
+        XCTAssertEqual(try signIn.code(from: URL(string: "\(base)?code=\(code)&state=\(signIn.state)")!), code)
+        XCTAssertNil(try signIn.code(from: URL(string: "\(base)?error=cancelled&state=\(signIn.state)")!))
+        for address in ["\(base)?code=\(code)&state=other", "\(base)?code=\(code)", "\(base)?code=short&state=\(signIn.state)", "\(base)?code=\(code)&code=\(code)&state=\(signIn.state)", "https://vergecommon.com/?code=\(code)&state=\(signIn.state)"] {
+            XCTAssertThrowsError(try signIn.code(from: URL(string: address)!), address)
+        }
+    }
+    func testAOneTimeCodeSignsInOrDeletesWithoutAPassword() async throws {
+        let request = try NativeAccountClient.request(.social, social: ("code", "verifier"))
+        XCTAssertEqual(request.url?.path, "/auth/native/social"); XCTAssertEqual(try payload(request), ["code": "code", "verifier": "verifier"])
+        XCTAssertNil(request.value(forHTTPHeaderField: "Authorization"))
+        XCTAssertThrowsError(try NativeAccountClient.request(.social, password: password))
+        XCTAssertEqual(try payload(NativeAccountClient.request(.delete, token: token, confirmation: "DELETE", social: ("code", "verifier"))), ["code": "code", "verifier": "verifier", "confirmation": "DELETE"])
+        XCTAssertThrowsError(try NativeAccountClient.request(.delete, token: token, confirmation: "delete", social: ("code", "verifier")))
+        for saved in [nil, recovery] {
+            WorkspaceStub.status = 200; WorkspaceStub.data = try response(recoveryCode: saved)
+            let session = try await NativeAccountClient().authenticate(code: "code", verifier: "verifier", configuration: configuration())
+            XCTAssertEqual(session.recoveryCode, saved)
+        }
+    }
     func testExpiredSessionIsNotAcceptedAsSignedIn() async throws {
         WorkspaceStub.status = 200; WorkspaceStub.data = try response(expiry: 1)
         do { _ = try await NativeAccountClient().authenticate(.login, username: "native_tester", password: password, configuration: configuration()); XCTFail("Must reject expired access") } catch {}

@@ -179,7 +179,9 @@ await test('native identity is token-bound, private and revocation-aware', async
   assert.equal(response.status, 200);
   assert.equal(response.headers.get('cache-control'), 'no-store');
   assert.equal(response.headers.get('set-cookie'), null);
-  assert.deepEqual(await response.json(), { user: f.alice.user });
+  assert.deepEqual(await response.json(), {
+    user: { ...f.alice.user, hasPassword: true, providers: [] },
+  });
   const mcp = f.auth.createToken(f.alice.user.id, 'Agent fixture', 'mcp:read');
   assert.equal(
     (
@@ -1219,4 +1221,38 @@ await test('SC4 SC5 a step count is answered at the gateway, never forwarded, an
     counts.prepare('SELECT link, visits FROM link_visits').all().map((r) => ({ ...r })),
     [{ link: STEP_KEYS.map, visits: 2 }],
   );
+});
+
+await test('AS1-AS5: the app routes take the one-time code only, and never beside a password or a website session', async (t) => {
+  let deleted = '';
+  const f = await fixture(t, {}, {
+    social: {
+      available: () => [],
+      appSession: async ({ code }) => {
+        if (code !== 'good') throw Object.assign(new Error('That sign-in ran out of time.'), { status: 401 });
+        return { token: 'vc_made' };
+      },
+      appDelete: async (id, { code }) => {
+        if (code !== 'good') throw Object.assign(new Error('That sign-in ran out of time.'), { status: 401 });
+        deleted = id;
+      },
+    },
+  });
+  const send = (action, body, headers = {}) =>
+    f.request(`/auth/native/${action}`, { method: 'POST', headers: { origin, 'content-type': 'application/json', ...headers }, body: JSON.stringify(body) });
+  const good = { code: 'good', verifier: 'v' };
+  assert.equal((await send('social', good)).status, 200);
+  assert.equal((await send('social', { code: 'bad' })).status, 401);
+  assert.equal((await send('social', good, { origin: 'https://evil.invalid' })).status, 403);
+  assert.equal((await send('social', good, { cookie: cookieFor(f.alice) })).status, 400);
+  const authorization = `Bearer ${f.auth.createToken(f.alice.user.id, 'Phone', 'app:write')}`;
+  assert.equal((await send('delete', { ...good, confirmation: 'DELETE' })).status, 401);
+  assert.equal((await send('delete', good, { authorization })).status, 400);
+  assert.equal((await send('delete', { code: 'bad', confirmation: 'DELETE' }, { authorization })).status, 401);
+  assert.equal(deleted, '');
+  assert.equal((await send('delete', { ...good, confirmation: 'DELETE' }, { authorization })).status, 200);
+  assert.equal(deleted, f.alice.user.id);
+  // A service without Google or Apple says so.
+  const plain = await fixture(t);
+  assert.equal((await plain.request('/auth/native/social', { method: 'POST', headers: { origin, 'content-type': 'application/json' }, body: JSON.stringify(good) })).status, 404);
 });

@@ -80,6 +80,7 @@ class DeleteAccountScreen : Screen("Delete account") {
         } }
     }
 }
+private const val NO_BROWSER = "This phone has no browser to sign in with. Use a username and password."
 @Composable private fun SignInForm() {
     val stores = LocalStores.current
     val account = stores.account
@@ -91,8 +92,16 @@ class DeleteAccountScreen : Screen("Delete account") {
     var recoveryCode by remember { mutableStateOf("") }
     var pastedToken by remember { mutableStateOf("") }
     val free = !account.loading
+    val context = LocalContext.current
     Block("Join your conservation community") {
         Body("Sign in to see your co-ops and share field observations. Discover and your field journal work without an account.")
+        if (mode != AccountAction.Recover) {
+            SocialProvider.entries.forEach { provider -> SocialButton(provider, free) {
+                if (!openWeb(context, account.startSocial(provider))) account.message = NO_BROWSER
+            } }
+            Note("Opens the VergeCommon website’s sign-in. Use the same choice you use there, or make a new account. The app never sees your Google or Apple password.")
+            Name("Or use a username and password")
+        }
         Choice("Account action", modes, modes.first { it.first == mode }, { it.second }, free) { mode = it.first; password = ""; recoveryCode = ""; account.message = null }
         Field(username, { username = it }, "Username", free, capitals = KeyboardCapitalization.None)
         if (mode == AccountAction.Register) {
@@ -156,6 +165,7 @@ class DeleteAccountScreen : Screen("Delete account") {
 @Composable fun DeleteAccount(screen: DeleteAccountScreen) {
     val stores = LocalStores.current
     val account = stores.account
+    val context = LocalContext.current
     var password by remember { mutableStateOf("") }
     var confirmation by remember { mutableStateOf("") }
     Page {
@@ -167,10 +177,15 @@ class DeleteAccountScreen : Screen("Delete account") {
         }
         section("Your local journal is separate") { Body("Journal drafts, prepared evidence, saved replies and exported copies stay on this device. You can erase each of them from its own page, before or after deleting your account.") }
         section("Confirm deletion") {
-            Field(password, { password = it }, "Current password", !account.loading, secret = true)
             Field(confirmation, { confirmation = it }, "Type DELETE", !account.loading, capitals = KeyboardCapitalization.Characters)
             account.message?.let { Problem(it) }
-            Danger("Permanently delete account", !account.loading && password.isNotEmpty() && confirmation == "DELETE") {
+            account.providers.forEach { provider ->
+                Danger("Verify with ${provider.name} and delete account", !account.loading && confirmation == "DELETE") {
+                    if (!openWeb(context, account.startSocial(provider, deleting = true))) account.message = NO_BROWSER
+                }
+            }
+            if (account.hasPassword != false) Field(password, { password = it }, "Current password", !account.loading, secret = true)
+            if (account.hasPassword != false) Danger("Permanently delete account", !account.loading && password.isNotEmpty() && confirmation == "DELETE") {
                 val secret = password; password = ""
                 stores.launch { screen.working = true; try { account.delete(secret, confirmation) } finally { screen.working = false } }
             }

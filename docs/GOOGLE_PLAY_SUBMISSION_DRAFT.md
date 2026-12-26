@@ -1,6 +1,6 @@
 # Google Play submission draft
 
-Updated 24 December 2026. A draft for the owner to check and enter; it is not a completed declaration.
+Updated 26 December 2026. A draft for the owner to check and enter; it is not a completed declaration.
 
 ## Listing
 
@@ -36,7 +36,7 @@ Google counts data sent off the phone, even when the person sends it on purpose.
 | Question | Answer from the source |
 | --- | --- |
 | Collects data | Yes |
-| Shares data with others | No. Posts go to the co-op the person chose, which is a user-initiated transfer |
+| Shares data with others | No. The sign-in processor works for us, which Google does not count as sharing. Posts go to the co-op the person chose, which is a user-initiated transfer |
 | Encrypted in transit | Yes, HTTPS only |
 | Deletion | Yes, in the app and on the website |
 | Personal info: name, user IDs | Collected, for app functionality and account management. Optional: the app works without an account |
@@ -44,7 +44,8 @@ Google counts data sent off the phone, even when the person sends it on purpose.
 | App activity: other user-generated content | Posts, replies, observations and reports. Optional |
 | App activity: in-app search history | Search text is sent to answer the search. Confirm the server's log retention before answering |
 | Location | The app never reads it. A submitted observation is tied to a parcel the member mapped on the website; confirm whether to declare approximate location |
-| Email, phone, contacts, financial, health, device IDs, advertising | Not collected |
+| Personal info: email address | Collected only from people who choose Google or Apple sign-in, by our sign-in processor (Supabase), for account management. Optional. Not used for contact or advertising |
+| Phone, contacts, financial, health, device IDs, advertising | Not collected |
 
 ## App content
 
@@ -57,6 +58,6 @@ Google counts data sent off the phone, even when the person sends it on purpose.
 
 ## Reviewer notes
 
-> Discover, Map your land and the field journal work without an account. Sign in from My co-ops with the review account. Open the review co-op to post an update, open a discussion and reply, submit a journal draft to the sample parcel, or prepare a photo. Nothing is sent until you choose Send. Reports are in every post and in Support; blocking is under Member safety. Account deletion is at the bottom of My co-ops. The app sells nothing.
+> Discover, Map your land and the field journal work without an account. Sign in from My co-ops with the review account, using the username and password boxes. Continue with Google and Continue with Apple open the website's sign-in in the browser and return to the app. Open the review co-op to post an update, open a discussion and reply, submit a journal draft to the sample parcel, or prepare a photo. Nothing is sent until you choose Send. Reports are in every post and in Support; blocking is under Member safety. Account deletion is at the bottom of My co-ops. The app sells nothing.
 
 Do not put review credentials in this repository.

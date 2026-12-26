@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { DatabaseSync } from 'node:sqlite';
+import { createHash, randomBytes } from 'node:crypto';
 import { generateKeyPair, exportJWK, exportPKCS8, SignJWT } from 'jose';
 import { mkdtemp, writeFile, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
@@ -811,4 +812,109 @@ await test('BL-09: a new Google account is created only after the Terms of Use a
   assert.equal(accepted.status, 201);
   const row = f.db.prepare('SELECT version FROM terms_acceptances').get();
   assert.equal(row.version, '2027-01-15');
+});
+
+const appPair = () => {
+  const verifier = randomBytes(32).toString('base64url');
+  return {
+    verifier,
+    challenge: createHash('sha256').update(verifier).digest('base64url'),
+    state: randomBytes(32).toString('base64url'),
+  };
+};
+/** Goes from the app's address to the one-time code, as a phone's browser sheet would. */
+async function appSignIn(f, { verifier, challenge, state }, body = 'acceptTerms=yes', cookies = '') {
+  const start = await f.request(`/auth/social/app/google?challenge=${challenge}&state=${state}`, { cookies });
+  assert.equal(start.status, 303);
+  const flow = new URL(start.location).searchParams.get('state');
+  const jar = [cookies, start.headers['set-cookie'].split(';')[0]].filter(Boolean).join('; ');
+  assert.equal((await f.request(`/auth/social/google/callback?state=${flow}&code=code`, { cookies: jar })).status, 303);
+  const confirmation = await f.request(`/auth/social/finish?state=${flow}`, { cookies: jar });
+  const finish = await f.request('/auth/social/finish', { method: 'POST', body: `state=${flow}&${body}`, cookies: jar });
+  const opened = finish.location ? new URL(finish.location) : null;
+  return { confirmation, finish, code: opened?.searchParams.get('code'), opened, verifier };
+}
+
+await test('AS1-AS5: a phone app signs in with a one-time code bound to its own secret, and no website session is made', async (t) => {
+  const f = await flowFixture(t);
+  const pair = appPair();
+  const first = await appSignIn(f, pair);
+  assert.match(first.confirmation.data.socialContent, /Create your account[\s\S]*acceptTerms[\s\S]*Continue to the app/);
+  assert.equal(first.finish.status, 303);
+  assert.equal(first.opened.protocol, 'org.vergecommon.app:'); // AS4
+  assert.equal(first.opened.searchParams.get('state'), pair.state);
+  assert.deepEqual([...first.opened.searchParams.keys()], ['code', 'state']); // AS1
+  assert.doesNotMatch(String(first.finish.headers['set-cookie']), /vc_session/); // AS5
+  assert.equal(f.db.prepare('SELECT count(*) n FROM users').get().n, 0); // AS5
+  const made = await f.social.appSession({ code: first.code, verifier: pair.verifier });
+  assert.match(made.token, /^vc_/);
+  assert.ok(made.recoveryCode);
+  assert.equal(f.auth.termsAcceptances(made.user.id).length, 1);
+  assert.equal(f.db.prepare('SELECT count(*) n FROM sessions').get().n, 0);
+  await assert.rejects(f.social.appSession({ code: first.code, verifier: pair.verifier }), /ran out of time/); // AS2
+  // Coming back: no terms to accept, no new recovery code, the same person.
+  const next = appPair(), again = await appSignIn(f, next, '');
+  assert.doesNotMatch(again.confirmation.data.socialContent, /acceptTerms/);
+  const back = await f.social.appSession({ code: again.code, verifier: next.verifier });
+  assert.equal(back.user.id, made.user.id);
+  assert.equal(back.recoveryCode, undefined);
+});
+
+await test('AS2-AS4: a wrong secret uses the code up, an old code fails, and a request cannot choose the address', async (t) => {
+  const f = await flowFixture(t);
+  const pair = appPair();
+  const one = await appSignIn(f, pair);
+  await assert.rejects(f.social.appSession({ code: one.code, verifier: appPair().verifier }), { status: 401 });
+  await assert.rejects(f.social.appSession({ code: one.code, verifier: pair.verifier }), { status: 401 });
+  const two = await appSignIn(f, pair);
+  f.advance();
+  await assert.rejects(f.social.appSession({ code: two.code, verifier: pair.verifier }), { status: 401 });
+  for (const data of [{}, { code: 5, verifier: 5 }, { code: 'x'.repeat(43) }])
+    await assert.rejects(f.social.appSession(data), { status: 401 });
+  for (const query of ['', '?challenge=short&state=short', `?challenge=${pair.challenge}`, `?challenge=${pair.challenge}&state=https://evil.invalid`])
+    assert.equal((await f.request('/auth/social/app/google' + query)).status, 400);
+  assert.equal((await f.request(`/auth/social/app/apple?challenge=${pair.challenge}&state=${pair.state}`)).status, 400);
+  assert.equal(
+    (await f.request('/auth/social/start', { method: 'POST', body: 'action=app&provider=google' })).status,
+    400,
+  );
+  // AS3: no terms, no code.
+  const refused = await appSignIn(f, appPair(), '');
+  assert.equal(refused.finish.status, 400);
+  assert.equal(refused.code, undefined);
+  assert.match(refused.finish.data.socialContent, /Go back to the app/);
+  assert.equal(f.db.prepare('SELECT count(*) n FROM users').get().n, 0);
+});
+
+await test('AS5: someone else signed in to the website does not become the app’s account', async (t) => {
+  const f = await flowFixture(t);
+  const other = await f.auth.register({ username: 'neighbor', displayName: 'Neighbor', password });
+  const pair = appPair();
+  const { code } = await appSignIn(f, pair, 'acceptTerms=yes', `vc_session=${other.session}`);
+  const made = await f.social.appSession({ code, verifier: pair.verifier });
+  assert.notEqual(made.user.id, other.user.id);
+  assert.equal(f.auth.identities(other.user.id).length, 0);
+  assert.ok(f.auth.authenticate({ cookie: `vc_session=${other.session}` }));
+});
+
+await test('an app account with no password is deleted only after its own sign-in is verified again', async (t) => {
+  const f = await flowFixture(t);
+  const other = await f.auth.register({ username: 'neighbor', displayName: 'Neighbor', password });
+  const pair = appPair();
+  const made = await f.social.appSession({ code: (await appSignIn(f, pair)).code, verifier: pair.verifier });
+  let billed = 0;
+  // The page names what the button does, and offers no new account.
+  const asked = await f.request(`/auth/social/app/google?challenge=${pair.challenge}&state=${pair.state}&purpose=delete`);
+  const flow = new URL(asked.location).searchParams.get('state'), cookies = asked.headers['set-cookie'].split(';')[0];
+  await f.request(`/auth/social/google/callback?state=${flow}&code=code`, { cookies });
+  assert.match((await f.request(`/auth/social/finish?state=${flow}`, { cookies })).data.socialContent, /Confirm account deletion[\s\S]*Delete my account in the app/);
+  const wrong = appPair(), wrongCode = (await appSignIn(f, wrong, '')).code;
+  await assert.rejects(f.social.appDelete(other.user.id, { code: wrongCode, verifier: wrong.verifier }, () => billed++), /Google or Apple account you sign in/);
+  assert.equal(billed, 0);
+  await assert.rejects(f.social.appDelete(made.user.id, { code: 'x', verifier: 'x' }), { status: 401 });
+  const right = appPair(), rightCode = (await appSignIn(f, right, '')).code;
+  await f.social.appDelete(made.user.id, { code: rightCode, verifier: right.verifier }, () => billed++);
+  assert.equal(billed, 1);
+  assert.equal(f.auth.authenticate({ authorization: `Bearer ${made.token}` }), null);
+  assert.equal(f.db.prepare('SELECT count(*) n FROM users').get().n, 1);
 });

@@ -1,3 +1,10 @@
+## The apps sign in with Google and Apple (not deployed)
+
+- **Continue with Apple, Continue with Google** in both phone apps. Someone who joined on the website that way had no password and could not get into the app. The sign-in happens on the website, in the phone's own browser; the app gets a one-time code and never sees a Google or Apple password (`self-hosted/app-sign-in.mjs`, rules AS1 to AS5).
+- A new account made this way accepts the Terms and sees its recovery code, as before.
+- **Deleting an account with no password** works in the app: the person verifies with Google or Apple again.
+- The apps need this server version. The store packages must not be built or submitted before it is live.
+
 ## The Terms name Viridis North LLC from January 15, 2027 (deployed 26 December 2026, 14:11 UTC, commit `c955917`)
 
 From January 15, 2027 Viridis North LLC, a Montana company, operates VergeCommon in place of Viridis LLC. Accounts, content and choices stay the same. The public footers carry the notice.

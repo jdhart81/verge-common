@@ -157,6 +157,9 @@ export function createAuth(db, now = Date.now, lifecycle = {}) {
     hasSocialIdentity(identity) {
       return Boolean(identityRow(identity));
     },
+    ownsSocialIdentity(id, identity) {
+      return identityRow(identity)?.user_id === id;
+    },
     async socialLogin(identity) {
       checkDeletion(identity);
       let existing = identityRow(identity);

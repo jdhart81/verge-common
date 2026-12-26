@@ -55,4 +55,6 @@ The bundle is `app/build/outputs/bundle/release/app-release.aab`. Without the ke
 | `TokenStore.kt` | The sign-in, encrypted by a key that cannot leave the device. |
 | `ui/` | Screens. |
 
+**Google and Apple sign-in.** The app opens the website's sign-in in the phone's own browser and gets a one-time code back (`self-hosted/app-sign-in.mjs`, rules AS1 to AS5). To try it with no real account, start the local server with `node --import ./scripts/mobile-sign-in-demo.mjs self-hosted/server.mjs` and pass `-e social 1` to the journeys.
+
 The only permission is internet access. Photos come from the system picker and are rebuilt from their pixels, so location and other metadata are left behind. The sign-in, prepared evidence and saved replies are kept out of device backups.
