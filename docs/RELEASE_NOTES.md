@@ -1,3 +1,7 @@
+## The reserve record as one file (deployed 26 December 2026, 02:53 UTC, commit `e30c1a5`)
+
+A steward can download a woodland project's reserve record: the yearly readings, where the record stands and the rule, in one file with a SHA-256 of its own contents, so whoever is handed it can tell if it was altered. It holds no woodlot, member or map line. The checksum does not show who made the file, and the file is a record, not a certificate.
+
 ## The reserve record (deployed 26 December 2026, 02:18 UTC, commit `c9ee07c`)
 
 One reading says how much kept ground works as one piece today. A record of readings says what has held. Once a year a steward of a woodland project can record the reading; the server takes it from the reviewed layers, and once recorded it stands. What has held is the lower of this year's reading and last year's, so a loss counts at once and a gain counts only when it is still there a year on. Every member sees the record. It is a record, not a certificate: it certifies nothing and promises no payment.
