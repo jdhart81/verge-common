@@ -178,7 +178,12 @@ class JourneyTest {
         val phone = UiDevice.getInstance(InstrumentationRegistry.getInstrumentation())
         val press = phone.wait(Until.findObject(By.text(button)), 30_000)
         if (press == null) { picture("99-$name"); error("The website did not show: $button") }
-        if (terms) { phone.wait(Until.findObject(By.checkable(true)), 5_000).click(); phone.wait(Until.hasObject(By.checked(true)), 5_000) }
+        if (terms) {
+            // Chrome does not always list the box itself; its words work too, left of the links.
+            val box = phone.wait(Until.findObject(By.clazz("android.widget.CheckBox")), 5_000)
+            if (box != null) box.click() else phone.findObject(By.textStartsWith("I agree to the")).click()
+            Thread.sleep(500)
+        }
         picture(name); phone.findObject(By.text(button)).click()
         check(inFront(phone, 30_000)) { "The website did not open the app" }
     }
