@@ -1,3 +1,19 @@
+## The reserve record as one file (deployed 26 December 2026, 02:53 UTC, commit `e30c1a5`)
+
+A steward can download a woodland project's reserve record: the yearly readings, where the record stands and the rule, in one file with a SHA-256 of its own contents, so whoever is handed it can tell if it was altered. It holds no woodlot, member or map line. The checksum does not show who made the file, and the file is a record, not a certificate.
+
+## The reserve record (deployed 26 December 2026, 02:18 UTC, commit `c9ee07c`)
+
+One reading says how much kept ground works as one piece today. A record of readings says what has held. Once a year a steward of a woodland project can record the reading; the server takes it from the reviewed layers, and once recorded it stands. What has held is the lower of this year's reading and last year's, so a loss counts at once and a gain counts only when it is still there a year on. Every member sees the record. It is a record, not a certificate: it certifies nothing and promises no payment.
+
+## A sign-in that ran out of time says so (deployed 26 December 2026, 02:03 UTC, commit `371c3e1`)
+
+- Someone who took too long on Google's or Apple's screen landed on the home page with no message. They now return to the sign-in page, which says it took too long, that nothing was changed, and to try again.
+
+## How much of the kept ground works as one piece (deployed 26 December 2026, 00:00 UTC, commit `bd860d0`)
+
+A co-op that keeps 100 ha in one block and one that keeps 100 ha in twenty scattered pieces keep the same area and not the same thing. A woodland project can now read the difference: "See how much of the kept ground works as one piece" gives the equivalent connected area of the reviewed core areas, alone and with the retained corridors. Every member sees the same result, and it changes nothing in a project. It is the shape of the kept ground only: it does not show that anything moves between pieces, and kept is not the same as old. The engine is now dfm-core 0.4.17.
+
 ## Something to do before the neighbors arrive (website part deployed 25 December 2026, 22:37 UTC, commit `112f2df`; the apps are not in a store yet)
 
 Most places have no co-op yet, and new co-ops have nothing in them. The phone apps no longer depend on that:

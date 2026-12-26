@@ -21,6 +21,10 @@ import {
   WoodlandKeptGround,
   type KeptRecord,
 } from '@/components/woodland-kept-ground';
+import {
+  type ReserveReading,
+  WoodlandReserveRecord,
+} from '@/components/woodland-reserve-record';
 import { Button } from '@/components/ui/button';
 import {
   WoodlandProgress,
@@ -136,6 +140,8 @@ export type WoodlandState = {
   }[];
   /** Ground members marked as kept, as this viewer may see it (KG5, lib/kept-ground.mjs). */
   keptGround?: KeptRecord[];
+  /** The co-op's name. */
+  name?: string;
   projects: { id: string; name: string; kind: string }[];
   members?: { role?: string; status?: string; isYou?: boolean }[];
   woodlandLayers?: LayersVersion[];
@@ -148,6 +154,7 @@ export type WoodlandState = {
   planLines?: PlanRecord[];
   /** Public forest blocks and roads kept for the joins analysis alone (FL2, lib/forest-layers.mjs). */
   forestLayers?: ForestRecord[];
+  reserveReadings?: ReserveReading[];
   /** Corridor progress by woodland project, as this viewer may see it (CP2). */
   corridorProgress?: Record<string, CorridorProgress>;
 };
@@ -713,6 +720,21 @@ export function WoodlandPanel({
               )?.coordinates?.[0]?.slice(0, -1) ?? null,
           }))}
         kept={state.keptGround ?? []}
+        disabled={disabled}
+        mutate={mutate}
+      />
+      <WoodlandReserveRecord
+        key={projectId + 'reserve'}
+        projectId={projectId}
+        coopName={state.name ?? ''}
+        projectName={
+          state.projects.find((p) => p.id === projectId)?.name ?? ''
+        }
+        readings={(state.reserveReadings ?? []).filter(
+          (r) => r.projectId === projectId,
+        )}
+        steward={steward}
+        reviewed={!!current}
         disabled={disabled}
         mutate={mutate}
       />

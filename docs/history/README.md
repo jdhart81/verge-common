@@ -88,3 +88,7 @@ New deployment receipts should be added here with a dated filename, and STATUS.m
 | 2026-12-25 | [Draw our corridor](RELEASE_DRAW_OUR_CORRIDOR_2026-12-25.md) |
 | 2026-12-25 | [The end-to-end test of the apps](RELEASE_APP_END_TO_END_2026-12-25.md)|
 | 2026-12-25 | [A new co-op says it is new](RELEASE_NEW_COOP_WELCOME_2026-12-25.md)   |
+| 2026-12-26 | [How much of the kept ground works as one piece; engine 0.4.17](RELEASE_CONNECTED_AREA_2026-12-26.md) |
+| 2026-12-26 | [A sign-in that ran out of time says so](RELEASE_SIGN_IN_EXPIRED_2026-12-26.md)                       |
+| 2026-12-26 | [The reserve record](RELEASE_RESERVE_RECORD_2026-12-26.md) |
+| 2026-12-26 | [The reserve record as one file](RELEASE_RESERVE_DOWNLOAD_2026-12-26.md) | Release receipt: a steward can download the reserve record with a checksum of its own contents (#325), commit `e30c1a5`. |
