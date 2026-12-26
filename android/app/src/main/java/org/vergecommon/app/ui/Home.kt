@@ -7,6 +7,7 @@ import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Favorite
@@ -216,6 +217,7 @@ class ComposeScreen(val coops: List<HomeCoop>) : Screen("New post") {
     var attempt by mutableStateOf<PostAttempt?>(null)
     var sending by mutableStateOf(false)
     var message by mutableStateOf<String?>(null)
+    val ready get() = !sending && !preparing && text.isWithin(2000)
     val mayBePublic get() = coop.steward && coop.visibility == "public"
     override val busy get() = sending
     override val leaveWarning get() = if (attempt != null) "This may already be posted. Check Home before writing it again." else if (text.isNotBlank() || photo != null) "Your post has not been sent." else null
@@ -249,8 +251,12 @@ class ComposeScreen(val coops: List<HomeCoop>) : Screen("New post") {
             finally { screen.preparing = false }
         }
     }
-    Page {
+    val position = rememberLazyListState()
+    LaunchedEffect(screen.message, screen.sending) { if (screen.message != null || screen.sending) position.scrollToItem(0) }
+    Page(position) {
         section {
+            screen.message?.let { Problem(it) }
+            if (screen.sending) Working("Posting…")
             Field(screen.text, { screen.text = it }, "What did you see or do on your land?", editable, lines = 4, maximum = 2000)
             if (screen.coops.size > 1) Choice("Post to", screen.coops, screen.coop, { it.name }, editable) { screen.coop = it; screen.everyone = false }
             if (screen.mayBePublic) Check("Show it to everyone, on the public page", screen.everyone) { if (editable) screen.everyone = it }
@@ -267,11 +273,6 @@ class ComposeScreen(val coops: List<HomeCoop>) : Screen("New post") {
             }
             if (screen.preparing) Working("Preparing photo…")
             Note("Where it was taken is removed. Check that nobody is in it who has not agreed.")
-        }
-        section {
-            screen.message?.let { Problem(it) }
-            Primary(if (screen.attempt == null) "Post" else "Try again", !screen.sending && !screen.preparing && screen.text.isWithin(2000)) { stores.launch { screen.send(stores) } }
-            if (screen.sending) Working("Posting…")
         }
     }
 }

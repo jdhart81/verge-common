@@ -137,11 +137,16 @@ class JourneyTest {
         type("What did you see or do on your land?", words)
         val shot = Bitmap.createBitmap(1200, 900, Bitmap.Config.ARGB_8888).apply { eraseColor(0xFF7FA36B.toInt()) }.run { java.io.ByteArrayOutputStream().also { compress(Bitmap.CompressFormat.JPEG, 90, it) }.toByteArray() }
         app.runOnUiThread { (ViewModelProvider(app.activity)[AppModel::class.java].stores.navigator.top as ComposeScreen).photo = EvidencePreparation.postPhoto(shot) }
-        type("What does it show? (optional)", "A pool"); picture("122-compose"); press("Post"); arrives(words)
+        type("What does it show? (optional)", "A pool"); picture("122-compose"); bar("Post"); arrives(words)
         app.waitUntil(20_000) { app.onAllNodes(hasContentDescription("Photo: A pool")).fetchSemanticsNodes().isNotEmpty() }; Thread.sleep(1500); picture("123-posted")
         list("updates").filter { it.optString("text") == words }.let { check(it.size == 1 && it[0].has("photo")) { "$it" } }
         describe("Options for your post").performScrollTo().performClick(); app.onNodeWithText("Remove my post").performClick(); app.onNode(hasText("Remove my post") and hasAnyAncestor(isDialog())).performClick()
         app.waitUntil(20_000) { !shows(words) }; check(copies(words) == 0); signOut()
+    }
+    /** A button in the bar at the top, which does not scroll. */
+    private fun bar(text: String) {
+        app.waitUntil(15_000) { app.onAllNodes(hasText(text) and hasClickAction() and isEnabled()).fetchSemanticsNodes().isNotEmpty() }
+        app.onNode(hasText(text) and hasClickAction()).performClick(); app.waitForIdle()
     }
     /** Back on Home, once its newest page has come. */
     private fun arrives(words: String) = app.waitUntil(40_000) { runCatching { reveal(words) }.isSuccess }
@@ -149,8 +154,8 @@ class JourneyTest {
     @Test fun r_aPostFromHomeIsNeverSentTwice() {
         argument("steward"); signIn(); tab("Home"); see("Your next step"); press("Share something you saw")
         val words = "Snow on the bridge ${UUID.randomUUID().toString().take(4)}"
-        type("What did you see or do on your land?", words); relay("lose-reply"); press("Post"); see("this may already be posted", 40_000); picture("124-no-answer"); check(copies(words) == 1)
-        press("Try again"); arrives(words); check(copies(words) == 1); signOut()
+        type("What did you see or do on your land?", words); relay("lose-reply"); bar("Post"); see("this may already be posted", 40_000); picture("124-no-answer"); check(copies(words) == 1)
+        bar("Try again"); arrives(words); check(copies(words) == 1); signOut()
     }
     /** Joining a co-op and inviting a neighbor, without the website. */
     @Test fun s_joinAndInviteInTheApp() {

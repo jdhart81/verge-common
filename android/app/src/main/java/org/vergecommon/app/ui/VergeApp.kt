@@ -36,6 +36,10 @@ import org.vergecommon.app.Tab
                     navigationIcon = {
                         if (screen != null) IconButton({ navigator.back() }, enabled = !screen.busy) { Icon(Icons.AutoMirrored.Filled.ArrowBack, "Back") }
                     },
+                    // In the bar, so the keyboard never covers it.
+                    actions = {
+                        if (screen is ComposeScreen) TextButton({ stores.launch { screen.send(stores) } }, enabled = screen.ready) { Text(if (screen.attempt == null) "Post" else "Try again") }
+                    },
                 )
             },
             bottomBar = {
