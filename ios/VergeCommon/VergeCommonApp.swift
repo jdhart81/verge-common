@@ -388,7 +388,7 @@ struct CommunityDetail: View {
             }
             Section("Safety") {
                 PublicReportLink(coopID: coop.id, kind: .coop, itemID: nil)
-                Text("Reports go directly to the project operator after you describe the concern and confirm Send. Check their status from Support → Report receipts. For other help, contact \(PublicSafety.supportEmail).").font(.caption).foregroundStyle(.secondary)
+                Text("Reports go directly to the project operator after you describe the concern and confirm Send. Check their status in Support, at the top of Home, under Report receipts. For other help, contact \(PublicSafety.supportEmail).").font(.caption).foregroundStyle(.secondary)
                 Button("Hide this co-op on this device") { confirmingHide = true }
                     .accessibilityHint("Removes this co-op from Discover. You can show it again from Hidden co-ops.")
                 Text("Hiding affects Discover on this device only. It does not block an author or change a public website. Member blocking is available inside your co-op workspace.").font(.caption).foregroundStyle(.secondary)

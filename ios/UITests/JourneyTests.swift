@@ -74,7 +74,7 @@ final class JourneyTests: XCTestCase {
         press("Report this co-op"); see("Send a concern directly")
         type("Describe what happened and where", "Synthetic concern from the device journey test.")
         press("Send report to project operator"); see("The project operator received your report"); press("Done")
-        press("Support"); press("Report receipts"); press("Check report status"); see("Received by the project operator")
+        tab("Home"); press("Support"); press("Report receipts"); press("Check report status"); see("Received by the project operator")
     }
     func testWriteANoteThenSendIt() throws {
         guard let username = environment["VERGE_USERNAME"], let password = environment["VERGE_PASSWORD"] else { throw XCTSkip("Needs a test account.") }

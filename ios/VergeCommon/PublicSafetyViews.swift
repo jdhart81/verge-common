@@ -92,7 +92,7 @@ struct SafetyReportForm: View {
             Form {
                 if complete {
                     Section("Report received") {
-                        Text("The project operator received your report. A receipt is saved on this device; check its status in Support → Report receipts. Reporting does not automatically remove content.")
+                        Text("The project operator received your report. A receipt is saved on this device; check its status in Support, at the top of Home, under Report receipts. Reporting does not automatically remove content.")
                         Button("Done") { dismiss() }
                     }
                 } else {

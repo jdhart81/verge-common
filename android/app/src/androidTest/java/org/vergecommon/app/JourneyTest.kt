@@ -83,7 +83,7 @@ class JourneyTest {
         type("Describe what happened and where", "Synthetic concern from the device journey test.")
         press("Send report to project operator"); see("The project operator received your report")
         press("Done")
-        support(); press("Report receipts"); press("Check report status"); see("Received by the project operator")
+        tab("Home"); support(); press("Report receipts"); press("Check report status"); see("Received by the project operator")
     }
     @Test fun b_writeANoteThenSendIt() {
         assumeTrue(username.isNotEmpty())

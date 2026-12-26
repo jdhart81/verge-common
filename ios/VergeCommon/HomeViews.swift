@@ -441,7 +441,7 @@ struct HomeSafetyForm: View {
                     Button("Block \(action.item.author)", role: .destructive) { Task { await send() } }.disabled(busy)
                 } else {
                     Section { TextField("What should a steward review?", text: $reason, axis: .vertical).accessibilityLabel("Describe the concern").lineLimit(4...10) }
-                    footer: { Text("Up to 2,000 characters. For a concern about a steward, use Report a concern to the project operator in Support.") }
+                    footer: { Text("Up to 2,000 characters. For a concern about a steward, use Report a concern to the project operator in Support, at the top of Home.") }
                     Button("Send report") { Task { await send() } }.disabled(busy || reason.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty || reason.utf16.count > 2000)
                 }
                 if let problem { Text(problem).foregroundStyle(.red) }
