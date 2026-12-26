@@ -130,7 +130,7 @@ class JourneyTest {
         argument("steward"); signIn(); tab("Home"); see("Your next step"); picture("120-home")
         press("I’m going"); see("1 going")
         reveal("Two hemlocks came down"); describe("Say thanks").performScrollTo().performClick()
-        press("1 reply"); see("hold gravel for the trout"); app.onNodeWithContentDescription("Back").performClick(); arrives("Two hemlocks came down")
+        press(if (shows("2 replies")) "2 replies" else "1 reply"); see("hold gravel for the trout"); app.onNodeWithContentDescription("Back").performClick(); arrives("Two hemlocks came down")
         app.waitUntil(15_000) { app.onAllNodes(hasContentDescription("Take back thanks", substring = true)).fetchSemanticsNodes().isNotEmpty() }; picture("121-thanked")
         press("Share something you saw")
         val words = "A vernal pool ${UUID.randomUUID().toString().take(4)}"

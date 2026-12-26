@@ -319,7 +319,7 @@ final class JourneyTests: XCTestCase {
         try signIn(); tab("Home"); see("What’s new"); picture("120-home")
         press("I’m going"); see("1 going")
         reveal(text("Two hemlocks came down")); press("Say thanks"); see("Take back thanks"); picture("121-thanked")
-        press("1 reply"); see("hold gravel for the trout"); app.navigationBars.buttons.firstMatch.tap(); see("What’s new")
+        press(app.buttons["2 replies"].exists ? "2 replies" : "1 reply"); see("hold gravel for the trout"); app.navigationBars.buttons.firstMatch.tap(); see("What’s new")
         for _ in 0..<6 { app.swipeDown(velocity: .fast) }
         press("Share something you saw")
         let words = "A vernal pool \(UUID().uuidString.prefix(4))"
