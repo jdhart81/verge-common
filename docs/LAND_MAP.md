@@ -11,7 +11,7 @@ One live map of a member's own land and their co-ops' land: `/map/` on the websi
 What the screens keep to:
 
 - **LV1** Land is drawn under the outline being made, in the same colors everywhere. A draft corridor is never drawn.
-- **LV2** The position is asked for only by a button, used only while it is shown or during a walk, and never in the background. It is never sent or stored. A refusal is explained, and tapping still works.
+- **LV2** The position is asked for only by a button, used only while the map is on the screen, and never in the background. Leaving the map pauses a walk; coming back goes on with it. It is never sent or stored. A refusal is explained, and tapping still works.
 - **LV3** Saving asks for a name, woods or open, which co-op, and that it is the person's land or they have permission. Nothing is chosen for them. The choice about outside services is separate and off. When no answer comes back, the same request is sent again, so land is never added twice.
 - **LV4** The aerial photo is asked for only after its button is pressed. The first map waits for a press, beside words on who will see what. Signing out of an app clears the map pictures it kept.
 

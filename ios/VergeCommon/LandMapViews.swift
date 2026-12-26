@@ -97,9 +97,9 @@ struct LandMapTab: View {
             // Signing out clears the pictures of places looked at, too (LV4).
             .onChange(of: account.sessionID) { _, _ in if agreed { Task { try? await MLNOfflineStorage.shared.clearAmbientCache() } } }
             .onChange(of: place.tab) { _, tab in
-                if tab == .map { Task { await model.refresh(account) } } else if model.mode != .walk { position.stop() }
+                if tab == .map { Task { await model.refresh(account) }; followWalk() } else { position.stop() }
             }
-            .onChange(of: phase) { _, phase in if phase == .background, model.mode != .walk { position.stop() } }
+            .onChange(of: phase) { _, phase in if phase == .background { position.stop() } else if phase == .active, place.tab == .map, !position.on { followWalk() } }
             .onChange(of: model.mode) { _, mode in UIApplication.shared.isIdleTimerDisabled = mode == .walk }
             .onChange(of: position.refused) { _, refused in
                 if refused { if model.mode == .walk { model.stopDrawing() }; model.message = "This app may not use your position. Allow it in Settings, or tap the corners instead." }
@@ -136,6 +136,11 @@ struct LandMapTab: View {
     }
     private func startWalk(_ content: LandMapContent) {
         model.message = nil; model.notice = nil; model.picked = nil; model.outline = LandOutline(); model.walk = LandWalk(content.walk); model.mode = .walk
+        followWalk()
+    }
+    /// LV2: leaving the map pauses a walk, and coming back goes on with it.
+    private func followWalk() {
+        guard model.mode == .walk else { return }
         position.start()
         guard position.on else { return }
         var moved = false

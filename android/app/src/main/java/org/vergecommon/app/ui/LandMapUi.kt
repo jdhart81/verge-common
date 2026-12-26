@@ -106,12 +106,11 @@ import org.vergecommon.app.core.*
         if (ContextCompat.checkSelfPermission(context, Manifest.permission.ACCESS_FINE_LOCATION) == PackageManager.PERMISSION_GRANTED) next()
         else { wanted = next; ask.launch(arrayOf(Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION)) }
     }
-    // LV2: leaving the map stops the position, except when the phone is only being turned.
-    DisposableEffect(Unit) { onDispose { if (store.mode != Mode.Walk || stores.navigator.tab != Tab.Map) { position.stop(); if (store.mode == Mode.Walk) store.stopDrawing() } } }
+    // LV2: leaving the map pauses a walk, and coming back goes on with it.
     val owner = LocalLifecycleOwner.current
     DisposableEffect(owner) {
-        val observer = LifecycleEventObserver { _, event -> if (event == Lifecycle.Event.ON_STOP && store.mode != Mode.Walk) position.stop() }
-        owner.lifecycle.addObserver(observer); onDispose { owner.lifecycle.removeObserver(observer) }
+        val observer = LifecycleEventObserver { _, event -> if (event == Lifecycle.Event.ON_START && store.mode == Mode.Walk && !position.on) begin(true) else if (event == Lifecycle.Event.ON_STOP) position.stop() }
+        owner.lifecycle.addObserver(observer); onDispose { owner.lifecycle.removeObserver(observer); position.stop() }
     }
     DisposableEffect(store.mode) { view.keepScreenOn = store.mode == Mode.Walk; onDispose { view.keepScreenOn = false } }
     BackHandler(store.mode != Mode.Look) { position.stop(); store.stopDrawing() }

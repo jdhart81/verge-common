@@ -189,7 +189,7 @@ class JourneyTest {
             app.runOnUiThread { position.onLocationChanged(android.location.Location("test").apply { latitude = 44.41 + y / 111_195.0; longitude = -73.2 + x / 79_400.0; accuracy = 5f; time = 1_800_000_000_000L + i * 15_000L }) }
             app.waitForIdle(); Thread.sleep(400)
         }
-        see("m walked"); picture("139-walk"); tapText("I’m back at the start"); see("corners, about"); Thread.sleep(1200); picture("140-walked"); check(!position.on) { "the position stops with the walk" }; tapText("Cancel")
+        see("m walked"); tab("Journal"); check(!position.on) { "leaving the map stops the position" }; tab("Map"); see("m walked"); check(position.on) { "the walk goes on" }; picture("139-walk"); tapText("I’m back at the start"); see("corners, about"); Thread.sleep(1200); picture("140-walked"); check(!position.on) { "the position stops with the walk" }; tapText("Cancel")
     }
     private fun support() { app.onNodeWithContentDescription("Support").performClick(); app.waitForIdle() }
     @Test fun d_support() { support(); see("Journal backup"); picture("7-support") }

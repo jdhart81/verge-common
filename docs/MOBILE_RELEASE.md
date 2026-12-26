@@ -29,7 +29,7 @@ Each has a test in `ios/CoreTests` or `android/app/src/test`, or was walked on a
 | MA5 | One account's private records and queues are never shown to, or sent by, another. | Tests, both |
 | MA6 | The sign-in goes only to the service's own address, never through a redirect, and is kept out of backups. | Tests, both |
 | MA7 | Photo location and other metadata are removed before a photo is saved or sent. | Tests, both (Android on an emulator) |
-| MA8 | No tracking, analytics, advertising, camera or contacts. Location only from the land map, while it is shown or during a walk, never in the background; the position is never sent or kept (LV2 in [LAND_MAP.md](LAND_MAP.md)). | Manifests, both; tests |
+| MA8 | No tracking, analytics, advertising, camera or contacts. Location only from the land map, while the map is on the screen, never in the background; the position is never sent or kept (LV2 in [LAND_MAP.md](LAND_MAP.md)). | Manifests, both; tests |
 | MA9 | An account can be made and deleted in the app. | Tests; device walk |
 | MA10 | A journal backup from one phone opens on the other. | Shared fixture |
 | MA11 | Google and Apple sign-in happens on the website, in the phone's own browser. The app sends only the digest of a secret, and gets back a one-time code that works once, for two minutes, with that secret (rules AS1 to AS5, `self-hosted/app-sign-in.mjs`). | Tests, all three; device walk |

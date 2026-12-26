@@ -197,8 +197,7 @@ export default function PrivacyPage() {
         <p>
           The land map, on the website and in the phone apps, can show where you
           are and draw your land as you walk its edge. It asks your device first,
-          and uses your position only while the map is showing it or you are
-          walking. The position itself is never sent to VergeCommon or kept, and
+          and uses your position only while the map is on your screen. The position itself is never sent to VergeCommon or kept, and
           the apps never read it in the background. What is saved is the outline
           you review and confirm: that shows where your land is, so only you and
           the co-op’s stewards see it unless you choose to show it to members.
