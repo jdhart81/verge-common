@@ -70,5 +70,5 @@ await test('LL4 every member sees the same, it takes no treatment plan, and the 
   const server = read('../server/woodland-analysis.mjs');
   assert.match(server, /if \(data\.planId != null && kind === 'backups'\)/);
   assert.match(server, /if \(kind === 'tiein' \|\| kind === 'backups'\) \{/);
-  assert.match(read('../mcp/server.mjs'), /'tiein', 'backups'\]/);
+  assert.match(read('../mcp/server.mjs'), /'tiein', 'backups', 'connected'\]/);
 });

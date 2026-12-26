@@ -366,6 +366,23 @@ try {
   assert.equal(await memberBackups.getAttribute('data-links'), String(backupLinks), 'a member sees the same reading');
   assert.equal(await member.locator('[data-offered-links]').count(), 0, 'a member is still offered no link');
   mark(`LL1-LL4 second ways round the network: ${backupLinks} links read with the stored roads, the same for a member, offered to the steward only`);
+  // ---- how much of the kept ground works as one piece (CN1 to CN5)
+  await steward.getByRole('button', { name: 'See how much of the kept ground works as one piece', exact: true }).click();
+  const connectedCard = steward.locator('[data-spine-result="connected"]');
+  await connectedCard.waitFor({ timeout: 60_000 });
+  assert.equal(await connectedCard.getAttribute('data-status'), 'ok');
+  const connectedText = (await connectedCard.innerText()).replace(/\s+/g, ' ');
+  assert.match(connectedText, /come to [\d.]+ ha in \d+ pieces?, and work like one unbroken patch of [\d.]+ ha \(\d+% of it connected\)\./);
+  assert.match(connectedText, /It does not show that any plant or animal moves between pieces/);
+  assert.ok(!/NaN|undefined/.test(connectedText), connectedText.slice(0, 400));
+  const connectedHa = await connectedCard.getAttribute('data-connected-ha');
+  assert.ok(Number(connectedHa) > 0);
+  await connectedCard.screenshot({ path: out + '/steward-connected.png' });
+  await member.getByRole('button', { name: 'See how much of the kept ground works as one piece', exact: true }).click();
+  const memberConnected = member.locator('[data-spine-result="connected"]');
+  await memberConnected.waitFor({ timeout: 60_000 });
+  assert.equal(await memberConnected.getAttribute('data-connected-ha'), connectedHa, 'a member sees the same reading');
+  mark(`CN1-CN5 connected area: the kept ground works like ${connectedHa} ha, the same for a member`);
   await open(steward);
   await steward.locator('[data-forest-remove]').click();
   await steward.locator('[data-forest-layers]').getByText('No forest blocks or roads are stored for this project.', { exact: true }).waitFor();

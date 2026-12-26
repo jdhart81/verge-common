@@ -228,6 +228,15 @@ type BackupResult = Base & {
   roadsRead?: boolean;
   planLines?: { stored: number; fetchedAt: number };
 };
+type ConnectedRow = { pieces: number; areaHa: number; connectedHa: number; connectedShare: number; groups: number; largestGroupHa: number; pairsBeyondReach: number };
+type ConnectedResult = Base & {
+  summary?: {
+    coresAlone: ConnectedRow | null;
+    withCorridors: ConnectedRow;
+    change?: { areaRatio: number; connectedRatio: number; connectedHa: number };
+    reachM: number;
+  };
+};
 type TieResult = Base & {
   summary?: {
     woodlots: number; woodlotsHa: number; reached: number; reachedHa: number;
@@ -264,6 +273,7 @@ type Results = {
   joins?: Analysis<JoinsResult>;
   tiein?: Analysis<TieResult>;
   backups?: Analysis<BackupResult>;
+  connected?: Analysis<ConnectedResult>;
 };
 type Kind = keyof Results;
 export type SpineLayers = {
@@ -283,6 +293,7 @@ const LABELS: Record<Kind, string> = {
   joins: 'See where the forest blocks join',
   tiein: 'See how woodlots off the plan tie in',
   backups: 'Find second ways round the network',
+  connected: 'See how much of the kept ground works as one piece',
 };
 const CLIMATE_STATUS: Record<string, string> = {
   route: 'Route to a cooler core',
@@ -581,7 +592,7 @@ export function WoodlandSpinePanel({
       setError(e instanceof Error ? e.message : String(e));
     }
   };
-  const { network, outlook, climate, frontier, shares, loops, landscape, joins, tiein, backups } =
+  const { network, outlook, climate, frontier, shares, loops, landscape, joins, tiein, backups, connected } =
     results;
   const tieWords = (l: TieLink | null) =>
     !l
@@ -1125,6 +1136,65 @@ export function WoodlandSpinePanel({
             </>
           )}
           <Notes result={backups.result} extra={backups.warnings} />
+        </article>
+      )}
+      {connected && (
+        <article
+          className="project-card"
+          data-spine-result="connected"
+          data-status={connected.result.status}
+          data-connected-ha={connected.result.summary?.withCorridors.connectedHa ?? 0}
+          data-pieces={connected.result.summary?.withCorridors.pieces ?? 0}
+        >
+          <h4>How much of the kept ground works as one piece</h4>
+          <p className="muted small">{context(connected)}</p>
+          {connected.result.summary && (
+            <>
+              <p>
+                The same hectares are worth more joined than scattered. The
+                core areas and retained corridors in the reviewed layers come
+                to{' '}
+                <strong>{connected.result.summary.withCorridors.areaHa.toFixed(1)} ha</strong>{' '}
+                in {connected.result.summary.withCorridors.pieces}{' '}
+                {connected.result.summary.withCorridors.pieces === 1 ? 'piece' : 'pieces'}, and
+                work like one unbroken patch of{' '}
+                <strong>{connected.result.summary.withCorridors.connectedHa.toFixed(1)} ha</strong>{' '}
+                ({(connected.result.summary.withCorridors.connectedShare * 100).toFixed(0)}%
+                of it connected).
+                {connected.result.summary.coresAlone &&
+                  connected.result.summary.change &&
+                  ` Without the corridors the core areas alone are ${connected.result.summary.coresAlone.areaHa.toFixed(1)} ha in ${connected.result.summary.coresAlone.pieces} ${connected.result.summary.coresAlone.pieces === 1 ? 'piece' : 'pieces'} and work like ${connected.result.summary.coresAlone.connectedHa.toFixed(1)} ha: the corridors multiply the kept area by ${connected.result.summary.change.areaRatio.toFixed(2)} and what works as one piece by ${connected.result.summary.change.connectedRatio.toFixed(2)}.`}
+              </p>
+              <Table
+                label="Kept ground, alone and joined"
+                head={['', 'Pieces', 'Area', 'Works like', 'Connected', 'Separate groups']}
+                rows={[
+                  ...(connected.result.summary.coresAlone
+                    ? [['Core areas alone', connected.result.summary.coresAlone] as const]
+                    : []),
+                  ['With the retained corridors', connected.result.summary.withCorridors] as const,
+                ].map(([name, r]) => [
+                  name,
+                  String(r.pieces),
+                  `${r.areaHa.toFixed(1)} ha`,
+                  `${r.connectedHa.toFixed(1)} ha`,
+                  `${(r.connectedShare * 100).toFixed(0)}%`,
+                  String(r.groups),
+                ])}
+              />
+              <p className="small">
+                &ldquo;Works like&rdquo; is the equivalent connected area: the size of one
+                unbroken patch that would be as well joined. Pieces that do
+                not touch are linked by the gap between them, out to{' '}
+                {connected.result.summary.reachM / 1000} km. This is the
+                shape of the kept ground, read from the reviewed layers. It
+                does not show that any plant or animal moves between pieces,
+                kept is not the same as old, and the reading changes nothing
+                in the project.
+              </p>
+            </>
+          )}
+          <Notes result={connected.result} extra={connected.warnings} />
         </article>
       )}
       {joins && (
