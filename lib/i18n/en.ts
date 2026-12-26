@@ -184,6 +184,7 @@ export const en = {
   relatedProjects: 'Related open projects',
   viridisServices:
     'Old-growth corridor mapping from Viridis (separate service)',
+  viridisLandPlans: 'Land plans from Viridis (separate service)',
   source: 'Source',
   listedOnGlama: 'Listed on Glama',
   getUpdates: 'Get updates',

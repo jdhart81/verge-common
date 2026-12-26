@@ -458,6 +458,7 @@ export function HomeContent({
         <RelatedProjects
           label={t.relatedProjects}
           servicesLabel={t.viridisServices}
+          landPlansLabel={t.viridisLandPlans}
         />
       </footer>
     </div>
