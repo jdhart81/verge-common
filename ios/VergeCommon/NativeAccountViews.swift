@@ -60,7 +60,7 @@ struct NativeSignInForm: View {
                 ForEach(SocialSignIn.Provider.allCases) { provider in
                     SocialButton(provider: provider, title: "Continue with \(provider.name)") {
                         Task { await account.authenticate(with: provider) { try await browser.authenticate(using: $0, callbackURLScheme: SocialSignIn.scheme) } }
-                    }.disabled(account.loading)
+                    }.disabled(account.loading).listRowSeparator(.hidden)
                 }
                 Text("Opens the VergeCommon website’s sign-in. Use the same choice you use there, or make a new account. The app never sees your Google or Apple password.").font(.caption).foregroundStyle(.secondary)
                 Text("Or use a username and password").font(.subheadline.weight(.semibold))

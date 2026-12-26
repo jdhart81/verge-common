@@ -533,6 +533,7 @@ export async function createSocialAuth({
           const newAccount =
             ['login', 'app'].includes(flow.action) &&
             !auth.hasSocialIdentity(JSON.parse(flow.result));
+          const deleting = flow.action === 'delete' || app?.purpose === 'delete';
           const verb =
             flow.action === 'delete'
               ? 'Permanently delete my account'
@@ -544,8 +545,9 @@ export async function createSocialAuth({
                     : 'Continue to the app'
                   : 'Continue to VergeCommon';
           return page(200, {
-            user: principal,
-            socialContent: `<h1>${flow.action === 'delete' ? 'Confirm account deletion' : newAccount ? 'Create your account' : 'Account verified'}</h1><p>Your ${escape(labels[flow.provider])} account was verified.</p>${flow.action === 'delete' ? '<p>This permanently removes your VergeCommon account and authored personal records. Shared de-identified governance records may remain. This does not delete your Google or Apple account.</p>' : ''}<form method="post" action="/auth/social/finish"><input type="hidden" name="state" value="${escape(state)}">${flow.action === 'link' ? '<label><input type="checkbox" name="consent" value="yes" required> I agree to link this provider identity to my VergeCommon account and records.</label>' : ''}${newAccount ? termsCheckbox() : ''}<button>${verb}</button></form><p>${app ? `<a href="${escape(appSignIn.cancelled(app))}">Cancel and go back to the app</a>` : '<a href="/account">Cancel and return to account</a>'}</p>`,
+            user: app ? null : principal,
+            inApp: Boolean(app),
+            socialContent: `<h1>${deleting ? 'Confirm account deletion' : newAccount ? 'Create your account' : 'Account verified'}</h1><p>Your ${escape(labels[flow.provider])} account was verified.</p>${deleting ? '<p>This permanently removes your VergeCommon account and authored personal records. Shared de-identified governance records may remain. This does not delete your Google or Apple account.</p>' : ''}<form method="post" action="/auth/social/finish"><input type="hidden" name="state" value="${escape(state)}">${flow.action === 'link' ? '<label><input type="checkbox" name="consent" value="yes" required> I agree to link this provider identity to my VergeCommon account and records.</label>' : ''}${newAccount ? termsCheckbox() : ''}<button>${verb}</button></form><p>${app ? `<a href="${escape(appSignIn.cancelled(app))}">Cancel and go back to the app</a>` : '<a href="/account">Cancel and return to account</a>'}</p>`,
           });
         }
         if (
@@ -681,6 +683,7 @@ export async function createSocialAuth({
         if (app)
           return page(error.status === 503 ? 503 : 400, {
             user: null,
+            inApp: true,
             socialContent: `<h1>Sign-in did not finish</h1><p>${error.message === TERMS_REQUIRED_MESSAGE ? escape(error.message) : 'It may have been cancelled or run out of time. Nothing was changed.'}</p><p><a class="button" href="${escape(appSignIn.cancelled(app))}">Go back to the app</a></p>`,
           });
         return page(error.status === 503 ? 503 : 400, {

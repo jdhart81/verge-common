@@ -907,7 +907,7 @@ await test('an app account with no password is deleted only after its own sign-i
   const asked = await f.request(`/auth/social/app/google?challenge=${pair.challenge}&state=${pair.state}&purpose=delete`);
   const flow = new URL(asked.location).searchParams.get('state'), cookies = asked.headers['set-cookie'].split(';')[0];
   await f.request(`/auth/social/google/callback?state=${flow}&code=code`, { cookies });
-  assert.match((await f.request(`/auth/social/finish?state=${flow}`, { cookies })).data.socialContent, /Delete my account in the app/);
+  assert.match((await f.request(`/auth/social/finish?state=${flow}`, { cookies })).data.socialContent, /Confirm account deletion[\s\S]*Delete my account in the app/);
   const wrong = appPair(), wrongCode = (await appSignIn(f, wrong, '')).code;
   await assert.rejects(f.social.appDelete(other.user.id, { code: wrongCode, verifier: wrong.verifier }, () => billed++), /Google or Apple account you sign in/);
   assert.equal(billed, 0);
