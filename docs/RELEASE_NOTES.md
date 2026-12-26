@@ -1,3 +1,7 @@
+## The reserve record (deployed 26 December 2026, 02:18 UTC, commit `c9ee07c`)
+
+One reading says how much kept ground works as one piece today. A record of readings says what has held. Once a year a steward of a woodland project can record the reading; the server takes it from the reviewed layers, and once recorded it stands. What has held is the lower of this year's reading and last year's, so a loss counts at once and a gain counts only when it is still there a year on. Every member sees the record. It is a record, not a certificate: it certifies nothing and promises no payment.
+
 ## A sign-in that ran out of time says so (deployed 26 December 2026, 02:03 UTC, commit `371c3e1`)
 
 - Someone who took too long on Google's or Apple's screen landed on the home page with no message. They now return to the sign-in page, which says it took too long, that nothing was changed, and to try again.
