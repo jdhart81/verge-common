@@ -12,6 +12,7 @@ import org.vergecommon.app.core.DiskFiles
 import org.vergecommon.app.core.EvidenceItem
 import org.vergecommon.app.core.EvidenceQueueException
 import org.vergecommon.app.core.PreparedFile
+import org.vergecommon.app.core.SocialClient
 
 /** Rebuilds a photo from its pixels, so location and other metadata never leave with it. */
 object EvidencePreparation {
@@ -25,15 +26,24 @@ object EvidencePreparation {
         } catch (_: IOException) { throw invalid() } catch (_: SecurityException) { throw invalid() }
         return if (type.startsWith("image/")) image(data) else document(data, type)
     }
-    fun image(data: ByteArray): PreparedFile {
+    /** A photo for a post: smaller, and redrawn the same way. */
+    fun postPhoto(resolver: ContentResolver, uri: Uri): PreparedFile {
+        val data = try {
+            resolver.openInputStream(uri)?.use { DiskFiles.readBounded(it, MAXIMUM_SOURCE_BYTES) ?: throw capacity() } ?: throw invalid()
+        } catch (_: IOException) { throw invalid() } catch (_: SecurityException) { throw invalid() }
+        return postPhoto(data)
+    }
+    fun postPhoto(data: ByteArray) = redraw(data, 1600, SocialClient.MAXIMUM_PHOTO_BYTES, "photo.jpg")
+    fun image(data: ByteArray) = redraw(data, MAXIMUM_EDGE, EvidenceItem.MAXIMUM_BYTES, "field-evidence.jpg")
+    private fun redraw(data: ByteArray, edge: Int, limit: Int, name: String): PreparedFile {
         val bitmap = try {
             ImageDecoder.decodeBitmap(ImageDecoder.createSource(ByteBuffer.wrap(data))) { decoder, info, _ ->
                 if (info.isAnimated) throw invalid()
                 decoder.allocator = ImageDecoder.ALLOCATOR_SOFTWARE
                 val longest = maxOf(info.size.width, info.size.height)
-                if (longest > MAXIMUM_EDGE) decoder.setTargetSize(
-                    (info.size.width.toLong() * MAXIMUM_EDGE / longest).toInt().coerceAtLeast(1),
-                    (info.size.height.toLong() * MAXIMUM_EDGE / longest).toInt().coerceAtLeast(1),
+                if (longest > edge) decoder.setTargetSize(
+                    (info.size.width.toLong() * edge / longest).toInt().coerceAtLeast(1),
+                    (info.size.height.toLong() * edge / longest).toInt().coerceAtLeast(1),
                 )
             }
         } catch (_: IOException) { throw invalid() }
@@ -41,7 +51,7 @@ object EvidencePreparation {
             for (quality in listOf(85, 65, 45)) {
                 val output = ByteArrayOutputStream()
                 if (!bitmap.compress(Bitmap.CompressFormat.JPEG, quality, output)) throw invalid()
-                if (output.size() <= EvidenceItem.MAXIMUM_BYTES) return PreparedFile(output.toByteArray(), "field-evidence.jpg", "image/jpeg")
+                if (output.size() <= limit) return PreparedFile(output.toByteArray(), name, "image/jpeg")
             }
         } finally { bitmap.recycle() }
         throw capacity()

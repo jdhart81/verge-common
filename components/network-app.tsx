@@ -7,7 +7,8 @@ import { plainLabel } from '@/lib/site-nav.mjs';
 import { TabHeader } from '@/components/tab-header';
 import { SiteFooter, SiteHeader } from '@/components/site-chrome';
 import { MAP_SHOWN } from '@/lib/invitation-map.mjs';
-import { coopTabs, shownTabs } from '@/lib/coop-tabs.mjs';
+import { PostPhoto } from '@/components/post-photo';
+import { coopTabs, shownTabs, GROUP_TABS, TOOL_TABS, LATER_TABS } from '@/lib/coop-tabs.mjs';
 import { QuickStart } from '@/components/quick-start';
 import type { WoodlandState } from '@/components/woodland-panel';
 import {
@@ -695,7 +696,12 @@ export function NetworkApp({
     queueMicrotask(() => {
       setSelected(id);
       void load(id);
+      // Home's next step opens the tab it names
+      const tab = new URLSearchParams(location.search).get('tab') ?? '';
+      if (id && tab !== 'community' && [...GROUP_TABS, ...TOOL_TABS, ...LATER_TABS].includes(tab)) openTab(tab);
     });
+    // openTab never changes; it is declared below
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [load]);
   const hasWorkspace = Boolean(data?.state);
   useEffect(() => {
@@ -2830,7 +2836,8 @@ export function NetworkApp({
                       data.coop.updates.map((u) => (
                         <article className="network-card" key={u.id}>
                           <time>{date(u.createdAt)}</time>
-                          <p>{u.text}</p>
+                          <p className="whitespace-pre-wrap">{u.text}</p>
+                          {u.photo && <PostPhoto coopId={selected} postId={u.id} alt={u.photo.alt} />}
                           <PublicActivityLink
                             coopId={selected}
                             kind="update"

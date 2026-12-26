@@ -163,7 +163,7 @@ class MemberSafetyScreen(workspace: WorkspaceView, val action: SafetyAction, val
             }
             items(state.visibleUpdates, { "update-${it.id}" }) { update ->
                 Block("Member update") {
-                    Body(update.text); Note("${update.author} · ${day(update.createdAt)}")
+                    Body(update.text); update.photo?.let { PostPhoto(screen.id, update.id, it.alt) }; Note("${update.author} · ${day(update.createdAt)}")
                     Action("Open discussion · ${replies(state.visibleComments(update.id).size)}") { navigator.open(DiscussionScreen(screen.id, update.id)) }
                     if (state.visibility != "archived") Quiet("Report update by ${update.author}") { navigator.open(MemberSafetyScreen(workspace, SafetyAction.ReportUpdate, update.id, update.author)) }
                 }

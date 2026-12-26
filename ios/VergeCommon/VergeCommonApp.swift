@@ -44,7 +44,9 @@ struct DraftDocument: FileDocument {
     @StateObject private var replies = ReplyQueueStore()
     @StateObject private var safety = PublicSafetyStore()
     @StateObject private var receipts = SafetyReceiptStore()
-    var body: some Scene { WindowGroup { JournalHome().environmentObject(store).environmentObject(account).environmentObject(safety).environmentObject(receipts).environmentObject(evidence).environmentObject(replies).tint(.verge).onChange(of: account.sessionID) { _, _ in replies.lock() } } }
+    @StateObject private var photos = PostPhotos()
+    @StateObject private var place = AppPlace()
+    var body: some Scene { WindowGroup { JournalHome().environmentObject(store).environmentObject(account).environmentObject(safety).environmentObject(receipts).environmentObject(evidence).environmentObject(replies).environmentObject(photos).environmentObject(place).tint(.verge).onAppear { if account.connected { place.tab = .home } }.onChange(of: account.sessionID) { _, _ in replies.lock(); photos.clear() } } }
 }
 struct JournalHome: View {
     @EnvironmentObject var store: JournalStore
@@ -57,12 +59,12 @@ struct JournalHome: View {
     @State private var exportName = "verge-field-draft"
     @State private var reporting = false
     // Named tabs keep a person where they are when a sign-in rebuilds My co-ops.
-    private enum Place { case discover, coops, journal, support }
-    @State private var place = Place.discover
+    @EnvironmentObject private var place: AppPlace
     var body: some View {
-        TabView(selection: $place) {
-            CommunityDiscovery().tabItem { Label("Discover", systemImage: "globe") }.tag(Place.discover)
-            MyCoops().tabItem { Label("My co-ops", systemImage: "person.3") }.tag(Place.coops)
+        TabView(selection: $place.tab) {
+            HomeView().tabItem { Label("Home", systemImage: "house") }.tag(AppPlace.Tab.home)
+            CommunityDiscovery().tabItem { Label("Discover", systemImage: "globe") }.tag(AppPlace.Tab.discover)
+            MyCoops().tabItem { Label("My co-ops", systemImage: "person.3") }.tag(AppPlace.Tab.coops)
             NavigationStack {
                 List {
                     Section {
@@ -101,7 +103,7 @@ struct JournalHome: View {
                         removing = nil
                     }
                 }
-            }.tabItem { Label("Journal", systemImage: "leaf") }.tag(Place.journal)
+            }.tabItem { Label("Journal", systemImage: "leaf") }.tag(AppPlace.Tab.journal)
             NavigationStack {
                 List {
                     Section("Your community") {
@@ -138,7 +140,7 @@ struct JournalHome: View {
                         Link("Open-source project", destination: URL(string: "https://github.com/jdhart81/verge-common")!)
                     }
                 }.navigationTitle("Support & tools")
-            }.tabItem { Label("Support", systemImage: "gearshape") }.tag(Place.support)
+            }.tabItem { Label("Support", systemImage: "gearshape") }.tag(AppPlace.Tab.support)
         }
                 .fileExporter(isPresented: $exporting, document: export, contentType: .json, defaultFilename: exportName) { result in
                     if case .failure(let error) = result { store.error = error.localizedDescription }
@@ -333,8 +335,8 @@ struct CommunityDetail: View {
     var body: some View {
         List {
             Section { Text(coop.summary); Text([coop.region, coop.country].filter { !$0.isEmpty }.joined(separator: " · ")).foregroundStyle(.secondary)
-                Link("Join or participate on the website", destination: CommunityService.coopPage("network/", id: coop.id))
-                Text("Join on the website, then sign in from My co-ops to post member updates and submit field observations. Membership, public publishing and RSVPs use the website’s sign-in and permissions.").font(.subheadline).foregroundStyle(.secondary) }
+                Link("See its page on the website", destination: CommunityService.coopPage("network/", id: coop.id)) }
+            JoinCoopSection(coop: coop)
             Section("Your woods and this co-op") { LandMapLink(coopID: coop.id) }
             if coop.isQuiet {
                 Section("Just getting started") {
@@ -350,7 +352,7 @@ struct CommunityDetail: View {
             Section("Community updates") {
                 if coop.updates.isEmpty { Text("No public updates shared yet.").foregroundStyle(.secondary) }
                 ForEach(coop.updates.sorted { $0.createdAt > $1.createdAt }) { update in
-                    VStack(alignment: .leading) { Text(update.text); Text(Date(timeIntervalSince1970: update.createdAt / 1000), style: .date).font(.caption).foregroundStyle(.secondary); PublicReportLink(coopID: coop.id, kind: .update, itemID: update.id) }
+                    VStack(alignment: .leading) { Text(update.text); if let photo = update.photo { PostPhotoView(coopID: coop.id, postID: update.id, alt: photo.alt) }; Text(Date(timeIntervalSince1970: update.createdAt / 1000), style: .date).font(.caption).foregroundStyle(.secondary); PublicReportLink(coopID: coop.id, kind: .update, itemID: update.id) }
                 }
             }
             Section("Events") {

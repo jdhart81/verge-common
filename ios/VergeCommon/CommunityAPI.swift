@@ -58,6 +58,8 @@ struct PublicCoop: Decodable, Identifiable {
     let projects: [PublicProject]
     let updates: [PublicUpdate]
     let events: [PublicEvent]
+    /// "open" when anyone can join straight away; otherwise a steward approves.
+    var joinPolicy: String? = nil
     /// Nothing public yet: the co-op is new, not empty.
     var isQuiet: Bool { projects.isEmpty && updates.isEmpty && events.isEmpty }
     var standing: String {
@@ -77,6 +79,7 @@ struct PublicUpdate: Decodable, Identifiable {
     let projectId: String
     let text: String
     let createdAt: Double
+    var photo: PostPhotoNote? = nil
 }
 struct PublicEvent: Decodable, Identifiable {
     let id: String

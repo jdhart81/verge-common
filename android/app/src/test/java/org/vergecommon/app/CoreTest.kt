@@ -391,4 +391,41 @@ class CoreTest {
         val note = it.note(); assertEquals("", note.finding); assertEquals("", note.place)
         note.copy(place = "Back field", finding = "Two").validated(); assertTrue(it.opening(Season.Winter).isWithin(2000))
     }
+
+    // --- Home, thanks and photos on posts (docs/SOCIAL_CORE.md). The page comes from the server's own test. ---
+
+    private val home get() = vergeJson.decodeFromString<HomeFeed>(File(fixtures, "home-feed.json").readText())
+    private val social = SocialClient(service, TOKEN)
+    private fun HttpRequest.text() = body!!.decodeToString()
+
+    @Test fun readsTheServersHomePage() {
+        val feed = home
+        assertEquals(listOf("Example Woods"), feed.active.map { it.name }); assertEquals(listOf("Waiting Woods"), feed.waiting.map { it.name })
+        assertEquals(listOf("Woods walk"), feed.coming.map { it.title }); assertEquals(listOf("Cy"), feed.items.filter { it.kind == "joined" }.map { it.author })
+        val post = feed.items.first { it.photo != null }
+        assertEquals("A small pool", post.photo?.alt); assertEquals(1, post.thanks); assertTrue(post.thanked); assertEquals("We have one too", post.latest.single().text); assertTrue(post.latest.single().isYou)
+        assertEquals(feed.items.size, feed.adding(feed).items.size); assertNotNull(feed.step)
+        assertTrue(social.feedRequest(feed.next).url.endsWith("/api/feed?before=${feed.next!!.before}&beforeId=${feed.next!!.beforeId}"))
+    }
+    @Test fun aHomePostKeepsItsIdentity() {
+        val coop = home.open.first()
+        val photo = PreparedFile(byteArrayOf(1, 2, 3), "photo.jpg", "image/jpeg")
+        val attempt = PostAttempt(coop, "  A pool  ", everyone = true, photo, " Pool ")
+        assertEquals("only a steward may post for everyone", "members", attempt.visibility)
+        val command = attempt.command("file")
+        assertEquals(setOf("text", "visibility", "assetId", "alt"), command.payload.keys); assertEquals("A pool", command.payload["text"]?.content); assertEquals("Pool", command.payload["alt"]?.content)
+        assertEquals(command.requestId, attempt.command("file").requestId); assertFalse("assetId" in attempt.command(null).payload)
+        val upload = social.uploadRequest(photo, coop.id, attempt.uploadId)
+        assertTrue(upload.url.endsWith("&for=post")); assertTrue(upload.text().contains("filename=\"photo.jpg\""))
+        for (wrong in listOf("", "   ", "a".repeat(2001))) refuses<WorkspaceException> { PostAttempt(coop, wrong) }
+        refuses<WorkspaceException> { PostAttempt(coop, "x", alt = "a".repeat(201)) }
+        refuses<EvidenceQueueException> { social.uploadRequest(PreparedFile(ByteArray(SocialClient.MAXIMUM_PHOTO_BYTES + 1), "photo.jpg", "image/jpeg"), coop.id, attempt.uploadId) }
+    }
+    @Test fun thanksAndJoiningSayExactlyWhatWasChosen() {
+        val post = home.items.first { it.photo != null }
+        assertEquals("{\"id\":\"${post.coopId}\",\"thanked\":false,\"updateId\":\"${post.id}\"}", social.thanksRequest(post, false).text())
+        assertTrue(social.joinRequest(post.coopId, "Rowan", "r").text().contains("\"op\":\"request_membership\""))
+        assertEquals("1 neighbor said thanks", ThanksCount(1, false).words); assertEquals("3 neighbors said thanks", ThanksCount(3, true).words)
+    }
+    @Test fun aPublicPhotoSendsNoSignIn() { assertFalse("Authorization" in SocialClient(service, null).photoRequest("a", "b").headers); assertTrue("Authorization" in social.photoRequest("a", "b").headers) }
 }

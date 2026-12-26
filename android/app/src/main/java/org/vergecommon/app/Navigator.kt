@@ -17,7 +17,7 @@ abstract class Screen(val title: String) {
     /** Closed whenever the signed-in account changes. */
     open val isPrivate get() = false
 }
-enum class Tab(val label: String) { Discover("Discover"), Coops("My co-ops"), Journal("Journal"), Support("Support") }
+enum class Tab(val label: String) { Home("Home"), Discover("Discover"), Coops("My co-ops"), Journal("Journal"), Support("Support") }
 
 class Navigator {
     var tab by mutableStateOf(Tab.Discover); private set
@@ -30,6 +30,8 @@ class Navigator {
         if (top?.busy == true) return
         if (next == tab) while (top != null && top?.leaveWarning == null) close() else tab = next
     }
+    /** One screen sending the person to another tab, at its first page. */
+    fun go(next: Tab) { if (top?.busy != true) tab = next }
     fun back() {
         val screen = top ?: return
         if (screen.busy) return

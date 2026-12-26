@@ -34,7 +34,7 @@ import kotlinx.serialization.json.contentOrNull
 }
 @Serializable data class WorkspaceMember(val id: String, val name: String, val status: String, val isYou: Boolean)
 @Serializable data class MemberBlock(val memberId: String? = null, val name: String)
-@Serializable data class MemberUpdate(val id: String, val text: String, val author: String, val createdAt: Double, val hidden: Boolean, val blocked: Boolean? = null) {
+@Serializable data class MemberUpdate(val id: String, val text: String, val author: String, val createdAt: Double, val hidden: Boolean, val blocked: Boolean? = null, val photo: PostPhotoNote? = null) {
     val isVisible get() = !hidden && blocked != true
 }
 @Serializable data class MemberComment(

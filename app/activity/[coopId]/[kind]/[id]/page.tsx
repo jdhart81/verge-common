@@ -4,6 +4,8 @@ import { getChatGPTUser } from '@/app/chatgpt-auth';
 import { getPublicActivity, ownShareSource } from '@/server/public-activity';
 import { ActivityJoin } from '@/components/activity-join';
 import { ShareActivity } from '@/components/share-activity';
+import { PostPhoto } from '@/components/post-photo';
+import '@/components/home-feed.css';
 import { SiteFooter, SiteHeader } from '@/components/site-chrome';
 export const dynamic = 'force-dynamic';
 type Props = { params: Promise<{ coopId: string; kind: string; id: string }> };
@@ -57,6 +59,7 @@ export default async function Activity({ params }: Props) {
         </p>
         <h1>{a.title}</h1>
         <p className="intro whitespace-pre-wrap">{a.summary}</p>
+        {a.record.photo && <PostPhoto coopId={coopId} postId={id} alt={a.record.photo.alt} />}
         {kind === 'event' && (
           <>
             <p>

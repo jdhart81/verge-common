@@ -16,6 +16,7 @@ import {
 } from '@/server/workspaces';
 import { woodlandEnabled } from '@/lib/woodland-config.mjs';
 import { WOODLAND_OPS } from '@/lib/woodland.mjs';
+import { isPostPhoto } from '@/lib/post-photo.mjs';
 import { joinedStatus } from '@/lib/join-policy.mjs';
 import { submitCheckContext } from '@/server/woodland-analysis.mjs';
 export const dynamic = 'force-dynamic';
@@ -122,7 +123,7 @@ export async function POST(request: Request) {
         .run();
       return json({ id: s.id }, 201);
     }
-    if (data.op === 'submit_evidence' && data.payload?.assetId) {
+    if (['submit_evidence', 'post_update'].includes(data.op) && data.payload?.assetId) {
       const asset = await getD1()
         .prepare(
           'SELECT id,workspace_id,uploader_id,filename,content_type,sha256,size FROM assets WHERE id = ? AND workspace_id = ? AND uploader_id = ?',
@@ -137,6 +138,9 @@ export async function POST(request: Request) {
           uploader_id: string;
         }>();
       if (!asset) throw new DomainError('File not found.', 404);
+      // PH3: a post takes a post photo, evidence takes evidence
+      if (isPostPhoto(asset) !== (data.op === 'post_update'))
+        throw new DomainError('Choose the file again.');
       data.payload.asset = {
         id: asset.id,
         filename: asset.filename,

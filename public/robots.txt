@@ -2,6 +2,7 @@ User-agent: *
 Allow: /
 Disallow: /api/
 Disallow: /workspace
+Disallow: /home
 Disallow: /join
 
 Sitemap: https://vergecommon.com/sitemap.xml

@@ -227,7 +227,7 @@ async function commandOnce(
     if (taken) throw new DomainError(LINK_TAKEN, 409);
   }
   const attachedAsset =
-    input.op === 'submit_evidence'
+    input.op === 'submit_evidence' || input.op === 'post_update'
       ? ((input.payload.asset as { id?: string } | undefined)?.id ?? null)
       : null;
   const result = await getD1()

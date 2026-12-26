@@ -9,7 +9,8 @@ import {
   DomainError,
 } from '@/server/workspaces';
 import { requireSteward } from '@/lib/network.mjs';
-import { joinedStatus } from '@/lib/join-policy.mjs';
+import { joinedStatus, joinPolicy } from '@/lib/join-policy.mjs';
+import { inviteMessage } from '@/lib/neighbor-invite.mjs';
 export const dynamic = 'force-dynamic';
 async function digest(token: string) {
   return Array.from(
@@ -44,7 +45,17 @@ export async function POST(request: Request) {
         },
         row.version,
       );
-      return json({ link: `/join/#${data.id}.${token}` });
+      const link = `/join/#${data.id}.${token}`;
+      return json({
+        link,
+        // IV3: the words to send with it, the same on the website and in the apps
+        message: inviteMessage({
+          coopName: state.name,
+          link: new URL(link, new URL(request.url).origin).href,
+          kind: 'invitation',
+          policy: joinPolicy(state),
+        }),
+      });
     }
     if (
       data.action !== 'accept' ||

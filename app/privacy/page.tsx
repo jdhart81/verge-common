@@ -108,6 +108,13 @@ export default function PrivacyPage() {
           used briefly for rate limiting. VergeCommon includes no advertising or
           application analytics tracker.
         </p>
+        <p>
+          The server keeps an access log for up to 90 days, to keep the service
+          running and to look into abuse. Each line holds the time, your IP
+          address, your browser or app, and the page or address asked for. When
+          you search for a co-op, that address includes the words you searched
+          for.
+        </p>
       </section>
       <section>
         <h2>Who can see your records</h2>
@@ -123,7 +130,9 @@ export default function PrivacyPage() {
             <strong>Active members:</strong> their co-op’s projects,
             discussions, governance and financial records. Exact event
             instructions stay member-only. Organizers and stewards see RSVP
-            names; other members see their own response and a total.
+            names; other members see their own response and a total. A photo on
+            a post is seen by the same people as the post. Members see how many
+            neighbors said thanks for a post, not who they are.
           </li>
           <li>
             <strong>Submitters and stewards:</strong> parcel boundaries,
@@ -380,6 +389,11 @@ export default function PrivacyPage() {
           review its destination before sharing it. Photos are resized and
           reencoded without the source metadata. PDF and text files keep their
           contents and metadata; check them for private details before sharing.
+          A photo on a post, from the apps or the website, is redrawn first and
+          the server removes any place, date and camera details that are left.
+          What the photo itself shows is up to you. Taking your post back
+          deletes its words and photo, unless a report about it is still open;
+          copies can remain in backups for a while.
           The apps do not use your camera or read your location.
         </p>
         <p>

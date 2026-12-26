@@ -16,7 +16,7 @@ Do not put private addresses, sensitive habitat locations, personal information,
 
 ## Private information
 
-Active members can view co-op projects, governance and financial records. Parcel, agreement and evidence records are visible only to their submitters and stewards. File downloads require the uploader or an active steward. Stewards therefore have access to sensitive submitted material; choose them carefully.
+Active members can view co-op projects, governance and financial records. Parcel, agreement and evidence records are visible only to their submitters and stewards. File downloads require the uploader or an active steward. A photo on a post is seen by whoever may read the post; the server keeps only the parts of the file that draw the picture, so no place, date or camera details are stored. Thanks on a post are stored with the account that gave them and shown only as a count. Stewards therefore have access to sensitive submitted material; choose them carefully.
 
 The software does not collect payment-account credentials or send invitations. Sharing a link, copying text, or downloading an export is a deliberate user action. Exports contain private information and must be stored securely.
 
@@ -28,7 +28,7 @@ The `/coop/` hypothetical calculator keeps scenarios in page memory until export
 
 ## Hosting and external references
 
-The host may process request metadata, such as IP addresses, under its own policies. External document links and GitHub have their own policies. An HTTPS reference can change; a stored upload digest refers to the uploaded bytes. The application includes no advertising or application analytics tracker. The hosted agent endpoint (`/mcp`) keeps aggregate daily counts of requests, methods, tool names and errors, and a daily count of distinct clients made with a keyed hash whose key exists only in server memory and changes every day. It stores no IP addresses, tokens, tool arguments or results. The counts are public at `/mcp/stats`.
+The host may process request metadata, such as IP addresses, under its own policies. The hosted service keeps an access log for up to 90 days with the time, IP address, browser and address requested, which includes co-op search words. External document links and GitHub have their own policies. An HTTPS reference can change; a stored upload digest refers to the uploaded bytes. The application includes no advertising or application analytics tracker. The hosted agent endpoint (`/mcp`) keeps aggregate daily counts of requests, methods, tool names and errors, and a daily count of distinct clients made with a keyed hash whose key exists only in server memory and changes every day. It stores no IP addresses, tokens, tool arguments or results. The counts are public at `/mcp/stats`.
 
 Invitation labels are private to stewards. The server stores invitation secrets only as SHA-256 hashes; the complete link is shown once. In the candidate, the recipient's fragment is kept in the same tab's session storage for up to 24 hours to survive registration/sign-in/recovery, and is cleared after a successful membership request. It is never inserted into an authentication query/return URL and is sent to the invitation endpoint only when membership is requested. Anyone holding a link may consume its single request, so share it privately. A steward must approve that request before private record access. Links expire after seven days. Retained invitations follow the co-op record retention policy; creating 200 invitations reaches the current per-co-op limit.
 

@@ -15,6 +15,7 @@ import {
   validateUploadId,
 } from '@/server/evidence-uploads.mjs';
 import { requireMember, isSteward } from '@/lib/network.mjs';
+import { cleanPhoto, photoName, PHOTO_BYTES } from '@/lib/post-photo.mjs';
 export const dynamic = 'force-dynamic';
 const UPLOADER_BYTE_QUOTA = 500 * 1024 * 1024;
 export async function POST(request: Request) {
@@ -24,6 +25,7 @@ export async function POST(request: Request) {
     const id = new URL(request.url).searchParams.get('workspace') ?? '';
     const uploadId = new URL(request.url).searchParams.get('uploadId');
     validateUploadId(uploadId);
+    const forPost = new URL(request.url).searchParams.get('for') === 'post';
     const { state } = await load(id);
     requireMember(state, user.id);
     if (state.visibility === 'archived')
@@ -43,6 +45,10 @@ export async function POST(request: Request) {
     ];
     if (!allowed.includes(file.type))
       throw new DomainError('Use PDF, PNG, JPEG, WebP, or plain text.');
+    if (forPost && file.size > PHOTO_BYTES)
+      throw new DomainError('Choose a photo no larger than 2 MB.', 413);
+    // PH1, PH2: only the picture itself is stored; its type is read from the file, not the sender.
+    const photo = forPost ? cleanPhoto(new Uint8Array(await file.arrayBuffer())) : null;
     const db = getD1();
     await cleanupExpiredUploads(db, env.EVIDENCE, { workspaceId: id });
     // Per-person storage quota across every co-op, so one account cannot
@@ -58,13 +64,14 @@ export async function POST(request: Request) {
         'You have reached your 500 MB evidence storage limit. Remove unused files or contact support.',
         413,
       );
-    const bytes = await file.arrayBuffer();
+    const bytes = photo ? photo.bytes : new Uint8Array(await file.arrayBuffer());
     const sha256 = Array.from(
       new Uint8Array(await crypto.subtle.digest('SHA-256', bytes)),
       (b) => b.toString(16).padStart(2, '0'),
     ).join('');
-    const filename =
-      file.name.replace(/[^a-zA-Z0-9._-]/g, '_').slice(0, 100) || 'evidence';
+    const filename = photo
+      ? photoName(photo.type)
+      : file.name.replace(/[^a-zA-Z0-9._-]/g, '_').slice(0, 100) || 'evidence';
     const receipt = await persistUpload(
       db,
       env.EVIDENCE,
@@ -72,10 +79,10 @@ export async function POST(request: Request) {
         workspaceId: id,
         uploaderId: user.id,
         filename,
-        originalFilename: file.name,
-        contentType: file.type,
+        originalFilename: photo ? filename : file.name,
+        contentType: photo ? photo.type : file.type,
         sha256,
-        size: file.size,
+        size: bytes.byteLength,
         createdAt: Date.now(),
       },
       bytes,

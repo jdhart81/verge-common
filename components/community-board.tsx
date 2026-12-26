@@ -1,6 +1,6 @@
 'use client';
 import { ControlLabel } from '@/components/ui/label';
-import { useState, useSyncExternalStore } from 'react';
+import { useEffect, useState, useSyncExternalStore } from 'react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
@@ -14,6 +14,9 @@ import {
   PublicActivityLink,
   type ActivityResult,
 } from '@/components/activity-result';
+import { PhotoPicker, PostPhoto, uploadPhoto, type ChosenPhoto } from '@/components/post-photo';
+import { ThanksButton } from '@/components/thanks-button';
+import '@/components/home-feed.css';
 import { eventCalendar } from '@/lib/calendar.mjs';
 type CommunityProject = { id: string; name: string; status: string };
 export type CommunityEvent = {
@@ -50,6 +53,8 @@ type CommunityUpdate = {
   createdAt: number;
   text: string;
   blocked?: boolean;
+  isYou?: boolean;
+  photo?: { alt: string };
 };
 type CommunityComment = {
   id: string;
@@ -301,6 +306,21 @@ export function CommunityBoard({
   const now = useSyncExternalStore(subscribeClock, clockSnapshot, serverClock);
   const [showPast, setShowPast] = useState(false),
     [notice, setNotice] = useState('');
+  const [photo, setPhoto] = useState<ChosenPhoto | null>(null),
+    [alt, setAlt] = useState('');
+  const [thanks, setThanks] = useState<Record<string, { count: number; you: boolean }>>({});
+  const postCount = state.updates.length;
+  useEffect(() => {
+    let current = true;
+    fetch(`/api/thanks?id=${coopId}`)
+      .then(async (r) => {
+        if (r.ok && current) setThanks(((await r.json()) as { thanks: typeof thanks }).thanks);
+      })
+      .catch(() => {});
+    return () => {
+      current = false;
+    };
+  }, [coopId, postCount]);
   const disabled = busy || state.visibility === 'archived' || growthPaused;
   const events: CommunityEvent[] = state.events ?? [],
     comments: CommunityComment[] = state.comments ?? [],
@@ -737,12 +757,21 @@ export function CommunityBoard({
               <Form
                 disabled={disabled}
                 submit="Post"
-                save={(v) => mutate('post_update', v)}
+                save={async (v) => {
+                  const assetId = photo ? await uploadPhoto(coopId, photo) : undefined;
+                  const saved = await mutate('post_update', { ...v, ...(assetId ? { assetId, alt } : {}) });
+                  if (saved) {
+                    setPhoto(null);
+                    setAlt('');
+                  }
+                  return saved;
+                }}
               >
-                                <ControlLabel>
+                <ControlLabel>
                   What is happening?
                   <Textarea name="text" required maxLength={2000} />
                 </ControlLabel>
+                <PhotoPicker photo={photo} onChange={setPhoto} alt={alt} onAlt={setAlt} disabled={disabled} />
                 {state.projects.some((p) => p.status !== 'cancelled') && (
                   <ProjectSelect projects={state.projects} whole />
                 )}
@@ -787,6 +816,24 @@ export function CommunityBoard({
                       {new Date(u.createdAt).toLocaleString()}
                     </p>
                     <p className="whitespace-pre-wrap">{u.text}</p>
+                    {u.photo && <PostPhoto coopId={coopId} postId={u.id} alt={u.photo.alt} />}
+                    {!u.hidden && (
+                      <div className="home-actions">
+                        <ThanksButton
+                          key={`${thanks[u.id]?.count ?? 0}${thanks[u.id]?.you ?? false}`}
+                          coopId={coopId}
+                          postId={u.id}
+                          count={thanks[u.id]?.count ?? 0}
+                          you={thanks[u.id]?.you ?? false}
+                          own={!!u.isYou}
+                        />
+                        {u.isYou && (
+                          <Button variant="outline" disabled={busy} onClick={() => act('remove_own_update', { id: u.id })}>
+                            Remove my post
+                          </Button>
+                        )}
+                      </div>
+                    )}
                     {comments
                       .filter((c) => c.updateId === u.id && !c.blocked)
                       .map((c) => (

@@ -13,7 +13,8 @@ final class JourneyTests: XCTestCase {
         app.launchEnvironment["VERGE_ORIGIN"] = origin
         app.launch()
         // Stop before anything is sent unless this really is the sample server.
-        reveal(text("(sample)"))
+        // A person already signed in starts on Home.
+        tab("Discover"); reveal(text("(sample)"))
         for _ in 0..<4 { app.swipeDown(velocity: .fast) }
     }
     override func record(_ issue: XCTIssue) { picture("99-stopped-\(name.split(separator: " ").last?.dropLast() ?? "")"); super.record(issue) }
@@ -313,6 +314,40 @@ final class JourneyTests: XCTestCase {
     func testAsASteward() throws {
         try signIn(as: "reviewer"); openCoop(); see("Your role: steward"); reveal(text("Members’ land you review")); picture("90-steward")
     }
+    /// Home: thanks, an answer to an event, a post with a photo, and taking it back.
+    func testHomeFromThanksToAPost() throws {
+        try signIn(); tab("Home"); see("What’s new"); picture("120-home")
+        press("I’m going"); see("1 going")
+        reveal(text("Two hemlocks came down")); press("Say thanks"); see("Take back thanks"); picture("121-thanked")
+        press(app.buttons["2 replies"].exists ? "2 replies" : "1 reply"); see("hold gravel for the trout"); app.navigationBars.buttons.firstMatch.tap(); see("What’s new")
+        for _ in 0..<6 { app.swipeDown(velocity: .fast) }
+        press("Share something you saw")
+        let words = "A vernal pool \(UUID().uuidString.prefix(4))"
+        type("Your post", words); press("Add a photo")
+        let shot = app.scrollViews.images.matching(NSPredicate(format: "label CONTAINS 'Photo'")).firstMatch
+        XCTAssertTrue(shot.waitForExistence(timeout: 30)); shot.tap()
+        reveal(text("The photo you chose")); picture("122-compose")
+        app.navigationBars.buttons["Post"].tap()
+        see("What’s new", timeout: 40); reveal(text(words)); see("Photo with this post"); Thread.sleep(forTimeInterval: 2); picture("123-posted")
+        let posts = (try XCTUnwrap(coop()["state"] as? [String: Any])["updates"] as? [[String: Any]] ?? []).filter { $0["text"] as? String == words }
+        XCTAssertEqual(posts.count, 1); XCTAssertNotNil(posts.first?["photo"])
+        reveal(app.buttons["Options for your post"].firstMatch).tap(); app.buttons["Remove my post"].firstMatch.tap()
+        XCTAssertTrue(app.buttons["Remove my post"].firstMatch.waitForExistence(timeout: 10)); app.buttons["Remove my post"].firstMatch.tap()
+        gone(words); XCTAssertEqual(try copies(of: words, in: "updates"), 0)
+    }
+    func testAPostFromHomeIsNeverSentTwice() throws {
+        try signIn(); tab("Home"); press("Share something you saw")
+        let words = "Snow on the bridge \(UUID().uuidString.prefix(4))"
+        type("Your post", words); relay("lose-reply"); app.navigationBars.buttons["Post"].tap()
+        see("this may already be posted", timeout: 40); picture("124-no-answer"); XCTAssertEqual(try copies(of: words, in: "updates"), 1)
+        app.navigationBars.buttons["Try again"].tap(); see("What’s new"); reveal(text(words)); XCTAssertEqual(try copies(of: words, in: "updates"), 1)
+    }
+    /// Joining a co-op and inviting a neighbor, without the website.
+    func testJoinAndInviteInTheApp() throws {
+        try signIn(); tab("Discover"); reveal(text("North Ridge Commons")).tap(); picture("125-join")
+        press("Ask to join"); see("Request sent. A steward will answer."); tab("Home"); see("You asked to join North Ridge Commons")
+        press("Invite a neighbor"); see("What you send"); see("a steward approves each request"); picture("126-invite")
+    }
     /// A newcomer with no account, no co-op and no signal still has something real to do.
     func testThingsToDoAlone() throws {
         _ = try sample(); see("on your land"); relay("down"); defer { relay("normal") }
@@ -326,7 +361,7 @@ final class JourneyTests: XCTestCase {
     /// A co-op that has just started says so, and helps with the first post.
     func testAQuietCoop() throws {
         reveal(text("New Meadow Neighbors")); XCTAssertTrue(text("just getting started").exists); reveal(text("New Meadow Neighbors")).tap()
-        see("Just getting started"); XCTAssertTrue(text("1 neighbor so far").exists); XCTAssertFalse(text("No public projects").exists); picture("110-quiet-coop")
+        reveal(text("1 neighbor so far")); XCTAssertTrue(text("Just getting started").exists); XCTAssertFalse(text("No public projects").exists); picture("110-quiet-coop")
         try signIn(as: "steward"); reveal(app.buttons.matching(NSPredicate(format: "label CONTAINS 'New Meadow Neighbors'")).firstMatch).tap(); see("Your role")
         press("Write the first post"); see("Share with co-op members"); picture("111-first-post"); press("Post to members"); reveal(text("Hello neighbors")); picture("112-posted")
     }
