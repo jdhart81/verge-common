@@ -263,7 +263,7 @@ await test('the page the phone apps are tested on has the shape Home answers tod
   const other = coop('Waiting Woods'); other.do(ben, 'request_membership', { name: 'Ben' });
   for (let i = 0; i < FEED_PAGE; i++) c.post(ana, `Older ${i}`, {}, NOW + 1000 + i);
   const page = withThanks(feed(ben, [c, other]), [c.s, other.s], 'ben', [{ post_id: id, user_id: 'ben' }]);
-  const shape = (value) => (Array.isArray(value) ? [...new Set(value.map((v) => JSON.stringify(shape(v))))].sort() : value && typeof value === 'object' ? Object.fromEntries(Object.keys(value).sort().map((k) => [k, shape(value[k])])) : value === null ? 'null' : typeof value);
+  const shape = (value) => (Array.isArray(value) ? [...new Set(value.map((v) => JSON.stringify(shape(v))))].sort((a, b) => (a < b ? -1 : 1)) : value && typeof value === 'object' ? Object.fromEntries(Object.keys(value).sort((a, b) => (a < b ? -1 : 1)).map((k) => [k, shape(value[k])])) : value === null ? 'null' : typeof value);
   const file = new URL('../ios/CoreTests/Fixtures/home-feed.json', import.meta.url);
   if (process.env.VERGE_WRITE_FIXTURE) writeFileSync(file, `${JSON.stringify(page, null, 1)}\n`);
   assert.deepEqual(shape(JSON.parse(readFileSync(file, 'utf8'))), shape(page));
