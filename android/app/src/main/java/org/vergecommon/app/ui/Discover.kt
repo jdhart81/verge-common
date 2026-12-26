@@ -108,7 +108,7 @@ fun count(number: Int, noun: String) = "$number $noun${if (number == 1) "" else 
         }
         section("Safety") {
             ReportLink(coop.id, ReportKind.Coop, null)
-            Note("Reports go directly to the project operator after you describe the concern and choose Send. Check their status from Support, Report receipts. For other help, write to ${PublicSafety.SUPPORT_EMAIL}.")
+            Note("Reports go directly to the project operator after you describe the concern and choose Send. Check their status in Support, at the top of Home, under Report receipts. For other help, write to ${PublicSafety.SUPPORT_EMAIL}.")
             Quiet("Hide this co-op on this device") { hiding = true }
             Note("Hiding affects Discover on this device only. Blocking a member is available inside your co-op.")
             stores.hidden.error?.let { Problem(it) }
@@ -148,7 +148,7 @@ private val categories = listOf("abuse" to "Harmful content or conduct", "privac
     val stores = LocalStores.current
     Page {
         if (screen.complete) section("Report received") {
-            Body("The project operator received your report. A receipt is saved on this device; check its status in Support, Report receipts. Reporting does not automatically remove content.")
+            Body("The project operator received your report. A receipt is saved on this device; check its status in Support, at the top of Home, under Report receipts. Reporting does not automatically remove content.")
             Primary("Done") { stores.navigator.close(screen) }
         } else {
             section {
