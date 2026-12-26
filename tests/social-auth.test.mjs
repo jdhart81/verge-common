@@ -811,7 +811,7 @@ await test('BL-09: a new Google account is created only after the Terms of Use a
   });
   assert.equal(accepted.status, 201);
   const row = f.db.prepare('SELECT version FROM terms_acceptances').get();
-  assert.equal(row.version, '2026-09-28');
+  assert.equal(row.version, '2027-01-15');
 });
 
 const appPair = () => {

@@ -5,6 +5,7 @@ import { BrandLogo } from '@/components/brand-logo';
 import { UpdatesLink } from '@/components/updates-link';
 import { RelatedProjects } from '@/components/related-projects';
 import { MAIN_NAV, accountLabel } from '@/lib/site-nav.mjs';
+import { TermsNotice } from '@/components/terms-notice';
 import './information-page.css';
 
 export const SOURCE_URL = 'https://github.com/jdhart81/verge-common';
@@ -62,7 +63,8 @@ export function SiteHeader({
 export function SiteFooter({ updates = false }: { updates?: boolean } = {}) {
   return (
     <footer className="wrap footer information-footer site-footer">
-      <span>A Viridis LLC project. Open code. Cooperative conservation.</span>
+      <span>A Viridis project. Open code. Cooperative conservation.</span>
+      <TermsNotice />
       <nav aria-label="Help and project information">
         {updates && <UpdatesLink />}
         <Link href="/privacy/">Privacy</Link>

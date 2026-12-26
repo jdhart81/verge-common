@@ -135,7 +135,7 @@ export const hi: HomeStrings = {
   helpAndReporting: 'सहायता और रिपोर्ट करने के विकल्प देखें।',
   fundingEyebrow: 'टूल की देखभाल भी ज़रूरी है',
   fundingTitle: 'साझे संसाधनों को बढ़ने में मदद करें।',
-  fundingDescription: 'VergeCommon, Viridis LLC की एक परियोजना है। ज़मीनी जानकारी, कोड और प्रतिक्रिया इन साझा टूल को बनाए रखने में मदद करती हैं।',
+  fundingDescription: 'VergeCommon, Viridis की एक परियोजना है। ज़मीनी जानकारी, कोड और प्रतिक्रिया इन साझा टूल को बनाए रखने में मदद करती हैं।',
   supportProject: 'परियोजना को सहयोग दें',
   invitationEyebrow: 'एक साझी व्यवस्था जिसे हम मिलकर बना सकते हैं',
   invitationTitleFirst: 'एक जगह से शुरू करें।',
