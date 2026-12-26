@@ -83,7 +83,7 @@ class JourneyTest {
         type("Describe what happened and where", "Synthetic concern from the device journey test.")
         press("Send report to project operator"); see("The project operator received your report")
         press("Done")
-        tab("Support"); press("Report receipts"); press("Check report status"); see("Received by the project operator")
+        support(); press("Report receipts"); press("Check report status"); see("Received by the project operator")
     }
     @Test fun b_writeANoteThenSendIt() {
         assumeTrue(username.isNotEmpty())
@@ -164,7 +164,35 @@ class JourneyTest {
         tab("Home"); reveal("You asked to join North Ridge Commons"); press("Invite a neighbor"); see("What you send"); see("a steward approves each request"); picture("126-invite")
         app.runOnUiThread { ViewModelProvider(app.activity)[AppModel::class.java].stores.navigator.back() }; signOut()
     }
-    @Test fun d_support() { tab("Support"); see("Journal backup"); picture("7-support") }
+    private fun spot(x: Float, y: Float) { app.onNodeWithTag("land-map").performTouchInput { click(percentOffset(x, y)) }; Thread.sleep(900); app.waitForIdle() }
+    private fun lands(name: String) = http("${BuildConfig.ORIGIN}/api/map", argument("steward")).getJSONArray("land").let { all -> (0 until all.length()).count { all.getJSONObject(it).getString("name") == name } }
+    private fun tapText(text: String) { app.waitUntil(20_000) { app.onAllNodes(hasText(text) and hasClickAction() and isEnabled()).fetchSemanticsNodes().isNotEmpty() }; app.onAllNodes(hasText(text) and hasClickAction()).onFirst().performClick(); app.waitForIdle() }
+    /** The land map: what is on it, drawing by tapping, and walking the edge with positions the test supplies. */
+    @Test fun t_theLandMap() {
+        argument("steward"); signIn(); tab("Map"); see("Map pictures load from OpenFreeMap"); picture("130-map-ask"); press("Show the map")
+        see("Draw my land"); repeat(4) { Thread.sleep(2000); app.waitForIdle() }; picture("131-map"); spot(0.35f, 0.5f); picture("132-picked")
+        app.onNodeWithContentDescription("Land on the map").performClick(); see("shown with their agreement"); picture("133-list"); press("Show Lower woodlot on the map"); see("Lower woodlot"); Thread.sleep(1500)
+        tapText("Aerial photo"); Thread.sleep(5000); picture("134-photo"); tapText("Street map")
+        tapText("Draw my land"); for ((x, y) in listOf(0.2f to 0.08f, 0.55f to 0.08f, 0.55f to 0.22f, 0.2f to 0.22f)) spot(x, y)
+        see("4 corners, about"); picture("135-drawn"); spot(0.55f, 0.22f); see("Tap its new place"); spot(0.62f, 0.26f); see("4 corners, about")
+        val name = "Tapped ${UUID.randomUUID().toString().take(4)}"
+        tapText("Use this outline"); type("What do you call it?", name); choose("What is it today?", "Mostly woods"); picture("136-form")
+        app.onNode(hasText("Save my land") and hasClickAction()).assertIsNotEnabled()
+        press("This is my land, or I have the owner’s permission to plan it.")
+        relay("lose-reply"); press("Save my land"); see("may already be saved", 60_000); picture("137-no-answer"); press("Try again")
+        see("Your land is saved.", 40_000); Thread.sleep(2000); picture("138-saved"); check(lands(name) == 1) { "saved once" }
+        val instrumentation = InstrumentationRegistry.getInstrumentation()
+        for (permission in listOf("FINE", "COARSE")) instrumentation.uiAutomation.grantRuntimePermission(instrumentation.targetContext.packageName, "android.permission.ACCESS_${permission}_LOCATION")
+        tapText("Walk the edge"); see("Waiting for a better position")
+        val position = ViewModelProvider(app.activity)[AppModel::class.java].stores.position
+        listOf(0 to 0, 20 to 0, 40 to 0, 60 to 0, 60 to 20, 60 to 40, 40 to 40, 20 to 40, 0 to 40, 0 to 20, 0 to 4).forEachIndexed { i, (x, y) ->
+            app.runOnUiThread { position.onLocationChanged(android.location.Location("test").apply { latitude = 44.41 + y / 111_195.0; longitude = -73.2 + x / 79_400.0; accuracy = 5f; time = 1_800_000_000_000L + i * 15_000L }) }
+            app.waitForIdle(); Thread.sleep(400)
+        }
+        see("m walked"); tab("Journal"); check(!position.on) { "leaving the map stops the position" }; tab("Map"); see("m walked"); check(position.on) { "the walk goes on" }; picture("139-walk"); tapText("I’m back at the start"); see("corners, about"); Thread.sleep(1200); picture("140-walked"); check(!position.on) { "the position stops with the walk" }; tapText("Cancel")
+    }
+    private fun support() { app.onNodeWithContentDescription("Support").performClick(); app.waitForIdle() }
+    @Test fun d_support() { support(); see("Journal backup"); picture("7-support") }
 
     // --- Awkward cases. These need scripts/mobile-fault-proxy.mjs and the sample co-op's details. ---
 

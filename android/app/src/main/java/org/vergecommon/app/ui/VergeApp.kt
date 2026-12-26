@@ -10,6 +10,7 @@ import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.Person
+import androidx.compose.material.icons.filled.Place
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -32,20 +33,21 @@ import org.vergecommon.app.Tab
         Scaffold(
             topBar = {
                 TopAppBar(
-                    { Text(screen?.title ?: if (navigator.tab == Tab.Support) "Support & tools" else if (navigator.tab == Tab.Journal) "Field journal" else navigator.tab.label, Modifier.semantics { heading() }, maxLines = 1, overflow = TextOverflow.Ellipsis) },
+                    { Text(screen?.title ?: if (navigator.tab == Tab.Journal) "Field journal" else navigator.tab.label, Modifier.semantics { heading() }, maxLines = 1, overflow = TextOverflow.Ellipsis) },
                     navigationIcon = {
                         if (screen != null) IconButton({ navigator.back() }, enabled = !screen.busy) { Icon(Icons.AutoMirrored.Filled.ArrowBack, "Back") }
                     },
                     // In the bar, so the keyboard never covers it.
                     actions = {
                         if (screen is ComposeScreen) TextButton({ stores.launch { screen.send(stores) } }, enabled = screen.ready) { Text(if (screen.attempt == null) "Post" else "Try again") }
+                        if (screen == null) IconButton({ navigator.open(SupportScreen()) }) { Icon(Icons.Default.Info, "Support") }
                     },
                 )
             },
             bottomBar = {
                 NavigationBar {
                     Tab.entries.forEach { tab ->
-                        val icon = when (tab) { Tab.Home -> Icons.Default.Home; Tab.Discover -> Icons.Default.Search; Tab.Coops -> Icons.Default.Person; Tab.Journal -> Icons.Default.Edit; Tab.Support -> Icons.Default.Info }
+                        val icon = when (tab) { Tab.Home -> Icons.Default.Home; Tab.Map -> Icons.Default.Place; Tab.Discover -> Icons.Default.Search; Tab.Coops -> Icons.Default.Person; Tab.Journal -> Icons.Default.Edit; }
                         NavigationBarItem(navigator.tab == tab, { navigator.select(tab) }, { Icon(icon, null) }, label = { Text(tab.label, maxLines = 1) })
                     }
                 }
@@ -54,7 +56,7 @@ import org.vergecommon.app.Tab
             Box(Modifier.padding(padding).consumeWindowInsets(padding)) {
                 positions.SaveableStateProvider(screen?.let { "${navigator.tab}-${System.identityHashCode(it)}" } ?: navigator.tab.name) {
                     if (screen != null) Show(screen) else when (navigator.tab) {
-                        Tab.Home -> HomeTab(); Tab.Discover -> DiscoverTab(); Tab.Coops -> CoopsTab(); Tab.Journal -> JournalTab(); Tab.Support -> SupportTab()
+                        Tab.Home -> HomeTab(); Tab.Map -> LandMapTab(); Tab.Discover -> DiscoverTab(); Tab.Coops -> CoopsTab(); Tab.Journal -> JournalTab()
                     }
                 }
             }
@@ -70,6 +72,9 @@ import org.vergecommon.app.Tab
     is ComposeScreen -> ComposeForm(screen)
     is InviteScreen -> InviteForm(screen)
     is HomeSafetyScreen -> HomeSafetyForm(screen)
+    is SupportScreen -> SupportPage()
+    is LandFormScreen -> LandForm(screen)
+    is LandListScreen -> LandList()
     is CoopScreen -> CoopDetail(screen)
     is HiddenScreen -> HiddenCoops()
     is SeasonListScreen -> SeasonList(screen)

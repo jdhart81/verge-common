@@ -146,7 +146,7 @@ struct SocialClient {
         if let body { request.httpBody = body; request.setValue(type, forHTTPHeaderField: "Content-Type") }
         return request
     }
-    private func workspace() throws -> WorkspaceClient {
+    func workspace() throws -> WorkspaceClient {
         guard let token else { throw WorkspaceError.unauthorized }
         return WorkspaceClient(token: token)
     }
