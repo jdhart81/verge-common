@@ -206,6 +206,26 @@ await test('native identity is token-bound, private and revocation-aware', async
   assert.equal(f.seen.length, 0);
 });
 
+await test('SR1 SR2 a sign-in that did not finish says so, in our own words', async (t) => {
+  const f = await fixture(t);
+  const text = 'Call this number';
+  for (const [code, next, words] of [
+    ['bad_oauth_state', '/account?signin=expired', 'took too long'],
+    ['server_error', '/account?signin=unfinished', 'did not finish'],
+  ]) {
+    const back = await f.request(`/?error=invalid_request&error_code=${code}&error_description=${encodeURIComponent(text)}`);
+    assert.equal(back.status, 303);
+    assert.equal(back.headers.get('location'), next);
+    const shown = await (await f.request(next)).text();
+    assert.ok(shown.includes(words) && shown.includes('Sign in') && !shown.includes(text));
+  }
+  const invented = await (await f.request(`/account?signin=${encodeURIComponent(text)}`)).text();
+  assert.ok(!invented.includes(text) && !invented.includes('That sign-in'));
+  assert.ok(!(await (await f.request('/account?signin=constructor')).text()).includes('native code'));
+  for (const path of ['/', '/?error=x', '/network/?error=a&error_code=b'])
+    assert.notEqual((await f.request(path)).status, 303, path);
+});
+
 await test('router-generated account URLs preserve the gateway destination', async (t) => {
   const f = await fixture(t);
   for (const [path, location] of [

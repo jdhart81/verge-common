@@ -1,3 +1,7 @@
+## Unreleased — a sign-in that ran out of time says so
+
+- Someone who took too long on Google's or Apple's screen landed on the home page with no message. They now return to the sign-in page, which says it took too long, that nothing was changed, and to try again.
+
 ## How much of the kept ground works as one piece (deployed 26 December 2026, 00:00 UTC, commit `bd860d0`)
 
 A co-op that keeps 100 ha in one block and one that keeps 100 ha in twenty scattered pieces keep the same area and not the same thing. A woodland project can now read the difference: "See how much of the kept ground works as one piece" gives the equivalent connected area of the reviewed core areas, alone and with the retained corridors. Every member sees the same result, and it changes nothing in a project. It is the shape of the kept ground only: it does not show that anything moves between pieces, and kept is not the same as old. The engine is now dfm-core 0.4.17.

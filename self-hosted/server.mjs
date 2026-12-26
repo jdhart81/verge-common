@@ -1,4 +1,5 @@
 import { SITEMAP_PATH, createValleyLinks, isLinkPath } from './valley-links.mjs';
+import { signInNote, signInReturn } from '../lib/sign-in-return.mjs';
 import { funnelKey } from '../lib/viral-loop.mjs';
 import { STEP_PATH } from '../lib/step-counts.mjs';
 import { billingConfig, createBilling, planRequest } from './billing.mjs';
@@ -329,6 +330,8 @@ export function createGateway({
       const url = new URL(req.url, origin);
       if (url.origin !== origin)
         return json(400, { error: 'Invalid request URL.' });
+      const unfinished = ['GET', 'HEAD'].includes(req.method) && signInReturn(url); // SR1
+      if (unfinished) return redirect(unfinished);
       // The published gateway is behind Caddy on a private Docker network. Caddy
       // overwrites X-Real-IP. Direct deployments use the socket address.
       const client = clientKey(
@@ -688,6 +691,7 @@ export function createGateway({
             tokens: principal ? auth.tokens(principal.id) : [],
             mode: url.searchParams.get('mode'),
             returnTo: safeReturn(url.searchParams.get('returnTo')),
+            message: signInNote(url.searchParams.get('signin')), // SR2
           });
         if (req.method !== 'POST')
           return json(405, { error: 'Method not allowed.' });
