@@ -42,6 +42,7 @@ sudo docker run -d --name dendriticforest-site \
   --read-only --tmpfs /tmp --tmpfs /var/cache/nginx \
   --cap-drop ALL --security-opt no-new-privileges \
   --memory 128m --pids-limit 64 \
+  -v /opt/vergecommon/dfm-shares/s:/srv/dfm/s:ro \
   "dendriticforest-site:$REL"
 
 # Reachable from the proxy, not from the internet (no -p flag):
@@ -117,6 +118,10 @@ sudo docker run -d --name dendriticforest-site ... "dendriticforest-site:$REL"  
 ```
 
 The site is static, so the swap takes seconds and does not touch VergeCommon. Caddy does not need a restart.
+
+## Private share links
+
+The site answers unlisted share addresses, `/s/<token>/`, from `/opt/vergecommon/dfm-shares/s/` on the server, mounted read-only at `/srv/dfm/s` (the `-v` flag in step 2). Shares are not in any repository or image, so a release does not touch them; the manifests beside them (`/opt/vergecommon/dfm-shares/manifests/`, mode 700) are never served. The rules and the commands to make, list and revoke a share are in the hdfm-framework repository: `apps/site/README.md` and `apps/site/scripts/share.mjs` (SH1 to SH6). The Caddyfile needs no change: `/s/` is an ordinary path on the same host. A container started without the mount still serves the site; every share address then answers 404.
 
 ## Rollback
 

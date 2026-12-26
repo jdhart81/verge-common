@@ -30,6 +30,7 @@ import {
 } from '@/components/community-board';
 import { allocateCents } from '@/lib/allocation.mjs';
 import { LINK_HELP, linkUrl, linkWords } from '@/lib/valley-link.mjs';
+import { DESIGN_HELP, PRIVATE_NOTE, designWords } from '@/lib/design-link.mjs';
 import { noticeCard } from '@/lib/print-card.mjs';
 import { PrintCard, type Card } from '@/components/print-card';
 import { QuietCoop } from '@/components/quiet-coop';
@@ -219,6 +220,7 @@ type Workspace = Omit<CommunityState, 'projects' | 'members' | 'tasks'> &
     country: string;
     currency: string;
     link?: string;
+    design?: { url: string; kind: 'public' | 'private' };
     joinPolicy?: 'open';
     projects: Project[];
     members: Member[];
@@ -346,6 +348,8 @@ type PublicCoop = {
   events?: CommunityEvent[];
   memberCount: number;
   link?: string;
+  // DL4: a published design page on dendriticforest.com, never a private share
+  design?: string;
   // OJ8: present only for a public, open, moderated, unrestricted co-op
   joinPolicy?: 'open';
 };
@@ -2778,6 +2782,14 @@ export function NetworkApp({
                     Short link: {linkWords(location.origin, data.coop.link)}
                   </p>
                 )}
+                {data.coop.design && (
+                  <p className="small" data-design-link="public">
+                    Corridor design:{' '}
+                    <a href={data.coop.design} target="_blank" rel="noreferrer noopener">
+                      {data.coop.design.replace(/^https:\/\//, '')}
+                    </a>
+                  </p>
+                )}
                 <div className="network-columns">
                   <section>
                     {isQuiet(data.coop) ? (
@@ -3035,6 +3047,15 @@ export function NetworkApp({
                 </Button>
               )}
             </div>
+            {state.design && (
+              <p className="small" data-design-link={state.design.kind}>
+                Corridor design:{' '}
+                <a href={state.design.url} target="_blank" rel="noreferrer noopener">
+                  {designWords(state.design)}
+                </a>
+                {state.design.kind === 'private' ? ` ${PRIVATE_NOTE}` : ''}
+              </p>
+            )}
             <details className="workspace-about">
             <summary>Refresh, export and how saving works</summary>
             <div className="button-row">
@@ -3492,6 +3513,27 @@ export function NetworkApp({
                       onSubmit={(p) => mutate('update_coop', p)}
                       disabled={busy || state.visibility === 'archived'}
                     />
+                  ) : null}
+                  {steward ? (
+                    <div className="mt-5" data-design-link-form>
+                      <ActionForm
+                        title="Corridor design"
+                        fields={[
+                          field('design', 'Design address on dendriticforest.com', undefined, {
+                            value: state.design?.url ?? '',
+                            max: 200,
+                            optional: true,
+                          }),
+                        ]}
+                        submit="Save design link"
+                        onSubmit={(p) => mutate('set_design', p)}
+                        disabled={busy || state.visibility === 'archived'}
+                      />
+                      <p className="small mt-2">
+                        {DESIGN_HELP} A published page also shows on your public page. A private
+                        share link is shown to members only.
+                      </p>
+                    </div>
                   ) : null}
                   {steward ? (
                     <div className="mt-5" data-valley-link-form>
