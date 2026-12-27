@@ -1,3 +1,7 @@
+## A corridor map can arrive straight from the tool that made it (deployed 27 December 2026, 21:20 UTC, commit `54052f0`)
+
+- **Woodland projects** can take a corridor map from the tool that opened the page, with no file to save and find again. Nothing is saved to the co-op until a steward reviews it and saves.
+
 ## Slope, contours and water on your land (deployed 27 December 2026, 19:43 UTC, commit `8775841`)
 
 - **Slope and water** on the map draws contours and shows where water would gather on land you recorded, with its slope and heights. It is read off a public terrain model, not a survey.
