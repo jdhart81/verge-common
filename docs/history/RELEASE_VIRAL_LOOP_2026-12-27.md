@@ -16,11 +16,10 @@
 - Every CI check on the pull request's last commit passed, and `main` has the same files as that commit.
 - 1,130 website tests before the last merge of main; all 24 iPhone journeys and 29 Android device tests on simulated phones.
 - Isolated stage of the image, then the switch. Only the image and the build commit differ in the container settings.
-- After the switch: `/healthz` reported the commit; launch gate 25 pass, 0 fail, 9 manual; signed out, `/api/news`, `/api/share` and `/api/map` answer 401; both link files answer 200; Apple's own copy of its file is right.
+- After the switch: `/healthz` reported the commit; launch gate 25 pass, 0 fail, 9 manual; signed out, `/api/news`, `/api/share` and `/api/map` answer 401; both link files answer 200; Apple's own copy of its file is right, and Google's link checker read all four certificates about ten minutes after the switch.
 
 ## Known and left
 
-- Minutes after the switch, Google's link checker still answered with the 404 from before the release. Check it again before the Android app is submitted.
 - Not used in production with a real account. Links and notifications not tried on a real phone.
 
 ## Deployment receipt
