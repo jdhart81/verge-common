@@ -230,7 +230,9 @@ class LandFormScreen(val outline: LandOutline, val coops: List<LandMapAnswer.Coo
             Check("This is my land, or I have the owner’s permission to plan it.", screen.confirmed) { if (editing) screen.confirmed = it }
             Check("Let VergeCommon send this land’s location to outside services when I ask for something that needs it, such as a field plan or a satellite search.", screen.outside) { if (editing) screen.outside = it }
             Note(stores.landContent.words.private + if (screen.coop == "") " This starts a private co-op with only you in it, named after your land." else "")
-            Primary(if (screen.attempt == null) "Save my land" else "Try again", !screen.working && screen.name.trim().isWithin(100) && screen.land != null && screen.coop != null && screen.confirmed) { save() }
+            val missing = listOfNotNull("a name".takeIf { screen.name.isBlank() }, "woods or field".takeIf { screen.land == null }, "a co-op".takeIf { screen.coop == null }, "your confirmation".takeIf { !screen.confirmed })
+            if (missing.isNotEmpty()) Note("Still needed: ${missing.joinToString(", ")}")
+            Primary(if (screen.attempt == null) "Save my land" else "Try again", !screen.working && missing.isEmpty() && screen.name.trim().isWithin(100)) { save() }
             if (screen.working) Working("Saving…")
         }
     }

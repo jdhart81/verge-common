@@ -270,13 +270,20 @@ private struct LandForm: View {
                         Toggle("Let VergeCommon send this land’s location to outside services when I ask for something that needs it, such as a field plan or a satellite search.", isOn: $outside)
                     } footer: { Text(words + (coop == nil ? " This starts a private co-op with only you in it, named after your land." : "")) }
                 }.disabled(attempt != nil)
-                Section { Button(attempt == nil ? "Save my land" : "Try again") { Task { await save() } }.disabled(busy || name.trimmingCharacters(in: .whitespaces).isEmpty || land.isEmpty || coop == "" || !confirmed); if busy { ProgressView() } }
+                Section {
+                    if !missing.isEmpty { Text("Still needed: \(missing.joined(separator: ", "))").foregroundStyle(.secondary) }
+                    Button(attempt == nil ? "Save my land" : "Try again") { Task { await save() } }.disabled(busy || !missing.isEmpty)
+                    if busy { ProgressView() }
+                }
             }
             .navigationTitle("About this land").navigationBarTitleDisplayMode(.inline)
             .toolbar { ToolbarItem(placement: .cancellationAction) { Button("Back") { dismiss() }.disabled(busy) } }
             .interactiveDismissDisabled(busy || attempt != nil)
             .onAppear { if coop == "" { coop = coops.isEmpty ? nil : coops.count == 1 ? coops[0].id : "" } }
         }
+    }
+    private var missing: [String] {
+        [(name.trimmingCharacters(in: .whitespaces).isEmpty, "a name"), (land.isEmpty, "woods or field"), (coop == "", "a co-op"), (!confirmed, "your confirmation")].filter(\.0).map(\.1)
     }
     private func save() async {
         guard !busy else { return }

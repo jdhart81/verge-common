@@ -176,7 +176,7 @@ class JourneyTest {
         tapText("Draw my land"); for ((x, y) in listOf(0.2f to 0.08f, 0.55f to 0.08f, 0.55f to 0.22f, 0.2f to 0.22f)) spot(x, y)
         see("4 corners, about"); picture("135-drawn"); spot(0.55f, 0.22f); see("Tap its new place"); spot(0.62f, 0.26f); see("4 corners, about")
         val name = "Tapped ${UUID.randomUUID().toString().take(4)}"
-        tapText("Use this outline"); type("What do you call it?", name); choose("What is it today?", "Mostly woods"); picture("136-form")
+        tapText("Use this outline"); type("What do you call it?", name); choose("What is it today?", "Mostly woods"); choose("Which co-op?", "Cedar Brook Woods"); reveal("Still needed: your confirmation"); picture("136-form")
         app.onNode(hasText("Save my land") and hasClickAction()).assertIsNotEnabled()
         press("This is my land, or I have the owner’s permission to plan it.")
         relay("lose-reply"); press("Save my land"); see("may already be saved", 60_000); picture("137-no-answer"); press("Try again")

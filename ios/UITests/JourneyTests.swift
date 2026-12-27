@@ -357,7 +357,7 @@ final class JourneyTests: XCTestCase {
         see("4 corners, about"); picture("135-drawn")
         spot(0.6, 0.26).tap(); see("Tap its new place"); spot(0.66, 0.3).tap(); see("4 corners, about")
         let name = "Tapped \(UUID().uuidString.prefix(4))"
-        press("Use this outline"); type("What do you call it?", name); press("Mostly woods"); picture("136-form")
+        press("Use this outline"); type("What do you call it?", name); press("Mostly woods"); if text("a co-op, your").exists { choose("Which co-op?", "Cedar Brook Woods") }; picture("136-form")
         XCTAssertFalse(app.buttons["Save my land"].isEnabled, "Nothing is saved until the person confirms it is theirs")
         app.swipeUp(); app.switches.firstMatch.switches.firstMatch.tap()
         relay("lose-reply"); press("Save my land"); see("may already be saved", timeout: 40); picture("137-no-answer"); press("Try again")
