@@ -188,7 +188,7 @@ export function LandMapPage() {
                   <p data-picked><strong>{piece.name || (piece.woods ? 'Woods' : 'Land')}</strong>{about(piece)}</p>
                 )}
                 {/* MP7: the next neighbor to ask, from the person's own land and the corridor alone */}
-                {mode === 'look' && piece?.sides && <p data-sides>{piece.sides} <Link href="/home/#invite">Invite a neighbor</Link></p>}
+                {mode === 'look' && piece?.sides && <p data-sides>{piece.sides} <Link className="underline" href="/home/#invite">Invite a neighbor</Link></p>}
                 {mode === 'look' && piece && terrain?.landId === piece.id && <div data-terrain>{(terrain.words ?? []).map((line: string) => <p key={line}>{line}</p>)}<p className="small">{terrain.note} {terrain.source}.</p></div>}
               </div>
           {mode === 'look' && piece?.who === 'mine' && (

@@ -1,13 +1,13 @@
 # Google Play submission draft
 
-Updated 26 December 2026. A draft for the owner to check and enter; it is not a completed declaration.
+Updated 27 December 2026. A draft for the owner to check and enter; it is not a completed declaration.
 
 ## Listing
 
 | Field | Draft |
 | --- | --- |
 | App name | VergeCommon |
-| Short description | Care for land together: find a co-op, map your woods, keep field notes offline. |
+| Short description | Care for land together: map it, mark it, and bring in the next neighbor. |
 | Category | Lifestyle |
 | Contact | `justin@viridisconservation.com`, `https://vergecommon.com/support/` |
 | Privacy policy | `https://vergecommon.com/privacy/` |
@@ -17,17 +17,27 @@ Updated 26 December 2026. A draft for the owner to check and enter; it is not a 
 
 Full description:
 
-> VergeCommon helps neighbors look after the places they share.
+> VergeCommon helps neighbors look after the places they share, one piece of land at a time.
 >
-> Find a conservation co-op near you, or map your own woods and see how they could join a corridor. No account is needed to look around.
+> SEE YOUR LAND TOGETHER
+> Open the map and draw your land by tapping its corners or walking its edge. See the land neighbors chose to show, and the corridor your co-op has agreed on. Your outline is private to you and your co-op's stewards unless you choose to show it to members.
 >
-> Keep a field journal that works without a signal. Write down where you were, how you checked and what you found. It stays on your phone until you decide to share it.
+> TAKE THE MAP OUTSIDE
+> Mark trees, places, lines and areas. Only you can see them. Save a part of the map for places with no signal. In the United States, add an aerial photo. Read the slope of your land and see where water would gather.
 >
-> Sign in to take part in your co-op: read and post member updates, reply to neighbors, submit field observations, and send a photo or document for a steward to review. You see where it is going before you choose Send.
+> KEEP UP WITH YOUR NEIGHBORS
+> Home shows posts and photos from your co-ops, coming walks and work days, and one next step. Say thanks, reply, or share something you saw. If you like, your phone tells you when there is something new.
 >
-> Your records are yours. The map uses your position only while you ask it to, and sends it only when you save it as a mark. The app shows no ads and has no trackers. Photo location data is removed before a photo is shared. You can export your journal, and delete your account in the app.
+> BRING IN THE NEXT NEIGHBOR
+> A corridor grows when the land next door joins. Send an invitation yourself, or share a picture of what your co-op has done so far. The app posts nothing for you.
 >
-> Mapping tools, invitations, voting and co-op records are on the VergeCommon website. Joining some co-ops needs a steward's approval. VergeCommon is open source. It does not certify carbon credits or promise funding or payouts.
+> KEEP FIELD NOTES
+> Write down where you were, how you checked and what you found, with no signal. It stays on your phone until you send it to a steward to review.
+>
+> YOUR RECORDS ARE YOURS
+> Your position is used only while the map is open, and saved only in a mark or outline you save. No ads and no trackers. Where a photo was taken is removed before it is shared. You can report posts, block members, download your records, and delete your account in the app.
+>
+> You can look around, find a co-op and keep a journal with no account. Some co-ops ask a steward to approve new members. Map figures come from public data and are not a survey. VergeCommon is open source. It does not certify carbon credits or promise funding or payouts.
 
 ## Data safety
 
@@ -50,6 +60,7 @@ Google counts data sent off the phone, even when the person sends it on purpose.
 ## App content
 
 - **Ads:** none.
+- **Notifications:** off until the person turns on "Tell me what's new" on Home. The phone asks our service itself; no push service or device ID is used.
 - **App access:** some parts need an account. Give the review account in the private field.
 - **Target audience:** adults (18 and over). The app is not designed for children.
 - **Content rating:** people can post and reply; posts can be reported and members blocked; no gambling, sexual or violent content of its own.
@@ -58,6 +69,6 @@ Google counts data sent off the phone, even when the person sends it on purpose.
 
 ## Reviewer notes
 
-> Discover, Map your land and the field journal work without an account. Sign in from My co-ops with the review account, using the username and password boxes. Continue with Google and Continue with Apple open the website's sign-in in the browser and return to the app. Open the review co-op to post an update, open a discussion and reply, submit a journal draft to the sample parcel, or prepare a photo. Nothing is sent until you choose Send. Reports are in every post and in Support; blocking is under Member safety. Account deletion is at the bottom of My co-ops; please make a new account to try it, so the review account stays. The app sells nothing.
+> Discover, Map your land and the field journal work without an account. Sign in from My co-ops with the review account, using the username and password boxes. Continue with Google and Continue with Apple open the website's sign-in in the browser and return to the app. Open the review co-op to post an update, open a discussion and reply, submit a journal draft to the sample parcel, or prepare a photo. On Map, press Show the map, then pick the sample land, draw land by tapping, or mark a tree. Location is asked for only by a button and tapping works without it. "Tell me what's new" on Home is optional; the phone then checks a few times a day. Nothing is sent until you choose Send or Save. Reports are in every post and in Support; blocking is under Member safety. Account deletion is at the bottom of My co-ops; please make a new account to try it, so the review account stays. The app sells nothing.
 
 Do not put review credentials in this repository.
