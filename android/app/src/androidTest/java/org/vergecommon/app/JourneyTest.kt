@@ -191,7 +191,8 @@ class JourneyTest {
         }
         see("m walked"); tab("Journal"); check(!position.on) { "leaving the map stops the position" }; tab("Map"); see("m walked"); check(position.on) { "the walk goes on" }; picture("139-walk"); tapText("I’m back at the start"); see("corners, about"); Thread.sleep(1200); picture("140-walked"); check(!position.on) { "the position stops with the walk" }; tapText("Cancel")
     }
-    private fun marks() = http("${BuildConfig.ORIGIN}/api/marks", http("${BuildConfig.ORIGIN}/auth/native/login", body = JSONObject().put("username", argument("username")).put("password", argument("password")).toString()).getString("token")).getJSONArray("marks").let { all -> (0 until all.length()).map { all.getJSONObject(it) } }
+    private val access by lazy { http("${BuildConfig.ORIGIN}/auth/native/login", body = JSONObject().put("username", argument("username")).put("password", argument("password")).toString()).getString("token") }
+    private fun marks() = http("${BuildConfig.ORIGIN}/api/marks", access).getJSONArray("marks").let { all -> (0 until all.length()).map { all.getJSONObject(it) } }
     private fun stand(x: Int, y: Int, at: Long = System.currentTimeMillis()) { app.runOnUiThread { ViewModelProvider(app.activity)[AppModel::class.java].stores.position.onLocationChanged(android.location.Location("test").apply { latitude = 44.401 + y / 111_195.0; longitude = -73.199 + x / 79_400.0; accuracy = 5f; time = at }) }; app.waitForIdle(); Thread.sleep(300) }
     private fun markA(kind: String) { tapText("Mark…"); app.onNode(hasText(kind) and hasAnyAncestor(isPopup())).performClick(); app.waitForIdle() }
     /** The field kit: a saved map area, then a tree marked with no signal by standing next to it, kept through a restart, and sent once. */

@@ -350,7 +350,7 @@ final class JourneyTests: XCTestCase {
         try signIn(); tab("Map"); see("Map pictures load from OpenFreeMap"); picture("130-map-ask"); press("Show the map")
         see("Draw my land"); Thread.sleep(forTimeInterval: 6); picture("131-map")
         spot(0.4, 0.5).tap(); see("Lower woodlot", timeout: 5); picture("132-picked")
-        app.buttons["Land on the map"].tap(); see("Lower woodlot"); see("shown with their agreement"); picture("133-list"); app.buttons.matching(NSPredicate(format: "label CONTAINS 'Lower woodlot'")).firstMatch.tap(); see("Yours.")
+        app.buttons["On the map"].tap(); see("Lower woodlot"); see("shown with their agreement"); picture("133-list"); app.buttons.matching(NSPredicate(format: "label CONTAINS 'Lower woodlot'")).firstMatch.tap(); see("Yours.")
         press("Aerial photo"); Thread.sleep(forTimeInterval: 5); picture("134-photo"); press("Street map")
         press("Draw my land"); let before = try lands().count
         for (x, y) in [(0.3, 0.12), (0.6, 0.12), (0.6, 0.26), (0.3, 0.26)] as [(CGFloat, CGFloat)] { spot(x, y).tap(); Thread.sleep(forTimeInterval: 1) }
@@ -372,6 +372,32 @@ final class JourneyTests: XCTestCase {
         see("m walked"); tab("Journal"); Thread.sleep(forTimeInterval: 2); tab("Map"); see("m walked"); picture("139-walk"); press("I’m back at the start"); see("corners, about"); picture("140-walked"); press("Cancel")
         XCTAssertFalse(text("Your position is used only").exists, "The position stops with the walk")
         press("Support"); see("Your community"); press("Done")
+    }
+    private func marks() throws -> [[String: Any]] { try http("\(environment["VERGE_ORIGIN"]!)/api/marks", token: who("member")["token"])["marks"] as? [[String: Any]] ?? [] }
+    private func stand(_ x: Double, _ y: Double) { XCUIDevice.shared.location = XCUILocation(location: CLLocation(coordinate: CLLocationCoordinate2D(latitude: 44.401 + y / 111_195, longitude: -73.199 + x / 79_400), altitude: 100, horizontalAccuracy: 5, verticalAccuracy: 5, timestamp: Date())) }
+    private func markA(_ kind: String) { press("Mark…"); let choice = app.buttons[kind].firstMatch; XCTAssertTrue(choice.waitForExistence(timeout: 10)); choice.tap() }
+    private func allowPosition() { let allow = XCUIApplication(bundleIdentifier: "com.apple.springboard").buttons["Allow While Using App"]; if allow.waitForExistence(timeout: 8) { allow.tap() } }
+    /// The field kit: a saved map area, then a tree marked with no signal by standing next to it, kept through a restart, and sent once.
+    func testMarkATreeWithNoSignal() throws {
+        try signIn(); tab("Map"); if app.buttons["Show the map"].waitForExistence(timeout: 5) { press("Show the map") }
+        see("Draw my land"); Thread.sleep(forTimeInterval: 6)
+        press("Save this area"); see("Saving the map for no signal"); picture("150-saving"); gone("Saving the map for no signal", timeout: 120)
+        app.buttons["On the map"].tap(); reveal(text("Around ")); picture("151-saved-area"); press("Done")
+        relay("down"); stand(10, 10); let name = "Maple \(UUID().uuidString.prefix(4))"
+        markA("Tree"); see("stand by it and use your position"); press("Use my position"); allowPosition(); see("Tap again to move it.", timeout: 30); press("Next")
+        type("Name (optional)", name); type("Kind of tree (optional)", "Sugar maple"); type("Trunk width in cm, at chest height (optional)", "81.3"); picture("152-tree"); press("Save my mark")
+        see("Saved on this phone", timeout: 40); see("Send 1 change", timeout: 60); picture("153-waiting")
+        app.terminate(); app.launch(); tab("Map"); see("Send 1 change", timeout: 60); picture("154-no-signal"); app.buttons["On the map"].tap(); see(name); press("Done")
+        press("Send 1 change"); see("Your marks are safe on this phone", timeout: 60)
+        relay("normal"); XCTAssertFalse(try marks().contains { $0["name"] as? String == name }, "Nothing left the phone")
+        relay("lose-reply"); press("Send 1 change"); see("Your marks are safe on this phone", timeout: 60); press("Send 1 change"); gone("Send 1 change", timeout: 60); picture("155-sent")
+        let sent = try marks().filter { $0["name"] as? String == name }; XCTAssertEqual(sent.count, 1); XCTAssertEqual(sent.first?["trunkCm"] as? Double, 81.3)
+        // A wall, walked.
+        stand(0, 0); markA("Line"); press("Walk it instead"); allowPosition()
+        for (x, y) in [(0, 0), (20, 0), (40, 5), (60, 10)] as [(Double, Double)] { stand(x, y); Thread.sleep(forTimeInterval: 2.5) }
+        press("I’m at the end"); see("feet"); picture("156-line"); press("Next"); type("Name (optional)", "Old wall"); press("Save my mark")
+        for _ in 0..<30 where try !marks().contains(where: { $0["name"] as? String == "Old wall" }) { Thread.sleep(forTimeInterval: 1) }
+        XCTAssertTrue(try marks().contains { $0["name"] as? String == "Old wall" })
     }
     /// Joining a co-op and inviting a neighbor, without the website.
     func testJoinAndInviteInTheApp() throws {
