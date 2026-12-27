@@ -406,4 +406,40 @@ class JourneyTest {
         press("Write the first post"); see("Share with co-op members"); picture("111-first-post"); press("Post to members"); reveal("Hello neighbors"); picture("112-posted")
         app.onNodeWithContentDescription("Back").performClick(); signOut()
     }
+
+    private fun open(path: String) = app.runOnUiThread { InstrumentationRegistry.getInstrumentation().targetContext.startActivity(android.content.Intent(android.content.Intent.ACTION_VIEW, android.net.Uri.parse(BuildConfig.ORIGIN + path)).setClass(app.activity, MainActivity::class.java).addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK)) }
+    /** AL1: a co-op's short link and its page open that co-op here, and a link that no longer works says so. */
+    @Test fun x_aLinkOpensTheCoop() {
+        argument("steward"); see("Map your land")
+        open("/v/cedar-brook"); see("Cedar Brook valley (sample)", 30_000); reveal("Brookside corridor"); picture("180-link"); app.onNodeWithContentDescription("Back").performClick(); app.waitForIdle()
+        open("/network/?coop=${argument("coopId")}"); see("Cedar Brook valley (sample)", 30_000); app.onNodeWithContentDescription("Back").performClick(); app.waitForIdle()
+        open("/v/no-such-place"); see("public page is not available", 30_000); picture("181-gone")
+    }
+    /** NT1 to NT5: off at first; tells one new post once, never its words; opens it; and goes with the sign-in. */
+    @Test fun y_toldWhatIsNew() {
+        argument("steward"); signIn(); tab("Home"); see("What’s new"); reveal("Tell me what’s new")
+        val instrumentation = InstrumentationRegistry.getInstrumentation(); val context = instrumentation.targetContext
+        val stores = ViewModelProvider(app.activity)[AppModel::class.java].stores; val board = context.getSystemService(android.app.NotificationManager::class.java)
+        check(!stores.news.on) { "off until asked for" }; if (android.os.Build.VERSION.SDK_INT >= 33) instrumentation.uiAutomation.grantRuntimePermission(context.packageName, "android.permission.POST_NOTIFICATIONS")
+        press("Tell me what’s new"); app.waitUntil(10_000) { stores.news.on }; picture("182-news-on")
+        check(context.getSystemService(android.app.job.JobScheduler::class.java).getPendingJob(NewsWatch.JOB) != null) { "the check is arranged" }
+        val words = "Otter tracks ${UUID.randomUUID().toString().take(4)}"
+        act("post_update", JSONObject().put("projectId", list("projects").first().getString("id")).put("text", words).put("visibility", "members"))
+        fun look() { kotlinx.coroutines.runBlocking { NewsWatch.check(context) }; Thread.sleep(1500) }
+        look(); val told = board.activeNotifications.single().notification
+        check(told.extras.getString("android.title").orEmpty().endsWith(" posted") && told.extras.getString("android.text") == "Cedar Brook Woods") { told.extras.toString() }
+        instrumentation.uiAutomation.performGlobalAction(android.accessibilityservice.AccessibilityService.GLOBAL_ACTION_NOTIFICATIONS); Thread.sleep(2000); picture("183-news"); instrumentation.uiAutomation.performGlobalAction(android.accessibilityservice.AccessibilityService.GLOBAL_ACTION_BACK); Thread.sleep(1000)
+        board.cancelAll(); Thread.sleep(500); look(); check(board.activeNotifications.isEmpty()) { "told once" }
+        told.contentIntent.send(); see(words, 20_000); picture("184-opened"); app.onNodeWithContentDescription("Back").performClick()
+        act("post_update", JSONObject().put("projectId", list("projects").first().getString("id")).put("text", "$words again").put("visibility", "members")); look(); check(board.activeNotifications.size == 1)
+        signOut(); check(!stores.news.on && board.activeNotifications.isEmpty()) { "it goes with the sign-in" }; look(); check(board.activeNotifications.isEmpty())
+    }
+    /** The picture of the co-op's progress, and the sides the corridor runs on past, each leading to an invitation. */
+    @Test fun z_shareProgressAndAskNextDoor() {
+        argument("steward"); signIn(); tab("Home"); press("Share our progress"); see("Share this picture", 20_000); see("with no names or land on it"); picture("185-progress")
+        press("Share this picture"); Thread.sleep(2500); picture("186-share"); InstrumentationRegistry.getInstrumentation().uiAutomation.performGlobalAction(android.accessibilityservice.AccessibilityService.GLOBAL_ACTION_BACK); Thread.sleep(1000); app.onNodeWithContentDescription("Back").performClick()
+        tab("Map"); app.waitUntil(20_000) { shows("Show the map") || shows("Draw my land") }; if (shows("Show the map")) press("Show the map"); see("Draw my land")
+        app.onNodeWithContentDescription("On the map").performClick(); app.waitForIdle(); press("Show Lower woodlot on the map"); see("past the north, east and west sides of your land"); Thread.sleep(2500); picture("187-sides")
+        tapText("Invite that neighbor"); see("What you send", 20_000); check(!shows("north")) { "the invitation does not say whose land is next" }; picture("188-ask")
+    }
 }

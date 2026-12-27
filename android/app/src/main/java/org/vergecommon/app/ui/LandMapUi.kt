@@ -62,6 +62,7 @@ import org.maplibre.geojson.FeatureCollection
 import org.maplibre.geojson.LineString
 import org.maplibre.geojson.Point
 import org.maplibre.geojson.Polygon
+import org.vergecommon.app.AppStores
 import org.vergecommon.app.LandMapStore
 import org.vergecommon.app.LandMapStore.Mode
 import org.vergecommon.app.Screen

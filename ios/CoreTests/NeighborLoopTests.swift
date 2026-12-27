@@ -7,7 +7,7 @@ final class NeighborLoopTests: XCTestCase {
     func testOnlyAPublicCoopOpensTheApp() {
         XCTAssertEqual(link("https://vergecommon.com/v/mad-river"), .short("mad-river")); XCTAssertEqual(link("https://vergecommon.com/v/mad-river/"), .short("mad-river"))
         XCTAssertEqual(link("https://vergecommon.com/network/?coop=\(id)"), .coop(id))
-        for other in ["https://vergecommon.com/join/?i=secret", "https://vergecommon.com/account", "https://vergecommon.com/v/a--b", "https://vergecommon.com/v/x/y", "https://vergecommon.com/network/", "https://vergecommon.com/network/?coop=a%2Fb",
+        for other in ["https://vergecommon.com/join/?i=secret", "https://vergecommon.com/account", "https://vergecommon.com/v/a--b", "https://vergecommon.com/v/x/y", "https://vergecommon.com/network/", "https://vergecommon.com/network/?coop=a%20b",
                       "http://vergecommon.com/v/mad-river", "https://vergecommon.com.evil.example/v/mad-river", "https://vergecommon.com:444/v/mad-river", "https://evil.example/v/mad-river"] { XCTAssertNil(link(other), other) }
     }
     func testEachPieceOfNewsIsToldOnce() throws {

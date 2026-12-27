@@ -431,4 +431,42 @@ final class JourneyTests: XCTestCase {
         try signIn(as: "steward"); reveal(app.buttons.matching(NSPredicate(format: "label CONTAINS 'New Meadow Neighbors'")).firstMatch).tap(); see("Your role")
         press("Write the first post"); see("Share with co-op members"); picture("111-first-post"); press("Post to members"); reveal(text("Hello neighbors")); picture("112-posted")
     }
+
+    private func follow(_ path: String) { app.open(URL(string: environment["VERGE_ORIGIN"]! + path)!) }
+    /// AL1: a co-op's short link and its page open that co-op here, and a link that no longer works says so.
+    func testZALinkOpensTheCoop() throws {
+        let coopID = try XCTUnwrap(sample()["coopId"] as? String)
+        follow("/v/cedar-brook"); see("Cedar Brook valley (sample)", timeout: 30); picture("180-link"); press("Done")
+        follow("/network/?coop=\(coopID)"); see("Cedar Brook valley (sample)", timeout: 30); press("Done")
+        follow("/v/no-such-place"); see("public page is not available", timeout: 30); picture("181-gone"); press("Done")
+    }
+    /// NT1 to NT5: off at first; tells one new post once, never its words; opens it; and goes with the sign-in.
+    func testZToldWhatIsNew() throws {
+        app.terminate(); app.launchEnvironment["VERGE_NEWS_ON_LEAVE"] = "1"; app.launch()
+        try signIn(); tab("Home"); see("What’s new")
+        let toggle = reveal(app.switches["Tell me what’s new"].firstMatch); XCTAssertEqual(toggle.value as? String, "0", "Off until asked for")
+        toggle.switches.firstMatch.tap()
+        let phone = XCUIApplication(bundleIdentifier: "com.apple.springboard"), allow = phone.buttons["Allow"]
+        if allow.waitForExistence(timeout: 10) { allow.tap() }
+        Thread.sleep(forTimeInterval: 1); XCTAssertEqual(toggle.value as? String, "1"); picture("182-news-on")
+        let words = "Otter tracks \(UUID().uuidString.prefix(4))"
+        let project = try XCTUnwrap(((try XCTUnwrap(coop()["state"] as? [String: Any]))["projects"] as? [[String: Any]])?.first?["id"] as? String)
+        try act("steward", "post_update", ["projectId": project, "text": words, "visibility": "members"])
+        XCUIDevice.shared.press(.home)
+        let told = phone.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS ' posted' AND label CONTAINS 'Cedar Brook Woods'")).firstMatch
+        XCTAssertTrue(told.waitForExistence(timeout: 20)); XCTAssertFalse(told.label.contains(words), "Never the words of a post"); picture("183-news"); told.tap()
+        see(words, timeout: 30); picture("184-opened"); press("Done")
+        XCUIDevice.shared.press(.home); XCTAssertFalse(told.waitForExistence(timeout: 6), "Told once"); app.activate()
+        tab("My co-ops"); press("Sign out"); see("Join your conservation community")
+        try signIn(); tab("Home"); see("What’s new"); XCTAssertEqual(reveal(app.switches["Tell me what’s new"].firstMatch).value as? String, "0", "It goes with the sign-in")
+    }
+    /// The picture of the co-op's progress, and the sides the corridor runs on past, each leading to an invitation.
+    func testZShareProgressAndAskNextDoor() throws {
+        try signIn(); tab("Home"); see("What’s new"); press("Share our progress"); see("Share this picture", timeout: 30); picture("185-progress")
+        press("Share this picture"); Thread.sleep(forTimeInterval: 3); picture("186-share"); app.terminate(); app.launch()
+        tab("Map"); if app.buttons["Show the map"].waitForExistence(timeout: 5) { press("Show the map") }
+        see("Draw my land"); app.buttons["On the map"].tap(); see("Lower woodlot"); app.buttons.matching(NSPredicate(format: "label CONTAINS 'Lower woodlot'")).firstMatch.tap()
+        see("past the north, east and west sides of your land"); Thread.sleep(forTimeInterval: 3); picture("187-sides")
+        press("Invite that neighbor"); see("Bring in a neighbor"); XCTAssertFalse(text("north side").exists); picture("188-ask")
+    }
 }

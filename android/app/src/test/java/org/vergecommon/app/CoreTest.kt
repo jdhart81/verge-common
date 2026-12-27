@@ -536,7 +536,7 @@ class CoreTest {
         val home = Service("https://vergecommon.com"); val id = "0f9c9a52-0f7e-4c55-8a64-2d6b1c9f0a11"
         assertEquals(AppLink.Short("mad-river"), AppLink.read("https://vergecommon.com/v/mad-river", home)); assertEquals(AppLink.Short("mad-river"), AppLink.read("https://vergecommon.com/v/mad-river/", home))
         assertEquals(AppLink.Coop(id), AppLink.read("https://vergecommon.com/network/?coop=$id", home))
-        for (other in listOf("https://vergecommon.com/join/?i=secret", "https://vergecommon.com/account", "https://vergecommon.com/v/a--b", "https://vergecommon.com/v/x/y", "https://vergecommon.com/network/", "https://vergecommon.com/network/?coop=a%2Fb",
+        for (other in listOf("https://vergecommon.com/join/?i=secret", "https://vergecommon.com/account", "https://vergecommon.com/v/a--b", "https://vergecommon.com/v/x/y", "https://vergecommon.com/network/", "https://vergecommon.com/network/?coop=a%20b",
             "http://vergecommon.com/v/mad-river", "https://vergecommon.com.evil.example/v/mad-river", "https://vergecommon.com:444/v/mad-river", "https://vergecommon.com@evil.example/v/mad-river", "not a link")) assertEquals(other, null, AppLink.read(other, home))
     }
     @Test fun eachPieceOfNewsIsToldOnce() {
