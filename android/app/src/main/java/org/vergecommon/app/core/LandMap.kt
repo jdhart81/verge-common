@@ -9,7 +9,6 @@ import kotlin.math.floor
 import kotlin.math.hypot
 import kotlin.math.max
 import kotlin.math.min
-import kotlin.math.round
 import kotlin.math.sin
 import kotlinx.serialization.KSerializer
 import kotlinx.serialization.Serializable
@@ -28,18 +27,21 @@ import kotlinx.serialization.json.JsonPrimitive
  */
 @Serializable class LandMapContent(
     val streetStyle: String, val photoTiles: String, val photoCredit: String, val photoZoom: Int, val colors: Colors,
-    val drawZoom: Double, val landZoom: Double, val walk: Walk, val words: Words,
+    val drawZoom: Double, val landZoom: Double, val walk: Walk, val offline: Offline, val words: Words,
 ) {
-    @Serializable class Colors(val mine: String, val record: String, val shown: String, val corridor: String, val line: String, val draft: String)
+    @Serializable class Colors(val mine: String, val record: String, val shown: String, val corridor: String, val line: String, val draft: String, val mark: String, val tree: String)
     @Serializable class Walk(val accuracyMetres: Double, val stepMetres: Double, val closeMetres: Double, val looseMetres: Double, val maxCorners: Int, val maxFixes: Int, val jumpMetresPerSecond: Double)
-    @Serializable class Words(val title: String, val providers: String, val location: String, val walkStart: String, val walkWeak: String, val walkNote: String, val draw: String, val zoom: String, val private: String, val empty: String, val corridor: String)
+    @Serializable class Words(val title: String, val providers: String, val location: String, val walkStart: String, val walkWeak: String, val walkNote: String, val draw: String, val zoom: String, val private: String, val empty: String, val corridor: String, val marks: String, val markWaiting: String, val markConflict: String, val offline: String, val offlineTooBig: String)
+    @Serializable class Offline(val streetMinZoom: Int, val streetMaxZoom: Int, val photoMinZoom: Int, val photoMaxZoom: Int, val maxTiles: Int, val maxBytes: Long, val maxAreas: Int)
     companion object { fun read(data: ByteArray) = vergeJson.decodeFromString<LandMapContent>(data.decodeToString()) }
 }
 
 /** Longitude and latitude, written as a pair. */
 @Serializable(LandPoint.Pair::class) data class LandPoint(val lon: Double, val lat: Double) {
     /** About 10 cm; no stray digits. */
-    fun rounded() = LandPoint(round(lon * 1e6) / 1e6, round(lat * 1e6) / 1e6)
+    fun rounded() = LandPoint(near(lon), near(lat))
+    /** Halves round away from zero, as on the website and the iPhone. */
+    private fun near(n: Double) = (if (n < 0) -1 else 1) * floor(abs(n) * 1e6 + 0.5) / 1e6
     fun metres(other: LandPoint) = hypot((other.lon - lon) * PER_DEGREE * cos((lat + other.lat) / 2 * PI / 180), (other.lat - lat) * PER_DEGREE)
     object Pair : KSerializer<LandPoint> {
         private val pair = DoubleArraySerializer()
@@ -97,6 +99,12 @@ class LandWalk(private val limits: LandMapContent.Walk, val path: List<Step> = e
             if (corners.size <= limits.maxCorners) return corners.map { it.rounded() }.distinct()
             loose *= 2
         }
+    }
+    /** The places along a walked line, never joined at its ends (walkedLine in lib/walk-land.mjs). */
+    val line: List<LandPoint> get() {
+        if (points.size < 2) return points.map { it.rounded() }
+        var loose = limits.looseMetres
+        while (true) { val kept = thinned(points, loose); if (kept.size <= limits.maxCorners) return kept.map { it.rounded() }; loose *= 2 }
     }
     private fun offLine(p: LandPoint, a: LandPoint, b: LandPoint): Double {
         val kx = LandPoint.PER_DEGREE * cos(a.lat * PI / 180); val ky = LandPoint.PER_DEGREE

@@ -433,7 +433,7 @@ class CoreTest {
     // --- The land map (docs/LAND_MAP.md). The answers come from the server's own tests. ---
 
     @Serializable private class WalkedOutline(val corners: List<LandPoint>, val problem: String, val squareMetres: Double? = null, val size: String? = null)
-    @Serializable private class Walked(val fixes: List<LandWalk.Fix>, val kept: Int, val metres: Double, val corners: List<LandPoint>, val outlines: List<WalkedOutline>)
+    @Serializable private class Walked(val fixes: List<LandWalk.Fix>, val kept: Int, val metres: Double, val corners: List<LandPoint>, val line: List<LandPoint>, val outlines: List<WalkedOutline>)
     private val landContent by lazy { LandMapContent.read(File(fixtures, "../../../content/land-map.json").readBytes()) }
     private val square = LandOutline(listOf(LandPoint(-72.8, 44.2), LandPoint(-72.79, 44.2), LandPoint(-72.79, 44.21), LandPoint(-72.8, 44.21)))
 
@@ -446,7 +446,7 @@ class CoreTest {
     @Test fun aWalkGivesTheWebsitesOutline() {
         val sample = vergeJson.decodeFromString<Walked>(File(fixtures, "land-walk.json").readText())
         val walk = sample.fixes.fold(LandWalk(landContent.walk)) { walk, fix -> walk.with(fix) }
-        assertEquals(sample.kept, walk.path.size); assertEquals(sample.metres, Math.round(walk.metres).toDouble(), 0.0); assertEquals(sample.corners, walk.corners)
+        assertEquals(sample.kept, walk.path.size); assertEquals(sample.metres, Math.round(walk.metres).toDouble(), 0.0); assertEquals(sample.corners, walk.corners); assertEquals(sample.line, LandWalk(landContent.walk, walk.path.take(60)).line)
         for (known in sample.outlines) {
             val outline = LandOutline(known.corners)
             assertEquals(mapOf("few" to LandOutline.Verdict.Few, "big" to LandOutline.Verdict.Big, "crossed" to LandOutline.Verdict.Crossed, "" to LandOutline.Verdict.Ready)[known.problem], outline.verdict)
@@ -469,5 +469,56 @@ class CoreTest {
         val body = vergeJson.parseToJsonElement(attempt.body().decodeToString()).jsonObject
         assertEquals("Back woods", body.getValue("name").jsonPrimitive.content); assertNull(body["coopId"]); assertEquals("false", body.getValue("outside").jsonPrimitive.content)
         assertEquals(5, body.getValue("geometry").jsonObject.getValue("coordinates").jsonArray[0].jsonArray.size)
+    }
+
+    // --- Marks made with no signal. The rules are the iPhone's (ios/CoreTests/FieldBookTests.swift). ---
+
+    @Serializable private class SharedArea(val box: List<Double>, val photo: Boolean, val tiles: Int, val allowed: Boolean)
+    @Serializable private class SharedMarks(val marks: List<FieldMark>, val results: List<MarkResults.One>, val areas: List<SharedArea>)
+    private val shared by lazy { vergeJson.decodeFromString<SharedMarks>(File(fixtures, "land-marks.json").readText()) }
+    private val tree = FieldMark(kind = FieldMark.Kind.Tree, points = listOf(LandPoint(-72.8, 44.2)), name = " Old maple ", trunkCm = 81.26, markedAt = 1)
+    private fun answer(id: String, version: Int) = listOf(MarkResults.One(id, "saved", version))
+
+    @Test fun readsTheServersMarksAndAreas() {
+        assertEquals("Old maple", shared.marks[0].title); assertTrue("81.3 cm" in shared.marks[0].about); assertTrue("feet" in shared.marks[1].about)
+        for (area in shared.areas) { val plan = OfflineArea(area.box[0], area.box[1], area.box[2], area.box[3], landContent.offline); assertEquals(area.tiles, plan.tiles); assertEquals(area.allowed, plan.allowed); assertEquals(area.photo, plan.photo) }
+    }
+    @Test fun aMarkIsCheckedBeforeItIsKept() {
+        val book = FieldBook("ana").saving(tree); assertEquals("Old maple", book.entries[0].mark.name); assertEquals(81.3, book.entries[0].mark.trunkCm!!, 0.0)
+        for (bad in listOf(tree.copy(points = emptyList()), tree.copy(trunkCm = -1.0), tree.copy(note = "x".repeat(1001)), tree.copy(kind = FieldMark.Kind.Line))) refuses<FieldBookException> { book.saving(bad) }
+    }
+    @Test fun anAnswerSettlesOnlyWhatWasSent() {
+        var book = FieldBook("ana").saving(tree); val sent = book.changes; val id = tree.id
+        book = book.saving(book.entries[0].mark.copy(note = "Changed while sending")).settled(sent, answer(id, 1))
+        assertEquals(FieldBook.State.Waiting, book.entries[0].state); assertEquals(1, book.entries[0].mark.version)
+        book = book.settled(book.changes, answer(id, 2)); assertEquals(0, book.unsent)
+        book = book.removing(id); assertTrue(book.shown.isEmpty()); assertEquals(1, book.unsent)
+        assertTrue(book.settled(book.changes, answer(id, 3)).entries.isEmpty())
+    }
+    @Test fun aRefreshKeepsWhatIsWaitingAndAConflictIsThePersonsChoice() {
+        val wall = shared.marks[1]
+        val book = FieldBook("ana").refreshed(shared.marks).saving(wall.copy(name = "My wall")).refreshed(shared.marks).let { it.settled(it.changes, shared.results) }
+        assertEquals(2, book.entries.size); assertEquals(1, book.conflicts.size); assertTrue(book.changes.isEmpty())
+        val other = book.usingOther(wall.id); assertEquals("Stone wall", other.entries.first { it.mark.id == wall.id }.mark.name); assertEquals(0, other.unsent)
+        val mine = book.keepingMine(wall.id).changes.single(); assertEquals(3, mine.mark.version); assertEquals("My wall", mine.mark.name)
+        val gone = FieldBook("ana").saving(tree.copy(id = shared.results[2].id)).let { it.settled(it.changes, shared.results) }.keepingMine(shared.results[2].id).changes.single()
+        assertNotEquals(shared.results[2].id, gone.mark.id); assertEquals(0, gone.mark.version)
+        val refused = FieldBook("ana").saving(tree.copy(id = shared.results[3].id)).let { it.settled(it.changes, shared.results) }
+        assertTrue(refused.changes.isEmpty()); assertNotNull(refused.entries[0].problem); assertEquals(1, refused.retryingProblems().changes.size)
+    }
+    @Test fun theFieldBookOpensForItsOwnAccountOnly() {
+        val directory = folder.newFolder(); val store = FieldBookFolder(directory)
+        val book = store.open("ana").saving(tree).refreshed(shared.marks).copy(session = "s", map = vergeJson.decodeFromString(File(fixtures, "land-map.json").readText())); store.save(book)
+        assertEquals(book, store.openSession("s")); assertNull(store.openSession("other")); assertTrue(store.open("ben").entries.isEmpty())
+        store.closeOthers("s"); assertNotNull("the signed-in book stays", store.openSession("s")); store.closeOthers(null); assertNull(store.openSession("s")); assertEquals(listOf(FieldBook.State.Waiting), store.open("ana").entries.map { it.state })
+        store.save(FieldBook("cy", "c").refreshed(shared.marks)); store.closeOthers("other"); assertEquals("nothing waiting leaves no file", 1, directory.listFiles()!!.size)
+        val file = directory.listFiles()!!.single(); file.writeText("damaged"); refuses<FieldBookException> { store.open("ana") }; assertEquals("damaged", file.readText())
+        refuses<FieldBookException> { FieldBookFolder(folder.newFolder()) { _, _ -> throw IOException("full") }.save(book) }
+    }
+    @Test fun whatAMarkSends() {
+        val book = FieldBook("ana").saving(tree); val client = SocialClient(service, TOKEN); assertArrayEquals(client.marksRequest(book.changes).body, client.marksRequest(book.changes).body)
+        val sent = vergeJson.parseToJsonElement(client.marksRequest(book.changes).body!!.decodeToString()).jsonObject.getValue("marks").jsonArray.single().jsonObject
+        assertEquals("tree", sent.getValue("kind").jsonPrimitive.content); assertEquals("0", sent.getValue("base").jsonPrimitive.content); assertNull(sent["removed"])
+        assertEquals(FieldBook.BATCH, (1..12).fold(book) { all, _ -> all.saving(tree.copy(id = java.util.UUID.randomUUID().toString())) }.changes.size)
     }
 }

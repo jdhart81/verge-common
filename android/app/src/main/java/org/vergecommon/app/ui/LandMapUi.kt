@@ -20,6 +20,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.core.content.ContextCompat
@@ -40,6 +41,8 @@ import org.maplibre.android.maps.MapLibreMap
 import org.maplibre.android.maps.MapView
 import org.maplibre.android.maps.Style
 import org.maplibre.android.style.expressions.Expression.color
+import org.maplibre.android.style.expressions.Expression.eq
+import org.maplibre.android.style.expressions.Expression.geometryType
 import org.maplibre.android.style.expressions.Expression.get
 import org.maplibre.android.style.expressions.Expression.literal
 import org.maplibre.android.style.expressions.Expression.match
@@ -95,6 +98,7 @@ import org.vergecommon.app.core.*
             if (first) { first = false; store.show(listOf(point)) }
         }
     }
+    LaunchedEffect(Unit) { stores.areas.open() }
     fun walk() { store.outline = LandOutline(); store.picked = null; store.walk = LandWalk(stores.landContent.walk); store.mode = Mode.Walk; begin(true) }
     var wanted by remember { mutableStateOf<(() -> Unit)?>(null) }
     val ask = rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { answers ->
@@ -105,6 +109,16 @@ import org.vergecommon.app.core.*
         store.message = null; store.notice = null
         if (ContextCompat.checkSelfPermission(context, Manifest.permission.ACCESS_FINE_LOCATION) == PackageManager.PERMISSION_GRANTED) next()
         else { wanted = next; ask.launch(arrayOf(Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION)) }
+    }
+    /** The phone's position as the next place, once it is good enough. The position stays on so the next press is quick. */
+    fun here() {
+        fun good(place: android.location.Location) = place.hasAccuracy() && place.accuracy <= stores.landContent.walk.accuracyMetres
+        fun use(place: android.location.Location) { val point = LandPoint(place.longitude, place.latitude); store.add(point); store.show(listOf(point)) }
+        val last = position.last
+        if (position.on && last != null && good(last) && System.currentTimeMillis() - last.time < 15_000) return use(last)
+        if (!position.on && !position.start()) { store.message = "Your phone’s position is switched off. Turn it on, or tap the place instead."; return }
+        store.message = stores.landContent.words.walkWeak
+        position.received = { place -> if (good(place) && store.mode == Mode.Tap) { position.received = null; store.message = null; use(place) } }
     }
     // LV2: leaving the map pauses a walk, and coming back goes on with it.
     val owner = LocalLifecycleOwner.current
@@ -122,44 +136,67 @@ import org.vergecommon.app.core.*
                 FilledTonalIconButton({ if (position.on && store.mode != Mode.Walk) position.stop() else if (!position.on) allowed { begin(false) } }, Modifier.size(48.dp)) {
                     Icon(Icons.Default.LocationOn, if (position.on) "Stop showing my position" else "Show my position", tint = if (position.on) MaterialTheme.colorScheme.primary else LocalContentColor.current)
                 }
-                if (store.answer?.land?.isNotEmpty() == true) FilledTonalIconButton({ stores.navigator.open(LandListScreen()) }, Modifier.size(48.dp), enabled = store.mode == Mode.Look) { Icon(Icons.AutoMirrored.Filled.List, "Land on the map") }
+                if (store.answer?.land?.isNotEmpty() == true || store.book?.shown?.isNotEmpty() == true || stores.areas.list.isNotEmpty()) FilledTonalIconButton({ stores.navigator.open(LandListScreen()) }, Modifier.size(48.dp), enabled = store.mode == Mode.Look) { Icon(Icons.AutoMirrored.Filled.List, "On the map") }
                 FilledTonalButton({ store.photo = !store.photo }, Modifier.heightIn(min = 48.dp)) { Text(if (store.photo) "Street map" else "Aerial photo") }
             }
         }
-        Surface(Modifier.fillMaxWidth(), color = MaterialTheme.colorScheme.surfaceContainerLow) { Column(Modifier.padding(16.dp), Arrangement.spacedBy(8.dp)) { Panel(stores.landContent, ::walk, ::allowed) } }
+        Surface(Modifier.fillMaxWidth(), color = MaterialTheme.colorScheme.surfaceContainerLow) { Column(Modifier.padding(16.dp), Arrangement.spacedBy(8.dp)) { Panel(stores.landContent, ::walk, ::allowed, ::here) } }
     }
 }
 
 @OptIn(ExperimentalLayoutApi::class)
-@Composable private fun Panel(content: LandMapContent, walk: () -> Unit, allowed: (() -> Unit) -> Unit) {
+@Composable private fun Panel(content: LandMapContent, walk: () -> Unit, allowed: (() -> Unit) -> Unit, here: () -> Unit) {
     val stores = LocalStores.current
     val store = stores.land
     val position = stores.position
     @Composable fun row(buttons: @Composable () -> Unit) = FlowRow(horizontalArrangement = Arrangement.spacedBy(10.dp), itemVerticalAlignment = Alignment.CenterVertically) { buttons() }
     @Composable fun main(text: String, enabled: Boolean = true, onClick: () -> Unit) = Button(onClick, Modifier.heightIn(min = 48.dp), enabled) { Text(text) }
     @Composable fun other(text: String, enabled: Boolean = true, onClick: () -> Unit) = OutlinedButton(onClick, Modifier.heightIn(min = 48.dp), enabled) { Text(text) }
-    store.message?.let { Problem(it); if (store.answer == null) other("Try again", !store.loading) { stores.launch { store.refresh() } } }
+    store.message?.let { if (it == LandMapStore.LAST_VISIT) Note(it) else Problem(it); if (store.answer == null) other("Try again", !store.loading) { stores.launch { store.refresh() } } }
     when (store.mode) {
         Mode.Look -> {
             store.notice?.let { Notice(it) }
             val picked = store.answer?.land?.firstOrNull { it.id == store.picked }
             if (picked != null) { Name(picked.title); Body(picked.about) } else if (store.answer?.land?.isEmpty() == true) Body(content.words.empty)
             store.answer?.hiddenWords?.let { Note(it) }
-            if (store.answer != null) row {
+            store.book?.shown?.firstOrNull { it.mark.id == store.picked }?.let { entry ->
+                Name(entry.mark.title); Body(entry.mark.about); if (entry.mark.note.isNotEmpty()) Note(entry.mark.note)
+                row { other("Change") { store.start(entry.mark.kind, entry.mark) }; other("Remove") { store.remove(entry.mark.id); stores.launch { store.send() } }; other("Done") { store.picked = null; store.notice = null } }
+            }
+            Unsent(content)
+            // While a mark is open its own buttons are enough, and the map keeps its room.
+            if (store.answer != null && store.book?.shown?.any { it.mark.id == store.picked } != true) row {
                 main("Draw my land") { store.message = null; store.notice = null; store.picked = null; store.mode = Mode.Tap }
                 other("Walk the edge") { allowed(walk) }
-            } else if (store.loading) Working("Loading your land…")
+                Box {
+                    var open by remember { mutableStateOf(false) }
+                    other("Mark…") { open = true }
+                    DropdownMenu(open, { open = false }) { FieldMark.Kind.entries.forEach { kind -> DropdownMenuItem({ Text(kind.label) }, { open = false; store.start(kind) }) } }
+                }
+                other("Save this area") {
+                    val land = store.answer?.land.orEmpty().let { all -> all.firstOrNull { it.id == store.picked } ?: all.firstOrNull { it.who == "mine" } }
+                    stores.areas.save(store.view, land?.let { "Around ${it.title}" } ?: "Map area", stores.service.page("land-map/photo.json"))
+                }
+            } else if (store.answer == null && store.loading) Working("Loading your land…")
+            stores.areas.list.firstOrNull { !it.done }?.let { area -> Note("Saving the map for no signal, ${(area.share * 100).toInt()}%"); LinearProgressIndicator({ area.share }, Modifier.fillMaxWidth()) }
+            stores.areas.message?.let { Note(it) }
         }
         Mode.Tap -> {
             val outline = store.outline
-            Notice(if (outline.chosen != null) "Tap its new place, or remove it." else if (store.zoom < content.drawZoom && outline.corners.isEmpty()) content.words.zoom else outline.words)
+            Notice(store.drawingWords)
+            if (store.marking != null) row {
+                other("Use my position") { allowed(here) }
+                if (store.marking?.single == false && outline.corners.isEmpty()) other("Walk it instead") { allowed(walk) }
+            }
             row {
-                if (outline.chosen != null) other("Remove corner") { store.outline = outline.removeChosen() }
+                if (outline.chosen != null && store.marking?.single != true) other("Remove corner") { store.outline = outline.removeChosen() }
                 else {
-                    main("Use this outline", outline.verdict == LandOutline.Verdict.Ready) { stores.navigator.open(LandFormScreen(outline, store.answer?.coops.orEmpty().filter { it.canAdd })) }
-                    other("Undo", outline.corners.isNotEmpty()) { store.outline = outline.undo() }
+                    val kind = store.marking
+                    if (kind != null) main("Next", store.ready) { stores.navigator.open(MarkFormScreen((store.editing ?: FieldMark(kind = kind, points = emptyList())).copy(points = outline.corners), store.editing == null)) }
+                    else main("Use this outline", store.ready) { stores.navigator.open(LandFormScreen(outline, store.answer?.coops.orEmpty().filter { it.canAdd })) }
+                    if (kind?.single != true) other("Undo", outline.corners.isNotEmpty()) { store.outline = outline.undo() }
                 }
-                other("Cancel") { store.stopDrawing() }
+                other("Cancel") { position.stop(); store.stopDrawing() }
             }
         }
         Mode.Walk -> {
@@ -168,7 +205,8 @@ import org.vergecommon.app.core.*
             store.walk?.takeIf { it.path.size > 1 }?.let { Name("${it.metres.roundToInt()} m walked") }
             Note(content.words.walkNote)
             row {
-                main("I’m back at the start", (store.walk?.path?.size ?: 0) >= 3) { position.stop(); store.finishWalk() }
+                val line = store.marking == FieldMark.Kind.Line
+                main(if (line) "I’m at the end" else "I’m back at the start", (store.walk?.path?.size ?: 0) >= (if (line) 2 else 3)) { position.stop(); store.finishWalk() }
                 other("Cancel") { position.stop(); store.stopDrawing() }
             }
         }
@@ -176,15 +214,92 @@ import org.vergecommon.app.core.*
     if (position.on) Note(content.words.location)
 }
 
-class LandListScreen : Screen("Land on the map") { override val isPrivate get() = true }
+/** Marks not yet on the server, and copies to choose between. */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable private fun Unsent(content: LandMapContent) {
+    val stores = LocalStores.current
+    val store = stores.land
+    val book = store.book ?: return
+    fun words(mark: FieldMark?) = if (mark == null) "removed" else if (mark.note.isEmpty()) mark.title else "${mark.title}, ${mark.note}"
+    book.conflicts.firstOrNull()?.let { entry ->
+        Notice(content.words.markConflict)
+        Note("Yours: ${words(entry.mark.takeIf { entry.state != FieldBook.State.Removing })}"); Note("The other: ${words(entry.other)}")
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            OutlinedButton({ store.change { it.keepingMine(entry.mark.id) }; stores.launch { store.send() } }) { Text("Keep mine") }
+            OutlinedButton({ store.change { it.usingOther(entry.mark.id) } }) { Text("Use the other") }
+        }
+    }
+    val waiting = book.waiting.size
+    if (store.sending) Working("Sending your marks…")
+    else if (waiting > 0) OutlinedButton({
+        store.change { it.retryingProblems() }
+        stores.launch { store.send(); if (store.book?.changes?.isNotEmpty() == true) store.message = "No answer. Your marks are safe on this phone. Try again when you have signal." }
+    }, Modifier.heightIn(min = 48.dp)) { Text(if (waiting == 1) "Send 1 change" else "Send $waiting changes") }
+}
+
+class LandListScreen : Screen("On the map") { override val isPrivate get() = true }
 @Composable fun LandList() {
     val stores = LocalStores.current
     val answer = stores.land.answer
+    val entries = stores.land.book?.shown.orEmpty()
+    var removing by remember { mutableStateOf<String?>(null) }
     Page {
         items(answer?.land.orEmpty(), { it.id }) { land ->
             Block { Name(land.title); Body(land.about); Action("Show ${land.title} on the map") { stores.land.picked = land.id; stores.land.notice = null; stores.land.show(land.ring); stores.navigator.back() } }
         }
         answer?.hiddenWords?.let { words -> item { Note(words) } }
+        if (entries.isNotEmpty()) item { Column { Text("Your marks", Modifier.padding(top = 8.dp), style = MaterialTheme.typography.titleLarge); Note(stores.landContent.words.marks) } }
+        items(entries, { "mark-${it.mark.id}" }) { entry ->
+            Block {
+                Name(entry.mark.title); Body(entry.mark.about); if (entry.mark.note.isNotEmpty()) Note(entry.mark.note)
+                if (entry.problem != null) Problem(entry.problem) else if (entry.state == FieldBook.State.Waiting) Note("On this phone only")
+                Action("Show ${entry.mark.title} on the map") { stores.land.picked = entry.mark.id; stores.land.notice = null; stores.land.show(entry.mark.points); stores.navigator.back() }
+                Quiet("Change ${entry.mark.title}") { stores.navigator.back(); stores.land.start(entry.mark.kind, entry.mark) }
+                Danger("Remove ${entry.mark.title}") { removing = entry.mark.id }
+            }
+        }
+        if (stores.areas.list.isNotEmpty()) item { Text("Maps saved for no signal", Modifier.padding(top = 8.dp), style = MaterialTheme.typography.titleLarge) }
+        items(stores.areas.list, { "area-${it.id}" }) { area ->
+            Block {
+                Name(area.name)
+                Note(if (area.done) "Ready with no signal · ${android.text.format.Formatter.formatShortFileSize(LocalContext.current, area.bytes)} · ${day(area.at.toDouble())}" else "Saving, ${(area.share * 100).toInt()}%")
+                Danger("Delete the saved map") { stores.areas.remove(area.id) }
+            }
+        }
+    }
+    removing?.let { id -> Confirm("Remove this mark?", "This can’t be undone.", "Remove mark", { removing = null }) { stores.land.remove(id); stores.launch { stores.land.send() } } }
+}
+
+/** About one mark. Saving puts it on this phone first (FB1), then sends it when there is signal. */
+class MarkFormScreen(val mark: FieldMark, isNew: Boolean) : Screen(if (isNew) "About this mark" else "Change this mark") {
+    var name by mutableStateOf(mark.name)
+    var species by mutableStateOf(mark.species)
+    var trunk by mutableStateOf(mark.trunkCm?.let { "%.1f".format(java.util.Locale.US, it).removeSuffix(".0") }.orEmpty())
+    var note by mutableStateOf(mark.note)
+    var message by mutableStateOf<String?>(null)
+    override val isPrivate get() = true
+}
+@Composable fun MarkForm(screen: MarkFormScreen) {
+    val stores = LocalStores.current
+    Page {
+        section {
+            screen.message?.let { Problem(it) }
+            Field(screen.name, { screen.name = it }, "Name (optional)", maximum = 100)
+            if (screen.mark.kind == FieldMark.Kind.Tree) {
+                Field(screen.species, { screen.species = it }, "Kind of tree (optional)", maximum = 80)
+                Field(screen.trunk, { screen.trunk = it }, "Trunk width in cm, at chest height (optional)", keyboard = KeyboardType.Decimal)
+            }
+            Field(screen.note, { screen.note = it }, "Note (optional)", lines = 3, maximum = 1000)
+            Note(stores.landContent.words.marks)
+            Primary("Save my mark") {
+                try {
+                    val text = screen.trunk.trim().replace(',', '.')
+                    val width = if (text.isEmpty()) null else text.toDoubleOrNull() ?: throw FieldBookException("Write the trunk’s width as a number, such as 81.")
+                    stores.land.save(screen.mark.copy(name = screen.name, species = screen.species, trunkCm = width, note = screen.note))
+                    stores.position.stop(); stores.navigator.close(screen); stores.launch { stores.land.send() }
+                } catch (error: VergeException) { screen.message = error.message }
+            }
+        }
     }
 }
 
@@ -259,8 +374,8 @@ class LandFormScreen(val outline: LandOutline, val coops: List<LandMapAnswer.Coo
     }
     AndroidView({ view }, modifier.testTag("land-map"))
     // Read here, so any change draws again.
-    val answer = store.answer; val outline = store.outline; val walk = store.walk; val mode = store.mode; val photo = store.photo; val target = store.target; val loaded = drawing.style
-    LaunchedEffect(answer, outline, walk, mode, photo, here, loaded) { drawing.draw(here) }
+    val answer = store.answer; val outline = store.outline; val walk = store.walk; val mode = store.mode; val photo = store.photo; val target = store.target; val loaded = drawing.style; val book = store.book; val editing = store.editing
+    LaunchedEffect(book, editing, answer, outline, walk, mode, photo, here, loaded) { drawing.draw(here) }
     LaunchedEffect(target, drawing.map) { drawing.move(target) }
 }
 
@@ -276,13 +391,16 @@ private class LandDrawing(private val content: LandMapContent, private val store
         map.uiSettings.apply { isLogoEnabled = false; attributionGravity = android.view.Gravity.TOP or android.view.Gravity.START; setAttributionMargins(24, 24, 0, 0) }
         // The phone's part of the world, from its time zone alone.
         map.cameraPosition = CameraPosition.Builder().target(LatLng(38.0, TimeZone.getDefault().rawOffset / 240_000.0)).zoom(2.5).build()
-        map.addOnCameraIdleListener { store.zoom = map.cameraPosition.zoom }
+        map.addOnCameraIdleListener {
+            store.zoom = map.cameraPosition.zoom
+            store.view = map.projection.visibleRegion.latLngBounds.let { OfflineArea(it.longitudeWest, it.latitudeSouth, it.longitudeEast, it.latitudeNorth, content.offline) }
+        }
         map.addOnMapClickListener { tapped(map, it); true }
         map.setStyle(Style.Builder().fromUri(content.streetStyle)) { if (!gone) { layers(it); style = it } }
         this.map = map
     }
     private fun layers(style: Style) {
-        listOf("land", "corridor", "draft", "corners", "me").forEach { style.addSource(GeoJsonSource(it)) }
+        listOf("land", "corridor", "mark-areas", "mark-lines", "mark-dots", "draft", "corners", "me").forEach { style.addSource(GeoJsonSource(it)) }
         val c = content.colors
         val who = match(get("who"), color(c.shown.toColorInt()), stop("mine", color(c.mine.toColorInt())), stop("record", color(c.record.toColorInt())))
         val round = lineJoin(Property.LINE_JOIN_ROUND)
@@ -291,7 +409,12 @@ private class LandDrawing(private val content: LandMapContent, private val store
         style.addLayer(LineLayer("land-halo", "land").withProperties(lineColor(c.line), lineWidth(5f), round))
         style.addLayer(LineLayer("land-line", "land").withProperties(lineColor(who), lineWidth(2.5f), round))
         style.addLayer(SymbolLayer("land-name", "land").withProperties(textField(get("name")), textFont(arrayOf("Noto Sans Regular")), textSize(14f), textColor("#142d24"), textHaloColor("#ffffff"), textHaloWidth(2f)).apply { minZoom = 12f })
-        style.addLayer(FillLayer("draft-fill", "draft").withProperties(fillColor(c.draft), fillOpacity(0.15f)))
+        style.addLayer(FillLayer("mark-fill", "mark-areas").withProperties(fillColor(c.mark), fillOpacity(0.25f)))
+        style.addLayer(LineLayer("mark-halo", "mark-lines").withProperties(lineColor(c.line), lineWidth(5f), round))
+        style.addLayer(LineLayer("mark-line", "mark-lines").withProperties(lineColor(c.mark), lineWidth(3f), round))
+        style.addLayer(CircleLayer("mark-dot", "mark-dots").withProperties(circleColor(match(get("kind"), color(c.mark.toColorInt()), stop("tree", color(c.tree.toColorInt())))), circleRadius(7f), circleStrokeColor(c.line), circleStrokeWidth(3f)))
+        for ((id, from) in listOf("mark-name" to "mark-areas", "mark-dot-name" to "mark-dots")) style.addLayer(SymbolLayer(id, from).withProperties(textField(get("name")), textFont(arrayOf("Noto Sans Regular")), textSize(14f), textColor("#142d24"), textHaloColor("#ffffff"), textHaloWidth(2f)).apply { if (from == "mark-dots") setProperties(textAnchor(Property.TEXT_ANCHOR_TOP), textOffset(arrayOf(0f, 0.7f))); minZoom = 14f })
+        style.addLayer(FillLayer("draft-fill", "draft").withFilter(eq(geometryType(), "Polygon")).withProperties(fillColor(c.draft), fillOpacity(0.15f)))
         style.addLayer(LineLayer("draft-halo", "draft").withProperties(lineColor(c.line), lineWidth(6f), round))
         style.addLayer(LineLayer("draft-line", "draft").withProperties(lineColor(c.draft), lineWidth(3f), round))
         style.addLayer(CircleLayer("corner", "corners").withProperties(circleColor(match(get("chosen"), color(android.graphics.Color.WHITE), stop("yes", color(c.draft.toColorInt())))), circleRadius(8f), circleStrokeColor(c.draft), circleStrokeWidth(3f)))
@@ -302,9 +425,15 @@ private class LandDrawing(private val content: LandMapContent, private val store
         fun set(id: String, features: List<Feature>) { (style.getSource(id) as? GeoJsonSource)?.setGeoJson(FeatureCollection.fromFeatures(features)) }
         set("land", store.answer?.land.orEmpty().filter { it.ring.size > 3 }.map { land -> Feature.fromGeometry(Polygon.fromLngLats(listOf(land.ring.map(::at)))).apply { addStringProperty("id", land.id); addStringProperty("who", land.who); addStringProperty("name", land.name) } })
         set("corridor", store.answer?.corridor.orEmpty().filter { it.rings.isNotEmpty() }.map { Feature.fromGeometry(Polygon.fromLngLats(it.rings.map { ring -> ring.map(::at) })) })
+        val marks = store.book?.shown.orEmpty().map { it.mark }.filter { it.id != store.editing?.id }
+        fun around(mark: FieldMark) = if (mark.kind == FieldMark.Kind.Area) mark.points + mark.points.first() else mark.points
+        fun Feature.about(mark: FieldMark) = apply { addStringProperty("id", mark.id); addStringProperty("kind", mark.kind.wire); addStringProperty("name", mark.title) }
+        set("mark-areas", marks.filter { it.kind == FieldMark.Kind.Area }.map { Feature.fromGeometry(Polygon.fromLngLats(listOf(around(it).map(::at)))).about(it) })
+        set("mark-lines", marks.filter { !it.kind.single }.map { Feature.fromGeometry(LineString.fromLngLats(around(it).map(::at))).about(it) })
+        set("mark-dots", marks.filter { it.kind.single }.map { Feature.fromGeometry(at(it.points[0])).about(it) })
         val corners = store.outline.corners; val line = store.walk?.points ?: corners
         set("draft", when {
-            store.mode == Mode.Tap && corners.size > 2 -> listOf(Feature.fromGeometry(Polygon.fromLngLats(listOf(store.outline.ring.map(::at)))))
+            store.mode == Mode.Tap && corners.size > 2 && store.marking != FieldMark.Kind.Line -> listOf(Feature.fromGeometry(Polygon.fromLngLats(listOf(store.outline.ring.map(::at)))))
             line.size > 1 -> listOf(Feature.fromGeometry(LineString.fromLngLats(line.map(::at))))
             else -> emptyList()
         })
@@ -330,8 +459,13 @@ private class LandDrawing(private val content: LandMapContent, private val store
         val spot = map.projection.toScreenLocation(where)
         when (store.mode) {
             Mode.Walk -> Unit
-            Mode.Look -> { store.notice = null; store.picked = map.queryRenderedFeatures(spot, "land-fill").firstOrNull()?.getStringProperty("id") }
-            Mode.Tap -> {
+            Mode.Look -> { store.notice = null; 
+                // A mark is small, so a tap near one counts; marks come before the land under them.
+                val reach = 14 * android.content.res.Resources.getSystem().displayMetrics.density
+                val near = map.queryRenderedFeatures(android.graphics.RectF(spot.x - reach, spot.y - reach, spot.x + reach, spot.y + reach), "mark-dot", "mark-line").firstOrNull()
+                store.picked = (near ?: map.queryRenderedFeatures(spot, "mark-fill").firstOrNull() ?: map.queryRenderedFeatures(spot, "land-fill").firstOrNull())?.getStringProperty("id")
+            }
+            Mode.Tap -> if (store.marking?.single == true) { if (map.cameraPosition.zoom >= content.drawZoom) store.add(LandPoint(where.longitude, where.latitude)) } else {
                 val outline = store.outline
                 fun away(p: LandPoint): Double { val s: PointF = map.projection.toScreenLocation(place(p)); return hypot((s.x - spot.x).toDouble(), (s.y - spot.y).toDouble()) }
                 val near = outline.corners.indices.minByOrNull { away(outline.corners[it]) }

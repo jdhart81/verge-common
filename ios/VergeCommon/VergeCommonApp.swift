@@ -46,7 +46,8 @@ struct DraftDocument: FileDocument {
     @StateObject private var receipts = SafetyReceiptStore()
     @StateObject private var photos = PostPhotos()
     @StateObject private var place = AppPlace()
-    var body: some Scene { WindowGroup { JournalHome().environmentObject(store).environmentObject(account).environmentObject(safety).environmentObject(receipts).environmentObject(evidence).environmentObject(replies).environmentObject(photos).environmentObject(place).tint(.verge).onAppear { if account.connected { place.tab = .home } }.onChange(of: account.sessionID) { _, _ in replies.lock(); photos.clear() } } }
+    @StateObject private var areas = SavedAreas()
+    var body: some Scene { WindowGroup { JournalHome().environmentObject(store).environmentObject(account).environmentObject(safety).environmentObject(receipts).environmentObject(evidence).environmentObject(replies).environmentObject(photos).environmentObject(place).environmentObject(areas).tint(.verge).onAppear { if account.connected { place.tab = .home } }.onChange(of: account.sessionID) { _, _ in replies.lock(); photos.clear(); FieldBookFolder.onThisPhone?.closeOthers(than: account.bookSession); areas.removeAll() } } }
 }
 struct JournalHome: View {
     @EnvironmentObject var store: JournalStore
