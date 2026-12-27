@@ -348,10 +348,7 @@ struct LandMapTab: View {
         }
         else if model.answer?.land.isEmpty == true { Text(content.words.empty) }
         if let terrain = model.terrain, model.picked == model.ground { groundWords(terrain) }
-        else if let land = model.answer?.land.first(where: { $0.id == model.picked }), let sides = land.sides, !sides.isEmpty {
-            Text(sides).font(.footnote)
-            Button("Invite that neighbor") { Task { await invite(land) } }.buttonStyle(.bordered)
-        }
+        else if let sides = askNext?.sides { Text(sides).font(.footnote) }
         if let hidden = model.answer?.hiddenWords { Text(hidden).font(.footnote).foregroundStyle(.secondary) }
         let open = model.picked.flatMap { id in model.book?.shown.first { $0.id == id } }
         if let open { picked(open) }
@@ -366,10 +363,17 @@ struct LandMapTab: View {
                 Menu("Mark…") { ForEach(FieldMark.Kind.allCases) { kind in Button(kind.label) { model.start(kind) } } }.menuStyle(.button).buttonStyle(.bordered)
                 Button("Save this area") { saveArea(content) }.buttonStyle(.bordered)
             }
-            groundButton
+            HStack {
+                groundButton
+                if let land = askNext { Button("Invite that neighbor") { Task { await invite(land) } }.buttonStyle(.bordered) }
+            }
             if let area = areas.list.first(where: { !$0.done }) { ProgressView(value: area.share) { Text("Saving the map for no signal").font(.footnote) } }
             if let words = areas.message { Text(words).font(.footnote) }
         } else if model.answer == nil, model.loading { ProgressView("Loading your land…") }
+    }
+    /// The picked land, while its corridor sides are on the screen (MP7).
+    private var askNext: LandMapAnswer.Land? {
+        model.terrain != nil && model.picked == model.ground ? nil : model.answer?.land.first { $0.id == model.picked && $0.sides?.isEmpty == false }
     }
     /// GP3: the words name the co-op and nothing about whose land is next.
     private func invite(_ land: LandMapAnswer.Land) async {
