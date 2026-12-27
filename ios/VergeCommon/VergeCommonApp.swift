@@ -47,7 +47,24 @@ struct DraftDocument: FileDocument {
     @StateObject private var photos = PostPhotos()
     @StateObject private var place = AppPlace()
     @StateObject private var areas = SavedAreas()
-    var body: some Scene { WindowGroup { JournalHome().environmentObject(store).environmentObject(account).environmentObject(safety).environmentObject(receipts).environmentObject(evidence).environmentObject(replies).environmentObject(photos).environmentObject(place).environmentObject(areas).tint(.verge).onAppear { if account.connected { place.tab = .home } }.onChange(of: account.sessionID) { _, _ in replies.lock(); photos.clear(); FieldBookFolder.onThisPhone?.closeOthers(than: account.bookSession); areas.removeAll() } } }
+    @StateObject private var news = NewsWatch()
+    @Environment(\.scenePhase) private var phase
+    var body: some Scene {
+        WindowGroup {
+            JournalHome().environmentObject(store).environmentObject(account).environmentObject(safety).environmentObject(receipts).environmentObject(evidence).environmentObject(replies).environmentObject(photos).environmentObject(place).environmentObject(areas).environmentObject(news).tint(.verge)
+                .onAppear { news.start(account, place); if account.connected { place.tab = .home } }
+                .onChange(of: account.sessionID) { _, _ in replies.lock(); photos.clear(); news.settle(account); if case .post = place.opening { place.opening = nil }; FieldBookFolder.onThisPhone?.closeOthers(than: account.bookSession); areas.removeAll() }
+                .onOpenURL { url in if let link = AppLink(url) { place.opening = .link(link) } else { UIApplication.shared.open(url) } }
+                .onChange(of: phase) { _, phase in
+                    guard phase == .background else { return }
+                    news.schedule()
+                    #if DEBUG
+                    if ProcessInfo.processInfo.environment["VERGE_NEWS_ON_LEAVE"] == "1" { Task { await news.check(account) } }
+                    #endif
+                }
+        }
+        .backgroundTask(.appRefresh(NewsWatch.task)) { await news.schedule(); await news.check(account) }
+    }
 }
 struct JournalHome: View {
     @EnvironmentObject var store: JournalStore
@@ -109,6 +126,16 @@ struct JournalHome: View {
                 }
         .alert("Journal", isPresented: Binding(get: { store.error != nil && !place.supporting }, set: { if !$0 { store.error = nil } })) { Button("OK") { store.error = nil } } message: { Text(store.error ?? "") }
         .sheet(isPresented: $place.supporting) { SupportView() }
+        .sheet(item: $place.opening) { opening in
+            NavigationStack {
+                Group {
+                    switch opening {
+                    case .link(let link): LinkedCoop(link: link)
+                    case .post(let coop, let post): HomeDiscussion(opening: HomeOpening(coopID: coop, postID: post))
+                    }
+                }.toolbar { ToolbarItem(placement: .confirmationAction) { Button("Done") { place.opening = nil } } }
+            }
+        }
     }
     static var today: String { FieldDraft.today() }
 }
@@ -154,7 +181,7 @@ struct SupportView: View {
                 }
                 Section("Your records") {
                     Text("Drafts stay in this app’s storage until you export or delete them. Your device backup settings may include this storage. Removing the app may remove its drafts. Exported copies are controlled by the destination you choose.")
-                    Text("The map uses your position only while you ask it to; the position itself is never sent or kept. There are no analytics or advertising identifiers. Posts, replies, reports, photos, files and observations are sent only when you confirm them. Nothing uploads in the background.")
+                    Text("The map uses your position only while you ask it to, and keeps it only as a mark you save. There are no analytics or advertising identifiers. Posts, replies, reports, photos, files and observations are sent only when you confirm them. Nothing uploads in the background.")
                     Link("Privacy and your records", destination: CommunityService.page("privacy/"))
                     Link("Support and safety", destination: CommunityService.page("support/"))
                     Button("Report a concern to the project operator") { reporting = true }
