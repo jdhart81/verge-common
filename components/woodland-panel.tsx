@@ -14,7 +14,7 @@ import {
   WoodlandContextParcels,
   type ContextRecord,
 } from '@/components/woodland-context-parcels';
-import { lazy, Suspense, useId, useMemo, useRef, useState } from 'react';
+import { lazy, Suspense, useEffect, useId, useMemo, useRef, useState } from 'react';
 import { offeredLinks } from '@/lib/offered-links.mjs';
 import { BACKUP_LIMITS } from '@/lib/loop-links.mjs';
 import {
@@ -25,6 +25,7 @@ import {
   type ReserveReading,
   WoodlandReserveRecord,
 } from '@/components/woodland-reserve-record';
+import { useWaitingFile } from '@/hooks/use-waiting-file';
 import { Button } from '@/components/ui/button';
 import {
   WoodlandProgress,
@@ -348,6 +349,11 @@ export function WoodlandPanel({
     n: number;
   } | null>(null);
   const tools = useRef<HTMLDetailsElement>(null);
+  // A map that arrived from another tool is used in the map tools, so they open for it.
+  const waiting = useWaitingFile();
+  useEffect(() => {
+    if (waiting && tools.current) tools.current.open = true;
+  }, [waiting, projectId]);
   // JN2: the joins last read in this project, drawn on its maps
   const [joinsShown, setJoinsShown] = useState<{
     projectId: string;

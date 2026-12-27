@@ -4,6 +4,7 @@ import {
   accountRoutes,
   documentBranch,
 } from '@/components/information-page';
+import { FileArrival } from '@/components/file-arrival';
 import { projectSupport } from '@/lib/project-support';
 import { woodlandEnabled } from '@/lib/woodland-config.mjs';
 import { DFM_SITE_URL } from '@/lib/dfm-site.mjs';
@@ -27,6 +28,7 @@ export default function WoodlandPage() {
       title="Old growth along the streams. Working woods around it."
       intro="Map the corridor where the crown trees are never cut, so it can grow back into old growth, and plan every harvest in the woods around it so the corridor stays whole."
     >
+      <FileArrival />
       <aside className="notice" data-woodland-open={open ? 'yes' : 'no'}>
         {open
           ? 'Woodland projects are open on this service as part of the public beta. Start with one woodlot and nonsensitive records while your group checks its corridor layers.'

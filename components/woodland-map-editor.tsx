@@ -19,6 +19,8 @@ import {
 } from '@/lib/public-elevation.mjs';
 import { rerouteAround, rerouteWords } from '@/lib/corridor-reroute.mjs';
 import { lazy, Suspense, useId, useState } from 'react';
+import { useWaitingFile } from '@/hooks/use-waiting-file';
+import { dropWaiting } from '@/lib/waiting-file.mjs';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import {
@@ -221,6 +223,7 @@ export function WoodlandMapEditor({
   );
   // What the last upload left out (WS12), so nothing in a package is dropped silently.
   const [uploadNotes, setUploadNotes] = useState<string[]>([]);
+  const waiting = useWaitingFile();
   const setPreview = (result: Preview | null) => {
     setLocalPreview(result);
     if (!result) setServerPreview(null);
@@ -313,6 +316,41 @@ export function WoodlandMapEditor({
     } catch (e) {
       setError(e instanceof Error ? e.message : String(e));
     }
+  };
+  // One way in for a file, whether it was chosen here or arrived from another tool.
+  const takeDraft = (text: string) => {
+    setUploadNotes([]);
+    const json = JSON.parse(text);
+    const imported = importDraft(json, mode);
+    setUploadNotes(importNotes(json, mode));
+    edit(
+      mode === 'layers'
+        ? {
+            ...draft,
+            layers: imported.layers as WoodlandLayers,
+            params: {
+              minWidthM: Number(imported.params.minWidthM),
+              minWidthSource: String(
+                imported.params.minWidthSource ?? '',
+              ),
+              roadWidthM: imported.params.roadWidthM,
+              ...(spineParams(
+                imported.params,
+              ) as Partial<WoodlandParams>),
+            },
+          }
+        : {
+            ...draft,
+            treatments: imported.treatments as WoodlandFeature[],
+          },
+    );
+    setSelected(-1);
+    if (mode === 'layers')
+      setMilestoneText(
+        (spineParams(imported.params).milestoneYears ?? []).join(
+          ', ',
+        ),
+      );
   };
   const payload =
     mode === 'layers'
@@ -1502,6 +1540,40 @@ export function WoodlandMapEditor({
           Legend: {Object.values(LAYER_LABELS).join('; ')}; parcel reference ·
           fine dash; connectivity loss · red dashed.
         </p>
+        {mode === 'layers' && waiting && (
+          <div
+            className="notice mt-3"
+            aria-live="polite"
+            data-waiting-file
+          >
+            <p style={{ overflowWrap: 'anywhere' }}>
+              <strong>{waiting.name}</strong> from {waiting.from} is waiting.
+              Using it replaces the drawing here, which Undo brings back. Nothing
+              is saved until you submit it.
+            </p>
+            <div className="actions">
+              <Button
+                type="button"
+                disabled={disabled}
+                onClick={() =>
+                  void attempt(async () => {
+                    takeDraft(waiting.text);
+                    dropWaiting();
+                  })
+                }
+              >
+                Use this file
+              </Button>
+              <Button
+                type="button"
+                variant="outline"
+                onClick={() => dropWaiting()}
+              >
+                Discard it
+              </Button>
+            </div>
+          </div>
+        )}
         {label(
           'import',
           mode === 'layers'
@@ -1519,38 +1591,7 @@ export function WoodlandMapEditor({
               const fileLimit = mode === 'layers' ? 900000 : 100000;
               if (file.size > fileLimit)
                 throw new Error(`File must be under ${fileLimit} bytes.`);
-              setUploadNotes([]);
-              const json = JSON.parse(await file.text());
-              const imported = importDraft(json, mode);
-              setUploadNotes(importNotes(json, mode));
-              edit(
-                mode === 'layers'
-                  ? {
-                      ...draft,
-                      layers: imported.layers as WoodlandLayers,
-                      params: {
-                        minWidthM: Number(imported.params.minWidthM),
-                        minWidthSource: String(
-                          imported.params.minWidthSource ?? '',
-                        ),
-                        roadWidthM: imported.params.roadWidthM,
-                        ...(spineParams(
-                          imported.params,
-                        ) as Partial<WoodlandParams>),
-                      },
-                    }
-                  : {
-                      ...draft,
-                      treatments: imported.treatments as WoodlandFeature[],
-                    },
-              );
-              setSelected(-1);
-              if (mode === 'layers')
-                setMilestoneText(
-                  (spineParams(imported.params).milestoneYears ?? []).join(
-                    ', ',
-                  ),
-                );
+              takeDraft(await file.text());
             });
             e.target.value = '';
           }}

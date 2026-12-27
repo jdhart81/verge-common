@@ -45,6 +45,14 @@ A design made on [dendriticforest.com](https://dendriticforest.com/studio/open/)
 - **Proposed loops (HO3).** Links the engine proposed arrive as `planned` links still marked `proposed`, named `loop-1` and so on. They are a line on a map to walk, not a route, and nothing is committed by importing them.
 - **What does not come across (HO4).** Woodlots and their consent are recorded here, per holder, never imported. Treatment units are uploaded as a plan. A water polygon with a hole (a lake with an island) must be redrawn. The import notes name each of these.
 
+### A file handed over by another tool
+
+A field app or design site can open `/woodland/` and hand it a Landscape Package directly, so nobody has to save the file and find it again. `lib/file-arrival.mjs` holds the exchange and `lib/waiting-file.mjs` the wait; `tests/file-arrival.test.mjs` checks both.
+
+- **FA1 to FA5.** The file passes between two windows on the person's device: never in an address, never to a server. It is taken only from the window that opened the page (or from an app showing the page). The page names the file and its sender and asks. What arrives has one shape and a 900 KB limit, and is untrusted.
+- **WF1 to WF3.** The editor is behind sign-in, so the file waits in that browser tab alone, for an hour at most. **Map tools** opens for it, and a steward uses or discards it. Using it does what an upload does: it fills the draft, lists what was left out, and still needs submitting and a second steward's review.
+- An email sign-in link opens another tab, where the file is not waiting. The page says so.
+
 
 ### Pointing a co-op at its design
 
