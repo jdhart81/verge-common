@@ -34,7 +34,7 @@ A landowner's own plan stays theirs: a steward sees and reviews the land, but se
 
 ## Links that open the app
 
-The two store apps open `/v/<link>` and `/network/?coop=<id>` themselves. The website names the apps at `/.well-known/apple-app-site-association` and `/.well-known/assetlinks.json`, from `content/app-links.json`; both answer only on vergecommon.com. The Android file must name the certificate Google Play signs with as well as the upload certificate, or links from a Play install open the browser. A short link is asked of the website before it opens, so its visit is counted as always (VL5).
+The two store apps open `/v/<link>` and `/network/?coop=<id>` themselves. The website names the apps at `/.well-known/apple-app-site-association` and `/.well-known/assetlinks.json`, from `content/app-links.json`; both answer only on vergecommon.com. The Android file names every certificate Google Play signs with (Play Console, App signing) as well as our upload certificate. If Google's key is ever changed there, add the new one here, or links from a Play install open the browser. A short link is asked of the website before it opens, so its visit is counted as always (VL5).
 
 ## News on the phone
 

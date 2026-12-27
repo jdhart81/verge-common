@@ -162,9 +162,8 @@ import org.vergecommon.app.core.*
             // The figures take the place of whose land it is, so the map keeps its room.
             if (picked != null) { Name(picked.title); if (ground == null) Body(picked.about) } else if (store.answer?.land?.isEmpty() == true) Body(content.words.empty)
             ground?.let { ground.words.take(2).forEach { words -> Body(words) }; Note(ground.short ?: ground.note) }
-            if (ground == null) picked?.sides?.takeIf { it.isNotEmpty() }?.let { sides ->
-                Note(sides); other("Invite that neighbor") { stores.launch { stores.inviteFrom(picked) } }
-            }
+            val sides = picked?.sides?.takeIf { ground == null && it.isNotEmpty() }
+            sides?.let { Note(it) }
             store.answer?.hiddenWords?.let { Note(it) }
             store.book?.shown?.firstOrNull { it.mark.id == store.picked }?.let { entry ->
                 Name(entry.mark.title); Body(entry.mark.about); if (entry.mark.note.isNotEmpty()) Note(entry.mark.note)
@@ -174,6 +173,7 @@ import org.vergecommon.app.core.*
             // While a mark is open its own buttons are enough, and the map keeps its room.
             if (store.answer != null && store.book?.shown?.any { it.mark.id == store.picked } != true) row {
                 main("Draw my land") { store.message = null; store.notice = null; store.picked = null; store.mode = Mode.Tap }
+                if (sides != null) other("Invite that neighbor") { stores.launch { stores.inviteFrom(picked) } }
                 other("Walk the edge") { allowed(walk) }
                 Box {
                     var open by remember { mutableStateOf(false) }

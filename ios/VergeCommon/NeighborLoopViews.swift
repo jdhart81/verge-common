@@ -83,6 +83,7 @@ struct NewsSwitch: View {
 /// A public co-op opened from a link.
 struct LinkedCoop: View {
     let link: AppLink
+    @EnvironmentObject private var place: AppPlace
     @State private var coop: PublicCoop?
     @State private var problem: String?
     var body: some View {
@@ -91,6 +92,7 @@ struct LinkedCoop: View {
             else if let problem { List { Text(problem); Button("Try again") { Task { await load() } } } }
             else { ProgressView("Opening the co-op…") }
         }.task { await load() }
+        .onChange(of: place.tab) { _, _ in place.opening = nil }   // "Sign in" here leads to another tab
     }
     private func load() async {
         problem = nil
@@ -99,25 +101,23 @@ struct LinkedCoop: View {
 }
 
 /// The picture of a co-op's progress, drawn like the website's (progressSvg in lib/share-picture.mjs).
-struct ProgressCard: View {
-    let words: ProgressWords
-    var body: some View {
-        VStack(alignment: .leading, spacing: 0) {
-            if !words.name.isEmpty { Text(words.name).font(.system(size: 34)).foregroundStyle(Color(red: 0.86, green: 0.92, blue: 0.82)).padding(.bottom, 22) }
-            Text(words.headline).font(.system(size: 54, weight: .bold)).padding(.bottom, 30)
-            ForEach(words.facts, id: \.self) { Text($0).font(.system(size: 40)).padding(.bottom, 10) }
-            Spacer(minLength: 0)
-            if let progress = words.progress, progress.woodlots > 0 {
-                GeometryReader { box in
-                    ZStack(alignment: .leading) {
-                        Capsule().fill(Color(red: 0.18, green: 0.42, blue: 0.32))
-                        if progress.joined > 0 { Capsule().fill(Color(red: 0.72, green: 0.85, blue: 0.6)).frame(width: max(26, box.size.width * CGFloat(progress.joined) / CGFloat(progress.woodlots))) }
-                    }
-                }.frame(height: 26).padding(.bottom, 40)
-            }
-            HStack { Text(words.caption).font(.system(size: 24)).foregroundStyle(Color(red: 0.86, green: 0.92, blue: 0.82)); Spacer(); Text("VergeCommon").font(.system(size: 28, weight: .bold)) }
+func progressPicture(_ words: ProgressWords) -> Data {
+    let size = CGSize(width: 1200, height: 630), format = UIGraphicsImageRendererFormat(); format.scale = 1; format.opaque = true
+    let pale = UIColor(red: 0.86, green: 0.92, blue: 0.82, alpha: 1)
+    return UIGraphicsImageRenderer(size: size, format: format).pngData { context in
+        UIColor(red: 0.09, green: 0.32, blue: 0.23, alpha: 1).setFill(); context.fill(CGRect(origin: .zero, size: size))
+        func text(_ value: String, _ y: CGFloat, _ points: CGFloat, _ color: UIColor, bold: Bool = false, right: Bool = false) {
+            var points = points, line = NSAttributedString()
+            repeat { line = NSAttributedString(string: value, attributes: [.font: UIFont.systemFont(ofSize: points, weight: bold ? .bold : .regular), .foregroundColor: color]); points -= 1 } while line.size().width > 1080 && points > 16
+            line.draw(at: CGPoint(x: right ? 1140 - line.size().width : 60, y: y - line.size().height * 0.8))
         }
-        .foregroundStyle(.white).padding(60).frame(width: 1200, height: 630, alignment: .topLeading).background(Color(red: 0.09, green: 0.32, blue: 0.23))
+        text(words.name, 110, 34, pale); text(words.headline, 190, 54, .white, bold: true)
+        for (i, fact) in words.facts.enumerated() { text(fact, 280 + CGFloat(i) * 58, 40, .white) }
+        if let progress = words.progress, progress.woodlots > 0 {
+            UIColor(red: 0.18, green: 0.42, blue: 0.32, alpha: 1).setFill(); UIBezierPath(roundedRect: CGRect(x: 60, y: 470, width: 1080, height: 26), cornerRadius: 13).fill()
+            if progress.joined > 0 { UIColor(red: 0.72, green: 0.85, blue: 0.6, alpha: 1).setFill(); UIBezierPath(roundedRect: CGRect(x: 60, y: 470, width: max(26, 1080 * CGFloat(progress.joined) / CGFloat(progress.woodlots)), height: 26), cornerRadius: 13).fill() }
+        }
+        text(words.caption, 570, 24, pale); text("VergeCommon", 570, 28, .white, bold: true, right: true)
     }
 }
 struct ShareProgress: View {
@@ -153,9 +153,9 @@ struct ShareProgress: View {
         problem = nil; words = nil; picture = nil
         do {
             let made = try await account.socialClient().progress(coopID)
-            let renderer = ImageRenderer(content: ProgressCard(words: made)); renderer.scale = 1
             guard !Task.isCancelled else { return }
-            guard let image = renderer.uiImage, let data = image.pngData() else { problem = "This phone could not make the picture."; return }
+            let data = progressPicture(made)
+            guard let image = UIImage(data: data) else { problem = "This phone could not make the picture."; return }
             let place = FileManager.default.temporaryDirectory.appendingPathComponent("our-co-op.png")
             try data.write(to: place, options: .atomic)
             words = made; picture = image; file = place

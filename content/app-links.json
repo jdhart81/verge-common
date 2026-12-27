@@ -3,6 +3,11 @@
   "apple": "ST9K746229.org.vergecommon.app",
   "android": {
     "package": "org.vergecommon.app",
-    "certificates": ["A1:FD:E4:3D:81:77:0E:20:AA:49:63:C9:8C:AB:F3:5E:56:5C:A2:47:D3:55:F3:C1:5B:10:40:69:14:DC:DB:ED"]
+    "certificates": [
+      "A1:FD:E4:3D:81:77:0E:20:AA:49:63:C9:8C:AB:F3:5E:56:5C:A2:47:D3:55:F3:C1:5B:10:40:69:14:DC:DB:ED",
+      "2F:24:84:0E:DE:E1:16:B4:E5:E0:5F:56:90:5D:64:11:47:7A:76:DB:3C:F1:A4:24:4E:21:44:0C:48:E5:95:CE",
+      "49:1E:03:88:64:98:41:0A:61:7A:49:18:C7:2D:C3:9F:29:B5:48:02:81:E3:9F:CA:9D:E8:D9:15:1A:5A:C4:C0",
+      "83:60:D1:9D:09:F4:7D:69:E3:56:F9:63:51:30:39:FB:DA:B0:0A:52:2C:58:B3:C6:DE:CD:6C:F5:A1:F5:3A:CA"
+    ]
   }
 }
