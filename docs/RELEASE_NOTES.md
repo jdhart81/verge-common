@@ -1,3 +1,7 @@
+## Slope, contours and water on your land (deployed 27 December 2026, 19:43 UTC, commit `8775841`)
+
+- **Slope and water** on the map draws contours and shows where water would gather on land you recorded, with its slope and heights. It is read off a public terrain model, not a survey.
+
 ## A live land map, and your own marks on it (deployed 27 December 2026, 13:59 UTC, commit `960c8c7`)
 
 - **Map** shows your land, land neighbors chose to show and the reviewed corridor, on a street map or an aerial photo. Add land by tapping its corners.
