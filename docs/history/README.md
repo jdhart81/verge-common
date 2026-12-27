@@ -100,3 +100,4 @@ New deployment receipts should be added here with a dated filename, and STATUS.m
 | 2026-12-27 | [The live land map and the field kit](RELEASE_LIVE_MAP_FIELD_KIT_2026-12-27.md) | Release receipt: #341 and #345, commit `960c8c7`. |
 | 2026-12-27 | [Slope, contours and where water gathers](RELEASE_SLOPE_WATER_2026-12-27.md) | Release receipt: #348, commit `8775841`. |
 | 2026-12-27 | [A corridor map straight from the tool that made it](RELEASE_LAND_FILE_2026-12-27.md) | Release receipt: #347, commit `54052f0`. |
+| 2026-12-27 | [News, links and pictures that bring in the next neighbor](RELEASE_VIRAL_LOOP_2026-12-27.md) | Release receipt: #350, commit `6299cb9`. |

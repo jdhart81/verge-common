@@ -1,4 +1,4 @@
-## News, links and pictures that bring in the next neighbor (not deployed yet)
+## News, links and pictures that bring in the next neighbor (deployed 27 December 2026, 21:36 UTC, commit `6299cb9`)
 
 - **Share our progress** on Home makes a picture of your co-op's own totals, to share wherever you like.
 - **The map** says which sides of your reviewed land the corridor runs on past, with the invitation beside it.
