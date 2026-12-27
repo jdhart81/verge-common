@@ -151,7 +151,8 @@ class FieldBookFolder(private val folder: File, private val writer: FileWriter =
     }
     /** FB5: every book but the one for `session` keeps only what is still waiting, and no file when nothing is. */
     fun closeOthers(session: String?) {
-        for (file, book) in folder.listFiles().orEmpty().filter { it.extension == "json" }.mapNotNull { file -> try { read(file)?.let { file to it } } catch (_: FieldBookException) { null } }) {
+        for (file in folder.listFiles().orEmpty().filter { it.extension == "json" }) {
+            val book = (try { read(file) } catch (_: FieldBookException) { null }) ?: continue
             if (book.session == null || book.session == session) continue
             val left = book.signedOut()
             if (left.entries.isEmpty()) file.delete() else try { save(left) } catch (_: FieldBookException) { }
