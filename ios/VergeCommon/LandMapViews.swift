@@ -81,6 +81,7 @@ struct LandMapTab: View {
     @AppStorage("landMapAgreed") private var agreed = false
     @State private var saving = false
     @State private var listing = false
+    @State private var session: UUID?
     var body: some View {
         NavigationStack {
             page
@@ -89,7 +90,11 @@ struct LandMapTab: View {
                 .sheet(isPresented: $saving) { form }
                 .sheet(isPresented: $listing) { LandList(answer: model.answer) { land in model.picked = land.id; model.show(land.ring) } }
         }
-        .task(id: account.sessionID) { position.stop(); model.clear(); await model.refresh(account) }
+        .task(id: account.sessionID) {
+            // This also runs each time the tab comes back; only another person's sign-in starts over.
+            if session != account.sessionID { session = account.sessionID; position.stop(); model.clear() }
+            await model.refresh(account)
+        }
         // Signing out clears the pictures of places looked at, too (LV4).
         .onChange(of: account.sessionID) { _, _ in if agreed { Task { try? await MLNOfflineStorage.shared.clearAmbientCache() } } }
         .onChange(of: place.tab) { _, tab in changed(tab) }
@@ -112,7 +117,7 @@ struct LandMapTab: View {
         if let answer = model.answer { LandForm(coops: answer.coops.filter(\.canAdd), outline: model.outline, words: model.content?.words.private ?? "") { model.saved($0) } }
     }
     private func changed(_ tab: AppPlace.Tab) {
-        if tab == .map { Task { await model.refresh(account) }; followWalk() } else { position.stop() }
+        if tab == .map { followWalk() } else { position.stop() }
     }
     private func changed(_ phase: ScenePhase) {
         if phase == .background { position.stop() } else if phase == .active, place.tab == .map, !position.on { followWalk() }

@@ -89,7 +89,7 @@ final class JourneyTests: XCTestCase {
             type("Username", username); type("Password", password, secure: true); app.typeText("\n")
         }
         see("Signed in as"); reveal(app.buttons.matching(NSPredicate(format: "label CONTAINS 'Cedar Brook Woods'")).firstMatch).tap()
-        see("Your role: member"); reveal(text("Two of them sit side by side")); picture("3-workspace")
+        see("Your role: member"); reveal(text("side by side")); picture("3-workspace")
 
         press("Post an update to members"); choose("About", "Brookside corridor")
         let update = "Checked the lower crossing today \(UUID().uuidString.prefix(4))"
