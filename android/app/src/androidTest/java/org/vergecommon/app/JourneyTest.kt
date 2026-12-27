@@ -230,7 +230,7 @@ class JourneyTest {
         // a wall, walked
         tapText("Done"); markA("Line"); tapText("Walk it instead"); val start = System.currentTimeMillis(); listOf(0 to 0, 20 to 0, 40 to 5, 60 to 10).forEachIndexed { i, (x, y) -> stand(x, y, start + i * 15_000L) }
         tapText("I’m at the end"); see("feet"); Thread.sleep(900); picture("154-line"); tapText("Next"); type("Name (optional)", "Old wall"); press("Save my mark"); app.waitUntil(30_000) { marks().any { it.getString("name") == "Old wall" } }
-        app.onNodeWithContentDescription("On the map").performClick(); see("Your marks"); reveal("Maps saved for no signal"); picture("155-list"); press("Remove $name"); app.onNode(hasText("Remove mark") and hasAnyAncestor(isDialog())).performClick(); app.waitForIdle()
+        app.onNodeWithContentDescription("On the map").performClick(); app.waitForIdle(); reveal("Your marks"); reveal("Maps saved for no signal"); picture("155-list"); press("Remove $name"); app.onNode(hasText("Remove mark") and hasAnyAncestor(isDialog())).performClick(); app.waitForIdle()
         app.waitUntil(30_000) { marks().none { it.getString("name") == name } }
     }
     private fun support() { app.onNodeWithContentDescription("Support").performClick(); app.waitForIdle() }
