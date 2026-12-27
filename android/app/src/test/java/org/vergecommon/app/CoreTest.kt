@@ -521,4 +521,14 @@ class CoreTest {
         assertEquals("tree", sent.getValue("kind").jsonPrimitive.content); assertEquals("0", sent.getValue("base").jsonPrimitive.content); assertNull(sent["removed"])
         assertEquals(FieldBook.BATCH, (1..12).fold(book) { all, _ -> all.saving(tree.copy(id = java.util.UUID.randomUUID().toString())) }.changes.size)
     }
+    @Test fun slopeAndWaterAreKeptForOneOutline() {
+        val terrain = vergeJson.decodeFromString<LandTerrain>(File(fixtures, "land-terrain.json").readText())
+        assertEquals(5, terrain.words.size); assertTrue(terrain.water.isNotEmpty()); assertTrue(terrain.contours.first().label.endsWith(" ft"))
+        val ring = listOf(LandPoint(0.0, 0.0), LandPoint(1.0, 0.0), LandPoint(1.0, 1.0), LandPoint(0.0, 0.0))
+        fun land(ring: List<LandPoint>) = LandMapAnswer.Land(terrain.landId, "c", "C", "mine", "Hill", true, false, false, null, ring)
+        val book = vergeJson.decodeFromString<FieldBook>(vergeJson.encodeToString(FieldBook("ana", "s").keeping(terrain, land(ring)).keeping(terrain, land(ring))))
+        assertEquals(1, book.ground.size); assertEquals(terrain, book.terrain(land(ring)))
+        assertNull("a new outline needs a new reading", book.terrain(land(ring.reversed())))
+        assertTrue(book.signedOut().ground.isEmpty())
+    }
 }

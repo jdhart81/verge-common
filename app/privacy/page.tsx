@@ -213,6 +213,12 @@ export default function PrivacyPage() {
           chose to save for places with no signal; signing out deletes them.
         </p>
         <p>
+          “Slope and water” is worked out only when you ask, for land you
+          recorded. VergeCommon’s server asks Amazon’s public elevation map for
+          the squares around that land, each over a kilometre across. Your name,
+          your internet address and the land’s outline are not sent.
+        </p>
+        <p>
           Satellite catalogue searches separately require confirmation before
           sending a parcel’s bounding box and a date window to Copernicus Data
           Space. Member identities, land references and consent documents are

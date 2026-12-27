@@ -58,6 +58,11 @@ struct MapList: View {
                     Section("Land") { ForEach(land) { land in
                         Button { model.picked = land.id; model.show(land.ring); dismiss() } label: { row(land.title, land.about) }
                     } }
+                    ForEach(land.filter { model.book?.terrain(for: $0) != nil }) { land in
+                        if let terrain = model.book?.terrain(for: land) {
+                            Section { VStack(alignment: .leading, spacing: 6) { ForEach(terrain.words ?? [], id: \.self) { Text($0).font(.subheadline) }; Text("\(terrain.note) \(terrain.source).").font(.footnote).foregroundStyle(.secondary) } } header: { Text("Slope and water, \(land.title)") }
+                        }
+                    }
                 }
                 if let hidden = model.answer?.hiddenWords { Text(hidden).foregroundStyle(.secondary) }
                 if let entries = model.book?.shown, !entries.isEmpty {

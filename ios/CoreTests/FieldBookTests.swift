@@ -66,4 +66,17 @@ final class FieldBookTests: XCTestCase {
         XCTAssertEqual(sent["base"] as? Int, 0); XCTAssertEqual(sent["kind"] as? String, "tree"); XCTAssertNil(sent["removed"])
         for _ in 0..<12 { var more = tree; more.id = UUID().uuidString.lowercased(); try book.save(more) }; XCTAssertEqual(book.changes.count, FieldBook.batch)
     }
+    func testSlopeAndWaterAreKeptForOneOutline() throws {
+        let fixtures = URL(fileURLWithPath: #filePath).deletingLastPathComponent().appendingPathComponent("Fixtures")
+        let terrain = try JSONDecoder().decode(LandTerrain.self, from: Data(contentsOf: fixtures.appendingPathComponent("land-terrain.json")))
+        XCTAssertEqual(terrain.words?.count, 5); XCTAssertFalse(terrain.water?.isEmpty ?? true); XCTAssertEqual(terrain.contours?.first?.label?.hasSuffix(" ft"), true)
+        let ring = [LandPoint(lon: 0, lat: 0), LandPoint(lon: 1, lat: 0), LandPoint(lon: 1, lat: 1), LandPoint(lon: 0, lat: 0)]
+        func land(_ ring: [LandPoint]) -> LandMapAnswer.Land { .init(id: terrain.landId, coopId: "c", coopName: "C", who: "mine", name: "Hill", woods: true, reviewed: false, shown: false, squareMetres: nil, ring: ring) }
+        var book = FieldBook(owner: "ana"); book.session = "s"; book.keep(terrain, for: land(ring)); book.keep(terrain, for: land(ring))
+        book = try JSONDecoder().decode(FieldBook.self, from: JSONEncoder().encode(book))
+        XCTAssertEqual(book.ground?.count, 1); XCTAssertEqual(book.terrain(for: land(ring)), terrain)
+        XCTAssertNil(book.terrain(for: land(ring.reversed())), "a new outline needs a new reading")
+        book.signedOut(); XCTAssertNil(book.ground)
+        XCTAssertEqual(try SocialClient(token: String(repeating: "t", count: 40)).terrainRequest("a b&c").url?.query(percentEncoded: true), "land=a%20b%26c")
+    }
 }

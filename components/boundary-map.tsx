@@ -683,12 +683,17 @@ function addLand(map: LibreMap, data: GeoJSON.FeatureCollection) {
   map.addSource('land', { type: 'geojson', data });
   map.addLayer({ id: 'land-fill', type: 'fill', source: 'land', filter: ['all', ['!=', ['get', 'who'], 'corridor'], ['==', ['geometry-type'], 'Polygon']], paint: { 'fill-color': who, 'fill-opacity': 0.25 } }, 'boundary-fill');
   map.addLayer({ id: 'land-corridor', type: 'fill', source: 'land', filter: ['==', ['get', 'who'], 'corridor'], paint: { 'fill-color': colors.corridor, 'fill-opacity': 0.55 } }, 'boundary-fill');
-  map.addLayer({ id: 'land-halo', type: 'line', source: 'land', filter: ['!=', ['get', 'who'], 'corridor'], paint: { 'line-color': colors.line, 'line-width': 5, 'line-opacity': 0.8 } }, 'boundary-fill');
-  map.addLayer({ id: 'land-line', type: 'line', source: 'land', filter: ['!=', ['get', 'who'], 'corridor'], paint: { 'line-color': who, 'line-width': 2.5 } }, 'boundary-fill');
+  map.addLayer({ id: 'terrain-halo', type: 'line', source: 'land', filter: ['in', ['get', 'who'], ['literal', ['contour', 'water']]], paint: { 'line-color': colors.line, 'line-width': 3.5, 'line-opacity': 0.55 } }, 'boundary-fill');
+  map.addLayer({ id: 'terrain-contour', type: 'line', source: 'land', filter: ['==', ['get', 'who'], 'contour'], paint: { 'line-color': colors.contour, 'line-width': 1.2 } }, 'boundary-fill');
+  map.addLayer({ id: 'terrain-water', type: 'line', source: 'land', filter: ['==', ['get', 'who'], 'water'], paint: { 'line-color': colors.water, 'line-width': 2.5 } }, 'boundary-fill');
+  map.addLayer({ id: 'land-halo', type: 'line', source: 'land', filter: ['!', ['in', ['get', 'who'], ['literal', ['corridor', 'contour', 'water']]]], paint: { 'line-color': colors.line, 'line-width': 5, 'line-opacity': 0.8 } }, 'boundary-fill');
+  map.addLayer({ id: 'land-line', type: 'line', source: 'land', filter: ['!', ['in', ['get', 'who'], ['literal', ['corridor', 'contour', 'water']]]], paint: { 'line-color': who, 'line-width': 2.5 } }, 'boundary-fill');
+  // LT4, LT5: contours thin with their height on them, water by how much land drains through it
   map.addLayer({ id: 'mark-dot', type: 'circle', source: 'land', filter: ['==', ['geometry-type'], 'Point'], paint: { 'circle-color': who, 'circle-radius': 7, 'circle-stroke-color': colors.line, 'circle-stroke-width': 2.5 } }, 'boundary-fill');
   // a dot's name sits under it; other names sit on the land
   const name = (id: string, point: boolean) => map.addLayer({ id, type: 'symbol', source: 'land', minzoom: 12, filter: ['all', ['!=', ['get', 'name'], ''], [point ? '==' : '!=', ['geometry-type'], 'Point']], layout: { 'text-field': ['get', 'name'], 'text-font': ['Noto Sans Regular'], 'text-size': 14, ...(point ? { 'text-anchor': 'top', 'text-offset': [0, 0.7] } : {}) }, paint: { 'text-color': '#142d24', 'text-halo-color': '#ffffff', 'text-halo-width': 2 } }, 'boundary-fill');
   name('land-name', false); name('mark-name', true);
+  map.addLayer({ id: 'contour-label', type: 'symbol', source: 'land', minzoom: 14, filter: ['==', ['get', 'who'], 'contour'], layout: { 'symbol-placement': 'line', 'text-field': ['get', 'label'], 'text-font': ['Noto Sans Regular'], 'text-size': 11 }, paint: { 'text-color': colors.contour, 'text-halo-color': '#ffffff', 'text-halo-width': 1.5 } }, 'boundary-fill');
 }
 
 function corridorFeature(geometry: unknown) {

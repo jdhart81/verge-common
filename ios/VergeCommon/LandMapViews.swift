@@ -50,10 +50,28 @@ import SwiftUI
     /// What is being drawn: land, or one of the person's own marks.
     @Published var marking: FieldMark.Kind?
     @Published var editing: FieldMark?
+    /// The land whose slope and water are on the map, and the one being read.
+    @Published var ground: String?
+    @Published private(set) var reading = false
     /// The box on the screen, for saving it.
     var view: MLNCoordinateBounds?
     private let folder = FieldBookFolder.onThisPhone
-    func clear() { turn = UUID(); book = nil; sending = false; answer = nil; loading = false; message = nil; notice = nil; picked = nil; stopDrawing(); target = ([], target.number) }
+    /// The picked land, or the person's first: what "Slope and water" and "Save this area" are about.
+    var subject: LandMapAnswer.Land? { answer?.land.first { $0.id == picked } ?? answer?.land.first { $0.who == "mine" } }
+    var terrain: LandTerrain? { ground.flatMap { id in answer?.land.first { $0.id == id } }.flatMap { book?.terrain(for: $0) } }
+    func showGround(_ land: LandMapAnswer.Land) { ground = land.id; picked = land.id; notice = nil; show(land.ring) }
+    /// LT7: only after the person has read what is asked of whom, and pressed.
+    func readGround(_ land: LandMapAnswer.Land, _ account: DeviceAccount) async {
+        guard !reading, let session = account.bookSession else { return }
+        reading = true; message = nil; defer { reading = false }
+        do {
+            let made = try await account.socialClient().terrain(land.id)
+            guard account.bookSession == session else { return }
+            change { $0.keep(made, for: land) }
+            if book?.terrain(for: land) != nil { showGround(land) }
+        } catch { if account.bookSession == session { message = WorkspaceError.readMessage(error) } }
+    }
+    func clear() { ground = nil; reading = false; turn = UUID(); book = nil; sending = false; answer = nil; loading = false; message = nil; notice = nil; picked = nil; stopDrawing(); target = ([], target.number) }
     func stopDrawing() { mode = .look; outline = LandOutline(); walk = nil; marking = nil; editing = nil }
     private func keep(_ next: FieldBook) throws {
         guard let folder else { throw FieldBookError.storage }
@@ -169,6 +187,7 @@ struct LandMapTab: View {
     @AppStorage("landMapAgreed") private var agreed = false
     @State private var saving = false
     @State private var listing = false
+    @State private var asking: LandMapAnswer.Land?
     @State private var session: UUID?
     var body: some View {
         NavigationStack {
@@ -176,6 +195,10 @@ struct LandMapTab: View {
                 .navigationTitle("Map").navigationBarTitleDisplayMode(.inline)
                 .toolbar { SupportButton(); listButton }
                 .sheet(isPresented: $saving) { form }
+                .alert("Slope and water", isPresented: Binding(get: { asking != nil }, set: { if !$0 { asking = nil } }), presenting: asking) { land in
+                    Button("Read the ground") { Task { await model.readGround(land, account) } }
+                    Button("Cancel", role: .cancel) { }
+                } message: { _ in Text(model.content?.words.terrain ?? "") }
                 .sheet(isPresented: $listing) { MapList(model: model, areas: areas) { model.start($0.kind, $0) } }
         }
         .task(id: account.sessionID) {
@@ -268,7 +291,7 @@ struct LandMapTab: View {
     }
     private func saveArea(_ content: LandMapContent) {
         guard let view = model.view else { return }
-        let land = model.answer?.land.first { $0.id == model.picked } ?? model.answer?.land.first { $0.who == "mine" }
+        let land = model.subject
         areas.open(content.offline); areas.save(view, name: land.map { "Around \($0.title)" } ?? "Map area", content)
     }
     @ViewBuilder private func picked(_ entry: FieldBook.Entry) -> some View {
@@ -317,8 +340,12 @@ struct LandMapTab: View {
     }
     @ViewBuilder private func looking(_ content: LandMapContent) -> some View {
         if let notice = model.notice { Text(notice).font(.headline) }
-        if let land = model.answer?.land.first(where: { $0.id == model.picked }) { Text(land.title).font(.headline); Text(land.about).font(.subheadline) }
+        if let land = model.answer?.land.first(where: { $0.id == model.picked }) {
+            // The ground's figures take the place of whose land it is, so the map keeps its room.
+            Text(land.title).font(.headline); if model.terrain == nil || model.picked != model.ground { Text(land.about).font(.subheadline) }
+        }
         else if model.answer?.land.isEmpty == true { Text(content.words.empty) }
+        if let terrain = model.terrain, model.picked == model.ground { groundWords(terrain) }
         if let hidden = model.answer?.hiddenWords { Text(hidden).font(.footnote).foregroundStyle(.secondary) }
         let open = model.picked.flatMap { id in model.book?.shown.first { $0.id == id } }
         if let open { picked(open) }
@@ -333,9 +360,21 @@ struct LandMapTab: View {
                 Menu("Mark…") { ForEach(FieldMark.Kind.allCases) { kind in Button(kind.label) { model.start(kind) } } }.menuStyle(.button).buttonStyle(.bordered)
                 Button("Save this area") { saveArea(content) }.buttonStyle(.bordered)
             }
+            groundButton
             if let area = areas.list.first(where: { !$0.done }) { ProgressView(value: area.share) { Text("Saving the map for no signal").font(.footnote) } }
             if let words = areas.message { Text(words).font(.footnote) }
         } else if model.answer == nil, model.loading { ProgressView("Loading your land…") }
+    }
+    @ViewBuilder private func groundWords(_ terrain: LandTerrain) -> some View {
+        ForEach((terrain.words ?? []).prefix(2), id: \.self) { Text($0).font(.subheadline) }
+        Text(terrain.short ?? terrain.note).font(.footnote).foregroundStyle(.secondary)
+    }
+    @ViewBuilder private var groundButton: some View {
+        if model.reading { ProgressView("Reading the ground…") }
+        else if model.terrain != nil { Button("Hide slope and water") { model.ground = nil }.buttonStyle(.bordered) }
+        else if let land = model.subject, land.who == "mine" {
+            Button("Slope and water") { if model.book?.terrain(for: land) != nil { model.showGround(land) } else { asking = land } }.buttonStyle(.bordered)
+        }
     }
     @ViewBuilder private func tapping(_ content: LandMapContent) -> some View {
         Text(model.drawingWords)
@@ -451,7 +490,7 @@ private struct LandMapCanvas: UIViewRepresentable {
 
     @MainActor final class Coordinator: NSObject, @preconcurrency MLNMapViewDelegate {
         private let model: LandMapModel, content: LandMapContent
-        private var here: CLLocation?, target = 0
+        private var here: CLLocation?, target = 0, terrain: LandTerrain?, groundDrawn = false
         init(_ model: LandMapModel, _ content: LandMapContent) { self.model = model; self.content = content }
         private func color(_ hex: String) -> UIColor { let n = Int(hex.dropFirst(), radix: 16) ?? 0; return UIColor(red: CGFloat(n >> 16) / 255, green: CGFloat(n >> 8 & 255) / 255, blue: CGFloat(n & 255) / 255, alpha: 1) }
         private func at(_ p: LandPoint) -> CLLocationCoordinate2D { CLLocationCoordinate2D(latitude: p.lat, longitude: p.lon) }
@@ -461,6 +500,7 @@ private struct LandMapCanvas: UIViewRepresentable {
             shape.attributes = attributes; return shape
         }
         func mapView(_ map: MLNMapView, didFinishLoading style: MLNStyle) {
+            groundDrawn = false
             func source(_ id: String) -> MLNShapeSource { let made = MLNShapeSource(identifier: id, shape: nil, options: nil); style.addSource(made); return made }
             let land = source("land"), corridor = source("corridor"), draft = source("draft"), corners = source("corners"), me = source("me")
             let c = content.colors
@@ -470,11 +510,19 @@ private struct LandMapCanvas: UIViewRepresentable {
             func dot(_ id: String, _ from: MLNShapeSource, _ paint: NSExpression, _ radius: Double, _ edge: UIColor) { let layer = MLNCircleStyleLayer(identifier: id, source: from); layer.circleColor = paint; layer.circleRadius = NSExpression(forConstantValue: radius); layer.circleStrokeColor = NSExpression(forConstantValue: edge); layer.circleStrokeWidth = NSExpression(forConstantValue: 3); style.addLayer(layer) }
             let mark = NSExpression(forConstantValue: color(c.mark)); let areas = source("mark-areas"), lines = source("mark-lines"), dots = source("mark-dots")
             fill("land-fill", land, who, 0.25); fill("land-corridor", corridor, NSExpression(forConstantValue: color(c.corridor)), 0.55)
+            // LT4, LT5: contours thin, water wider, both under the outline
+            let contours = source("contours"), water = source("water")
+            line("contour-halo", contours, NSExpression(forConstantValue: color(c.line).withAlphaComponent(0.55)), 3.5); line("contour-line", contours, NSExpression(forConstantValue: color(c.contour)), 1.2)
+            line("water-halo", water, NSExpression(forConstantValue: color(c.line).withAlphaComponent(0.55)), 4.5); line("water-line", water, NSExpression(forConstantValue: color(c.water)), 2.5)
             line("land-halo", land, NSExpression(forConstantValue: color(c.line)), 5); line("land-line", land, who, 2.5)
             let name = MLNSymbolStyleLayer(identifier: "land-name", source: land)
             name.text = NSExpression(forKeyPath: "name"); name.textFontNames = NSExpression(forConstantValue: ["Noto Sans Regular"]); name.textFontSize = NSExpression(forConstantValue: 14)
             name.textColor = NSExpression(forConstantValue: UIColor.black); name.textHaloColor = NSExpression(forConstantValue: UIColor.white); name.textHaloWidth = NSExpression(forConstantValue: 2); name.minimumZoomLevel = 12
             style.addLayer(name)
+            let height = MLNSymbolStyleLayer(identifier: "contour-label", source: contours)
+            height.text = NSExpression(forKeyPath: "label"); height.textFontNames = name.textFontNames; height.textFontSize = NSExpression(forConstantValue: 12); height.symbolPlacement = NSExpression(forConstantValue: "line")
+            height.textColor = NSExpression(forConstantValue: color(c.contour)); height.textHaloColor = name.textHaloColor; height.textHaloWidth = name.textHaloWidth; height.minimumZoomLevel = 14
+            style.addLayer(height)
             fill("mark-fill", areas, mark, 0.25); line("mark-halo", lines, NSExpression(forConstantValue: color(c.line)), 5); line("mark-line", lines, mark, 3)
             dot("mark-dot", dots, NSExpression(forMLNMatchingKey: NSExpression(forKeyPath: "kind"), in: [NSExpression(forConstantValue: "tree"): NSExpression(forConstantValue: color(c.tree))], default: mark), 7, color(c.line))
             for (id, from) in [("mark-name", areas), ("mark-dot-name", dots)] {
@@ -497,6 +545,10 @@ private struct LandMapCanvas: UIViewRepresentable {
             func set(_ id: String, _ shapes: [MLNShape & MLNFeature]) { (style.source(withIdentifier: id) as? MLNShapeSource)?.shape = MLNShapeCollectionFeature(shapes: shapes) }
             land.shape = MLNShapeCollectionFeature(shapes: (model.answer?.land ?? []).compactMap { polygon([$0.ring], ["id": $0.id, "who": $0.who, "name": $0.name]) })
             set("corridor", (model.answer?.corridor ?? []).compactMap { polygon($0.rings) })
+            func ground(_ lines: [LandTerrain.Line]?) -> [MLNShape & MLNFeature] { (lines ?? []).filter { $0.line.count > 1 }.map { item in let shape = MLNPolylineFeature(coordinates: item.line.map(at), count: UInt(item.line.count)); shape.attributes = ["label": item.label ?? ""]; return shape } }
+            // Many lines, so they are handed over only when they change.
+            let terrain = model.terrain
+            if !groundDrawn || terrain != self.terrain { groundDrawn = true; self.terrain = terrain; set("contours", ground(terrain?.contours)); set("water", ground(terrain?.water)) }
             let marks = (model.book?.shown ?? []).map(\.mark).filter { $0.id != model.editing?.id }
             set("mark-areas", marks.filter { $0.kind == .area }.compactMap { polygon([$0.points + $0.points.prefix(1)], ["id": $0.id, "name": $0.title]) })
             set("mark-lines", marks.filter { !$0.kind.single }.map { mark in

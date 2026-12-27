@@ -4,7 +4,7 @@
   "photoTiles": "https://basemap.nationalmap.gov/arcgis/rest/services/USGSImageryOnly/MapServer/tile/{z}/{y}/{x}",
   "photoCredit": "Aerial photos: USGS The National Map, Orthoimagery (public domain)",
   "photoZoom": 16,
-  "colors": { "mine": "#17513b", "record": "#7a5c00", "shown": "#1f5f8b", "corridor": "#0f7a4d", "line": "#ffffff", "draft": "#c2410c", "mark": "#6d28d9", "tree": "#166534" },
+  "colors": { "mine": "#17513b", "record": "#7a5c00", "shown": "#1f5f8b", "corridor": "#0f7a4d", "line": "#ffffff", "draft": "#c2410c", "mark": "#6d28d9", "tree": "#166534", "contour": "#8a5a2b", "water": "#1d4ed8" },
   "drawZoom": 14,
   "landZoom": 16,
   "walk": { "accuracyMetres": 25, "stepMetres": 5, "closeMetres": 15, "looseMetres": 3, "maxCorners": 200, "maxFixes": 20000, "jumpMetresPerSecond": 12 },
@@ -24,6 +24,7 @@
     "marks": "Trees, places, lines and areas you mark are yours alone. Nobody else sees them, not even a steward.",
     "markWaiting": "Saved on this phone. Send it when you have signal.",
     "markConflict": "This mark was changed on another device. Choose which one to keep.",
+    "terrain": "Slope and water are read off Amazon's public elevation map. VergeCommon asks it for the squares around your land, each over a kilometre across. Your name and outline are not sent.",
     "offline": "Saves the map pictures for the area on your screen, so the map works with no signal. OpenFreeMap and the US Geological Survey see which area you save.",
     "offlineTooBig": "That area is too large to save at once. Zoom in, or save it in parts."
   }

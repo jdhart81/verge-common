@@ -13,6 +13,7 @@ import { draftText } from '@/lib/boundary-editor.mjs';
 import { middle, sizeWords } from '@/lib/coverage.mjs';
 import { corners, chosenCorner, drawWords, movedCorner, withCorner, withoutCorner, withoutLast } from '@/lib/draw-land.mjs';
 import { landFeatures } from '@/lib/land-map.mjs';
+import { terrainFeatures } from '@/lib/land-terrain.mjs';
 import { lengthWords, lineMetres, markFeatures } from '@/lib/land-marks.mjs';
 import { KINDS, MarkForm, MarkList, aboutMark, markTitle, type Mark, type MarkKind } from '@/components/land-marks';
 import { LAND_KINDS, LAND_QUESTION, QUICK_CONFIRM, QUICK_OUTSIDE } from '@/lib/quick-start.mjs';
@@ -23,6 +24,7 @@ type Fix = { lon: number; lat: number; at: number };
 type Coop = { id: string; name: string; visibility: string; steward: boolean; version: number; hidden: number; canAdd: boolean };
 type Land = { id: string; coopId: string; coopName: string; who: 'mine' | 'record' | 'shown'; name: string; woods: boolean; reviewed: boolean; shown: boolean; squareMetres: number | null; ring: number[][] };
 type LandMap = { coops: Coop[]; land: Land[]; more: number; corridor: { coopId: string; rings: number[][][] }[] };
+type Terrain = { landId: string; status: 'ok' | 'coarse'; words?: string[]; note: string; source: string };
 const { words, colors } = content;
 
 async function read<T>(r: Response): Promise<T> {
@@ -50,6 +52,8 @@ export function LandMapPage() {
   const [message, setMessage] = useState('');
   const [open, setOpen] = useState(false);
   const [mode, setMode] = useState<'look' | 'tap' | 'walk' | 'answers'>('look');
+  const [terrain, setTerrain] = useState<Terrain | null>(null);
+  const [reading, setReading] = useState('');
   const [marks, setMarks] = useState<Mark[]>([]);
   // FM1: what is being drawn. Land by default, or one of the person's own marks
   const [marking, setMarking] = useState<MarkKind | null>(null);
@@ -122,8 +126,8 @@ export function LandMapPage() {
 
   const features = useMemo(() => {
     const all = landFeatures((data ?? {}) as Parameters<typeof landFeatures>[0]);
-    return { ...all, features: [...all.features, ...markFeatures(marks.filter((m) => m.id !== editing?.id))] } as unknown as GeoJSON.FeatureCollection;
-  }, [data, marks, editing]);
+    return { ...all, features: [...all.features, ...terrainFeatures(terrain), ...markFeatures(marks.filter((m) => m.id !== editing?.id))] } as unknown as GeoJSON.FeatureCollection;
+  }, [data, marks, editing, terrain]);
   const points = useMemo(() => (mode === 'walk' ? [] : corners(outline).points), [mode, outline]);
   const trail = useMemo(() => (mode === 'walk' ? path.map((f) => [f.lon, f.lat]) : undefined), [mode, path]);
   if (!data) return error ? <p role="alert" className="form-error">{error}</p> : <output>Loading your land…</output>;
@@ -132,6 +136,13 @@ export function LandMapPage() {
   const mark = marks.find((m) => m.id === picked);
   const chosen = chosenCorner(choice, outline);
   const piece = data.land.find((l) => l.id === picked);
+  // LT7: asked for only when the person presses the button
+  const readTerrain = async (land: Land) => {
+    setReading(land.id); setError('');
+    try { setTerrain(await read<Terrain>(await fetch(`/api/land/terrain?land=${encodeURIComponent(land.id)}`))); goTo(land.ring); }
+    catch (problem) { setError((problem as Error).message); }
+    setReading('');
+  };
   const first = data.land.find((l) => l.who === 'mine') ?? data.land[0];
   const hidden = data.coops.reduce((n, c) => n + c.hidden, 0) + data.more;
   return (
@@ -176,7 +187,15 @@ export function LandMapPage() {
                 {mode === 'look' && piece && (
                   <p data-picked><strong>{piece.name || (piece.woods ? 'Woods' : 'Land')}</strong>{about(piece)}</p>
                 )}
+                {mode === 'look' && piece && terrain?.landId === piece.id && <div data-terrain>{(terrain.words ?? []).map((line: string) => <p key={line}>{line}</p>)}<p className="small">{terrain.note} {terrain.source}.</p></div>}
               </div>
+          {mode === 'look' && piece?.who === 'mine' && (
+            <div className="button-row land-map-buttons">
+              {terrain?.landId === piece.id
+                ? <Button type="button" variant="outline" onClick={() => setTerrain(null)}>Hide slope and water</Button>
+                : <><Button type="button" variant="outline" disabled={!!reading} onClick={() => void readTerrain(piece)}>{reading ? 'Reading the ground…' : 'Show slope and water'}</Button><p className="small">{words.terrain}</p></>}
+            </div>
+          )}
           <div className="button-row land-map-buttons">
             {mode === 'look' && <>
               <Button type="button" onClick={() => { setOutline(''); setPicked(''); setMessage(''); setMarking(null); setMode('tap'); }}>Draw land by tapping</Button>
@@ -230,8 +249,8 @@ export function LandMapPage() {
             />
           )}
           <ul className="land-map-key" aria-label="What the colors mean">
-            {([['mine', 'Yours'], ['record', 'Records you review as a steward'], ['shown', 'Shown by neighbors'], ['corridor', words.corridor], ['tree', 'Your trees'], ['mark', 'Your other marks']] as const)
-              .filter(([who]) => (who === 'mark' ? marks.some((m) => m.kind !== 'tree') : who === 'tree' ? marks.some((m) => m.kind === 'tree') : who === 'corridor' ? data.corridor.length : data.land.some((l) => l.who === who)))
+            {([['mine', 'Yours'], ['record', 'Records you review as a steward'], ['shown', 'Shown by neighbors'], ['corridor', words.corridor], ['tree', 'Your trees'], ['mark', 'Your other marks'], ['contour', 'Contours'], ['water', 'Where water gathers']] as const)
+              .filter(([who]) => (who === 'contour' || who === 'water' ? terrain?.status === 'ok' : who === 'mark' ? marks.some((m) => m.kind !== 'tree') : who === 'tree' ? marks.some((m) => m.kind === 'tree') : who === 'corridor' ? data.corridor.length : data.land.some((l) => l.who === who)))
               .map(([who, text]) => <li key={who}><span style={{ background: colors[who] }} aria-hidden="true" />{text}</li>)}
           </ul>
         </>
