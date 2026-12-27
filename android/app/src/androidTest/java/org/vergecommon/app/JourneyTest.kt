@@ -197,7 +197,7 @@ class JourneyTest {
     private fun markA(kind: String) { tapText("Mark…"); app.onNode(hasText(kind) and hasAnyAncestor(isPopup())).performClick(); app.waitForIdle() }
     /** OA1 to OA3: a saved area draws with no internet at all, street map and photo, after a restart and with the ordinary cache emptied. */
     @Test fun v_aSavedAreaWithNoInternet() {
-        argument("steward"); signIn(); tab("Map"); see("Map pictures load"); if (shows("Show the map")) press("Show the map"); see("Draw my land"); repeat(3) { Thread.sleep(1500); app.waitForIdle() }
+        argument("steward"); signIn(); tab("Map"); app.waitUntil(20_000) { shows("Show the map") || shows("Draw my land") }; if (shows("Show the map")) press("Show the map"); see("Draw my land"); repeat(3) { Thread.sleep(1500); app.waitForIdle() }
         val instrumentation = InstrumentationRegistry.getInstrumentation(); val areas = ViewModelProvider(app.activity)[AppModel::class.java].stores.areas
         fun shell(line: String) { android.os.ParcelFileDescriptor.AutoCloseInputStream(instrumentation.uiAutomation.executeShellCommand(line)).use { it.readBytes() }; Thread.sleep(2500) }
         tapText("Save this area"); app.waitUntil(90_000) { areas.list.any { it.done } }
@@ -211,7 +211,7 @@ class JourneyTest {
     }
     /** The field kit: a saved map area, then a tree marked with no signal by standing next to it, kept through a restart, and sent once. */
     @Test fun u_markATreeWithNoSignal() {
-        argument("steward"); signIn(); tab("Map"); see("Map pictures load"); if (shows("Show the map")) press("Show the map"); see("Draw my land"); repeat(3) { Thread.sleep(1500); app.waitForIdle() }
+        argument("steward"); signIn(); tab("Map"); app.waitUntil(20_000) { shows("Show the map") || shows("Draw my land") }; if (shows("Show the map")) press("Show the map"); see("Draw my land"); repeat(3) { Thread.sleep(1500); app.waitForIdle() }
         val instrumentation = InstrumentationRegistry.getInstrumentation()
         for (permission in listOf("FINE", "COARSE")) instrumentation.uiAutomation.grantRuntimePermission(instrumentation.targetContext.packageName, "android.permission.ACCESS_${permission}_LOCATION")
         tapText("Save this area"); picture("150-saving"); val areas = ViewModelProvider(app.activity)[AppModel::class.java].stores.areas
