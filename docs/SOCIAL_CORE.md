@@ -20,7 +20,7 @@ More rules:
 - A photo is at most 2 MB and 4,096 pixels on a side. The apps and the website make it smaller first (1,600 pixels).
 - 500 photos on posts per co-op, apart from the 200 evidence files. Each person also has one 500 MB limit for all their files.
 - Home reads the 100 co-ops a person belongs to that changed last.
-- A co-op pauses new activity at 4,500 saved changes (`lib/workspace-capacity.mjs`). Thanks do not count toward it. Posts, replies and event answers do.
+- A co-op pauses new activity at 9,000 saved changes (`lib/workspace-capacity.mjs`). Thanks do not count toward it. Posts, replies and event answers do.
 
 ## Where a photo was taken
 

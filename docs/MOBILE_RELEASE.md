@@ -32,13 +32,14 @@ Each has a test in `ios/CoreTests` or `android/app/src/test`, or was walked on a
 | MA8 | No tracking, analytics, advertising, camera or contacts. Location only from the land map, while the map is on the screen, never in the background; the position is never sent or kept except as a mark the person makes with it and saves (LV2 in [LAND_MAP.md](LAND_MAP.md)). | Manifests, both; tests |
 | MA9 | An account can be made and deleted in the app. | Tests; device walk |
 | MA10 | A journal backup from one phone opens on the other. | Shared fixture |
+| MA12 | Nothing is sent in the background. If the person asked to be told what is new, the phone asks the service for it now and then with their sign-in, and writes the notification itself (NT1 to NT5 in [GROWTH.md](GROWTH.md)). | Tests, both; device walk |
 | MA11 | Google and Apple sign-in happens on the website, in the phone's own browser. The app sends only the digest of a secret, and gets back a one-time code that works once, for two minutes, with that secret (rules AS1 to AS5, `self-hosted/app-sign-in.mjs`). | Tests, all three; device walk |
 
 ## Before the first submission
 
 Owner decisions and steps:
 
-1. **Seller.** The Apple team on record is an individual account; Google Play is in the name of Viridis North LLC. The store page shows that name.
+1. **Seller.** Both stores are in the name of Viridis North LLC. The store page shows that name.
 2. **Apple:** a distribution certificate, an App Store Connect app record, the privacy and age answers in [APPLE_SUBMISSION_DRAFT.md](APPLE_SUBMISSION_DRAFT.md).
 3. **Google:** a Play Console app record, an upload key kept in the owner's custody, the answers in [GOOGLE_PLAY_SUBMISSION_DRAFT.md](GOOGLE_PLAY_SUBMISSION_DRAFT.md).
 4. **Website first:** deploy the child safety standards and phone app privacy wording that come with this change. The store forms link to them.
@@ -50,4 +51,4 @@ Then: TestFlight and Play internal testing, fix what testers find, submit for re
 
 ## Later
 
-Opening invitation links in the app, notifications, the shared project pages, and drawing land natively.
+Opening invitation links in the app, the shared project pages, and drawing land natively.

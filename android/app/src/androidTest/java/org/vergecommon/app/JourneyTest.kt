@@ -417,7 +417,7 @@ class JourneyTest {
     }
     /** NT1 to NT5: off at first; tells one new post once, never its words; opens it; and goes with the sign-in. */
     @Test fun y_toldWhatIsNew() {
-        argument("steward"); signIn(); tab("Home"); see("What’s new"); reveal("Tell me what’s new")
+        argument("steward"); signIn(); tab("Home"); arrives("Tell me what’s new")
         val instrumentation = InstrumentationRegistry.getInstrumentation(); val context = instrumentation.targetContext
         val stores = ViewModelProvider(app.activity)[AppModel::class.java].stores; val board = context.getSystemService(android.app.NotificationManager::class.java)
         check(!stores.news.on) { "off until asked for" }; if (android.os.Build.VERSION.SDK_INT >= 33) instrumentation.uiAutomation.grantRuntimePermission(context.packageName, "android.permission.POST_NOTIFICATIONS")
