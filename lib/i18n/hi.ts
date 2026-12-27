@@ -152,6 +152,7 @@ export const hi: HomeStrings = {
   woodlandCorridors: 'वन क्षेत्र के संपर्क मार्ग',
   relatedProjects: 'संबंधित खुली परियोजनाएँ',
   viridisServices: 'Viridis की पुराने वन गलियारे की मैपिंग (अलग सेवा)',
+  viridisLandPlans: 'Viridis की भूमि योजनाएँ (अलग सेवा)',
   source: 'स्रोत कोड',
   listedOnGlama: 'Glama पर सूचीबद्ध',
   getUpdates: 'अपडेट पाएँ',

@@ -63,6 +63,7 @@ import {
   WoodlandRecreationPanel,
   type CorridorUse,
 } from './woodland-recreation-panel';
+import { featureNames, withNames } from '@/lib/feature-names.mjs';
 // Loaded only when a woodland project has reviewed layers.
 const WoodlandSpinePanel = lazy(() =>
   import('./woodland-spine-panel').then((m) => ({
@@ -267,7 +268,13 @@ function CorridorStart({
   );
 }
 
-function CheckSummary({ check }: { check: Check }) {
+function CheckSummary({
+  check,
+  names,
+}: {
+  check: Check;
+  names: Map<string, string>;
+}) {
   return (
     <div className="small">
       <p>
@@ -283,7 +290,7 @@ function CheckSummary({ check }: { check: Check }) {
       {check.reasons.length > 0 && (
         <ul>
           {check.reasons.map((r) => (
-            <li key={r}>{r}</li>
+            <li key={r}>{withNames(r, names)}</li>
           ))}
         </ul>
       )}
@@ -292,7 +299,7 @@ function CheckSummary({ check }: { check: Check }) {
           <summary>{check.warnings.length} warning(s)</summary>
           <ul>
             {check.warnings.map((w) => (
-              <li key={w}>{w}</li>
+              <li key={w}>{withNames(w, names)}</li>
             ))}
           </ul>
         </details>
@@ -818,7 +825,13 @@ export function WoodlandPanel({
                   before review.
                 </p>
               )}
-            <CheckSummary check={p.check} />
+            <CheckSummary
+              check={p.check}
+              names={featureNames(
+                versions.find((v) => v.id === p.layersVersionId)?.layers,
+                p.treatments,
+              )}
+            />
             {steward &&
               planCheckInput(state.woodlandLayers ?? [], p, reference) && (
                 <div className="actions">

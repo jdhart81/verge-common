@@ -55,6 +55,7 @@ import {
 } from '@/lib/woodland-spine.mjs';
 import type { ForestOnMap } from './woodland-map';
 import { linkInDraft, offeredFeature } from '@/lib/offered-links.mjs';
+import { featureNames, withNames } from '@/lib/feature-names.mjs';
 const WoodlandMap = lazy(() =>
   import('./woodland-map').then((m) => ({ default: m.WoodlandMap })),
 );
@@ -593,6 +594,7 @@ export function WoodlandMapEditor({
         setChecking(false);
       }
     });
+  const names = featureNames(draft.layers, draft.treatments);
   const label = (key: string, text: string) => (
     <label className="block mt-2" htmlFor={`${prefix}-${key}`}>
       {text}
@@ -1805,12 +1807,13 @@ export function WoodlandMapEditor({
           </p>
           <ul>
             {preview.reasons.map((r, i) => (
-              <li key={i}>{r}</li>
+              <li key={i}>{withNames(r, names)}</li>
             ))}
           </ul>
           {preview.lostLinks.map((l, i) => (
             <p key={i}>
-              Lost link {l.a}–{l.b}. Responsible units:{' '}
+              Lost link {withNames(l.a, names)}–{withNames(l.b, names)}.
+              Responsible units:{' '}
               {[...l.causes, ...(l.contributing ?? [])]
                 .filter((v, i, a) => a.indexOf(v) === i)
                 .map(
@@ -1825,7 +1828,7 @@ export function WoodlandMapEditor({
             <summary>Preview warnings</summary>
             <ul>
               {preview.warnings.map((w, i) => (
-                <li key={i}>{w}</li>
+                <li key={i}>{withNames(w, names)}</li>
               ))}
             </ul>
           </details>
