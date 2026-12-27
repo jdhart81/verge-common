@@ -29,9 +29,9 @@ import kotlinx.serialization.json.JsonPrimitive
     val streetStyle: String, val photoTiles: String, val photoCredit: String, val photoZoom: Int, val colors: Colors,
     val drawZoom: Double, val landZoom: Double, val walk: Walk, val offline: Offline, val words: Words,
 ) {
-    @Serializable class Colors(val mine: String, val record: String, val shown: String, val corridor: String, val line: String, val draft: String, val mark: String, val tree: String)
+    @Serializable class Colors(val mine: String, val record: String, val shown: String, val corridor: String, val line: String, val draft: String, val mark: String, val tree: String, val contour: String, val water: String)
     @Serializable class Walk(val accuracyMetres: Double, val stepMetres: Double, val closeMetres: Double, val looseMetres: Double, val maxCorners: Int, val maxFixes: Int, val jumpMetresPerSecond: Double)
-    @Serializable class Words(val title: String, val providers: String, val location: String, val walkStart: String, val walkWeak: String, val walkNote: String, val draw: String, val zoom: String, val private: String, val empty: String, val corridor: String, val marks: String, val markWaiting: String, val markConflict: String, val offline: String, val offlineTooBig: String)
+    @Serializable class Words(val title: String, val providers: String, val location: String, val walkStart: String, val walkWeak: String, val walkNote: String, val draw: String, val zoom: String, val private: String, val empty: String, val corridor: String, val marks: String, val markWaiting: String, val markConflict: String, val terrain: String, val offline: String, val offlineTooBig: String)
     @Serializable class Offline(val streetMinZoom: Int, val streetMaxZoom: Int, val photoMinZoom: Int, val photoMaxZoom: Int, val maxTiles: Int, val maxBytes: Long, val maxAreas: Int)
     companion object { fun read(data: ByteArray) = vergeJson.decodeFromString<LandMapContent>(data.decodeToString()) }
 }
@@ -51,6 +51,12 @@ import kotlinx.serialization.json.JsonPrimitive
     }
     companion object { const val PER_DEGREE = 111_195.0 }
 }
+
+/** Slope, contours and where water gathers, worked out and worded by the server (lib/land-terrain.mjs, LT1 to LT7). */
+@Serializable data class LandTerrain(
+    val landId: String, val status: String, val note: String, val source: String, val words: List<String> = emptyList(), val short: String? = null,
+    val contours: List<Line> = emptyList(), val water: List<Line> = emptyList(),
+) { @Serializable data class Line(val line: List<LandPoint>, val label: String = "") }
 
 /** What `GET /api/map` answers. The server decides what this person may see. */
 @Serializable data class LandMapAnswer(val coops: List<Coop>, val land: List<Land>, val more: Int = 0, val corridor: List<Corridor> = emptyList()) {

@@ -111,6 +111,13 @@ struct FieldBook: Codable, Equatable {
     var session: String?
     var entries: [Entry] = []
     var map: LandMapAnswer?
+    /// Slope and water for land they were read for, so they draw with no signal. Each is good for one outline.
+    struct Ground: Codable, Equatable { let ring: [LandPoint]; let terrain: LandTerrain }
+    var ground: [Ground]?
+    func terrain(for land: LandMapAnswer.Land) -> LandTerrain? { ground?.first { $0.terrain.landId == land.id && $0.ring == land.ring }?.terrain }
+    mutating func keep(_ terrain: LandTerrain, for land: LandMapAnswer.Land) {
+        ground = Array(([Ground(ring: land.ring, terrain: terrain)] + (ground ?? []).filter { $0.terrain.landId != land.id }).prefix(10))
+    }
     static let limit = 2000, batch = 10
 
     init(owner: String) { self.owner = owner }
@@ -170,7 +177,7 @@ struct FieldBook: Codable, Equatable {
         entries = pending + marks.filter { !held.contains($0.id) }.map { Entry(mark: $0, state: .sent) }
     }
     /// FB5: what stays after signing out.
-    mutating func signedOut() { session = nil; map = nil; entries.removeAll { $0.state == .sent } }
+    mutating func signedOut() { session = nil; map = nil; ground = nil; entries.removeAll { $0.state == .sent } }
 
     static func digest(_ text: String) -> String { SHA256.hash(data: Data(text.utf8)).map { String(format: "%02x", $0) }.joined() }
 }

@@ -131,6 +131,8 @@ class SocialClient(private val service: Service, private val token: String?) {
     fun landRequest(attempt: LandAttempt) = HttpRequest(service.page("api/land"), "POST", headers().apply { put("Content-Type", "application/json") }, attempt.body())
     suspend fun landMap(): LandMapAnswer { signedIn(); return WorkspaceClient.send(mapRequest(), WorkspaceClient.MAXIMUM_BYTES) }
     suspend fun addLand(attempt: LandAttempt): SavedLand { signedIn(); return WorkspaceClient.send(landRequest(attempt), WorkspaceClient.MAXIMUM_BYTES, 30_000) }
+    fun terrainRequest(landId: String) = HttpRequest(service.page("api/land/terrain", listOf("land" to landId)), headers = headers())
+    suspend fun terrain(landId: String): LandTerrain { signedIn(); return WorkspaceClient.send(terrainRequest(landId), WorkspaceClient.MAXIMUM_BYTES) }
     fun marksRequest(changes: List<MarkChange>? = null) =
         if (changes == null) HttpRequest(service.page("api/marks"), headers = headers())
         else HttpRequest(service.page("api/marks"), "POST", headers().apply { put("Content-Type", "application/json") }, vergeJson.encodeToString(JsonObject(mapOf("marks" to kotlinx.serialization.json.JsonArray(changes.map { it.json() })))).encodeToByteArray())

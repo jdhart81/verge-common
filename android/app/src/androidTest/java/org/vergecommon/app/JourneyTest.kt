@@ -195,6 +195,15 @@ class JourneyTest {
     private fun marks() = http("${BuildConfig.ORIGIN}/api/marks", access).getJSONArray("marks").let { all -> (0 until all.length()).map { all.getJSONObject(it) } }
     private fun stand(x: Int, y: Int, at: Long = System.currentTimeMillis()) { app.runOnUiThread { ViewModelProvider(app.activity)[AppModel::class.java].stores.position.onLocationChanged(android.location.Location("test").apply { latitude = 44.401 + y / 111_195.0; longitude = -73.199 + x / 79_400.0; accuracy = 5f; time = at }) }; app.waitForIdle(); Thread.sleep(300) }
     private fun markA(kind: String) { tapText("Mark…"); app.onNode(hasText(kind) and hasAnyAncestor(isPopup())).performClick(); app.waitForIdle() }
+    /** LT1 to LT7: slope and water are read once, after a press that says who is asked, and then draw with no signal. */
+    @Test fun w_slopeAndWater() {
+        argument("steward"); signIn(); tab("Map"); app.waitUntil(20_000) { shows("Show the map") || shows("Draw my land") }; if (shows("Show the map")) press("Show the map"); see("Draw my land"); repeat(3) { Thread.sleep(1500); app.waitForIdle() }
+        tapText("Slope and water"); see("Your name and outline are not sent"); picture("170-ask"); app.onNode(hasText("Read the ground") and hasAnyAncestor(isDialog())).performClick(); app.waitForIdle()
+        see("Average slope", 40_000); Thread.sleep(2500); picture("171-ground"); tapText("Hide slope and water"); see("Slope and water"); check(!shows("Average slope"))
+        relay("down")
+        try { app.activityRule.scenario.recreate(); see("Draw my land"); tapText("Slope and water"); see("Average slope"); Thread.sleep(1500); picture("172-no-signal") } finally { relay("normal") }
+        app.onNodeWithContentDescription("On the map").performClick(); app.waitForIdle(); reveal("not a survey"); picture("173-list")
+    }
     /** OA1 to OA3: a saved area draws with no internet at all, street map and photo, after a restart and with the ordinary cache emptied. */
     @Test fun v_aSavedAreaWithNoInternet() {
         argument("steward"); signIn(); tab("Map"); app.waitUntil(20_000) { shows("Show the map") || shows("Draw my land") }; if (shows("Show the map")) press("Show the map"); see("Draw my land"); repeat(3) { Thread.sleep(1500); app.waitForIdle() }

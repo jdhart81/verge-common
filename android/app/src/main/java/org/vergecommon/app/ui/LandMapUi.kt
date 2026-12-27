@@ -158,6 +158,7 @@ import org.vergecommon.app.core.*
             store.notice?.let { Notice(it) }
             val picked = store.answer?.land?.firstOrNull { it.id == store.picked }
             if (picked != null) { Name(picked.title); Body(picked.about) } else if (store.answer?.land?.isEmpty() == true) Body(content.words.empty)
+            store.terrain?.takeIf { store.picked == store.ground }?.let { ground -> ground.words.take(2).forEach { Body(it) }; Note(ground.short ?: ground.note) }
             store.answer?.hiddenWords?.let { Note(it) }
             store.book?.shown?.firstOrNull { it.mark.id == store.picked }?.let { entry ->
                 Name(entry.mark.title); Body(entry.mark.about); if (entry.mark.note.isNotEmpty()) Note(entry.mark.note)
@@ -174,9 +175,14 @@ import org.vergecommon.app.core.*
                     DropdownMenu(open, { open = false }) { FieldMark.Kind.entries.forEach { kind -> DropdownMenuItem({ Text(kind.label) }, { open = false; store.start(kind) }) } }
                 }
                 other("Save this area") {
-                    val land = store.answer?.land.orEmpty().let { all -> all.firstOrNull { it.id == store.picked } ?: all.firstOrNull { it.who == "mine" } }
-                    stores.areas.save(store.view, land?.let { "Around ${it.title}" } ?: "Map area", stores.service.page("land-map/photo.json"))
+                    stores.areas.save(store.view, store.subject?.let { "Around ${it.title}" } ?: "Map area", stores.service.page("land-map/photo.json"))
                 }
+                val land = store.subject
+                var asking by remember { mutableStateOf<LandMapAnswer.Land?>(null) }
+                if (store.reading) Working("Reading the ground…")
+                else if (store.terrain != null) other("Hide slope and water") { store.ground = null }
+                else if (land?.who == "mine") other("Slope and water") { if (store.book?.terrain(land) != null) store.showGround(land) else asking = land }
+                asking?.let { chosen -> Confirm("Slope and water", content.words.terrain, "Read the ground", { asking = null }) { stores.launch { store.readGround(chosen) } } }
             } else if (store.answer == null && store.loading) Working("Loading your land…")
             stores.areas.list.firstOrNull { !it.done }?.let { area -> Note("Saving the map for no signal, ${(area.share * 100).toInt()}%"); LinearProgressIndicator({ area.share }, Modifier.fillMaxWidth()) }
             stores.areas.message?.let { Note(it) }
@@ -246,6 +252,9 @@ class LandListScreen : Screen("On the map") { override val isPrivate get() = tru
     Page {
         items(answer?.land.orEmpty(), { it.id }) { land ->
             Block { Name(land.title); Body(land.about); Action("Show ${land.title} on the map") { stores.land.picked = land.id; stores.land.notice = null; stores.land.show(land.ring); stores.navigator.back() } }
+        }
+        items(answer?.land.orEmpty().mapNotNull { land -> stores.land.book?.terrain(land)?.let { land to it } }, { "ground-${it.first.id}" }) { (land, terrain) ->
+            Block { Name("Slope and water, ${land.title}"); terrain.words.forEach { Body(it) }; Note("${terrain.note} ${terrain.source}.") }
         }
         answer?.hiddenWords?.let { words -> item { Note(words) } }
         if (entries.isNotEmpty()) item { Column { Text("Your marks", Modifier.padding(top = 8.dp), style = MaterialTheme.typography.titleLarge); Note(stores.landContent.words.marks) } }
@@ -375,7 +384,7 @@ class LandFormScreen(val outline: LandOutline, val coops: List<LandMapAnswer.Coo
     AndroidView({ view }, modifier.testTag("land-map"))
     // Read here, so any change draws again.
     val answer = store.answer; val outline = store.outline; val walk = store.walk; val mode = store.mode; val photo = store.photo; val target = store.target; val loaded = drawing.style; val book = store.book; val editing = store.editing
-    LaunchedEffect(book, editing, answer, outline, walk, mode, photo, here, loaded) { drawing.draw(here) }
+    LaunchedEffect(book, store.ground, editing, answer, outline, walk, mode, photo, here, loaded) { drawing.draw(here) }
     LaunchedEffect(target, drawing.map) { drawing.move(target) }
 }
 
@@ -384,6 +393,8 @@ private class LandDrawing(private val content: LandMapContent, private val store
     var style by mutableStateOf<Style?>(null)
     var gone = false
     private var moved: LandMapStore.Target? = null
+    private var ground: LandTerrain? = null
+    private var groundStyle: Style? = null
     private fun at(p: LandPoint) = Point.fromLngLat(p.lon, p.lat)
     private fun place(p: LandPoint) = LatLng(p.lat, p.lon)
     fun ready(map: MapLibreMap) {
@@ -400,12 +411,17 @@ private class LandDrawing(private val content: LandMapContent, private val store
         this.map = map
     }
     private fun layers(style: Style) {
-        listOf("land", "corridor", "mark-areas", "mark-lines", "mark-dots", "draft", "corners", "me").forEach { style.addSource(GeoJsonSource(it)) }
+        listOf("land", "corridor", "contours", "water", "mark-areas", "mark-lines", "mark-dots", "draft", "corners", "me").forEach { style.addSource(GeoJsonSource(it)) }
         val c = content.colors
         val who = match(get("who"), color(c.shown.toColorInt()), stop("mine", color(c.mine.toColorInt())), stop("record", color(c.record.toColorInt())))
         val round = lineJoin(Property.LINE_JOIN_ROUND)
         style.addLayer(FillLayer("land-fill", "land").withProperties(fillColor(who), fillOpacity(0.25f)))
         style.addLayer(FillLayer("land-corridor", "corridor").withProperties(fillColor(c.corridor), fillOpacity(0.55f)))
+        // LT4, LT5: contours thin, water wider, both under the outline
+        for ((id, paint, width) in listOf(Triple("contours", c.contour, 1.2f), Triple("water", c.water, 2.5f))) {
+            style.addLayer(LineLayer("$id-halo", id).withProperties(lineColor(c.line), lineWidth(width + 2), lineOpacity(0.55f), round))
+            style.addLayer(LineLayer("$id-line", id).withProperties(lineColor(paint), lineWidth(width), round))
+        }
         style.addLayer(LineLayer("land-halo", "land").withProperties(lineColor(c.line), lineWidth(5f), round))
         style.addLayer(LineLayer("land-line", "land").withProperties(lineColor(who), lineWidth(2.5f), round))
         style.addLayer(SymbolLayer("land-name", "land").withProperties(textField(get("name")), textFont(arrayOf("Noto Sans Regular")), textSize(14f), textColor("#142d24"), textHaloColor("#ffffff"), textHaloWidth(2f)).apply { minZoom = 12f })
@@ -413,6 +429,7 @@ private class LandDrawing(private val content: LandMapContent, private val store
         style.addLayer(LineLayer("mark-halo", "mark-lines").withProperties(lineColor(c.line), lineWidth(5f), round))
         style.addLayer(LineLayer("mark-line", "mark-lines").withProperties(lineColor(c.mark), lineWidth(3f), round))
         style.addLayer(CircleLayer("mark-dot", "mark-dots").withProperties(circleColor(match(get("kind"), color(c.mark.toColorInt()), stop("tree", color(c.tree.toColorInt())))), circleRadius(7f), circleStrokeColor(c.line), circleStrokeWidth(3f)))
+        style.addLayer(SymbolLayer("contour-label", "contours").withProperties(symbolPlacement(Property.SYMBOL_PLACEMENT_LINE), textField(get("label")), textFont(arrayOf("Noto Sans Regular")), textSize(12f), textColor(c.contour), textHaloColor("#ffffff"), textHaloWidth(2f)).apply { minZoom = 14f })
         for ((id, from) in listOf("mark-name" to "mark-areas", "mark-dot-name" to "mark-dots")) style.addLayer(SymbolLayer(id, from).withProperties(textField(get("name")), textFont(arrayOf("Noto Sans Regular")), textSize(14f), textColor("#142d24"), textHaloColor("#ffffff"), textHaloWidth(2f)).apply { if (from == "mark-dots") setProperties(textAnchor(Property.TEXT_ANCHOR_TOP), textOffset(arrayOf(0f, 0.7f))); minZoom = 14f })
         style.addLayer(FillLayer("draft-fill", "draft").withFilter(eq(geometryType(), "Polygon")).withProperties(fillColor(c.draft), fillOpacity(0.15f)))
         style.addLayer(LineLayer("draft-halo", "draft").withProperties(lineColor(c.line), lineWidth(6f), round))
@@ -425,6 +442,12 @@ private class LandDrawing(private val content: LandMapContent, private val store
         fun set(id: String, features: List<Feature>) { (style.getSource(id) as? GeoJsonSource)?.setGeoJson(FeatureCollection.fromFeatures(features)) }
         set("land", store.answer?.land.orEmpty().filter { it.ring.size > 3 }.map { land -> Feature.fromGeometry(Polygon.fromLngLats(listOf(land.ring.map(::at)))).apply { addStringProperty("id", land.id); addStringProperty("who", land.who); addStringProperty("name", land.name) } })
         set("corridor", store.answer?.corridor.orEmpty().filter { it.rings.isNotEmpty() }.map { Feature.fromGeometry(Polygon.fromLngLats(it.rings.map { ring -> ring.map(::at) })) })
+        val terrain = store.terrain
+        if (terrain !== ground || style !== groundStyle) {   // many lines, so they are handed over only when they change
+            ground = terrain; groundStyle = style
+            fun lines(all: List<LandTerrain.Line>?) = all.orEmpty().filter { it.line.size > 1 }.map { Feature.fromGeometry(LineString.fromLngLats(it.line.map(::at))).apply { addStringProperty("label", it.label) } }
+            set("contours", lines(terrain?.contours)); set("water", lines(terrain?.water))
+        }
         val marks = store.book?.shown.orEmpty().map { it.mark }.filter { it.id != store.editing?.id }
         fun around(mark: FieldMark) = if (mark.kind == FieldMark.Kind.Area) mark.points + mark.points.first() else mark.points
         fun Feature.about(mark: FieldMark) = apply { addStringProperty("id", mark.id); addStringProperty("kind", mark.kind.wire); addStringProperty("name", mark.title) }

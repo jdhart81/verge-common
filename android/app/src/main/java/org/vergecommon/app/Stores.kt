@@ -489,10 +489,29 @@ class LandMapStore(private val account: DeviceAccount, private val settings: and
     /** What is being drawn: land, or one of the person's own marks. */
     var marking by mutableStateOf<FieldMark.Kind?>(null)
     var editing by mutableStateOf<FieldMark?>(null)
+    /** The land whose slope and water are on the map, and whether some is being read. */
+    var ground by mutableStateOf<String?>(null)
+    var reading by mutableStateOf(false); private set
     /** The box on the screen, for saving it. */
     var view: OfflineArea? = null
     private var turn = 0
-    fun clear() { turn++; book = null; sending = false; answer = null; loading = false; message = null; notice = null; picked = null; target = null; stopDrawing() }
+    /** The picked land, or the person's first: what "Slope and water" and "Save this area" are about. */
+    val subject get() = answer?.land.orEmpty().let { all -> all.firstOrNull { it.id == picked } ?: all.firstOrNull { it.who == "mine" } }
+    val terrain get() = answer?.land?.firstOrNull { it.id == ground }?.let { book?.terrain(it) }
+    fun showGround(land: LandMapAnswer.Land) { ground = land.id; picked = land.id; notice = null; show(land.ring) }
+    /** LT7: only after the person has read what is asked of whom, and pressed. */
+    suspend fun readGround(land: LandMapAnswer.Land) {
+        val session = account.bookSession ?: return
+        if (reading) return
+        reading = true; message = null
+        try {
+            val made = account.socialClient().terrain(land.id)
+            if (account.bookSession != session) return
+            change { it.keeping(made, land) }
+            if (book?.terrain(land) != null) showGround(land)
+        } catch (error: VergeException) { if (account.bookSession == session) message = WorkspaceException.readMessage(error) } finally { reading = false }
+    }
+    fun clear() { ground = null; turn++; book = null; sending = false; answer = null; loading = false; message = null; notice = null; picked = null; target = null; stopDrawing() }
     fun stopDrawing() { mode = Mode.Look; outline = LandOutline(); walk = null; marking = null; editing = null }
     private fun keep(next: FieldBook) { folder.save(next); book = next }
     /** With no signal: what this phone already holds for this sign-in. */

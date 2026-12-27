@@ -377,6 +377,15 @@ final class JourneyTests: XCTestCase {
     private func stand(_ x: Double, _ y: Double) { XCUIDevice.shared.location = XCUILocation(location: CLLocation(coordinate: CLLocationCoordinate2D(latitude: 44.401 + y / 111_195, longitude: -73.199 + x / 79_400), altitude: 100, horizontalAccuracy: 5, verticalAccuracy: 5, timestamp: Date())) }
     private func markA(_ kind: String) { press("Mark…"); let choice = app.buttons[kind].firstMatch; XCTAssertTrue(choice.waitForExistence(timeout: 10)); choice.tap() }
     private func allowPosition() { let allow = XCUIApplication(bundleIdentifier: "com.apple.springboard").buttons["Allow While Using App"]; if allow.waitForExistence(timeout: 8) { allow.tap() } }
+    /// Slope and water are read once, after a press that says who is asked, and then draw with no signal.
+    func testZSlopeAndWater() throws {
+        try signIn(); tab("Map"); if app.buttons["Show the map"].waitForExistence(timeout: 5) { press("Show the map") }
+        see("Draw my land"); Thread.sleep(forTimeInterval: 5)
+        press("Slope and water"); see("Your name and outline are not sent"); picture("170-ask"); app.alerts.buttons["Read the ground"].tap()
+        see("Average slope", timeout: 40); Thread.sleep(forTimeInterval: 3); picture("171-ground"); press("Hide slope and water"); gone("Average slope")
+        relay("down"); app.terminate(); app.launch(); tab("Map"); see("Draw my land", timeout: 40); Thread.sleep(forTimeInterval: 3); press("Slope and water"); see("Average slope", timeout: 20); Thread.sleep(forTimeInterval: 2); picture("172-no-signal")
+        app.buttons["On the map"].tap(); reveal(text("not a survey")); picture("173-list"); press("Done"); relay("normal")
+    }
     /// The field kit: a saved map area, then a tree marked with no signal by standing next to it, kept through a restart, and sent once.
     func testTreeMarkedWithNoSignal() throws {
         try signIn(); tab("Map"); if app.buttons["Show the map"].waitForExistence(timeout: 5) { press("Show the map") }

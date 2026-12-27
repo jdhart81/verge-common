@@ -3,9 +3,9 @@ import Foundation
 /// Sources, colors, limits and words of the land map, shared with the website and the Android app
 /// (content/land-map.json). Rules: docs/LAND_MAP.md.
 struct LandMapContent: Decodable {
-    struct Colors: Decodable { let mine, record, shown, corridor, line, draft, mark, tree: String }
+    struct Colors: Decodable { let mine, record, shown, corridor, line, draft, mark, tree, contour, water: String }
     struct Walk: Decodable { let accuracyMetres, stepMetres, closeMetres, looseMetres, jumpMetresPerSecond: Double; let maxCorners, maxFixes: Int }
-    struct Words: Decodable { let title, providers, location, walkStart, walkWeak, walkNote, draw, zoom, `private`, empty, corridor, marks, markWaiting, markConflict, offline, offlineTooBig: String }
+    struct Words: Decodable { let title, providers, location, walkStart, walkWeak, walkNote, draw, zoom, `private`, empty, corridor, marks, markWaiting, markConflict, terrain, offline, offlineTooBig: String }
     struct Offline: Decodable { let streetMinZoom, streetMaxZoom, photoMinZoom, photoMaxZoom, maxTiles, maxAreas: Int; let maxBytes: UInt64 }
     let streetStyle, photoTiles, photoCredit: String
     let photoZoom: Int
@@ -16,6 +16,16 @@ struct LandMapContent: Decodable {
     let words: Words
     static func read(_ data: Data) throws -> LandMapContent { try JSONDecoder().decode(Self.self, from: data) }
     static let bundled: LandMapContent? = Bundle.main.url(forResource: "land-map", withExtension: "json").flatMap { try? read(Data(contentsOf: $0)) }
+}
+
+/// Slope, contours and where water gathers, worked out and worded by the server (lib/land-terrain.mjs, LT1 to LT7).
+struct LandTerrain: Codable, Equatable {
+    struct Line: Codable, Equatable { let line: [LandPoint]; var label: String? }
+    let landId, status, note, source: String
+    var words: [String]?
+    var short: String?
+    var contours: [Line]?
+    var water: [Line]?
 }
 
 struct LandPoint: Hashable, Codable {
@@ -214,6 +224,10 @@ extension SocialClient {
     }
     func landMap(configuration: URLSessionConfiguration = .ephemeral) async throws -> LandMapAnswer {
         try await workspace().send(LandMapAnswer.self, request: mapRequest(), configuration: configuration)
+    }
+    func terrainRequest(_ landId: String) throws -> URLRequest { try request("api/land/terrain", query: [URLQueryItem(name: "land", value: landId)]) }
+    func terrain(_ landId: String, configuration: URLSessionConfiguration = .ephemeral) async throws -> LandTerrain {
+        try await workspace().send(LandTerrain.self, request: terrainRequest(landId), configuration: configuration)
     }
     func addLand(_ attempt: LandAttempt, configuration: URLSessionConfiguration = .ephemeral) async throws -> SavedLand {
         try await workspace().send(SavedLand.self, request: landRequest(attempt), configuration: configuration)

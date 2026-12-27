@@ -91,7 +91,11 @@ data class MarkChange(val mark: FieldMark, val removed: Boolean) {
  * waiting; an answer settles only what was sent; one account's marks open for no other; a file
  * that cannot be read is never replaced.
  */
-@Serializable data class FieldBook(val owner: String, val session: String? = null, val entries: List<Entry> = emptyList(), val map: LandMapAnswer? = null, val format: Int = 1) {
+@Serializable data class FieldBook(val owner: String, val session: String? = null, val entries: List<Entry> = emptyList(), val map: LandMapAnswer? = null, val format: Int = 1, val ground: List<Ground> = emptyList()) {
+    /** Slope and water for land they were read for, so they draw with no signal. Each is good for one outline. */
+    @Serializable data class Ground(val ring: List<LandPoint>, val terrain: LandTerrain)
+    fun terrain(land: LandMapAnswer.Land) = ground.firstOrNull { it.terrain.landId == land.id && it.ring == land.ring }?.terrain
+    fun keeping(terrain: LandTerrain, land: LandMapAnswer.Land) = copy(ground = (listOf(Ground(land.ring, terrain)) + ground.filter { it.terrain.landId != land.id }).take(10))
     @Serializable enum class State { Sent, Waiting, Removing }
     /** `elsewhere` is the version on the server when both devices changed it; with no `other`, it was removed there. */
     @Serializable data class Entry(val mark: FieldMark, val state: State, val problem: String? = null, val elsewhere: Int? = null, val other: FieldMark? = null)
@@ -132,7 +136,7 @@ data class MarkChange(val mark: FieldMark, val removed: Boolean) {
         val pending = entries.filter { it.state != State.Sent }; val held = pending.mapTo(HashSet()) { it.mark.id }
         return copy(entries = pending + marks.filter { it.id !in held }.map { Entry(it, State.Sent) })
     }
-    fun signedOut() = copy(session = null, map = null, entries = entries.filter { it.state != State.Sent })
+    fun signedOut() = copy(session = null, map = null, ground = emptyList(), entries = entries.filter { it.state != State.Sent })
     companion object { const val LIMIT = 2000; const val BATCH = 10; fun digest(text: String) = sha256(text.encodeToByteArray()) }
 }
 

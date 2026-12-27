@@ -9,6 +9,7 @@ One live map of a member's own land and their co-ops' land: `/map/` on the websi
 | Walking the edge | Positions in, corners or a line out, the same on every device | `lib/walk-land.mjs`, WK1 to WK4 |
 | Field marks | A person's own trees, places, lines and areas (`/api/marks`), seen by nobody else | `lib/land-marks.mjs`, FM1 to FM6 |
 | Marks with no signal | The phone's own book: saved on the phone first, sent once, conflicts shown | `FieldBook.swift` and `core/FieldBook.kt`, FB1 to FB6 |
+| Slope and water | Average and steepest slope, contours and where water would gather on the person's own land (`GET /api/land/terrain`), worked out once on the server and kept on the phone | `lib/land-terrain.mjs`, LT1 to LT7 |
 | Save this area | Map pictures kept on the phone by MapLibre's downloader | `lib/offline-area.mjs`, OA1 to OA3 |
 
 What the screens keep to:
@@ -28,6 +29,7 @@ What the screens keep to:
 - Adding land needs a connection. Marking does not, once the map has been opened with signal on that phone.
 - A saved area holds at most 1,200 map tiles and 50 MB, ten areas to a phone, within what [OpenFreeMap allows](https://openfreemap.org/tos). The website does not save areas.
 - A person can keep 2,000 marks.
+- Slope and water come from [public elevation tiles](https://registry.opendata.aws/terrain-tiles/) with about one height every 10 metres, in many countries every 30. They show the lie of the land, not a ditch, a ledge or a wet spot, and no stream or slope is confirmed by them.
 
 ## Tests
 
