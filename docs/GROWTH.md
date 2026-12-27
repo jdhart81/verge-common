@@ -19,6 +19,9 @@ The software supports that loop with these pieces. None of them tracks a person.
 | Try counts | Tries per day, how many came from a shared link and how many from a co-op page, in the weekly counts as `tries`. One number per kind per day; no cookie, address or person | `lib/viral-loop.mjs`, VG5 |
 | Home | The first page a member sees, on the website and in the apps: posts with photos, thanks, coming events, new neighbors, one next step, and the words for inviting a neighbor | `lib/social-feed.mjs`, `lib/post-photo.mjs`; [SOCIAL_CORE.md](SOCIAL_CORE.md) |
 | Map | A member's own land and their neighbors' shown land on one live map, on the website and in the apps, and land added by tapping its corners or walking its edge | `lib/land-map.mjs`, `lib/walk-land.mjs`; [LAND_MAP.md](LAND_MAP.md) |
+| Links that open the app | On a phone with the app, a co-op's short link or public page opens that co-op in the app; without it, the website as before. Invitations and sign-ins always open in the browser | `lib/app-links.mjs`, AL1 to AL3 |
+| News on the phone | A member can ask their phone to tell them about replies, new posts, neighbors who join and events they are going to | `lib/news.mjs`, NW1 to NW5; NT1 to NT5 below |
+| Progress picture | Any member makes a picture of their co-op's own totals and shares it wherever they like. The app posts nothing | `lib/share-picture.mjs`, SP1 to SP5 |
 | Agents | An agent asking what VergeCommon can do is given the try page as the next step for a landowner | `lib/viral-loop.mjs`, VG6 |
 
 A landowner's own plan stays theirs: a steward sees and reviews the land, but sees a plan only once the landowner shares it, and cannot remove one that is not shared (FD12).
@@ -28,6 +31,18 @@ A landowner's own plan stays theirs: a steward sees and reviews the land, but se
 - Set under the co-op's profile, by a steward. Three to forty lowercase letters, digits and single hyphens; a few words the site keeps for itself are refused. One co-op per link.
 - It opens only while the co-op is public and not restricted. Anything else under `/v/` gets the same "not found" page.
 - Each visit adds one to a count for that link and that day. No cookie is set or read; no address, browser or person is kept.
+
+## Links that open the app
+
+The two store apps open `/v/<link>` and `/network/?coop=<id>` themselves. The website names the apps at `/.well-known/apple-app-site-association` and `/.well-known/assetlinks.json`, from `content/app-links.json`; both answer only on vergecommon.com. The Android file names every certificate Google Play signs with (Play Console, App signing) as well as our upload certificate. If Google's key is ever changed there, add the new one here, or links from a Play install open the browser. A short link is asked of the website before it opens, so its visit is counted as always (VL5).
+
+## News on the phone
+
+- **NT1** It is off until the person turns on **Tell me what's new** and allows notifications. It belongs to that sign-in: signing out, or another person signing in, turns it off and takes back what is still showing.
+- **NT2** Each piece of news is told once.
+- **NT3** What Home has already shown is not told again.
+- **NT4** The phone asks `/api/news` itself and writes the notification itself. There is no push service, key or device list. The phone decides when it looks, at most once an hour and usually a few times a day, so news can be hours late. Nothing here is for anything urgent.
+- **NT5** A notification says who, what kind and which co-op. It never holds the words of a post, a place or how to find a meeting (NW3).
 
 ## The weekly counts
 

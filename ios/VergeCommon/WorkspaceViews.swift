@@ -34,6 +34,7 @@ import SwiftUI
     }
     /// Signed out it can only read photos on public pages.
     func socialClient() -> SocialClient { SocialClient(token: token) }
+    func keepForBackground() throws { if let token { try tokenStore.keepForBackground(token) } }
     /// Which sign-in the field book belongs to: a digest, never the sign-in itself.
     var bookSession: String? { token.map(FieldBook.digest) }
     private func begin() -> UUID? {

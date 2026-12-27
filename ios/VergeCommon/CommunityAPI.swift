@@ -92,11 +92,12 @@ struct PublicEvent: Decodable, Identifiable {
     let status: String
 }
 enum CommunityError: Error, LocalizedError {
-    case restricted, unavailable, invalid, oversized
+    case restricted, unavailable, invalid, oversized, gone
     var errorDescription: String? {
         switch self {
         case .restricted: return "This community service requires access. Open the website to check availability, or connect your device in My co-ops."
         case .unavailable: return "The community service is unavailable. Try again later."
+        case .gone: return "That co-op’s public page is not available. It may be private now, or the link may be mistyped."
         case .invalid: return "The service did not return a supported community response."
         case .oversized: return "The community response is too large. Open the website to browse it."
         }

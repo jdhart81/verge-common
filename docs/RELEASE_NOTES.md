@@ -1,3 +1,10 @@
+## News, links and pictures that bring in the next neighbor (not deployed yet)
+
+- **Share our progress** on Home makes a picture of your co-op's own totals, to share wherever you like.
+- **The map** says which sides of your reviewed land the corridor runs on past, with the invitation beside it.
+- A busy co-op has room for 9,000 changes. It used to stop near 1,200.
+- In the phone apps, once they are in the stores: a co-op's link opens in the app, and **Tell me what's new** tells you about replies, posts, new neighbors and your events.
+
 ## A corridor map can arrive straight from the tool that made it (deployed 27 December 2026, 21:20 UTC, commit `54052f0`)
 
 - **Woodland projects** can take a corridor map from the tool that opened the page, with no file to save and find again. Nothing is saved to the co-op until a steward reviews it and saves.

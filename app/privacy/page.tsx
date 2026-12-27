@@ -54,6 +54,13 @@ export default function PrivacyPage() {
           Account deletion removes subscriptions. We do not send reminder
           emails.
         </p>
+        <p>
+          In the phone apps, “Tell me what’s new” is off until you turn it on.
+          Your phone then asks VergeCommon a few times a day, with your sign-in,
+          and writes the notification itself: who, what kind of news, and which
+          co-op, never the words of a post. No push service is used, and nothing
+          is sent about you beyond the request. Signing out turns it off.
+        </p>
       </section>
       <section>
         <h2>Your account and access</h2>

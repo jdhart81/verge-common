@@ -62,6 +62,7 @@ import org.maplibre.geojson.FeatureCollection
 import org.maplibre.geojson.LineString
 import org.maplibre.geojson.Point
 import org.maplibre.geojson.Polygon
+import org.vergecommon.app.AppStores
 import org.vergecommon.app.LandMapStore
 import org.vergecommon.app.LandMapStore.Mode
 import org.vergecommon.app.Screen
@@ -161,6 +162,8 @@ import org.vergecommon.app.core.*
             // The figures take the place of whose land it is, so the map keeps its room.
             if (picked != null) { Name(picked.title); if (ground == null) Body(picked.about) } else if (store.answer?.land?.isEmpty() == true) Body(content.words.empty)
             ground?.let { ground.words.take(2).forEach { words -> Body(words) }; Note(ground.short ?: ground.note) }
+            val sides = picked?.sides?.takeIf { ground == null && it.isNotEmpty() }
+            sides?.let { Note(it) }
             store.answer?.hiddenWords?.let { Note(it) }
             store.book?.shown?.firstOrNull { it.mark.id == store.picked }?.let { entry ->
                 Name(entry.mark.title); Body(entry.mark.about); if (entry.mark.note.isNotEmpty()) Note(entry.mark.note)
@@ -170,6 +173,7 @@ import org.vergecommon.app.core.*
             // While a mark is open its own buttons are enough, and the map keeps its room.
             if (store.answer != null && store.book?.shown?.any { it.mark.id == store.picked } != true) row {
                 main("Draw my land") { store.message = null; store.notice = null; store.picked = null; store.mode = Mode.Tap }
+                if (sides != null) other("Invite that neighbor") { stores.launch { stores.inviteFrom(picked) } }
                 other("Walk the edge") { allowed(walk) }
                 Box {
                     var open by remember { mutableStateOf(false) }
@@ -224,6 +228,13 @@ import org.vergecommon.app.core.*
 
 /** Marks not yet on the server, and copies to choose between. */
 @OptIn(ExperimentalLayoutApi::class)
+/** GP3: the words name the co-op and nothing about whose land is next. */
+private suspend fun AppStores.inviteFrom(land: LandMapAnswer.Land) {
+    try {
+        val able = account.socialClient().feed().inviting.filter { it.id == land.coopId }
+        if (able.isEmpty()) this.land.message = "Ask a steward of ${land.coopName} for an invitation. This co-op is private." else navigator.open(InviteScreen(able))
+    } catch (error: VergeException) { this.land.message = WorkspaceException.readMessage(error) }
+}
 @Composable private fun Unsent(content: LandMapContent) {
     val stores = LocalStores.current
     val store = stores.land

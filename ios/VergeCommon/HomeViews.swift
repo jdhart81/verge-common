@@ -6,6 +6,8 @@ import SwiftUI
     enum Tab { case home, map, discover, coops, journal }
     @Published var tab: Tab = .discover
     @Published var supporting = false
+    /// A link or a notification asked for this.
+    @Published var opening: Opening?
 }
 /// Post photos, in memory only and only while this person is signed in.
 @MainActor final class PostPhotos: ObservableObject {
@@ -86,6 +88,8 @@ struct HomeView: View {
     @StateObject private var model = HomeModel()
     @State private var composing = false
     @State private var inviting = false
+    @State private var sharing = false
+    @EnvironmentObject private var news: NewsWatch
     @State private var safety: HomeSafetyAction?
     @State private var opened: HomeOpening?
     var body: some View {
@@ -108,6 +112,8 @@ struct HomeView: View {
             .onChange(of: place.tab) { _, tab in if tab == .home, account.connected { Task { await model.refresh(account) } } }
             .sheet(isPresented: $composing) { if let feed = model.feed { HomeComposer(coops: feed.open) { reload() } } }
             .sheet(isPresented: $inviting) { if let feed = model.feed { InviteNeighbor(coops: feed.open.filter { $0.invite.message != nil || $0.invite.invitation }) } }
+            .sheet(isPresented: $sharing) { if let feed = model.feed { ShareProgress(coops: feed.open) } }
+            .onChange(of: model.loading) { _, loading in if !loading, model.feed != nil { news.looked() } }
             .sheet(item: $safety) { HomeSafetyForm(action: $0) { reload() } }
         }
     }
@@ -164,6 +170,10 @@ struct HomeView: View {
                     Button("Invite a neighbor") { inviting = true }
                 }
             }
+            if !feed.open.isEmpty {
+                Section("Show what you are building") { Button("Share our progress") { sharing = true } }
+            }
+            NewsSwitch()
             if feed.items.count < 3 { SeasonSection() }
         }
     }

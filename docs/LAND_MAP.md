@@ -17,6 +17,7 @@ What the screens keep to:
 - **LV1** Land is drawn under the outline being made, in the same colors everywhere. A draft corridor is never drawn.
 - **LV2** The position is asked for only by a button, used only while the map is on the screen, and never in the background. Leaving the map pauses a walk; coming back goes on with it. It is never sent or stored, except as the place of a mark the person makes with **Use my position** and saves. A refusal is explained, and tapping still works.
 - **LV3** Saving asks for a name, woods or open, which co-op, and that it is the person's land or they have permission. Nothing is chosen for them. The choice about outside services is separate and off. When no answer comes back, the same request is sent again, so land is never added twice.
+- **MP7** A person's own reviewed land also says which sides of it the reviewed corridor runs on past, beside **Invite that neighbor** in the apps and **Invite a neighbor** on the website. It is worked out from the corridor and that person's own outline alone, nobody else is told, and the invitation says nothing about whose land is next.
 - **LV4** The aerial photo is asked for only after its button is pressed. The first map waits for a press, beside words on who will see what. Signing out of an app deletes the map pictures it kept, saved areas included.
 
 ## Limits
@@ -25,7 +26,7 @@ What the screens keep to:
 - A phone's position is usually good to a few metres and worse under trees. The outline is a sketch, not a survey, and the screen says so.
 - Fixes worse than 25 m are left out. Under heavy trees a walk may collect few points.
 - The aerial photo covers the United States only.
-- A co-op pauses new activity at 4,500 saved changes. Adding land takes two or three.
+- A co-op pauses new activity at 9,000 saved changes. Adding land takes two or three.
 - Adding land needs a connection. Marking does not, once the map has been opened with signal on that phone.
 - A saved area holds at most 1,200 map tiles and 50 MB, ten areas to a phone, within what [OpenFreeMap allows](https://openfreemap.org/tos). The website does not save areas.
 - A person can keep 2,000 marks.

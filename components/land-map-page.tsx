@@ -22,7 +22,7 @@ import './land-map-page.css';
 
 type Fix = { lon: number; lat: number; at: number };
 type Coop = { id: string; name: string; visibility: string; steward: boolean; version: number; hidden: number; canAdd: boolean };
-type Land = { id: string; coopId: string; coopName: string; who: 'mine' | 'record' | 'shown'; name: string; woods: boolean; reviewed: boolean; shown: boolean; squareMetres: number | null; ring: number[][] };
+type Land = { id: string; coopId: string; coopName: string; who: 'mine' | 'record' | 'shown'; name: string; woods: boolean; reviewed: boolean; shown: boolean; squareMetres: number | null; ring: number[][]; sides?: string };
 type LandMap = { coops: Coop[]; land: Land[]; more: number; corridor: { coopId: string; rings: number[][][] }[] };
 type Terrain = { landId: string; status: 'ok' | 'coarse'; words?: string[]; note: string; source: string };
 const { words, colors } = content;
@@ -187,6 +187,8 @@ export function LandMapPage() {
                 {mode === 'look' && piece && (
                   <p data-picked><strong>{piece.name || (piece.woods ? 'Woods' : 'Land')}</strong>{about(piece)}</p>
                 )}
+                {/* MP7: the next neighbor to ask, from the person's own land and the corridor alone */}
+                {mode === 'look' && piece?.sides && <p data-sides>{piece.sides} <Link className="underline" href="/home/#invite">Invite a neighbor</Link></p>}
                 {mode === 'look' && piece && terrain?.landId === piece.id && <div data-terrain>{(terrain.words ?? []).map((line: string) => <p key={line}>{line}</p>)}<p className="small">{terrain.note} {terrain.source}.</p></div>}
               </div>
           {mode === 'look' && piece?.who === 'mine' && (

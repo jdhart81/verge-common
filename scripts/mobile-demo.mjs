@@ -109,5 +109,16 @@ await main.act(reviewer, 'save_boundary', {
   geometry: { type: 'Polygon', coordinates: [[[-73.1968, 44.4004], [-73.1935, 44.4009], [-73.1939, 44.4031], [-73.197, 44.4026], [-73.1968, 44.4004]]] },
 });
 await main.act(reviewer, 'share_land_outline', { parcelId: beside, shared: true });
+// The corridor two stewards agreed on runs through both and on past the north and west.
+result = await main.act(steward, 'create_project', { name: 'Old growth corridor', summary: 'The stretch we would like to let grow old.', region: 'Cedar Brook valley (sample)', kind: 'woodland' });
+const woods = result.state.projects.find((p) => p.kind === 'woodland').id;
+result = await main.act(steward, 'save_woodland_layers', { projectId: woods, layers: { retained: [{ type: 'Feature', properties: {}, geometry: { type: 'Polygon', coordinates: [[
+  [-73.2025, 44.4006], [-73.199, 44.4008], [-73.1955, 44.4014], [-73.193, 44.4022], [-73.1932, 44.4027], [-73.1957, 44.402], [-73.1978, 44.4016], [-73.1976, 44.4045], [-73.1984, 44.4045], [-73.1987, 44.4015], [-73.2025, 44.4012], [-73.2025, 44.4006],
+]] } }], coreAreas: [
+  { type: 'Feature', properties: { dfm_id: 'brook-head', core_class: 'old-growth-candidate', name: 'Brook head' }, geometry: { type: 'Polygon', coordinates: [[[-73.205, 44.4], [-73.2025, 44.4], [-73.2025, 44.402], [-73.205, 44.402], [-73.205, 44.4]]] } },
+  { type: 'Feature', properties: { dfm_id: 'old-hemlocks', core_class: 'old-growth-candidate', name: 'Old hemlocks' }, geometry: { type: 'Polygon', coordinates: [[[-73.1995, 44.4045], [-73.1965, 44.4045], [-73.1965, 44.4062], [-73.1995, 44.4062], [-73.1995, 44.4045]]] } },
+] }, params: { minWidthM: 50, minWidthSource: 'Sample value' }, notes: 'Sample corridor' });
+await main.act(reviewer, 'review_woodland_layers', { id: result.state.woodlandLayers.at(-1).id, decision: 'approve', note: 'Sample review' });
+await main.act(steward, 'set_link', { link: 'cedar-brook' });
 await writeFile(out, JSON.stringify({ origin: base, coopId: main.id, steward, reviewer, member }, null, 2), { mode: 0o600 });
 console.log(`Sample co-op ready at ${base}. Sign-in details: ${out}`);

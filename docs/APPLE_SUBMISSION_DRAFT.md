@@ -14,26 +14,40 @@ The coordinator verified access to an **individual** App Store Connect account, 
 | Secondary category | Social Networking |
 | Language | English (U.S.) |
 | Bundle identifier | `org.vergecommon.app`, registered September 20 under owner-approved team `ST9K746229` for web sign-in; no App Store app record created |
-| Version / build | `1.0.0` / `1` (set 5 December 2026 for the first store submission; was `0.8.0`) |
+| Version / build | `1.0.0` / `2` (build 1 was the first private test, 26 December 2026) |
 | Compatibility | iPhone and iPad; iOS 17 or later |
 | Marketing URL | `https://vergecommon.com/` |
 | Support URL | `https://vergecommon.com/support/` |
 | Privacy policy URL | `https://vergecommon.com/privacy/` |
 | Support contact | `justin@viridisconservation.com`, approved project contact; verify receipt and response operation |
 | Keywords | `conservation,community,land,cooperative,field journal,habitat,restoration,neighbors` |
-| Promotional text | Work with neighbors to care for shared places. Keep field notes offline, follow co-op projects, and submit observations for steward review. |
+| Promotional text | Draw your land, see your neighbors' beside it, and bring in the next one. Field notes, marks and saved maps work with no signal. |
 | Copyright | Confirm the actual copyright holder and year before entry; project operation alone does not settle contributor ownership |
 | Price / storefronts | Not selected in this draft. TestFlight access must be free; a finished paid release is a separate decision |
 
 Description:
 
-> Care for land together. VergeCommon connects a private field journal with community conservation workspaces.
+> VergeCommon helps neighbors look after the places they share, one piece of land at a time.
 >
-> Search public co-ops, load more communities, and discover their projects and events. Sign in with Apple, Google or a username to see your member workspaces, share updates, and submit selected field observations for steward review. Keep notes offline, export a journal backup, and choose when to share a draft. Prepare an existing photo, PDF or text file in a private evidence queue, review the destination and details, then choose when to send it for steward review.
+> SEE YOUR LAND TOGETHER
+> Open the map and draw your land by tapping its corners or walking its edge. See the land neighbors chose to show, and the corridor your co-op has agreed on. Your outline is private to you and your co-op's stewards unless you choose to show it to members.
 >
-> Report a member update or block a member within your co-op. You can also report public content to the project operator and hide a public co-op from Discover on your device.
+> TAKE THE MAP OUTSIDE
+> Mark trees, places, lines and areas. Only you can see them. Save a part of the map for places with no signal. In the United States, add an aerial photo. Read the slope of your land and see where water would gather.
 >
-> The shared website provides membership, parcel mapping, invitations, governance and detailed project tools. Joining a co-op requires steward approval. VergeCommon helps communities organize evidence and decisions; it does not certify carbon credits or guarantee conservation funding or payouts.
+> KEEP UP WITH YOUR NEIGHBORS
+> Home shows posts and photos from your co-ops, coming walks and work days, and one next step. Say thanks, reply, or share something you saw. If you like, your phone tells you when there is something new.
+>
+> BRING IN THE NEXT NEIGHBOR
+> A corridor grows when the land next door joins. Send an invitation yourself, or share a picture of what your co-op has done so far. The app posts nothing for you.
+>
+> KEEP FIELD NOTES
+> Write down where you were, how you checked and what you found, with no signal. It stays on your phone until you send it to a steward to review.
+>
+> YOUR RECORDS ARE YOURS
+> Your position is used only while the map is open, and saved only in a mark or outline you save. No ads and no trackers. Where a photo was taken is removed before it is shared. You can report posts, block members, download your records, and delete your account in the app.
+>
+> You can look around, find a co-op and keep a journal with no account. Some co-ops ask a steward to approve new members. Map figures come from public data and are not a survey. VergeCommon is open source. It does not certify carbon credits or promise funding or payouts.
 
 Do not add a price, TestFlight reward, unsupported superlative, verified conservation result or future feature to listing text. Use screenshots of the actual signed native build with synthetic records; include Discover, My co-ops, a member workspace, the local journal and the actual evidence preparation/queue screens on the supported devices.
 
@@ -62,11 +76,11 @@ This inventory covers the native client and the shared self-hosted service. It i
 
 Local-only records are distinct: unsent prepared evidence, journal drafts, operator lookup receipts and the hidden-co-op display list stay in protected app storage until a chosen submission, export or status request. Operator receipts contain no report text and persist independently across account switches; removal loses lookup access without withdrawing the operator's received report. The journal, operator receipts and hidden-co-op preferences may be included in device backups according to device settings. Prepared evidence and its completed receipt/details are held in a separate directory explicitly excluded from device backups. Selecting an original from an external or cloud provider does not move or delete that original; the provider manages its own copy. Journal exports exclude the Keychain credential. Account deletion preserves the local journal and prepared evidence; **Journal tools → Delete all local drafts** and **My co-ops → Evidence queue → Erase all local evidence copies and receipts** are separate confirmed actions. Local evidence erasure works after sign-out/account deletion, loses unresolved retry identities, sends no server request and does not delete submitted co-op records. A deleted account cannot resume its old queue. Exported copies and other people's independent content are not under the app's automatic control.
 
-Source has no ad SDK, analytics SDK, tracking identifier, native camera/microphone access, push notification feature, contact-book access, StoreKit purchase or native payment-card entry. Do not select tracking or a payment-data category merely because the external website has an optional support page. Conversely, do not answer “Data Not Collected”: native accounts and shared contributions are transmitted and retained.
+Source has no ad SDK, analytics SDK, tracking identifier, native camera/microphone access, push notification service (local notifications are written by the phone, and only once asked for), contact-book access, StoreKit purchase or native payment-card entry. Do not select tracking or a payment-data category merely because the external website has an optional support page. Conversely, do not answer “Data Not Collected”: native accounts and shared contributions are transmitted and retained.
 
 ### Required-reason API and manifest inspection
 
-**Since December 2026 the app bundles `ios/VergeCommon/PrivacyInfo.xcprivacy`**: no tracking, no required-reason APIs, and six collected types for app functionality (name, email address for Google or Apple sign-in, user ID, photos, other user content, customer support). The September finding follows. No `PrivacyInfo.xcprivacy` was bundled then. The evidence change adds PhotosUI/ImageIO selection and reencoding, a content-type resource lookup, backup exclusion, protected writes and POSIX-permission setting. Inspection of shipped Swift sources found no explicit covered timestamp keys/calls, disk-capacity calls, system-uptime calls, active-keyboard enumeration or UserDefaults use. The current unsigned simulator debug binary also had no matching imported symbols in the focused scan. Test-only filesystem setup is not a shipped app dependency. `contentTypeKey`, setting `posixPermissions` and setting `isExcludedFromBackup` are distinct from Apple's listed timestamp/disk-space APIs; the review did not invent a required-reason declaration for them. See [Apple's current API-category list](https://developer.apple.com/documentation/bundleresources/app-privacy-configuration/nsprivacyaccessedapitypes/nsprivacyaccessedapitype).
+**Since December 2026 the app bundles `ios/VergeCommon/PrivacyInfo.xcprivacy`**: no tracking; one required-reason API (the app's own settings, reason CA92.1, for the map agreement and "Tell me what's new"); and eight collected types for app functionality (name, email address for Google or Apple sign-in, user ID, photos, other user content, precise location in what a person saves, customer support, search text). The September finding follows. No `PrivacyInfo.xcprivacy` was bundled then. The evidence change adds PhotosUI/ImageIO selection and reencoding, a content-type resource lookup, backup exclusion, protected writes and POSIX-permission setting. Inspection of shipped Swift sources found no explicit covered timestamp keys/calls, disk-capacity calls, system-uptime calls, active-keyboard enumeration or UserDefaults use. The current unsigned simulator debug binary also had no matching imported symbols in the focused scan. Test-only filesystem setup is not a shipped app dependency. `contentTypeKey`, setting `posixPermissions` and setting `isExcludedFromBackup` are distinct from Apple's listed timestamp/disk-space APIs; the review did not invent a required-reason declaration for them. See [Apple's current API-category list](https://developer.apple.com/documentation/bundleresources/app-privacy-configuration/nsprivacyaccessedapitypes/nsprivacyaccessedapitype).
 
 This finding is limited to this source and unsigned simulator candidate. It does not establish that a signed release archive, future dependency or final privacy report is clear. Before upload, generate/review the archive's privacy report, inspect any actually linked SDK manifests, and add required-reason entries only for actual covered API use and valid purposes. Separately, complete a bundled data-collection manifest and App Store privacy answers covering the account-linked photo and other evidence collection above; a missing required-reason hit is not a “no data collected” declaration. Apple's [privacy manifest guidance](https://developer.apple.com/documentation/bundleresources/privacy-manifest-files) and [data-use schema](https://developer.apple.com/documentation/bundleresources/describing-data-use-in-privacy-manifests) describe that work. No final manifest/declaration or signed-archive report was produced by this source review.
 
@@ -91,7 +105,11 @@ Complete Apple's current questionnaire from these facts; no numeric age rating i
 >
 > In My co-ops, open the review co-op to view projects and member updates. Post an update or choose Submit a field journal draft. Submission requires a locally saved draft and an accessible parcel with a reviewed current boundary. It records an observation for steward review, not a verified conservation result. The local draft is preserved.
 >
-> To review native evidence, open the co-op and choose Prepare a photo or evidence file. Choose a project, enter the required evidence details and select an existing synthetic photo, PDF or text file. Saving only creates a protected local copy. In Evidence queue, inspect the destination and details, then choose Send evidence for review. Selected photo source reads are bounded to 20 MB plus one overflow byte before preparation. Photos become capped JPEGs without source metadata; PDF/text contents are unchanged. No camera or GPS permission is requested, and the app does not upload in the background. An interrupted upload/submission resumes the same request after restart and verified sign-in to the same account. A local write failure requires Reload protected queue before further access. A denied retry keeps an earlier uncertain submission pending until its outcome can be confirmed. Completed receipts show that evidence was submitted, not approved.
+> To review native evidence, open the co-op and choose Prepare a photo or evidence file. Choose a project, enter the required evidence details and select an existing synthetic photo, PDF or text file. Saving only creates a protected local copy. In Evidence queue, inspect the destination and details, then choose Send evidence for review. Selected photo source reads are bounded to 20 MB plus one overflow byte before preparation. Photos become capped JPEGs without source metadata; PDF/text contents are unchanged. No camera permission is requested, and the app does not upload in the background. An interrupted upload/submission resumes the same request after restart and verified sign-in to the same account. A local write failure requires Reload protected queue before further access. A denied retry keeps an earlier uncertain submission pending until its outcome can be confirmed. Completed receipts show that evidence was submitted, not approved.
+>
+> Map shows the reviewer's sample land. Press Show the map, pick the land, draw land by tapping four corners, or choose Mark to mark a tree. Location is asked for only when you press Walk the edge or Use my position, only while the app is in use, and tapping works without it.
+>
+> "Tell me what's new" on Home is optional and off. When it is on, the app uses background app refresh to ask our service for news a few times a day and shows a local notification. There is no push service. Co-op links (vergecommon.com/v/...) open in the app.
 >
 > Report update sends a private report to the co-op's stewards. Member safety offers confirmed block/unblock controls. Public item reports and general escalation send to the private operator queue only after the person chooses Send. A private receipt is saved before submission and can be checked in Support, at the top of Home, under Report receipts. An uncertain response can retry the exact request without duplicating a saved report. Operator report text is not saved in the receipt file; received reports are not automatically hidden or resolved. Hiding a public co-op only changes this device's Discover list.
 >

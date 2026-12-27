@@ -217,7 +217,7 @@ await test('server review flags reflect independent stewardship and fail closed 
   assert.equal(pausedFinance.observations[0].canReview, true);
   for (const unavailable of ['archived', 'capacity']) {
     if (unavailable === 'archived') f.state.visibility = 'archived';
-    else { f.state.visibility = 'private'; f.state.audit = Array.from({ length: 4500 }, (_, sequence) => ({ sequence })); }
+    else { f.state.visibility = 'private'; f.state.audit = Array.from({ length: 9000 }, (_, sequence) => ({ sequence })); }
     const paused = memberView(f.state, reviewer.id).state;
     assert.equal(paused.observations[0].canReview, false);
     assert.equal(paused.analysisResults[0].canReview, false);

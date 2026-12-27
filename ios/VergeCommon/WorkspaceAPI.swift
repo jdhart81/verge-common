@@ -5,6 +5,8 @@ import CryptoKit
 /// Personal device credentials never enter UserDefaults, exports, logs, or journal files.
 protocol DeviceTokenStore {
     func load() throws -> String?
+    /// Lets the phone read the sign-in while it is locked, for the person who asked to be told what is new.
+    func keepForBackground(_ token: String) throws
     func save(_ token: String) throws
     func remove() throws
 }
@@ -34,10 +36,12 @@ struct KeychainDeviceTokenStore: DeviceTokenStore {
               let token = String(data: data, encoding: .utf8) else { throw DeviceTokenError.unavailable }
         return token
     }
-    func save(_ token: String) throws {
+    func save(_ token: String) throws { try save(token, kSecAttrAccessibleWhenUnlockedThisDeviceOnly) }
+    func keepForBackground(_ token: String) throws { try save(token, kSecAttrAccessibleAfterFirstUnlockThisDeviceOnly) }
+    private func save(_ token: String, _ when: CFString) throws {
         let credential = try DeviceCredential.validate(token)
         let values: [String: Any] = [kSecValueData as String: Data(credential.utf8),
-                                    kSecAttrAccessible as String: kSecAttrAccessibleWhenUnlockedThisDeviceOnly]
+                                    kSecAttrAccessible as String: when]
         let update = SecItemUpdate(query as CFDictionary, values as CFDictionary)
         if update == errSecSuccess { return }
         guard update == errSecItemNotFound else { throw DeviceTokenError.unavailable }

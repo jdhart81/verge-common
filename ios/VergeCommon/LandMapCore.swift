@@ -49,6 +49,8 @@ struct LandMapAnswer: Codable, Equatable {
         let woods, reviewed, shown: Bool
         let squareMetres: Double?
         let ring: [LandPoint]
+        /// Which sides the reviewed corridor runs on past, in the server's words (MP7). Own land only.
+        var sides: String?
         var title: String { name.isEmpty ? (woods ? "Woods" : "Land") : name }
         var about: String {
             let says = who == "shown" ? "A neighbor’s land, shown with their agreement"

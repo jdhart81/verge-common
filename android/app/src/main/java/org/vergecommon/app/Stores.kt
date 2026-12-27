@@ -716,6 +716,7 @@ class AppStores(private val context: Context, private val scope: CoroutineScope)
     val replies = ReplyStore(File(context.noBackupFilesDir, "member-replies"), account)
     val evidence = EvidenceStore(File(context.noBackupFilesDir, "prepared-evidence"), account)
     val home = HomeStore(account)
+    val news = NewsWatch(context, account)
     val photos = PhotoStore()
     val landContent by lazy { LandMapContent.read(context.assets.open("land-map.json").use { it.readBytes() }) }
     private val books = FieldBookFolder(File(context.noBackupFilesDir, "field-book"))
@@ -724,5 +725,5 @@ class AppStores(private val context: Context, private val scope: CoroutineScope)
     val position = PhonePosition(context)
     init { if (account.connected) navigator.go(Tab.Home) }
     fun launch(work: suspend () -> Unit) { scope.launch { work() } }
-    private fun onSessionChanged() { navigator.leavePrivate(); replies.lock(); home.clear(); photos.clear(); position.stop(); land.clear(); account.erasing?.let(books::erase); books.closeOthers(account.bookSession); if (land.agreed) areas.removeAll() }
+    private fun onSessionChanged() { navigator.leavePrivate(); news.settle(); replies.lock(); home.clear(); photos.clear(); position.stop(); land.clear(); account.erasing?.let(books::erase); books.closeOthers(account.bookSession); if (land.agreed) areas.removeAll() }
 }

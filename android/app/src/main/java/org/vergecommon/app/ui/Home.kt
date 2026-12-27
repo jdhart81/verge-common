@@ -50,6 +50,7 @@ private fun refused(error: VergeException) = error !is WorkspaceException || err
     val home = stores.home
     val account = stores.account
     LaunchedEffect(account.session, stores.navigator.tab) { stores.launch { home.refresh() } }
+    LaunchedEffect(home.loading) { if (!home.loading && home.feed != null) stores.news.looked() }
     PullToRefreshBox(home.loading && home.feed != null, { stores.launch { home.refresh() } }) {
         Page {
             home.message?.let { message -> section { Problem(message); Action("Try again", !home.loading) { stores.launch { home.refresh() } } } }
@@ -85,6 +86,8 @@ private fun refused(error: VergeException) = error !is WorkspaceException || err
                         Note("A corridor grows from one piece of land to the next.")
                         Action("Invite a neighbor") { stores.navigator.open(InviteScreen(feed.inviting)) }
                     }
+                    if (feed.open.isNotEmpty()) section("Show what you are building") { Action("Share our progress") { stores.navigator.open(ProgressScreen(feed.open)) } }
+                    section { NewsSwitch() }
                     if (feed.items.size < 3) seasonSection(stores)
                 }
             }

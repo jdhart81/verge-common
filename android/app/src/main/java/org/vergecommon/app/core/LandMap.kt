@@ -64,6 +64,8 @@ import kotlinx.serialization.json.JsonPrimitive
     @Serializable data class Land(
         val id: String, val coopId: String, val coopName: String, val who: String, val name: String, val woods: Boolean,
         val reviewed: Boolean, val shown: Boolean, val squareMetres: Double? = null, val ring: List<LandPoint>,
+        /** Which sides the reviewed corridor runs on past, in the server's words (MP7). Own land only. */
+        val sides: String? = null,
     ) {
         val title get() = name.ifEmpty { if (woods) "Woods" else "Land" }
         val about get() = listOf(

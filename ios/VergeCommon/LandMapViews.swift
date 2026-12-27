@@ -188,6 +188,7 @@ struct LandMapTab: View {
     @State private var saving = false
     @State private var listing = false
     @State private var asking: LandMapAnswer.Land?
+    @State private var inviting: [HomeCoop]?
     @State private var session: UUID?
     var body: some View {
         NavigationStack {
@@ -199,6 +200,7 @@ struct LandMapTab: View {
                     Button("Read the ground") { Task { await model.readGround(land, account) } }
                     Button("Cancel", role: .cancel) { }
                 } message: { _ in Text(model.content?.words.terrain ?? "") }
+                .sheet(isPresented: Binding(get: { inviting != nil }, set: { if !$0 { inviting = nil } })) { InviteNeighbor(coops: inviting ?? []) }
                 .sheet(isPresented: $listing) { MapList(model: model, areas: areas) { model.start($0.kind, $0) } }
         }
         .task(id: account.sessionID) {
@@ -346,6 +348,7 @@ struct LandMapTab: View {
         }
         else if model.answer?.land.isEmpty == true { Text(content.words.empty) }
         if let terrain = model.terrain, model.picked == model.ground { groundWords(terrain) }
+        else if let sides = askNext?.sides { Text(sides).font(.footnote) }
         if let hidden = model.answer?.hiddenWords { Text(hidden).font(.footnote).foregroundStyle(.secondary) }
         let open = model.picked.flatMap { id in model.book?.shown.first { $0.id == id } }
         if let open { picked(open) }
@@ -360,10 +363,24 @@ struct LandMapTab: View {
                 Menu("Mark…") { ForEach(FieldMark.Kind.allCases) { kind in Button(kind.label) { model.start(kind) } } }.menuStyle(.button).buttonStyle(.bordered)
                 Button("Save this area") { saveArea(content) }.buttonStyle(.bordered)
             }
-            groundButton
+            HStack {
+                groundButton
+                if let land = askNext { Button("Invite that neighbor") { Task { await invite(land) } }.buttonStyle(.bordered) }
+            }
             if let area = areas.list.first(where: { !$0.done }) { ProgressView(value: area.share) { Text("Saving the map for no signal").font(.footnote) } }
             if let words = areas.message { Text(words).font(.footnote) }
         } else if model.answer == nil, model.loading { ProgressView("Loading your land…") }
+    }
+    /// The picked land, while its corridor sides are on the screen (MP7).
+    private var askNext: LandMapAnswer.Land? {
+        model.terrain != nil && model.picked == model.ground ? nil : model.answer?.land.first { $0.id == model.picked && $0.sides?.isEmpty == false }
+    }
+    /// GP3: the words name the co-op and nothing about whose land is next.
+    private func invite(_ land: LandMapAnswer.Land) async {
+        do {
+            let able = try await account.socialClient().feed().open.filter { $0.id == land.coopId && ($0.invite.message != nil || $0.invite.invitation) }
+            if able.isEmpty { model.message = "Ask a steward of \(land.coopName) for an invitation. This co-op is private." } else { inviting = able }
+        } catch { model.message = WorkspaceError.readMessage(error) }
     }
     @ViewBuilder private func groundWords(_ terrain: LandTerrain) -> some View {
         ForEach((terrain.words ?? []).prefix(2), id: \.self) { Text($0).font(.subheadline) }

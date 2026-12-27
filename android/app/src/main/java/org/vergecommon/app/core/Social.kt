@@ -92,6 +92,14 @@ class SocialClient(private val service: Service, private val token: String?) {
     )
     suspend fun feed(page: HomePage? = null): HomeFeed { signedIn(); return WorkspaceClient.send(feedRequest(page), WorkspaceClient.MAXIMUM_BYTES) }
 
+    fun newsRequest(since: Double) = HttpRequest(service.page("api/news", listOf("after" to since.toLong().toString())), headers = headers())
+    suspend fun news(since: Double): NewsAnswer { signedIn(); return WorkspaceClient.send(newsRequest(since), 65_536) }
+    suspend fun progress(coopId: String): ProgressWords {
+        signedIn()
+        val words = WorkspaceClient.send<ProgressWords>(HttpRequest(service.page("api/share", listOf("coop" to coopId)), headers = headers()), 65_536)
+        return if (words.url.startsWith(service.origin)) words else throw WorkspaceException.invalid()
+    }
+
     fun thanksRequest(item: HomeItem, thanked: Boolean) = json("api/thanks", "id" to JsonPrimitive(item.coopId), "updateId" to JsonPrimitive(item.id), "thanked" to JsonPrimitive(thanked))
     suspend fun thank(item: HomeItem, thanked: Boolean): ThanksCount { signedIn(); return WorkspaceClient.send(thanksRequest(item, thanked), 65_536) }
 
