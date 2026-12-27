@@ -1,0 +1,8 @@
+{
+  "origin": "https://vergecommon.com",
+  "apple": "ST9K746229.org.vergecommon.app",
+  "android": {
+    "package": "org.vergecommon.app",
+    "certificates": ["A1:FD:E4:3D:81:77:0E:20:AA:49:63:C9:8C:AB:F3:5E:56:5C:A2:47:D3:55:F3:C1:5B:10:40:69:14:DC:DB:ED"]
+  }
+}

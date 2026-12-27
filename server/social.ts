@@ -1,7 +1,11 @@
 // The database side of Home (lib/social-feed.mjs).
 import { getD1 } from '@/db/d1';
 import { MAP_KEYS, landMap } from '@/lib/land-map.mjs';
+import { newsFor, newsSince } from '@/lib/news.mjs';
+import { memberView, membership } from '@/lib/network.mjs';
+import { shareWords } from '@/lib/share-picture.mjs';
 import { FEED_KEYS, homeFeed, withThanks } from '@/lib/social-feed.mjs';
+import { DomainError, load } from '@/server/workspaces';
 
 const ROWS = 100;
 type ThanksRow = { post_id: string; user_id: string };
@@ -30,6 +34,23 @@ async function coopParts(userId: string, keys: readonly string[]) {
 }
 
 export const mapFor = async (userId: string) => landMap(await coopParts(userId, MAP_KEYS), { userId });
+
+/** NW1: read with the same query as Home, and shown by the same rules. */
+export async function newsSoFar(userId: string, after: string | null) {
+  const now = Date.now(), since = newsSince(after, now);
+  return newsFor(await coopParts(userId, FEED_KEYS), { userId, since, now });
+}
+
+/** SP2 to SP5: made from the co-op's records as this member sees them. */
+export async function shareFor(userId: string, origin: string, coopId: string) {
+  if (!/^[0-9a-f-]{36}$/.test(coopId)) throw new DomainError('Co-op not found.', 404);
+  const { state } = await load(coopId);
+  if (!membership(state, userId)) throw new DomainError('Co-op not found.', 404);
+  const words = shareWords(memberView(state, userId).state, { coopId, origin });
+  if (!words) throw new DomainError('This co-op is archived, so there is nothing to share.');
+  // The phones and the website draw a plain card of the facts, so it needs no wildlife caption.
+  return { ...words, caption: 'From our co-op’s own records.' };
+}
 
 export async function feedFor(
   userId: string,

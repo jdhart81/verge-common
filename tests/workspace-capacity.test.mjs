@@ -58,16 +58,13 @@ await test('soft boundaries account for the full persisted receipt and UTF-8 byt
   assert.throws(() => applyCommand(state, owner, input, 100, randomUUID()), /New co-op activity is paused/);
   const safetyState = fillBytes(fixture(), limits.hardBytes - 1000);
   const reserved = run(safetyState, 'hide_update', { id: safetyState.updates[0].id });
-  const preReceipt = workspaceBytes(reserved, { pendingReceipt: true });
+  const before = workspaceBytes(reserved);
   appendReceipt(reserved);
-  assert.equal(workspaceBytes(reserved), preReceipt);
-  assert.ok(preReceipt <= limits.hardBytes);
+  assert.equal(workspaceBytes(reserved), before, 'SC5: a receipt is counted, not weighed');
+  assert.ok(before <= limits.hardBytes);
   const unicode = fixture();
   unicode.summary = '🌳'.repeat(50);
   assert.equal(workspaceBytes(unicode) - JSON.stringify(unicode).length, 100);
-  const metadataGrowth = { ...reserved.audit.at(-1), futureMetadata: 'x'.repeat(1000) };
-  reserved.audit[reserved.audit.length - 1] = metadataGrowth;
-  assert.match(workspaceCapacityIssue(state, reserved, owner, { op: 'hide_update' }), /safety storage limit/);
 });
 
 await test('the audit reserve is bounded and exhausted writes leave the original history unchanged', () => {
@@ -79,7 +76,7 @@ await test('the audit reserve is bounded and exhausted writes leave the original
   assert.throws(() => run(final, 'archive'), /safety storage limit/);
   assert.deepEqual(final, snapshot);
   const bytesFull = fillBytes(fixture(), limits.hardBytes - 100);
-  assert.throws(() => run(bytesFull, 'hide_update', { id: bytesFull.updates[0].id }), /safety storage limit/);
+  assert.throws(() => run(bytesFull, 'report_content', { kind: 'update', targetId: bytesFull.updates[0].id, reason: 'x'.repeat(400) }, participant), /safety storage limit/);
   assert.equal(workspaceBytes(bytesFull), limits.hardBytes - 100);
 });
 
@@ -231,4 +228,13 @@ await test('SC5 a refresh that holds the current version gets a short answer, af
   const app = readFileSync(new URL('../components/network-app.tsx', import.meta.url), 'utf8');
   assert.match(app, /id && background && heldVersion\.current\[id\] !== undefined/);
   assert.match(app, /\(value as \{ unchanged\?: boolean \}\)\.unchanged\) return;/);
+});
+
+await test('SC5 a co-op with full-size receipts keeps going for as many changes as it is promised', () => {
+  const state = fixture();
+  state.audit = Array.from({ length: limits.growthAuditEntries - 1 }, (_, i) => ({ id: randomUUID(), sequence: i + 1, action: 'post_comment', actorId: owner.id, at: i, requestHash: 'a'.repeat(64), previousHash: 'b'.repeat(64), stateHash: 'c'.repeat(64), commitmentNonce: randomUUID(), hash: 'd'.repeat(64) }));
+  assert.ok(JSON.stringify(state).length > 4_000_000);
+  const next = run(state, 'create_task', { projectId: state.projects[0].id, title: 'One more', detail: 'Synthetic', dueAt: 0 });
+  assert.equal(next.audit.length, limits.growthAuditEntries);
+  assert.throws(() => run(next, 'create_task', { projectId: state.projects[0].id, title: 'Too many', detail: 'Synthetic', dueAt: 0 }), /New co-op activity is paused/);
 });

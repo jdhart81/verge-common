@@ -150,3 +150,18 @@ await test('one file holds the map sources, and it names the hosts the page poli
   assert.deepEqual([c.photoTiles, c.photoCredit, c.photoZoom, c.drawZoom], [PHOTO_SOURCE.tiles, PHOTO_SOURCE.attribution, PHOTO_SOURCE.maxZoom, DRAW_MIN_ZOOM]);
   for (const url of [c.streetStyle, c.photoTiles]) assert.ok(MAP_HOSTS.some((host) => url.startsWith(`${host}/`)), url);
 });
+
+await test('MP7 own reviewed land says which sides the reviewed corridor runs on past, and nobody else is told', async () => {
+  const s = server();
+  const { coopId, landId } = await addLand(answers(), ana.id, s.run(ana));
+  const row = s.db.get(coopId), parcel = row.state.parcels.find((p) => p.id === landId), ring = geometry.coordinates[0];
+  const x = ring.map((p) => p[0]), y = ring.map((p) => p[1]), [w, e, n, m] = [Math.min(...x), Math.max(...x), Math.max(...y), (Math.min(...y) + Math.max(...y)) / 2];
+  const strip = { type: 'Polygon', coordinates: [[[w, m], [e, m], [e, n + 0.02], [w, n + 0.02], [w, m]]] };
+  row.state.woodlandLayers = [{ id: randomUUID(), projectId: parcel.projectId, status: 'reviewed', layers: { retained: [{ type: 'Feature', properties: {}, geometry: strip }], coreAreas: [] } }];
+  assert.equal(s.map(ana).land[0].sides, undefined, 'not before a steward has reviewed the outline');
+  parcel.status = 'reviewed'; parcel.boundaries.at(-1).status = 'reviewed';
+  assert.match(s.map(ana).land[0].sides, /past the north side of your land/);
+  assert.match(s.map(ana).land[0].sides, /structural connectivity only/);
+  open(s, coopId); join(s, coopId, ben, 'Ben');
+  assert.ok(s.map(ben).land.every((l) => l.sides === undefined));
+});

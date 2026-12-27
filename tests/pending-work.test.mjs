@@ -332,7 +332,7 @@ await test('new review notices fail closed for missing flags, paused finance and
     imagery: 1,
   });
   const capacityPaused = structuredClone(state);
-  capacityPaused.audit = Array.from({ length: 4500 }, () => ({}));
+  capacityPaused.audit = Array.from({ length: 9000 }, () => ({}));
   assert.deepEqual(reviewNotices(capacityPaused), []);
   assert.deepEqual(reviewNotices({ ...state, visibility: 'archived' }), []);
 });

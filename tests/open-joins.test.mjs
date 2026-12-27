@@ -150,7 +150,7 @@ await test('OJ4 open joins keep every guard: member limit, earlier membership, n
   // paused growth: the decision is pending, and the capacity guard still refuses the command
   assert.equal(joinStatus(f.s, { now: T0, growthPaused: true }), 'pending');
   const paused = openCoop();
-  for (let i = paused.s.audit.length; i < 4500; i++) paused.s.audit.push({ id: `a-${i}`, sequence: i + 1, action: 'note', actorId: 'owner', at: T0 });
+  for (let i = paused.s.audit.length; i < 9000; i++) paused.s.audit.push({ id: `a-${i}`, sequence: i + 1, action: 'note', actorId: 'owner', at: T0 });
   assert.throws(() => paused.join('late'), /paused/);
   assert.equal(paused.member('late'), undefined);
 

@@ -10,6 +10,7 @@ import { Textarea } from '@/components/ui/textarea';
 import { ControlLabel } from '@/components/ui/label';
 import { NativeSelect, NativeSelectOption } from '@/components/ui/native-select';
 import { PhotoPicker, PostPhoto, uploadPhoto, type ChosenPhoto } from '@/components/post-photo';
+import { ShareProgress } from '@/components/share-progress';
 import { ThanksButton } from '@/components/thanks-button';
 import './home-feed.css';
 
@@ -401,6 +402,7 @@ export function HomeFeed() {
             {feed.coming.length > 0 && <h2 className="home-heading">Coming up</h2>}
             {feed.coming.map((event) => <EventCard key={event.id} event={event} save={save} reload={load} />)}
             <Invite coops={open} />
+            <ShareProgress coops={open} />
           </aside>
         </div>
       )}

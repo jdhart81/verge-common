@@ -53,6 +53,7 @@ import {
 } from './apple-secret-renewal.mjs';
 import { createSocialAuth } from './social-auth.mjs';
 import { createPush } from './push.mjs';
+import { linkFile } from '../lib/app-links.mjs';
 import { createHttpHandler, mcpDiscovery } from '../mcp/http.mjs';
 import { mcpStatsFromEnv } from '../mcp/stats.mjs';
 import { woodlandEnabled } from '../lib/woodland-config.mjs';
@@ -443,6 +444,12 @@ export function createGateway({
           commit: buildCommit,
           ...(appleSecret ? { appleClientSecret: appleSecret.snapshot() } : {}),
         });
+      // AL1 to AL3 (lib/app-links.mjs): which addresses the phone apps may open, read by the phones.
+      const appLinks = linkFile(url.pathname, origin);
+      if (appLinks) {
+        if (!['GET', 'HEAD'].includes(req.method)) return json(405, { error: 'Use GET.' });
+        return json(200, appLinks);
+      }
       if (url.pathname === '/.well-known/mcp.json')
         return json(200, mcpDiscovery(origin));
       // The ChatGPT plugin directory checks that we own this domain by reading a public token
