@@ -71,6 +71,8 @@ import org.vergecommon.app.Tab
 @Composable private fun Show(screen: Screen) = when (screen) {
     is ComposeScreen -> ComposeForm(screen)
     is InviteScreen -> InviteForm(screen)
+    is ProgressScreen -> Progress(screen)
+    is LinkedCoopScreen -> LinkedCoop(screen)
     is HomeSafetyScreen -> HomeSafetyForm(screen)
     is SupportScreen -> SupportPage()
     is LandFormScreen -> LandForm(screen)

@@ -113,7 +113,7 @@ struct HomeView: View {
             .sheet(isPresented: $composing) { if let feed = model.feed { HomeComposer(coops: feed.open) { reload() } } }
             .sheet(isPresented: $inviting) { if let feed = model.feed { InviteNeighbor(coops: feed.open.filter { $0.invite.message != nil || $0.invite.invitation }) } }
             .sheet(isPresented: $sharing) { if let feed = model.feed { ShareProgress(coops: feed.open) } }
-            .onChange(of: model.feed?.items.first?.id) { _, _ in if model.feed != nil { news.looked() } }
+            .onChange(of: model.loading) { _, loading in if !loading, model.feed != nil { news.looked() } }
             .sheet(item: $safety) { HomeSafetyForm(action: $0) { reload() } }
         }
     }

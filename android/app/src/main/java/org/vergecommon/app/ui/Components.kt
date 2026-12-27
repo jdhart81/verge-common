@@ -4,6 +4,7 @@ import android.content.ActivityNotFoundException
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
+import androidx.browser.customtabs.CustomTabsClient
 import androidx.browser.customtabs.CustomTabsIntent
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.isSystemInDarkTheme
@@ -105,8 +106,13 @@ fun LazyListScope.section(title: String? = null, content: @Composable ColumnScop
     Quiet("$text ↗") { openWeb(context, url) }
 }
 /** False when the phone has no browser. */
-fun openWeb(context: Context, url: String) =
-    try { CustomTabsIntent.Builder().setShowTitle(true).build().launchUrl(context, url.toUri()); true } catch (_: ActivityNotFoundException) { false }
+/** Always a browser: a co-op's public page would otherwise open this app again. */
+fun openWeb(context: Context, url: String) = try {
+    val browser = CustomTabsClient.getPackageName(context, null)
+    if (browser != null) CustomTabsIntent.Builder().setShowTitle(true).build().apply { intent.setPackage(browser) }.launchUrl(context, url.toUri())
+    else context.startActivity(Intent(Intent.ACTION_VIEW, url.toUri()).apply { selector = Intent(Intent.ACTION_VIEW, Uri.fromParts("https", "", null)).addCategory(Intent.CATEGORY_BROWSABLE) })
+    true
+} catch (_: ActivityNotFoundException) { false }
 fun sendMail(context: Context, address: String) {
     try { context.startActivity(Intent(Intent.ACTION_SENDTO, Uri.fromParts("mailto", address, null))) } catch (_: ActivityNotFoundException) { }
 }

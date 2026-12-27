@@ -161,6 +161,9 @@ import org.vergecommon.app.core.*
             // The figures take the place of whose land it is, so the map keeps its room.
             if (picked != null) { Name(picked.title); if (ground == null) Body(picked.about) } else if (store.answer?.land?.isEmpty() == true) Body(content.words.empty)
             ground?.let { ground.words.take(2).forEach { words -> Body(words) }; Note(ground.short ?: ground.note) }
+            if (ground == null) picked?.sides?.takeIf { it.isNotEmpty() }?.let { sides ->
+                Note(sides); other("Invite that neighbor") { stores.launch { stores.inviteFrom(picked) } }
+            }
             store.answer?.hiddenWords?.let { Note(it) }
             store.book?.shown?.firstOrNull { it.mark.id == store.picked }?.let { entry ->
                 Name(entry.mark.title); Body(entry.mark.about); if (entry.mark.note.isNotEmpty()) Note(entry.mark.note)
@@ -224,6 +227,13 @@ import org.vergecommon.app.core.*
 
 /** Marks not yet on the server, and copies to choose between. */
 @OptIn(ExperimentalLayoutApi::class)
+/** GP3: the words name the co-op and nothing about whose land is next. */
+private suspend fun AppStores.inviteFrom(land: LandMapAnswer.Land) {
+    try {
+        val able = account.socialClient().feed().inviting.filter { it.id == land.coopId }
+        if (able.isEmpty()) this.land.message = "Ask a steward of ${land.coopName} for an invitation. This co-op is private." else navigator.open(InviteScreen(able))
+    } catch (error: VergeException) { this.land.message = WorkspaceException.readMessage(error) }
+}
 @Composable private fun Unsent(content: LandMapContent) {
     val stores = LocalStores.current
     val store = stores.land

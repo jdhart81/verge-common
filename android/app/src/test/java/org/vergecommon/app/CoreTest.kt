@@ -531,4 +531,22 @@ class CoreTest {
         assertNull("a new outline needs a new reading", book.terrain(land(ring.reversed())))
         assertTrue(book.signedOut().ground.isEmpty())
     }
+
+    @Test fun onlyAPublicCoopOpensTheApp() {
+        val home = Service("https://vergecommon.com"); val id = "0f9c9a52-0f7e-4c55-8a64-2d6b1c9f0a11"
+        assertEquals(AppLink.Short("mad-river"), AppLink.read("https://vergecommon.com/v/mad-river", home)); assertEquals(AppLink.Short("mad-river"), AppLink.read("https://vergecommon.com/v/mad-river/", home))
+        assertEquals(AppLink.Coop(id), AppLink.read("https://vergecommon.com/network/?coop=$id", home))
+        for (other in listOf("https://vergecommon.com/join/?i=secret", "https://vergecommon.com/account", "https://vergecommon.com/v/a--b", "https://vergecommon.com/v/x/y", "https://vergecommon.com/network/", "https://vergecommon.com/network/?coop=a%2Fb",
+            "http://vergecommon.com/v/mad-river", "https://vergecommon.com.evil.example/v/mad-river", "https://vergecommon.com:444/v/mad-river", "https://vergecommon.com@evil.example/v/mad-river", "not a link")) assertEquals(other, null, AppLink.read(other, home))
+    }
+    @Test fun eachPieceOfNewsIsToldOnce() {
+        val answer = vergeJson.decodeFromString<NewsAnswer>("""{"now":2000,"news":[{"key":"post:a","kind":"post","at":1500,"title":"Ben posted","body":"Brook Woods","coopId":"c","postId":"a"},{"key":"event:e:9","kind":"event","at":2000,"title":"Soon: Brook walk","body":"Brook Woods","coopId":"c","startsAt":1798383600000,"timeZone":"America/New_York"}]}""")
+        val book = NewsBook("s", 1000.0); assertEquals(listOf("post:a", "event:e:9"), book.fresh(answer).map { it.key })
+        val told = vergeJson.decodeFromString<NewsBook>(vergeJson.encodeToString(book.told(answer)))
+        assertEquals(2000.0, told.since, 0.0); assertEquals(emptyList<NewsAnswer.Item>(), told.fresh(answer)); assertEquals(2000.0, told.looked(1500.0).since, 0.0)
+        // A phone whose clock ran ahead is put right by the next answer.
+        assertEquals(2000.0, told.looked(9e15).told(answer).since, 0.0)
+        assertEquals("Brook Woods", answer.news[0].line); assertTrue(answer.news[1].line.contains("Dec 27, 2026")); assertTrue(answer.news[1].line.endsWith("Brook Woods"))
+        assertTrue(SocialClient(Service("https://vergecommon.com"), "t".repeat(40)).newsRequest(1798383600000.7).url.endsWith("api/news?after=1798383600000"))
+    }
 }

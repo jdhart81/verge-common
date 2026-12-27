@@ -45,7 +45,7 @@ class HttpRequest(
     val headers: Map<String, String> = emptyMap(),
     val body: ByteArray? = null,
 )
-class HttpResult(val status: Int, val contentType: String?, val body: ByteArray) {
+class HttpResult(val status: Int, val contentType: String?, val body: ByteArray, val location: String? = null) {
     val isJson get() = contentType == "application/json"
 }
 class OversizedResponse : IOException()
@@ -87,7 +87,7 @@ object Http {
                     }
                 }
                 val type = connection.contentType?.substringBefore(';')?.trim()?.lowercase()
-                HttpResult(status, type, bytes.toByteArray())
+                HttpResult(status, type, bytes.toByteArray(), connection.getHeaderField("Location"))
             } finally {
                 connection.disconnect()
             }

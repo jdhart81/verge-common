@@ -42,7 +42,8 @@ struct NewsBook: Codable, Equatable {
     /// NT2: each piece of news once. NT3: whatever was on screen in Home is not told again.
     mutating func fresh(_ answer: NewsAnswer) -> [NewsAnswer.Item] {
         let new = answer.news.filter { !seen.contains($0.key) }
-        since = max(since, answer.now); seen = Array((seen + new.map(\.key)).suffix(60))
+        since = answer.now   // the server's clock wins, so a phone whose clock is ahead does not stay silent
+        seen = Array((seen + new.map(\.key)).suffix(60))
         return new
     }
     mutating func looked(at now: Double) { since = max(since, now) }
