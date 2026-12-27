@@ -97,3 +97,4 @@ New deployment receipts should be added here with a dated filename, and STATUS.m
 | 2026-12-26 | [Home, thanks and photos on posts](RELEASE_SOCIAL_CORE_2026-12-26.md) | Release receipt: the Home page, thanks and post photos (#337), commit `9cc3740`. |
 | 2026-12-26 | [A co-op points its members at its corridor design](RELEASE_DESIGN_LINK_2026-12-26.md) | Release receipt: the Corridor design link to dendriticforest.com (#336), commit `10c02ae`. |
 | 2026-12-27 | [The land plans link, and corridor checks that use people's names](RELEASE_LAND_PLANS_2026-12-27.md) | Release receipt: #342, commit `dc33d8f`. |
+| 2026-12-27 | [The live land map and the field kit](RELEASE_LIVE_MAP_FIELD_KIT_2026-12-27.md) | Release receipt: #341 and #345, commit `960c8c7`. |

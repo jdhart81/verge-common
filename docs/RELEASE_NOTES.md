@@ -1,3 +1,8 @@
+## A live land map, and your own marks on it (deployed 27 December 2026, 13:59 UTC, commit `960c8c7`)
+
+- **Map** shows your land, land neighbors chose to show and the reviewed corridor, on a street map or an aerial photo. Add land by tapping its corners.
+- Mark trees, places, lines and areas. Only you can see them.
+
 ## Land plans link, and corridor checks that use your names (deployed 27 December 2026, 00:12 UTC, commit `dc33d8f`)
 
 - **Land plans from Viridis (separate service)** is listed with the related projects, on the home page and in the app.
