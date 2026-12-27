@@ -1,3 +1,8 @@
+## Land plans link, and corridor checks that use your names (deployed 27 December 2026, 00:12 UTC, commit `dc33d8f`)
+
+- **Land plans from Viridis (separate service)** is listed with the related projects, on the home page and in the app.
+- A corridor check names a feature the way you named it, not by its record ID.
+
 ## Home, thanks and photos on posts (deployed 26 December 2026, 22:47 UTC, commit `9cc3740`)
 
 - **Home** shows what is new in all your co-ops, coming events, and one next step.
