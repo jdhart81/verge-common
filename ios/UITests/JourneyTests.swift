@@ -378,7 +378,7 @@ final class JourneyTests: XCTestCase {
     private func markA(_ kind: String) { press("Mark…"); let choice = app.buttons[kind].firstMatch; XCTAssertTrue(choice.waitForExistence(timeout: 10)); choice.tap() }
     private func allowPosition() { let allow = XCUIApplication(bundleIdentifier: "com.apple.springboard").buttons["Allow While Using App"]; if allow.waitForExistence(timeout: 8) { allow.tap() } }
     /// The field kit: a saved map area, then a tree marked with no signal by standing next to it, kept through a restart, and sent once.
-    func testMarkATreeWithNoSignal() throws {
+    func testTreeMarkedWithNoSignal() throws {
         try signIn(); tab("Map"); if app.buttons["Show the map"].waitForExistence(timeout: 5) { press("Show the map") }
         see("Draw my land"); Thread.sleep(forTimeInterval: 6)
         press("Save this area"); see("Saving the map for no signal"); picture("150-saving"); gone("Saving the map for no signal", timeout: 120)
