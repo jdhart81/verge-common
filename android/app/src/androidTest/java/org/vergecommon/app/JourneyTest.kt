@@ -410,7 +410,7 @@ class JourneyTest {
     private fun open(path: String) = app.runOnUiThread { InstrumentationRegistry.getInstrumentation().targetContext.startActivity(android.content.Intent(android.content.Intent.ACTION_VIEW, android.net.Uri.parse(BuildConfig.ORIGIN + path)).setClass(app.activity, MainActivity::class.java).addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK)) }
     /** AL1: a co-op's short link and its page open that co-op here, and a link that no longer works says so. */
     @Test fun x_aLinkOpensTheCoop() {
-        argument("steward"); see("Map your land")
+        argument("steward"); tab("Discover"); see("Map your land")
         open("/v/cedar-brook"); see("Cedar Brook valley (sample)", 30_000); reveal("Brookside corridor"); picture("180-link"); app.onNodeWithContentDescription("Back").performClick(); app.waitForIdle()
         open("/network/?coop=${argument("coopId")}"); see("Cedar Brook valley (sample)", 30_000); app.onNodeWithContentDescription("Back").performClick(); app.waitForIdle()
         open("/v/no-such-place"); see("public page is not available", 30_000); picture("181-gone")
