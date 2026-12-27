@@ -197,11 +197,20 @@ export default function PrivacyPage() {
         <p>
           The land map, on the website and in the phone apps, can show where you
           are and draw your land as you walk its edge. It asks your device first,
-          and uses your position only while the map is on your screen. The position itself is never sent to VergeCommon or kept, and
-          the apps never read it in the background. What is saved is the outline
+          and uses your position only while the map is on your screen. It is not sent to VergeCommon or kept unless you press
+          “Use my position” for a mark and save that mark. The apps never read it
+          in the background. What is saved is the outline
           you review and confirm: that shows where your land is, so only you and
           the co-op’s stewards see it unless you choose to show it to members.
-          The phone keeps recently viewed map pictures; signing out clears them.
+        </p>
+        <p>
+          Trees, places, lines and areas you mark on the map are yours alone.
+          They are stored in your account, no steward or other member can see
+          them, and deleting your account deletes them. In the phone apps a mark
+          is kept on the phone first and sent when you save it or press Send. If
+          you sign out with marks still waiting, those stay on that phone, hidden,
+          until you sign in again. The phone also keeps map pictures you viewed or
+          chose to save for places with no signal; signing out deletes them.
         </p>
         <p>
           Satellite catalogue searches separately require confirmation before

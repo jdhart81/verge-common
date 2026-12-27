@@ -148,8 +148,8 @@ final class JourneyTests: XCTestCase {
     }
     private func pull() { let top = app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.3)); top.press(forDuration: 0.1, thenDragTo: app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.95))) }
     private func openCoop() { reveal(app.buttons.matching(NSPredicate(format: "label CONTAINS 'Cedar Brook Woods'")).firstMatch).tap(); see("Your role") }
-    private func gone(_ part: String, file: StaticString = #filePath, line: UInt = #line) {
-        XCTAssertTrue(text(part).waitForNonExistence(timeout: 20), "Still there: \(part)", file: file, line: line)
+    private func gone(_ part: String, timeout: TimeInterval = 20, file: StaticString = #filePath, line: UInt = #line) {
+        XCTAssertTrue(text(part).waitForNonExistence(timeout: timeout), "Still there: \(part)", file: file, line: line)
     }
 
     func testAnAccountFromStartToDeletion() throws {
