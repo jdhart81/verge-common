@@ -195,6 +195,20 @@ class JourneyTest {
     private fun marks() = http("${BuildConfig.ORIGIN}/api/marks", access).getJSONArray("marks").let { all -> (0 until all.length()).map { all.getJSONObject(it) } }
     private fun stand(x: Int, y: Int, at: Long = System.currentTimeMillis()) { app.runOnUiThread { ViewModelProvider(app.activity)[AppModel::class.java].stores.position.onLocationChanged(android.location.Location("test").apply { latitude = 44.401 + y / 111_195.0; longitude = -73.199 + x / 79_400.0; accuracy = 5f; time = at }) }; app.waitForIdle(); Thread.sleep(300) }
     private fun markA(kind: String) { tapText("Mark…"); app.onNode(hasText(kind) and hasAnyAncestor(isPopup())).performClick(); app.waitForIdle() }
+    /** OA1 to OA3: a saved area draws with no internet at all, street map and photo, after a restart and with the ordinary cache emptied. */
+    @Test fun v_aSavedAreaWithNoInternet() {
+        argument("steward"); signIn(); tab("Map"); see("Map pictures load"); if (shows("Show the map")) press("Show the map"); see("Draw my land"); repeat(3) { Thread.sleep(1500); app.waitForIdle() }
+        val instrumentation = InstrumentationRegistry.getInstrumentation(); val areas = ViewModelProvider(app.activity)[AppModel::class.java].stores.areas
+        fun shell(line: String) { android.os.ParcelFileDescriptor.AutoCloseInputStream(instrumentation.uiAutomation.executeShellCommand(line)).use { it.readBytes() }; Thread.sleep(2500) }
+        tapText("Save this area"); app.waitUntil(90_000) { areas.list.any { it.done } }
+        val cleared = java.util.concurrent.CountDownLatch(1)
+        app.runOnUiThread { org.maplibre.android.offline.OfflineManager.getInstance(app.activity).clearAmbientCache(object : org.maplibre.android.offline.OfflineManager.FileSourceCallback { override fun onSuccess() = cleared.countDown(); override fun onError(message: String) = Unit }) }
+        check(cleared.await(20, java.util.concurrent.TimeUnit.SECONDS))
+        try {
+            shell("cmd connectivity airplane-mode enable"); app.activityRule.scenario.recreate(); see("Draw my land"); Thread.sleep(5000); picture("160-saved-street")
+            tapText("Aerial photo"); Thread.sleep(5000); app.waitForIdle(); picture("161-saved-photo")
+        } finally { shell("cmd connectivity airplane-mode disable"); Thread.sleep(6000) }
+    }
     /** The field kit: a saved map area, then a tree marked with no signal by standing next to it, kept through a restart, and sent once. */
     @Test fun u_markATreeWithNoSignal() {
         argument("steward"); signIn(); tab("Map"); see("Map pictures load"); if (shows("Show the map")) press("Show the map"); see("Draw my land"); repeat(3) { Thread.sleep(1500); app.waitForIdle() }

@@ -86,7 +86,7 @@ struct MapList: View {
         }
     }
     private func row(_ title: String, _ about: String) -> some View {
-        VStack(alignment: .leading, spacing: 4) { Text(title).font(.headline).foregroundStyle(Color.primary); Text(about).font(.subheadline).foregroundStyle(.secondary) }
+        VStack(alignment: .leading, spacing: 4) { Text(title).font(.headline).foregroundStyle(Color.primary); Text(about).font(.subheadline).foregroundStyle(Color.secondary) }
     }
 }
 
