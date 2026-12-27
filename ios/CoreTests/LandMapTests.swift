@@ -9,7 +9,7 @@ final class LandMapTests: XCTestCase {
     }
     private struct Walked: Decodable {
         struct Outline: Decodable { let corners: [LandPoint]; let problem: String; let squareMetres: Double?; let size: String? }
-        let fixes: [LandWalk.Fix]; let kept: Int; let metres: Double; let corners: [LandPoint]; let outlines: [Outline]
+        let fixes: [LandWalk.Fix]; let kept: Int; let metres: Double; let corners, line: [LandPoint]; let outlines: [Outline]
     }
     private let square = LandOutline(corners: [LandPoint(lon: -72.8, lat: 44.2), LandPoint(lon: -72.79, lat: 44.2), LandPoint(lon: -72.79, lat: 44.21), LandPoint(lon: -72.8, lat: 44.21)])
 
@@ -24,6 +24,7 @@ final class LandMapTests: XCTestCase {
         var walk = LandWalk(try content().walk)
         sample.fixes.forEach { walk.add($0) }
         XCTAssertEqual(walk.path.count, sample.kept); XCTAssertEqual(walk.metres.rounded(), sample.metres); XCTAssertEqual(walk.corners, sample.corners)
+        XCTAssertEqual(LandWalk(try content().walk, Array(walk.path.prefix(60))).line, sample.line)
         for outline in sample.outlines {
             let verdict = LandOutline(corners: outline.corners).verdict
             switch outline.problem {

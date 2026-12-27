@@ -70,6 +70,10 @@ export function initializeErasure(db) {
   if (db.prepare("SELECT 1 FROM sqlite_master WHERE type='table' AND name='post_thanks'").get())
     db.exec(`CREATE TRIGGER IF NOT EXISTS erasure_post_thanks AFTER DELETE ON users
       BEGIN DELETE FROM post_thanks WHERE user_id = OLD.id; END;`);
+  // Field marks too (FM6 in lib/land-marks.mjs).
+  if (db.prepare("SELECT 1 FROM sqlite_master WHERE type='table' AND name='land_marks'").get())
+    db.exec(`CREATE TRIGGER IF NOT EXISTS erasure_land_marks AFTER DELETE ON users
+      BEGIN DELETE FROM land_marks WHERE user_id = OLD.id; END;`);
 }
 
 /** Pure transform. No names, credentials, file paths or content enter its receipt. */

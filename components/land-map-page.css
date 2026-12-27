@@ -13,3 +13,4 @@
 .land-map-list .button-row { align-items: center; margin: 0; }
 .land-map form .button-row { margin-top: 14px; }
 .land-map .quick-start-check input { min-height: 0; }
+.land-map-buttons > span { align-self: center; font-weight: 600; }

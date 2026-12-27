@@ -3,14 +3,16 @@ import Foundation
 /// Sources, colors, limits and words of the land map, shared with the website and the Android app
 /// (content/land-map.json). Rules: docs/LAND_MAP.md.
 struct LandMapContent: Decodable {
-    struct Colors: Decodable { let mine, record, shown, corridor, line, draft: String }
+    struct Colors: Decodable { let mine, record, shown, corridor, line, draft, mark, tree: String }
     struct Walk: Decodable { let accuracyMetres, stepMetres, closeMetres, looseMetres, jumpMetresPerSecond: Double; let maxCorners, maxFixes: Int }
-    struct Words: Decodable { let title, providers, location, walkStart, walkWeak, walkNote, draw, zoom, `private`, empty, corridor: String }
+    struct Words: Decodable { let title, providers, location, walkStart, walkWeak, walkNote, draw, zoom, `private`, empty, corridor, marks, markWaiting, markConflict, offline, offlineTooBig: String }
+    struct Offline: Decodable { let streetMinZoom, streetMaxZoom, photoMinZoom, photoMaxZoom, maxTiles, maxAreas: Int; let maxBytes: UInt64 }
     let streetStyle, photoTiles, photoCredit: String
     let photoZoom: Int
     let colors: Colors
     let drawZoom, landZoom: Double
     let walk: Walk
+    let offline: Offline
     let words: Words
     static func read(_ data: Data) throws -> LandMapContent { try JSONDecoder().decode(Self.self, from: data) }
     static let bundled: LandMapContent? = Bundle.main.url(forResource: "land-map", withExtension: "json").flatMap { try? read(Data(contentsOf: $0)) }
@@ -30,9 +32,9 @@ struct LandPoint: Hashable, Codable {
 }
 
 /// What `GET /api/map` answers. The server decides what this person may see.
-struct LandMapAnswer: Decodable {
-    struct Coop: Decodable, Identifiable { let id, name, visibility: String; let steward: Bool; let hidden: Int; let canAdd: Bool }
-    struct Land: Decodable, Identifiable {
+struct LandMapAnswer: Codable, Equatable {
+    struct Coop: Codable, Equatable, Identifiable { let id, name, visibility: String; let steward: Bool; let hidden: Int; let canAdd: Bool }
+    struct Land: Codable, Equatable, Identifiable {
         let id, coopId, coopName, who, name: String
         let woods, reviewed, shown: Bool
         let squareMetres: Double?
@@ -45,7 +47,7 @@ struct LandMapAnswer: Decodable {
             return [coopName == name ? "" : coopName, squareMetres.map { LandOutline.size($0, at: LandOutline.middle(ring)) } ?? "", says].filter { !$0.isEmpty }.joined(separator: " · ")
         }
     }
-    struct Corridor: Decodable { let rings: [[LandPoint]] }
+    struct Corridor: Codable, Equatable { let rings: [[LandPoint]] }
     let coops: [Coop]
     let land: [Land]
     let more: Int
@@ -61,7 +63,7 @@ struct LandWalk {
     struct Fix: Decodable { let lon, lat, accuracy, at: Double }
     let limits: LandMapContent.Walk
     private(set) var path: [(point: LandPoint, at: Double)] = []
-    init(_ limits: LandMapContent.Walk) { self.limits = limits }
+    init(_ limits: LandMapContent.Walk, _ path: [(point: LandPoint, at: Double)] = []) { self.limits = limits; self.path = path }
     var points: [LandPoint] { path.map(\.point) }
     var metres: Double { zip(path, path.dropFirst()).reduce(0) { $0 + $1.0.point.metres(to: $1.1.point) } }
     /// `at` is in milliseconds.
@@ -87,6 +89,12 @@ struct LandWalk {
             if corners.count <= limits.maxCorners { var seen = Set<LandPoint>(); return corners.map(\.rounded).filter { seen.insert($0).inserted } }
             loose *= 2
         }
+    }
+    /// The places along a walked line, never joined at its ends (walkedLine in lib/walk-land.mjs).
+    var line: [LandPoint] {
+        guard points.count >= 2 else { return points.map(\.rounded) }
+        var loose = limits.looseMetres
+        while true { let kept = Self.thinned(points, loose); if kept.count <= limits.maxCorners { return kept.map(\.rounded) }; loose *= 2 }
     }
     private static func offLine(_ p: LandPoint, _ a: LandPoint, _ b: LandPoint) -> Double {
         let kx = LandPoint.perDegree * cos(a.lat * .pi / 180), ky = LandPoint.perDegree
@@ -129,6 +137,7 @@ struct LandOutline: Equatable {
         let area = Self.area(ring)
         return area < 0.5 ? .crossed : area > Self.maximumSquareMetres ? .big : .ready(area)
     }
+    var squareMetres: Double { Self.area(ring) }
     var words: String {
         let n = corners.count
         switch verdict {

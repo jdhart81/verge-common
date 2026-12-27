@@ -63,6 +63,19 @@ export const postThanks = sqliteTable(
   ],
 );
 
+// A person's own field marks (FM1 to FM6 in lib/land-marks.mjs). Content is null once removed.
+export const landMarks = sqliteTable(
+  'land_marks',
+  {
+    id: text('id').primaryKey(),
+    userId: text('user_id').notNull(),
+    version: integer('version').notNull(),
+    content: text('content'),
+    updatedAt: integer('updated_at').notNull(),
+  },
+  (t) => [index('land_marks_user').on(t.userId, t.updatedAt)],
+);
+
 // Retired requests retain only a scoped hash, status and time, never file data.
 export const evidenceUploadReceipts = sqliteTable(
   'evidence_upload_receipts',

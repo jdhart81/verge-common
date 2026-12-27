@@ -2,7 +2,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, writeFileSync } from 'node:fs';
-import { WALK, metresBetween, walkedCorners, walkedMetres, withFix } from '../lib/walk-land.mjs';
+import { WALK, metresBetween, walkedCorners, walkedLine, walkedMetres, withFix } from '../lib/walk-land.mjs';
 import { validateBoundary } from '../lib/monitoring.mjs';
 import { middle, sizeWords } from '../lib/coverage.mjs';
 import { MAX_DRAWN_HECTARES } from '../lib/draw-land.mjs';
@@ -50,6 +50,10 @@ await test('WK2 a long crooked walk still fits what the server accepts', () => {
   assert.ok(corners.length > 8 && corners.length <= WALK.maxCorners);
   assert.ok(area(corners) > 0);
 });
+await test('a walked line keeps both its ends', () => {
+  const path = keep(walk([[0, 0], [200, 0], [200, 150]], 0)).slice(0, 60), line = walkedLine(path);
+  assert.deepEqual(line[0], [path[0].lon, path[0].lat].map((n) => Number(n.toFixed(6)))); assert.deepEqual(line.at(-1), [path.at(-1).lon, path.at(-1).lat].map((n) => Number(n.toFixed(6)))); assert.ok(line.length <= 5);
+});
 await test('a walk too short to be land gives what there is, never a made-up shape', () => {
   assert.deepEqual(walkedCorners([]), []);
   assert.equal(walkedCorners(keep(walk([[0, 0], [12, 0]], 0)).slice(0, 2)).length, 2);
@@ -78,9 +82,9 @@ await test('the phones answer the same (shared fixture)', () => {
     const fixes = walk(FIELD.map(([x, y]) => [x / 2, y / 2])).map((f) => ({ lon: Number(f.lon.toFixed(7)), lat: Number(f.lat.toFixed(7)), accuracy: f.accuracy, at: f.at }));
     fixes[40].accuracy = 80; fixes[90] = { ...fixes[90], lon: Number((fixes[90].lon + 0.01).toFixed(7)) };
     const kept = keep(fixes);
-    writeFileSync(path, `${JSON.stringify({ fixes, kept: kept.length, metres: Math.round(walkedMetres(kept)), corners: walkedCorners(kept), outlines: OUTLINES.map(verdict) })}\n`);
+    writeFileSync(path, `${JSON.stringify({ fixes, kept: kept.length, metres: Math.round(walkedMetres(kept)), corners: walkedCorners(kept), line: walkedLine(kept.slice(0, 60)), outlines: OUTLINES.map(verdict) })}\n`);
   }
   const f = JSON.parse(readFileSync(path, 'utf8')), kept = keep(f.fixes);
-  assert.equal(kept.length, f.kept); assert.deepEqual(walkedCorners(kept), f.corners); assert.equal(Math.round(walkedMetres(kept)), f.metres);
+  assert.equal(kept.length, f.kept); assert.deepEqual(walkedCorners(kept), f.corners); assert.deepEqual(walkedLine(kept.slice(0, 60)), f.line); assert.equal(Math.round(walkedMetres(kept)), f.metres);
   assert.deepEqual(OUTLINES.map(verdict), f.outlines);
 });

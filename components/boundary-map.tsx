@@ -80,6 +80,8 @@ type Props = {
   // LV1 (docs/LAND_MAP.md): land and corridor the person may see, drawn under the outline
   land?: GeoJSON.FeatureCollection;
   onPick?: (id: string) => void;
+  // what the corners make: an area (the default), an open line or a single place
+  shape?: 'area' | 'line' | 'point';
   // LV2: the browser's own locate button keeps following while it is on and the map is open
   follow?: boolean;
   label?: string;
@@ -331,7 +333,10 @@ export function BoundaryMap(props: Props) {
             return;
           }
           if (!latest.current.drawing && latest.current.onPick && instance?.getLayer('land-fill')) {
-            const id = instance.queryRenderedFeatures(event.point, { layers: ['land-fill'] })[0]?.properties.id;
+            // a mark is small, so a tap near one counts; marks come before the land under them
+            const { x, y } = event.point;
+            const near = instance.queryRenderedFeatures([[x - 12, y - 12], [x + 12, y + 12]], { layers: ['mark-dot', 'land-line'] }).find((f) => ['mark', 'tree'].includes(String(f.properties.who)));
+            const id = (near ?? instance.queryRenderedFeatures(event.point, { layers: ['land-fill'] })[0])?.properties.id;
             if (id) latest.current.onPick(String(id));
             return;
           }
@@ -384,7 +389,9 @@ export function BoundaryMap(props: Props) {
     let cancelled = false;
     const instance = map.current;
     void (instance.getSource('boundary') as GeoJSONSource)?.setData(
-      boundaryFeatures(props.points) as Parameters<GeoJSONSource['setData']>[0],
+      (props.shape === 'line' && props.points.length > 1
+        ? { type: 'Feature', properties: {}, geometry: { type: 'LineString', coordinates: props.points } }
+        : boundaryFeatures(props.points)) as Parameters<GeoJSONSource['setData']>[0],
     );
     instance.getCanvas().style.cursor = choosing
       ? 'pointer'
@@ -432,7 +439,7 @@ export function BoundaryMap(props: Props) {
     return () => {
       cancelled = true;
     };
-  }, [props.points, props.drawing, props.disabled, ready, choosing]);
+  }, [props.points, props.drawing, props.disabled, props.shape, ready, choosing]);
 
   // RC1: show which corner is chosen without rebuilding the markers, which would lose the focus
   useEffect(() => {
@@ -672,13 +679,16 @@ function markChosen(
 // LV1: the same colors as the phone apps (content/land-map.json)
 function addLand(map: LibreMap, data: GeoJSON.FeatureCollection) {
   const { colors } = mapContent;
-  const who = (['match', ['get', 'who'], 'mine', colors.mine, 'record', colors.record, colors.shown] as unknown) as string;
+  const who = (['match', ['get', 'who'], 'mine', colors.mine, 'record', colors.record, 'mark', colors.mark, 'tree', colors.tree, colors.shown] as unknown) as string;
   map.addSource('land', { type: 'geojson', data });
-  map.addLayer({ id: 'land-fill', type: 'fill', source: 'land', filter: ['!=', ['get', 'who'], 'corridor'], paint: { 'fill-color': who, 'fill-opacity': 0.25 } }, 'boundary-fill');
+  map.addLayer({ id: 'land-fill', type: 'fill', source: 'land', filter: ['all', ['!=', ['get', 'who'], 'corridor'], ['==', ['geometry-type'], 'Polygon']], paint: { 'fill-color': who, 'fill-opacity': 0.25 } }, 'boundary-fill');
   map.addLayer({ id: 'land-corridor', type: 'fill', source: 'land', filter: ['==', ['get', 'who'], 'corridor'], paint: { 'fill-color': colors.corridor, 'fill-opacity': 0.55 } }, 'boundary-fill');
   map.addLayer({ id: 'land-halo', type: 'line', source: 'land', filter: ['!=', ['get', 'who'], 'corridor'], paint: { 'line-color': colors.line, 'line-width': 5, 'line-opacity': 0.8 } }, 'boundary-fill');
   map.addLayer({ id: 'land-line', type: 'line', source: 'land', filter: ['!=', ['get', 'who'], 'corridor'], paint: { 'line-color': who, 'line-width': 2.5 } }, 'boundary-fill');
-  map.addLayer({ id: 'land-name', type: 'symbol', source: 'land', minzoom: 12, filter: ['!=', ['get', 'name'], ''], layout: { 'text-field': ['get', 'name'], 'text-font': ['Noto Sans Regular'], 'text-size': 14 }, paint: { 'text-color': '#142d24', 'text-halo-color': '#ffffff', 'text-halo-width': 2 } }, 'boundary-fill');
+  map.addLayer({ id: 'mark-dot', type: 'circle', source: 'land', filter: ['==', ['geometry-type'], 'Point'], paint: { 'circle-color': who, 'circle-radius': 7, 'circle-stroke-color': colors.line, 'circle-stroke-width': 2.5 } }, 'boundary-fill');
+  // a dot's name sits under it; other names sit on the land
+  const name = (id: string, point: boolean) => map.addLayer({ id, type: 'symbol', source: 'land', minzoom: 12, filter: ['all', ['!=', ['get', 'name'], ''], [point ? '==' : '!=', ['geometry-type'], 'Point']], layout: { 'text-field': ['get', 'name'], 'text-font': ['Noto Sans Regular'], 'text-size': 14, ...(point ? { 'text-anchor': 'top', 'text-offset': [0, 0.7] } : {}) }, paint: { 'text-color': '#142d24', 'text-halo-color': '#ffffff', 'text-halo-width': 2 } }, 'boundary-fill');
+  name('land-name', false); name('mark-name', true);
 }
 
 function corridorFeature(geometry: unknown) {
