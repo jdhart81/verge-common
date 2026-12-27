@@ -171,7 +171,7 @@ class JourneyTest {
     @Test fun t_theLandMap() {
         argument("steward"); signIn(); tab("Map"); see("Map pictures load from OpenFreeMap"); picture("130-map-ask"); press("Show the map")
         see("Draw my land"); repeat(4) { Thread.sleep(2000); app.waitForIdle() }; picture("131-map"); spot(0.35f, 0.5f); picture("132-picked")
-        app.onNodeWithContentDescription("Land on the map").performClick(); see("shown with their agreement"); picture("133-list"); press("Show Lower woodlot on the map"); see("Lower woodlot"); Thread.sleep(1500)
+        app.onNodeWithContentDescription("On the map").performClick(); see("shown with their agreement"); picture("133-list"); press("Show Lower woodlot on the map"); see("Lower woodlot"); Thread.sleep(1500)
         tapText("Aerial photo"); Thread.sleep(5000); picture("134-photo"); tapText("Street map")
         tapText("Draw my land"); for ((x, y) in listOf(0.2f to 0.08f, 0.55f to 0.08f, 0.55f to 0.22f, 0.2f to 0.22f)) spot(x, y)
         see("4 corners, about"); picture("135-drawn"); spot(0.55f, 0.22f); see("Tap its new place"); spot(0.62f, 0.26f); see("4 corners, about")
@@ -190,6 +190,33 @@ class JourneyTest {
             app.waitForIdle(); Thread.sleep(400)
         }
         see("m walked"); tab("Journal"); check(!position.on) { "leaving the map stops the position" }; tab("Map"); see("m walked"); check(position.on) { "the walk goes on" }; picture("139-walk"); tapText("I’m back at the start"); see("corners, about"); Thread.sleep(1200); picture("140-walked"); check(!position.on) { "the position stops with the walk" }; tapText("Cancel")
+    }
+    private fun marks() = http("${BuildConfig.ORIGIN}/api/marks", http("${BuildConfig.ORIGIN}/auth/native/login", body = JSONObject().put("username", argument("username")).put("password", argument("password")).toString()).getString("token")).getJSONArray("marks").let { all -> (0 until all.length()).map { all.getJSONObject(it) } }
+    private fun stand(x: Int, y: Int, at: Long = System.currentTimeMillis()) { app.runOnUiThread { ViewModelProvider(app.activity)[AppModel::class.java].stores.position.onLocationChanged(android.location.Location("test").apply { latitude = 44.401 + y / 111_195.0; longitude = -73.199 + x / 79_400.0; accuracy = 5f; time = at }) }; app.waitForIdle(); Thread.sleep(300) }
+    private fun markA(kind: String) { tapText("Mark…"); app.onNode(hasText(kind) and hasAnyAncestor(isPopup())).performClick(); app.waitForIdle() }
+    /** The field kit: a saved map area, then a tree marked with no signal by standing next to it, kept through a restart, and sent once. */
+    @Test fun u_markATreeWithNoSignal() {
+        argument("steward"); signIn(); tab("Map"); see("Map pictures load"); if (shows("Show the map")) press("Show the map"); see("Draw my land"); repeat(3) { Thread.sleep(1500); app.waitForIdle() }
+        val instrumentation = InstrumentationRegistry.getInstrumentation()
+        for (permission in listOf("FINE", "COARSE")) instrumentation.uiAutomation.grantRuntimePermission(instrumentation.targetContext.packageName, "android.permission.ACCESS_${permission}_LOCATION")
+        tapText("Save this area"); picture("150-saving"); val areas = ViewModelProvider(app.activity)[AppModel::class.java].stores.areas
+        app.waitUntil(90_000) { areas.list.singleOrNull()?.done == true }; check(areas.list.single().bytes in 10_000..50_000_000) { "${areas.list.single().bytes}" }
+        relay("down"); val name = "Maple ${UUID.randomUUID().toString().take(4)}"
+        try {
+            markA("Tree"); see("stand by it and use your position"); tapText("Use my position"); see("Waiting for a better position"); stand(10, 10); see("Tap again to move it."); tapText("Next")
+            type("Name (optional)", name); type("Kind of tree (optional)", "Sugar maple"); type("Trunk width in cm, at chest height (optional)", "81,3"); picture("151-tree"); press("Save my mark")
+            see("Saved on this phone", 40_000); see("Send 1 change", 40_000); Thread.sleep(1500); picture("152-waiting")
+            app.activityRule.scenario.recreate(); see(name); see("Send 1 change")
+            tapText("Send 1 change"); see("Your marks are safe on this phone", 60_000)
+        } finally { relay("normal") }
+        check(marks().none { it.getString("name") == name }) { "nothing left the phone" }
+        relay("lose-reply"); tapText("Send 1 change"); see("Your marks are safe on this phone", 60_000); tapText("Send 1 change"); app.waitUntil(30_000) { !shows("Send 1 change") && !shows("Sending your marks") }; picture("153-sent")
+        val sent = marks().filter { it.getString("name") == name }; check(sent.size == 1 && sent[0].getDouble("trunkCm") == 81.3) { "$sent" }
+        // a wall, walked
+        markA("Line"); tapText("Walk it instead"); val start = System.currentTimeMillis(); listOf(0 to 0, 20 to 0, 40 to 5, 60 to 10).forEachIndexed { i, (x, y) -> stand(x, y, start + i * 15_000L) }
+        tapText("I’m at the end"); see("feet"); Thread.sleep(900); picture("154-line"); tapText("Next"); type("Name (optional)", "Old wall"); press("Save my mark"); app.waitUntil(30_000) { marks().any { it.getString("name") == "Old wall" } }
+        app.onNodeWithContentDescription("On the map").performClick(); see("Your marks"); reveal("Maps saved for no signal"); picture("155-list"); press("Remove $name"); app.onNode(hasText("Remove mark") and hasAnyAncestor(isDialog())).performClick(); app.waitForIdle()
+        app.waitUntil(30_000) { marks().none { it.getString("name") == name } }
     }
     private fun support() { app.onNodeWithContentDescription("Support").performClick(); app.waitForIdle() }
     @Test fun d_support() { support(); see("Journal backup"); picture("7-support") }

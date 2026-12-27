@@ -138,6 +138,10 @@ class DeviceAccount(private val service: Service, private val tokens: TokenStore
     fun evidenceClient() = EvidenceClient(service, token ?: throw WorkspaceException.unauthorized())
     /** Signed out it can only read photos on public pages. */
     fun socialClient() = SocialClient(service, token)
+    /** Which sign-in the field book belongs to: a digest, never the sign-in itself. */
+    val bookSession get() = token?.let(FieldBook::digest)
+    /** Set while a deleted account is being signed out, so its marks go from this phone too. */
+    var erasing: String? = null; private set
 
     private suspend fun run(work: suspend (current: () -> Boolean) -> Unit) {
         if (loading) return
@@ -177,7 +181,7 @@ class DeviceAccount(private val service: Service, private val tokens: TokenStore
             val code = signIn.code(address) ?: return@run
             if (credential != null) {
                 client.delete(credential, confirmation = "DELETE", code = code, verifier = signIn.verifier)
-                if (current()) { disconnect(); deleted = true }
+                if (current()) { erasing = bookSession; disconnect(); erasing = null; deleted = true }
                 return@run
             }
             val result = client.authenticate(code, signIn.verifier)
@@ -225,7 +229,7 @@ class DeviceAccount(private val service: Service, private val tokens: TokenStore
         var done = false
         run { current ->
             client.delete(credential, password, confirmation)
-            if (current()) { disconnect(); deleted = true; done = true }
+            if (current()) { erasing = bookSession; disconnect(); erasing = null; deleted = true; done = true }
         }
         return done
     }
@@ -459,7 +463,8 @@ class HomeStore(private val account: DeviceAccount) {
     }
 }
 /** The land map's state. A walk and an unsaved outline live here, in memory only (WK4), so turning the phone keeps them. */
-class LandMapStore(private val account: DeviceAccount, private val settings: android.content.SharedPreferences) {
+class LandMapStore(private val account: DeviceAccount, private val settings: android.content.SharedPreferences, private val folder: FieldBookFolder, content: () -> LandMapContent) {
+    private val content by lazy(content)
     enum class Mode { Look, Tap, Walk }
     class Target(val points: List<LandPoint>)
     var answer by mutableStateOf<LandMapAnswer?>(null); private set
@@ -477,38 +482,170 @@ class LandMapStore(private val account: DeviceAccount, private val settings: and
     /** LV4: the person has read who sees what, and asked for the map. */
     var agreed by mutableStateOf(settings.getBoolean("agreed", false)); private set
     fun agree() { agreed = true; settings.edit().putBoolean("agreed", true).apply() }
+    /** The person's marks and the last map, on this phone (FB1 to FB6 in core/FieldBook.kt). */
+    var book by mutableStateOf<FieldBook?>(null); private set
+    var sending by mutableStateOf(false); private set
+    /** What is being drawn: land, or one of the person's own marks. */
+    var marking by mutableStateOf<FieldMark.Kind?>(null)
+    var editing by mutableStateOf<FieldMark?>(null)
+    /** The box on the screen, for saving it. */
+    var view: OfflineArea? = null
     private var turn = 0
-    fun clear() { turn++; answer = null; loading = false; message = null; notice = null; picked = null; target = null; stopDrawing() }
-    /** Signing out clears the pictures of places looked at, too. */
-    fun leave(context: Context) {
-        clear()
-        if (agreed) runCatching { org.maplibre.android.MapLibre.getInstance(context); org.maplibre.android.offline.OfflineManager.getInstance(context).clearAmbientCache(null) }
+    fun clear() { turn++; book = null; sending = false; answer = null; loading = false; message = null; notice = null; picked = null; target = null; stopDrawing() }
+    fun stopDrawing() { mode = Mode.Look; outline = LandOutline(); walk = null; marking = null; editing = null }
+    private fun keep(next: FieldBook) { folder.save(next); book = next }
+    /** With no signal: what this phone already holds for this sign-in. */
+    private fun openBook() {
+        if (book == null) account.bookSession?.let { book = folder.openSession(it) }
+        if (answer == null) book?.map?.let { map -> answer = map; first(map) }
     }
-    fun stopDrawing() { mode = Mode.Look; outline = LandOutline(); walk = null }
+    private fun first(map: LandMapAnswer) { (map.land.firstOrNull { it.who == "mine" } ?: map.land.firstOrNull())?.let { show(it.ring) } }
+    fun save(mark: FieldMark) {
+        val next = book ?: throw FieldBookException("Open the map once with signal first, so this phone knows whose marks these are.")
+        keep(next.saving(mark))
+        stopDrawing(); picked = mark.id; show(mark.points); notice = content.words.markWaiting
+    }
+    fun change(work: (FieldBook) -> FieldBook) { val next = book ?: return; try { keep(work(next)) } catch (error: VergeException) { message = error.message } }
+    fun remove(id: String) { change { it.removing(id) }; if (picked == id) picked = null }
+    /** FB2: called only by a press: saving, removing, choosing between copies, or Send. */
+    suspend fun send() {
+        val session = account.bookSession ?: return
+        if (sending) return
+        sending = true
+        try {
+            while (true) {
+                val changes = book?.changes.orEmpty()
+                if (changes.isEmpty()) break
+                val answers = account.socialClient().sendMarks(changes)
+                val before = book
+                if (account.bookSession != session || before == null) return
+                val next = before.settled(changes, answers); keep(next)
+                if (next == before) break
+            }
+            message = null
+            if (book?.unsent == 0 && notice != null) notice = "Your mark is saved."
+        } catch (error: VergeException) {
+            if (account.bookSession == session && ((error as? WorkspaceException)?.requiresAccessRefresh == true || error is FieldBookException)) message = error.message
+        } finally { sending = false }
+    }
+    fun start(kind: FieldMark.Kind, mark: FieldMark? = null) {
+        stopDrawing(); message = null; notice = null; picked = null; marking = kind; editing = mark; mode = Mode.Tap
+        if (mark != null) { outline = LandOutline(mark.points); show(mark.points) }
+    }
+    /** A tap, or the phone's own position: one place for a tree or a place, the next one for a line or an area. */
+    fun add(point: LandPoint) { outline = if (marking?.single == true) LandOutline(listOf(point.rounded())) else outline.tap(point) }
+    val ready get() = marking.let { if (it == null || it == FieldMark.Kind.Area) outline.verdict == LandOutline.Verdict.Ready else outline.corners.size >= it.least }
+    val drawingWords get() = when {
+        outline.chosen != null && marking?.single != true -> "Tap its new place, or remove it."
+        zoom < content.drawZoom && outline.corners.isEmpty() -> if (marking == null) content.words.zoom else "Zoom in, then tap the place. Or use your position."
+        marking?.single == true -> if (outline.corners.isNotEmpty()) "Tap again to move it." else if (marking == FieldMark.Kind.Tree) "Tap where the tree stands, or stand by it and use your position." else "Tap the place, or stand there and use your position."
+        marking == FieldMark.Kind.Line -> if (outline.corners.isEmpty()) "Tap where the line starts." else if (outline.corners.size < 2) "Tap the next place along the line." else "${outline.corners.size} places, ${FieldMark.length(FieldMark.metres(outline.corners), outline.corners.first())}. Tap to go on."
+        else -> outline.words
+    }
     fun show(points: List<LandPoint>) { if (points.isNotEmpty()) target = Target(points) }
     suspend fun refresh() {
         if (!account.connected) return clear()
         val mine = ++turn
         loading = true
         try {
-            val latest = account.socialClient().landMap()
+            openBook()
+            val client = account.socialClient()
+            val latest = client.landMap(); val marks = client.marks()
+            if (book == null) { val owner = account.evidenceClient().identity().id; if (turn != mine) return; book = folder.open(owner) }
             if (turn != mine) return
-            if (answer == null) (latest.land.firstOrNull { it.who == "mine" } ?: latest.land.firstOrNull())?.let { show(it.ring) }
+            if (answer == null) first(latest)
             answer = latest; message = null
+            change { it.refreshed(marks).copy(session = account.bookSession, map = latest) }
         } catch (error: VergeException) {
             if (turn != mine) return
-            if ((error as? WorkspaceException)?.requiresAccessRefresh == true) answer = null
-            message = WorkspaceException.readMessage(error)
+            val lost = (error as? WorkspaceException)?.requiresAccessRefresh == true
+            if (lost) { answer = null; book = null }
+            message = if (answer != null) "No signal. This is the map from your last visit." else WorkspaceException.readMessage(error)
         } finally { if (turn == mine) loading = false }
     }
     fun saved(land: SavedLand) {
         turn++; loading = false; answer = land.map; stopDrawing(); picked = land.landId; notice = "Your land is saved."
+        change { it.copy(map = land.map) }
         land.map.land.firstOrNull { it.id == land.landId }?.let { show(it.ring) }
     }
     fun finishWalk() {
-        val corners = walk?.corners.orEmpty()
-        if (corners.size < 3) { stopDrawing(); message = "That walk was too short to make an outline. Try again, or tap the corners instead."; return }
+        val line = marking == FieldMark.Kind.Line
+        val corners = (if (line) walk?.line else walk?.corners).orEmpty()
+        if (corners.size < (if (line) 2 else 3)) { stopDrawing(); message = "That walk was too short to make an outline. Try again, or tap the corners instead."; return }
         outline = LandOutline(corners); walk = null; mode = Mode.Tap; show(corners)
+    }
+}
+/**
+ * "Save this area" (OA1 to OA3 in lib/offline-area.mjs): map pictures kept on this phone by
+ * MapLibre's own downloader. An area is one or two regions, for the street map and the photos.
+ */
+class SavedAreas(private val context: Context, content: () -> LandMapContent) {
+    class Area(val id: String, val name: String, val at: Long, val done: Boolean, val share: Float, val bytes: Long)
+    private class Part(val region: org.maplibre.android.offline.OfflineRegion, val id: String, val name: String, val at: Long) { var got = 0L; var wanted = 0L; var bytes = 0L; var done = false }
+    private val content by lazy(content)
+    private val parts = mutableListOf<Part>()
+    var list by mutableStateOf(emptyList<Area>()); private set
+    var message by mutableStateOf<String?>(null)
+    private var opened = false
+    private val manager by lazy { org.maplibre.android.MapLibre.getInstance(context); org.maplibre.android.offline.OfflineManager.getInstance(context) }
+    private fun publish() {
+        // OA2: a download that grows past the limit stops and leaves nothing behind.
+        parts.firstOrNull { !it.done && it.bytes > content.offline.maxBytes }?.let { big -> message = "That area holds too much map to save at once. Zoom in and save a smaller one."; return remove(big.id) }
+        list = parts.groupBy { it.id }.values.map { all -> val wanted = all.sumOf { it.wanted }; Area(all[0].id, all[0].name, all[0].at, all.all { it.done }, if (wanted > 0) (all.sumOf { it.got }.toFloat() / wanted).coerceAtMost(1f) else 0f, all.sumOf { it.bytes }) }.sortedByDescending { it.at }
+    }
+    private fun follow(region: org.maplibre.android.offline.OfflineRegion) {
+        val note = try { vergeJson.parseToJsonElement(region.metadata.decodeToString()) as? kotlinx.serialization.json.JsonObject } catch (_: kotlinx.serialization.SerializationException) { null } ?: return
+        fun text(key: String) = (note[key] as? kotlinx.serialization.json.JsonPrimitive)?.content.orEmpty()
+        val part = Part(region, text("id"), text("name"), text("at").toLongOrNull() ?: 0); parts += part
+        fun take(status: org.maplibre.android.offline.OfflineRegionStatus) { part.got = status.completedResourceCount; part.wanted = status.requiredResourceCount; part.bytes = status.completedResourceSize; part.done = status.isComplete; if (part in parts) publish() }
+        region.setObserver(object : org.maplibre.android.offline.OfflineRegion.OfflineRegionObserver {
+            override fun onStatusChanged(status: org.maplibre.android.offline.OfflineRegionStatus) = take(status)
+            override fun onError(error: org.maplibre.android.offline.OfflineRegionError) { message = "Some map pictures could not be saved. They will be tried again when you have signal." }
+            override fun mapboxTileCountLimitExceeded(limit: Long) = Unit
+        })
+        region.getStatus(object : org.maplibre.android.offline.OfflineRegion.OfflineRegionStatusCallback {
+            override fun onStatus(status: org.maplibre.android.offline.OfflineRegionStatus?) { if (status != null) { take(status); if (!status.isComplete) region.setDownloadState(org.maplibre.android.offline.OfflineRegion.STATE_ACTIVE) } }
+            override fun onError(error: String?) = Unit
+        })
+        publish()
+    }
+    fun open() {
+        if (opened) return
+        opened = true
+        manager.listOfflineRegions(object : org.maplibre.android.offline.OfflineManager.ListOfflineRegionsCallback {
+            override fun onList(offlineRegions: Array<org.maplibre.android.offline.OfflineRegion>?) { offlineRegions?.forEach(::follow) }
+            override fun onError(error: String) = Unit
+        })
+    }
+    fun save(area: OfflineArea?, name: String, photoStyle: String) {
+        val o = content.offline
+        if (area == null) return
+        if (!area.allowed) { message = content.words.offlineTooBig; return }
+        if (list.size >= o.maxAreas) { message = "You can keep ${o.maxAreas} saved maps. Delete one first."; return }
+        message = null
+        val note = vergeJson.encodeToString(kotlinx.serialization.json.JsonObject(mapOf("id" to kotlinx.serialization.json.JsonPrimitive(java.util.UUID.randomUUID().toString()), "name" to kotlinx.serialization.json.JsonPrimitive(name), "at" to kotlinx.serialization.json.JsonPrimitive(System.currentTimeMillis())))).encodeToByteArray()
+        val bounds = org.maplibre.android.geometry.LatLngBounds.from(area.north, area.east, area.south, area.west); val ratio = context.resources.displayMetrics.density
+        // A 256-pixel photo tile belongs to the map zoom one below its own number.
+        val wanted = listOfNotNull(Triple(content.streetStyle, o.streetMinZoom, o.streetMaxZoom), Triple(photoStyle, o.photoMinZoom - 1, o.photoMaxZoom - 1).takeIf { area.photo })
+        for ((style, from, to) in wanted) manager.createOfflineRegion(org.maplibre.android.offline.OfflineTilePyramidRegionDefinition(style, bounds, from.toDouble(), to.toDouble(), ratio), note, object : org.maplibre.android.offline.OfflineManager.CreateOfflineRegionCallback {
+            override fun onCreate(offlineRegion: org.maplibre.android.offline.OfflineRegion) = follow(offlineRegion)
+            override fun onError(error: String) { message = "The map could not be saved. $error" }
+        })
+    }
+    private val dropped = object : org.maplibre.android.offline.OfflineRegion.OfflineRegionDeleteCallback { override fun onDelete() = Unit; override fun onError(error: String) = Unit }
+    fun remove(id: String) {
+        val gone = parts.filter { it.id == id }; parts -= gone.toSet()
+        gone.forEach { it.region.setObserver(null); it.region.setDownloadState(org.maplibre.android.offline.OfflineRegion.STATE_INACTIVE); it.region.delete(dropped) }
+        publish()
+    }
+    /** Signing out removes the pictures of places looked at and saved (LV4). */
+    fun removeAll() {
+        parts.map { it.id }.distinct().forEach(::remove); opened = false; message = null
+        manager.listOfflineRegions(object : org.maplibre.android.offline.OfflineManager.ListOfflineRegionsCallback {
+            override fun onList(offlineRegions: Array<org.maplibre.android.offline.OfflineRegion>?) { offlineRegions?.forEach { it.delete(dropped) } }
+            override fun onError(error: String) = Unit
+        })
+        manager.clearAmbientCache(null)
     }
 }
 /** The phone's position, only while the map asks for it (LV2). Nothing here is stored or sent. */
@@ -561,9 +698,11 @@ class AppStores(private val context: Context, private val scope: CoroutineScope)
     val home = HomeStore(account)
     val photos = PhotoStore()
     val landContent by lazy { LandMapContent.read(context.assets.open("land-map.json").use { it.readBytes() }) }
-    val land = LandMapStore(account, context.getSharedPreferences("land-map", Context.MODE_PRIVATE))
+    private val books = FieldBookFolder(File(context.noBackupFilesDir, "field-book"))
+    val land = LandMapStore(account, context.getSharedPreferences("land-map", Context.MODE_PRIVATE), books) { landContent }
+    val areas = SavedAreas(context) { landContent }
     val position = PhonePosition(context)
     init { if (account.connected) navigator.go(Tab.Home) }
     fun launch(work: suspend () -> Unit) { scope.launch { work() } }
-    private fun onSessionChanged() { navigator.leavePrivate(); replies.lock(); home.clear(); photos.clear(); position.stop(); land.leave(context) }
+    private fun onSessionChanged() { navigator.leavePrivate(); replies.lock(); home.clear(); photos.clear(); position.stop(); land.clear(); account.erasing?.let(books::erase); books.closeOthers(account.bookSession); if (land.agreed) areas.removeAll() }
 }

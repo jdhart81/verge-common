@@ -149,11 +149,16 @@ class FieldBookFolder(private val folder: File, private val writer: FileWriter =
     fun save(book: FieldBook) {
         try { folder.mkdirs(); writer(vergeJson.encodeToString(book).encodeToByteArray(), file(book.owner)) } catch (_: IOException) { throw FieldBookException.storage() }
     }
-    /** FB5: signing out keeps only what is still waiting, and no file at all when nothing is. */
-    fun close(session: String) {
-        val book = openSession(session)?.signedOut() ?: return
-        if (book.entries.isEmpty()) file(book.owner).delete() else try { save(book) } catch (_: FieldBookException) { }
+    /** FB5: every book but the one for `session` keeps only what is still waiting, and no file when nothing is. */
+    fun closeOthers(session: String?) {
+        for (file, book) in folder.listFiles().orEmpty().filter { it.extension == "json" }.mapNotNull { file -> try { read(file)?.let { file to it } } catch (_: FieldBookException) { null } }) {
+            if (book.session == null || book.session == session) continue
+            val left = book.signedOut()
+            if (left.entries.isEmpty()) file.delete() else try { save(left) } catch (_: FieldBookException) { }
+        }
     }
+    /** Deleting the account takes its marks from this phone as well. */
+    fun erase(session: String) { openSession(session)?.let { file(it.owner).delete() } }
 }
 
 /** How many map pictures an area takes (OA1 to OA3 in lib/offline-area.mjs). */

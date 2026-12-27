@@ -510,8 +510,8 @@ class CoreTest {
         val directory = folder.newFolder(); val store = FieldBookFolder(directory)
         val book = store.open("ana").saving(tree).refreshed(shared.marks).copy(session = "s", map = vergeJson.decodeFromString(File(fixtures, "land-map.json").readText())); store.save(book)
         assertEquals(book, store.openSession("s")); assertNull(store.openSession("other")); assertTrue(store.open("ben").entries.isEmpty())
-        store.close("s"); assertNull(store.openSession("s")); assertEquals(listOf(FieldBook.State.Waiting), store.open("ana").entries.map { it.state })
-        store.save(FieldBook("cy", "c").refreshed(shared.marks)); store.close("c"); assertEquals("nothing waiting leaves no file", 1, directory.listFiles()!!.size)
+        store.closeOthers("s"); assertNotNull("the signed-in book stays", store.openSession("s")); store.closeOthers(null); assertNull(store.openSession("s")); assertEquals(listOf(FieldBook.State.Waiting), store.open("ana").entries.map { it.state })
+        store.save(FieldBook("cy", "c").refreshed(shared.marks)); store.closeOthers("other"); assertEquals("nothing waiting leaves no file", 1, directory.listFiles()!!.size)
         val file = directory.listFiles()!!.single(); file.writeText("damaged"); refuses<FieldBookException> { store.open("ana") }; assertEquals("damaged", file.readText())
         refuses<FieldBookException> { FieldBookFolder(folder.newFolder()) { _, _ -> throw IOException("full") }.save(book) }
     }
