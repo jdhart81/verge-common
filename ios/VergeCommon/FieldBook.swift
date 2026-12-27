@@ -199,11 +199,23 @@ struct FieldBookFolder {
             try write(encoder.encode(book), file(book.owner))
         } catch { throw FieldBookError.storage }
     }
-    /// FB5: signing out keeps only what is still waiting, and no file at all when nothing is.
-    func close(session: String) {
-        guard var book = try? open(session: session) else { return }
-        book.signedOut()
-        if book.entries.isEmpty { try? FileManager.default.removeItem(at: file(book.owner)) } else { try? save(book) }
+    /// FB5: every book but the one for `session` keeps only what is still waiting, and no file when nothing is.
+    func closeOthers(than session: String?) {
+        for file in (try? FileManager.default.contentsOfDirectory(at: folder, includingPropertiesForKeys: nil)) ?? [] where file.pathExtension == "json" {
+            guard var book = try? read(file), book.session != nil, book.session != session else { continue }
+            book.signedOut()
+            if book.entries.isEmpty { try? FileManager.default.removeItem(at: file) } else { try? save(book) }
+        }
+    }
+    /// Deleting the account takes its marks from this phone as well.
+    func erase(session: String) {
+        if let book = try? open(session: session) { try? FileManager.default.removeItem(at: file(book.owner)) }
+    }
+    static let onThisPhone: FieldBookFolder? = (try? FileManager.default.url(for: .applicationSupportDirectory, in: .userDomainMask, appropriateFor: nil, create: true)).map { base in
+        var folder = base.appendingPathComponent("field-book", isDirectory: true)
+        try? FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        var values = URLResourceValues(); values.isExcludedFromBackup = true; try? folder.setResourceValues(values)
+        return FieldBookFolder(folder: folder)
     }
 }
 

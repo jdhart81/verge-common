@@ -43,32 +43,118 @@ import SwiftUI
     @Published private(set) var target: (points: [LandPoint], number: Int) = ([], 0)
     private var turn = UUID()
     let content = LandMapContent.bundled
-    func clear() { turn = UUID(); answer = nil; loading = false; message = nil; notice = nil; picked = nil; stopDrawing(); target = ([], target.number) }
-    func stopDrawing() { mode = .look; outline = LandOutline(); walk = nil }
+    /// The person's marks and the last map, on this phone (FB1 to FB6 in FieldBook.swift).
+    @Published private(set) var book: FieldBook?
+    @Published private(set) var sending = false
+    /// What is being drawn: land, or one of the person's own marks.
+    @Published var marking: FieldMark.Kind?
+    @Published var editing: FieldMark?
+    /// The box on the screen, for saving it.
+    var view: MLNCoordinateBounds?
+    private let folder = FieldBookFolder.onThisPhone
+    func clear() { turn = UUID(); book = nil; sending = false; answer = nil; loading = false; message = nil; notice = nil; picked = nil; stopDrawing(); target = ([], target.number) }
+    func stopDrawing() { mode = .look; outline = LandOutline(); walk = nil; marking = nil; editing = nil }
+    private func keep(_ next: FieldBook) throws {
+        guard let folder else { throw FieldBookError.storage }
+        try folder.save(next); book = next
+    }
+    /// With no signal: what this phone already holds for this sign-in.
+    func openBook(_ account: DeviceAccount) {
+        guard book == nil, let session = account.bookSession else { return }
+        do { book = try folder?.open(session: session) } catch { message = error.localizedDescription }
+        if answer == nil, let map = book?.map { answer = map; if let land = map.land.first(where: { $0.who == "mine" }) ?? map.land.first { show(land.ring) } }
+    }
+    func save(_ mark: FieldMark) throws {
+        guard var next = book else { throw FieldBookError.refused("Open the map once with signal first, so this phone knows whose marks these are.") }
+        try next.save(mark); try keep(next)
+        let points = mark.points; stopDrawing(); picked = mark.id; show(points)
+        notice = content?.words.markWaiting
+    }
+    func remove(_ id: String) { change { $0.remove(id) }; if picked == id { picked = nil } }
+    func change(_ work: (inout FieldBook) -> Void) {
+        guard var next = book else { return }
+        work(&next)
+        do { try keep(next) } catch { message = error.localizedDescription }
+    }
+    /// FB2: called only by a press: saving, removing, choosing between copies, or Send.
+    func send(_ account: DeviceAccount) async {
+        guard !sending, account.connected, let session = account.bookSession else { return }
+        sending = true; defer { sending = false }
+        do {
+            while let changes = book?.changes, !changes.isEmpty {
+                let answers = try await account.socialClient().sendMarks(changes)
+                guard account.bookSession == session, var next = book else { return }
+                let before = next; next.settle(changes, answers); try keep(next)
+                if next == before { break }
+            }
+            message = nil
+            if book?.unsent == 0, notice != nil { notice = "Your mark is saved." }
+        } catch {
+            guard account.bookSession == session else { return }
+            if (error as? WorkspaceError)?.requiresAccessRefresh == true || error is FieldBookError { message = error.localizedDescription }
+        }
+    }
     func show(_ points: [LandPoint]) { if !points.isEmpty { target = (points, target.number + 1) } }
     func refresh(_ account: DeviceAccount) async {
         guard account.connected else { return clear() }
         let turn = UUID(); self.turn = turn; loading = true
         defer { if self.turn == turn { loading = false } }
+        openBook(account)
         do {
-            let latest = try await account.socialClient().landMap()
+            let client = account.socialClient()
+            async let map = client.landMap()
+            async let marks = client.marks()
+            let (latest, mine) = try await (map, marks)
+            if book == nil {
+                let owner = try await account.evidenceClient().identity().id
+                guard self.turn == turn else { return }
+                book = try folder?.open(owner: owner)
+            }
             guard self.turn == turn else { return }
             let first = answer == nil
             answer = latest; message = nil
+            change { $0.session = account.bookSession; $0.map = latest; $0.refresh(mine) }
             if first, let land = latest.land.first(where: { $0.who == "mine" }) ?? latest.land.first { show(land.ring) }
         } catch {
             guard self.turn == turn, !Task.isCancelled else { return }
-            if (error as? WorkspaceError)?.requiresAccessRefresh == true { answer = nil }
-            message = WorkspaceError.readMessage(error)
+            if (error as? WorkspaceError)?.requiresAccessRefresh == true { answer = nil; book = nil }
+            message = answer != nil && (error as? WorkspaceError)?.requiresAccessRefresh != true ? "No signal. This is the map from your last visit." : WorkspaceError.readMessage(error)
         }
     }
     func saved(_ land: SavedLand) {
         turn = UUID(); loading = false; answer = land.map; stopDrawing(); picked = land.landId; notice = "Your land is saved."
+        change { $0.map = land.map }
         if let ring = land.map.land.first(where: { $0.id == land.landId })?.ring { show(ring) }
     }
     func finishWalk() {
-        guard let corners = walk?.corners, corners.count >= 3 else { stopDrawing(); message = "That walk was too short to make an outline. Try again, or tap the corners instead."; return }
+        let line = marking == .line
+        guard let corners = line ? walk?.line : walk?.corners, corners.count >= (line ? 2 : 3) else { stopDrawing(); message = "That walk was too short to make an outline. Try again, or tap the corners instead."; return }
         outline = LandOutline(corners: corners); walk = nil; mode = .tap; show(corners)
+    }
+    func start(_ kind: FieldMark.Kind, _ mark: FieldMark? = nil) {
+        stopDrawing(); message = nil; notice = nil; picked = nil
+        marking = kind; editing = mark; mode = .tap
+        if let mark { outline = LandOutline(corners: mark.points); show(mark.points) }
+    }
+    /// A tap, or the phone's own position: one place for a tree or a place, the next one for a line or an area.
+    func add(_ point: LandPoint) {
+        if marking?.single == true { outline = LandOutline(corners: [point.rounded]) } else { outline.tap(point) }
+    }
+    var ready: Bool {
+        switch marking {
+        case nil, .area: if case .ready = outline.verdict { return true }; return false
+        case let kind?: return outline.corners.count >= kind.least
+        }
+    }
+    var drawingWords: String {
+        guard let content else { return "" }
+        if outline.chosen != nil, marking?.single != true { return "Tap its new place, or remove it." }
+        if zoom < content.drawZoom, outline.corners.isEmpty { return marking == nil ? content.words.zoom : "Zoom in, then tap the place. Or use your position." }
+        switch marking {
+        case nil, .area: return outline.words
+        case .tree, .point: return outline.corners.isEmpty ? (marking == .tree ? "Tap where the tree stands, or stand by it and use your position." : "Tap the place, or stand there and use your position.") : "Tap again to move it."
+        case .line: return outline.corners.count < 2 ? (outline.corners.isEmpty ? "Tap where the line starts." : "Tap the next place along the line.") : "\(outline.corners.count) places, \(FieldMark.length(FieldMark.metres(outline.corners), at: outline.corners.first)). Tap to go on."
+        }
     }
 }
 
@@ -78,6 +164,7 @@ struct LandMapTab: View {
     @Environment(\.scenePhase) private var phase
     @StateObject private var model = LandMapModel()
     @StateObject private var position = PhonePosition()
+    @EnvironmentObject private var areas: SavedAreas
     @AppStorage("landMapAgreed") private var agreed = false
     @State private var saving = false
     @State private var listing = false
@@ -88,15 +175,14 @@ struct LandMapTab: View {
                 .navigationTitle("Map").navigationBarTitleDisplayMode(.inline)
                 .toolbar { SupportButton(); listButton }
                 .sheet(isPresented: $saving) { form }
-                .sheet(isPresented: $listing) { LandList(answer: model.answer) { land in model.picked = land.id; model.show(land.ring) } }
+                .sheet(isPresented: $listing) { MapList(model: model, areas: areas) { model.start($0.kind, $0) } }
         }
         .task(id: account.sessionID) {
             // This also runs each time the tab comes back; only another person's sign-in starts over.
             if session != account.sessionID { session = account.sessionID; position.stop(); model.clear() }
             await model.refresh(account)
         }
-        // Signing out clears the pictures of places looked at, too (LV4).
-        .onChange(of: account.sessionID) { _, _ in if agreed { Task { try? await MLNOfflineStorage.shared.clearAmbientCache() } } }
+        .onAppear { if agreed, let content = model.content { areas.open(content.offline) } }
         .onChange(of: place.tab) { _, tab in changed(tab) }
         .onChange(of: phase) { _, phase in changed(phase) }
         .onChange(of: model.mode) { _, mode in UIApplication.shared.isIdleTimerDisabled = mode == .walk }
@@ -110,11 +196,17 @@ struct LandMapTab: View {
     }
     @ToolbarContentBuilder private var listButton: some ToolbarContent {
         ToolbarItem(placement: .topBarTrailing) {
-            if agreed, model.answer?.land.isEmpty == false { Button { listing = true } label: { Label("Land on the map", systemImage: "list.bullet") } }
+            if agreed, model.answer?.land.isEmpty == false || model.book?.shown.isEmpty == false || !areas.list.isEmpty { Button { listing = true } label: { Label("On the map", systemImage: "list.bullet") } }
         }
     }
     @ViewBuilder private var form: some View {
-        if let answer = model.answer { LandForm(coops: answer.coops.filter(\.canAdd), outline: model.outline, words: model.content?.words.private ?? "") { model.saved($0) } }
+        if let kind = model.marking {
+            MarkForm(mark: {
+                var mark = model.editing ?? FieldMark(kind: kind, points: []); mark.points = model.outline.corners; return mark
+            }(), isNew: model.editing == nil, words: model.content?.words.marks ?? "") { mark in
+                position.stop(); try model.save(mark); Task { await model.send(account) }
+            }
+        } else if let answer = model.answer { LandForm(coops: answer.coops.filter(\.canAdd), outline: model.outline, words: model.content?.words.private ?? "") { model.saved($0) } }
     }
     private func changed(_ tab: AppPlace.Tab) {
         if tab == .map { followWalk() } else { position.stop() }
@@ -156,6 +248,49 @@ struct LandMapTab: View {
         model.message = nil; model.notice = nil; model.picked = nil; model.outline = LandOutline(); model.walk = LandWalk(content.walk); model.mode = .walk
         followWalk()
     }
+    /// The phone's position as the next place, once it is good enough. The position stays on so the next press is quick.
+    private func addHere(_ content: LandMapContent) {
+        model.message = nil
+        func good(_ place: CLLocation) -> Bool { place.horizontalAccuracy >= 0 && place.horizontalAccuracy <= content.walk.accuracyMetres && abs(place.timestamp.timeIntervalSinceNow) < 15 }
+        func use(_ place: CLLocation) {
+            let point = LandPoint(lon: place.coordinate.longitude, lat: place.coordinate.latitude)
+            model.add(point); model.show([point])
+        }
+        if position.on, let last = position.last, good(last) { return use(last) }
+        if !position.on { position.start() }
+        guard position.on else { return }
+        model.message = content.words.walkWeak
+        position.received = { [weak position, weak model] place in
+            guard good(place), model?.mode == .tap else { return }
+            position?.received = nil; model?.message = nil; use(place)
+        }
+    }
+    private func saveArea(_ content: LandMapContent) {
+        guard let view = model.view else { return }
+        let land = model.answer?.land.first { $0.id == model.picked } ?? model.answer?.land.first { $0.who == "mine" }
+        areas.open(content.offline); areas.save(view, name: land.map { "Around \($0.title)" } ?? "Map area", content)
+    }
+    @ViewBuilder private func picked(_ entry: FieldBook.Entry) -> some View {
+        Text(entry.mark.title).font(.headline); Text(entry.mark.about).font(.subheadline)
+        if !entry.mark.note.isEmpty { Text(entry.mark.note).font(.subheadline) }
+        HStack { Button("Change") { model.start(entry.mark.kind, entry.mark) }; Button("Remove", role: .destructive) { model.remove(entry.id); Task { await model.send(account) } } }.buttonStyle(.bordered).controlSize(.regular)
+    }
+    /// Marks not yet on the server, and copies to choose between.
+    @ViewBuilder private func waiting(_ content: LandMapContent) -> some View {
+        if let entry = model.book?.conflicts.first {
+            Text(content.words.markConflict).font(.subheadline)
+            Text("Yours: \(entry.state == .removing ? "removed" : entry.mark.title)\(entry.mark.note.isEmpty || entry.state == .removing ? "" : ", \(entry.mark.note)")").font(.subheadline)
+            Text("The other: \(entry.other.map { $0.note.isEmpty ? $0.title : "\($0.title), \($0.note)" } ?? "removed")").font(.subheadline)
+            HStack {
+                Button("Keep mine") { model.change { $0.keepMine(entry.id) }; Task { await model.send(account) } }
+                Button("Use the other") { model.change { $0.useOther(entry.id) } }
+            }.buttonStyle(.bordered).controlSize(.regular)
+        }
+        if let book = model.book, !book.waiting.isEmpty, !model.sending {
+            let n = book.waiting.count
+            Button(n == 1 ? "Send 1 change" : "Send \(n) changes") { model.change { $0.retryProblems() }; Task { await model.send(account); if model.book?.changes.isEmpty == false { model.message = "No answer. Your marks are safe on this phone. Try again when you have signal." } } }.buttonStyle(.bordered)
+        } else if model.sending { ProgressView("Sending your marks…") }
+    }
     /// LV2: leaving the map pauses a walk, and coming back goes on with it.
     private func followWalk() {
         guard model.mode == .walk else { return }
@@ -184,22 +319,36 @@ struct LandMapTab: View {
         if let land = model.answer?.land.first(where: { $0.id == model.picked }) { Text(land.title).font(.headline); Text(land.about).font(.subheadline) }
         else if model.answer?.land.isEmpty == true { Text(content.words.empty) }
         if let hidden = model.answer?.hiddenWords { Text(hidden).font(.footnote).foregroundStyle(.secondary) }
+        if let id = model.picked, let entry = model.book?.shown.first(where: { $0.id == id }) { picked(entry) }
+        waiting(content)
         if model.answer != nil {
             HStack {
                 Button("Draw my land") { model.message = nil; model.notice = nil; model.picked = nil; model.mode = .tap }.buttonStyle(.borderedProminent)
                 Button("Walk the edge") { startWalk(content) }.buttonStyle(.bordered)
             }
+            HStack {
+                Menu("Mark…") { ForEach(FieldMark.Kind.allCases) { kind in Button(kind.label) { model.start(kind) } } }.menuStyle(.button).buttonStyle(.bordered)
+                Button("Save this area") { saveArea(content) }.buttonStyle(.bordered)
+            }
+            if let area = areas.list.first(where: { !$0.done }) { ProgressView(value: area.share) { Text("Saving the map for no signal").font(.footnote) } }
+            if let words = areas.message { Text(words).font(.footnote) }
         } else if model.loading { ProgressView("Loading your land…") }
     }
     @ViewBuilder private func tapping(_ content: LandMapContent) -> some View {
-        Text(drawingWords(content))
-        HStack {
-            if model.outline.chosen != nil { Button("Remove corner") { model.outline.removeChosen() }.buttonStyle(.bordered) }
-            else {
-                Button("Use this outline") { saving = true }.buttonStyle(.borderedProminent).disabled(!ready)
-                Button("Undo") { model.outline.undo() }.buttonStyle(.bordered).disabled(model.outline.corners.isEmpty)
+        Text(model.drawingWords)
+        if model.marking != nil {
+            HStack {
+                Button("Use my position") { addHere(content) }.buttonStyle(.bordered)
+                if model.marking?.single == false, model.outline.corners.isEmpty { Button("Walk it instead") { startWalk(content) }.buttonStyle(.bordered) }
             }
-            Button("Cancel") { model.stopDrawing() }.buttonStyle(.bordered)
+        }
+        HStack {
+            if model.outline.chosen != nil, model.marking?.single != true { Button("Remove corner") { model.outline.removeChosen() }.buttonStyle(.bordered) }
+            else {
+                Button(model.marking == nil ? "Use this outline" : "Next") { saving = true }.buttonStyle(.borderedProminent).disabled(!model.ready)
+                if model.marking?.single != true { Button("Undo") { model.outline.undo() }.buttonStyle(.bordered).disabled(model.outline.corners.isEmpty) }
+            }
+            Button("Cancel") { position.stop(); model.stopDrawing() }.buttonStyle(.bordered)
         }
     }
     @ViewBuilder private func walking(_ content: LandMapContent) -> some View {
@@ -208,29 +357,8 @@ struct LandMapTab: View {
         if let walk = model.walk, walk.path.count > 1 { Text("\(Int(walk.metres.rounded())) m walked").font(.headline) }
         Text(content.words.walkNote).font(.footnote).foregroundStyle(.secondary)
         HStack {
-            Button("I’m back at the start") { position.stop(); model.finishWalk() }.buttonStyle(.borderedProminent).disabled((model.walk?.path.count ?? 0) < 3)
+            Button(model.marking == .line ? "I’m at the end" : "I’m back at the start") { position.stop(); model.finishWalk() }.buttonStyle(.borderedProminent).disabled((model.walk?.path.count ?? 0) < (model.marking == .line ? 2 : 3))
             Button("Cancel") { position.stop(); model.stopDrawing() }.buttonStyle(.bordered)
-        }
-    }
-    private func drawingWords(_ content: LandMapContent) -> String {
-        if model.outline.chosen != nil { return "Tap its new place, or remove it." }
-        return model.zoom < content.drawZoom && model.outline.corners.isEmpty ? content.words.zoom : model.outline.words
-    }
-    private var ready: Bool { if case .ready = model.outline.verdict { return true }; return false }
-}
-
-private struct LandList: View {
-    @Environment(\.dismiss) private var dismiss
-    let answer: LandMapAnswer?
-    let show: (LandMapAnswer.Land) -> Void
-    var body: some View {
-        NavigationStack {
-            List {
-                ForEach(answer?.land ?? []) { land in
-                    Button { show(land); dismiss() } label: { VStack(alignment: .leading, spacing: 4) { Text(land.title).font(.headline).foregroundStyle(.primary); Text(land.about).font(.subheadline).foregroundStyle(.secondary) } }
-                }
-                if let hidden = answer?.hiddenWords { Text(hidden).foregroundStyle(.secondary) }
-            }.navigationTitle("Land on the map").toolbar { Button("Done") { dismiss() } }
         }
     }
 }
@@ -337,18 +465,27 @@ private struct LandMapCanvas: UIViewRepresentable {
             func fill(_ id: String, _ from: MLNShapeSource, _ paint: NSExpression, _ opacity: Double) { let layer = MLNFillStyleLayer(identifier: id, source: from); layer.fillColor = paint; layer.fillOpacity = NSExpression(forConstantValue: opacity); style.addLayer(layer) }
             func line(_ id: String, _ from: MLNShapeSource, _ paint: NSExpression, _ width: Double) { let layer = MLNLineStyleLayer(identifier: id, source: from); layer.lineColor = paint; layer.lineWidth = NSExpression(forConstantValue: width); layer.lineJoin = NSExpression(forConstantValue: "round"); style.addLayer(layer) }
             func dot(_ id: String, _ from: MLNShapeSource, _ paint: NSExpression, _ radius: Double, _ edge: UIColor) { let layer = MLNCircleStyleLayer(identifier: id, source: from); layer.circleColor = paint; layer.circleRadius = NSExpression(forConstantValue: radius); layer.circleStrokeColor = NSExpression(forConstantValue: edge); layer.circleStrokeWidth = NSExpression(forConstantValue: 3); style.addLayer(layer) }
+            let mark = NSExpression(forConstantValue: color(c.mark)); let areas = source("mark-areas"), lines = source("mark-lines"), dots = source("mark-dots")
             fill("land-fill", land, who, 0.25); fill("land-corridor", corridor, NSExpression(forConstantValue: color(c.corridor)), 0.55)
             line("land-halo", land, NSExpression(forConstantValue: color(c.line)), 5); line("land-line", land, who, 2.5)
             let name = MLNSymbolStyleLayer(identifier: "land-name", source: land)
             name.text = NSExpression(forKeyPath: "name"); name.textFontNames = NSExpression(forConstantValue: ["Noto Sans Regular"]); name.textFontSize = NSExpression(forConstantValue: 14)
             name.textColor = NSExpression(forConstantValue: UIColor.black); name.textHaloColor = NSExpression(forConstantValue: UIColor.white); name.textHaloWidth = NSExpression(forConstantValue: 2); name.minimumZoomLevel = 12
             style.addLayer(name)
+            fill("mark-fill", areas, mark, 0.25); line("mark-halo", lines, NSExpression(forConstantValue: color(c.line)), 5); line("mark-line", lines, mark, 3)
+            dot("mark-dot", dots, NSExpression(forMLNMatchingKey: NSExpression(forKeyPath: "kind"), in: [NSExpression(forConstantValue: "tree"): NSExpression(forConstantValue: color(c.tree))], default: mark), 7, color(c.line))
+            for (id, from) in [("mark-name", areas), ("mark-dot-name", dots)] {
+                let label = MLNSymbolStyleLayer(identifier: id, source: from)
+                label.text = name.text; label.textFontNames = name.textFontNames; label.textFontSize = name.textFontSize; label.textColor = name.textColor; label.textHaloColor = name.textHaloColor; label.textHaloWidth = name.textHaloWidth; label.minimumZoomLevel = 14
+                if id == "mark-dot-name" { label.textAnchor = NSExpression(forConstantValue: "top"); label.textOffset = NSExpression(forConstantValue: NSValue(cgVector: CGVector(dx: 0, dy: 0.7))) }
+                style.addLayer(label)
+            }
             fill("draft-fill", draft, NSExpression(forConstantValue: color(c.draft)), 0.15); line("draft-halo", draft, NSExpression(forConstantValue: color(c.line)), 6); line("draft-line", draft, NSExpression(forConstantValue: color(c.draft)), 3)
             dot("corner", corners, NSExpression(forMLNMatchingKey: NSExpression(forKeyPath: "chosen"), in: [NSExpression(forConstantValue: "yes"): NSExpression(forConstantValue: color(c.draft))], default: NSExpression(forConstantValue: UIColor.white)), 8, color(c.draft))
             dot("me", me, NSExpression(forConstantValue: UIColor.systemBlue), 8, .white)
             draw(map, here: here)
         }
-        func mapView(_ map: MLNMapView, regionDidChangeAnimated animated: Bool) { let zoom = map.zoomLevel; Task { @MainActor in if model.zoom != zoom { model.zoom = zoom } } }
+        func mapView(_ map: MLNMapView, regionDidChangeAnimated animated: Bool) { let zoom = map.zoomLevel; model.view = map.visibleCoordinateBounds; Task { @MainActor in if model.zoom != zoom { model.zoom = zoom } } }
         func draw(_ map: MLNMapView, here: CLLocation?) {
             self.here = here
             // Not before the map has a size, or it cannot tell what fits.
@@ -357,9 +494,16 @@ private struct LandMapCanvas: UIViewRepresentable {
             func set(_ id: String, _ shapes: [MLNShape & MLNFeature]) { (style.source(withIdentifier: id) as? MLNShapeSource)?.shape = MLNShapeCollectionFeature(shapes: shapes) }
             land.shape = MLNShapeCollectionFeature(shapes: (model.answer?.land ?? []).compactMap { polygon([$0.ring], ["id": $0.id, "who": $0.who, "name": $0.name]) })
             set("corridor", (model.answer?.corridor ?? []).compactMap { polygon($0.rings) })
+            let marks = (model.book?.shown ?? []).map(\.mark).filter { $0.id != model.editing?.id }
+            set("mark-areas", marks.filter { $0.kind == .area }.compactMap { polygon([$0.points + $0.points.prefix(1)], ["id": $0.id, "name": $0.title]) })
+            set("mark-lines", marks.filter { !$0.kind.single }.map { mark in
+                let places = mark.kind == .area ? mark.points + mark.points.prefix(1) : mark.points, shape = MLNPolylineFeature(coordinates: places.map(at), count: UInt(places.count))
+                shape.attributes = ["id": mark.id]; return shape
+            })
+            set("mark-dots", marks.filter(\.kind.single).map { mark in let point = MLNPointFeature(); point.coordinate = at(mark.points[0]); point.attributes = ["id": mark.id, "kind": mark.kind.rawValue, "name": mark.title]; return point })
             let line = model.walk?.points ?? model.outline.corners
             var draft: [MLNShape & MLNFeature] = []
-            if model.mode == .tap, let shape = polygon([model.outline.ring]) { draft = [shape] }
+            if model.mode == .tap, model.marking != .line, let shape = polygon([model.outline.ring]) { draft = [shape] }
             else if line.count > 1 { draft = [MLNPolylineFeature(coordinates: line.map(at), count: UInt(line.count))] }
             set("draft", draft)
             set("corners", model.mode == .tap ? model.outline.corners.enumerated().map { i, p in let point = MLNPointFeature(); point.coordinate = at(p); point.attributes = ["chosen": i == model.outline.chosen ? "yes" : "no"]; return point } : [])
@@ -386,9 +530,15 @@ private struct LandMapCanvas: UIViewRepresentable {
             switch model.mode {
             case .walk: return
             case .look:
-                let id = map.visibleFeatures(at: spot, styleLayerIdentifiers: ["land-fill"]).first?.attribute(forKey: "id") as? String
+                // A mark is small, so a tap near one counts; marks come before the land under them.
+                let near = map.visibleFeatures(in: CGRect(x: spot.x - 14, y: spot.y - 14, width: 28, height: 28), styleLayerIdentifiers: ["mark-dot", "mark-line"]).first
+                let id = (near ?? map.visibleFeatures(at: spot, styleLayerIdentifiers: ["mark-fill"]).first ?? map.visibleFeatures(at: spot, styleLayerIdentifiers: ["land-fill"]).first)?.attribute(forKey: "id") as? String
                 model.notice = nil; model.picked = id
             case .tap:
+                if model.marking?.single == true {
+                    guard map.zoomLevel >= content.drawZoom else { return }
+                    let c = map.convert(spot, toCoordinateFrom: map); return model.add(LandPoint(lon: c.longitude, lat: c.latitude))
+                }
                 let near = model.outline.corners.indices.map { ($0, map.convert(at(model.outline.corners[$0]), toPointTo: map)) }.map { ($0.0, hypot($0.1.x - spot.x, $0.1.y - spot.y)) }.min { $0.1 < $1.1 }
                 if model.outline.chosen == nil, let near, near.1 < 24 { model.outline.chosen = near.0; return }
                 guard map.zoomLevel >= content.drawZoom else { return }

@@ -131,6 +131,11 @@ class SocialClient(private val service: Service, private val token: String?) {
     fun landRequest(attempt: LandAttempt) = HttpRequest(service.page("api/land"), "POST", headers().apply { put("Content-Type", "application/json") }, attempt.body())
     suspend fun landMap(): LandMapAnswer { signedIn(); return WorkspaceClient.send(mapRequest(), WorkspaceClient.MAXIMUM_BYTES) }
     suspend fun addLand(attempt: LandAttempt): SavedLand { signedIn(); return WorkspaceClient.send(landRequest(attempt), WorkspaceClient.MAXIMUM_BYTES, 30_000) }
+    fun marksRequest(changes: List<MarkChange>? = null) =
+        if (changes == null) HttpRequest(service.page("api/marks"), headers = headers())
+        else HttpRequest(service.page("api/marks"), "POST", headers().apply { put("Content-Type", "application/json") }, vergeJson.encodeToString(JsonObject(mapOf("marks" to kotlinx.serialization.json.JsonArray(changes.map { it.json() })))).encodeToByteArray())
+    suspend fun marks(): List<FieldMark> { signedIn(); return WorkspaceClient.send<FieldMarks>(marksRequest(), WorkspaceClient.MAXIMUM_BYTES).marks }
+    suspend fun sendMarks(changes: List<MarkChange>): List<MarkResults.One> { signedIn(); return WorkspaceClient.send<MarkResults>(marksRequest(changes), WorkspaceClient.MAXIMUM_BYTES).results }
     fun photoRequest(coopId: String, postId: String) = HttpRequest(service.page("api/photos", listOf("coop" to coopId, "post" to postId)), headers = headers())
     /** Null when the photo cannot be shown now. */
     suspend fun photo(coopId: String, postId: String): ByteArray? = try {

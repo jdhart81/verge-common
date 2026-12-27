@@ -34,6 +34,8 @@ import SwiftUI
     }
     /// Signed out it can only read photos on public pages.
     func socialClient() -> SocialClient { SocialClient(token: token) }
+    /// Which sign-in the field book belongs to: a digest, never the sign-in itself.
+    var bookSession: String? { token.map(FieldBook.digest) }
     private func begin() -> UUID? {
         guard !loading else { return nil }
         let operation = UUID(); operationID = operation; loading = true; message = nil
@@ -123,7 +125,7 @@ import SwiftUI
         do {
             try await NativeAccountClient().delete(token: token, password: password, confirmation: confirmation)
             guard operationID == operation else { return false }
-            disconnect(); accountDeleted = true
+            FieldBookFolder.onThisPhone?.erase(session: FieldBook.digest(token)); disconnect(); accountDeleted = true
             return true
         } catch { if operationID == operation { message = error.localizedDescription }; return false }
     }
@@ -135,7 +137,7 @@ import SwiftUI
             guard let code = try await code(for: signIn, open: open), operationID == operation else { return false }
             try await NativeAccountClient().delete(token: token, social: (code, signIn.verifier), confirmation: confirmation)
             guard operationID == operation else { return false }
-            disconnect(); accountDeleted = true
+            FieldBookFolder.onThisPhone?.erase(session: FieldBook.digest(token)); disconnect(); accountDeleted = true
             return true
         } catch { if operationID == operation { message = error.localizedDescription }; return false }
     }

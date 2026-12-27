@@ -50,11 +50,12 @@ final class FieldBookTests: XCTestCase {
         let store = FieldBookFolder(folder: temporary()), session = FieldBook.digest("sign-in")
         var book = try store.open(owner: "ana"); try book.save(tree); book.refresh(try shared().marks); book.session = session; try store.save(book)
         XCTAssertEqual(try store.open(session: session), book); XCTAssertNil(try store.open(session: "other")); XCTAssertTrue(try store.open(owner: "ben").entries.isEmpty)
-        store.close(session: session); XCTAssertNil(try store.open(session: session)); XCTAssertEqual(try store.open(owner: "ana").entries.map(\.state), [.waiting])
-        var clean = FieldBook(owner: "cy"); clean.session = "s"; clean.refresh(try shared().marks); try store.save(clean); store.close(session: "s")
+        store.closeOthers(than: session); XCTAssertNotNil(try store.open(session: session), "the signed-in book stays"); store.closeOthers(than: nil); XCTAssertNil(try store.open(session: session)); XCTAssertEqual(try store.open(owner: "ana").entries.map(\.state), [.waiting])
+        var clean = FieldBook(owner: "cy"); clean.session = "s"; clean.refresh(try shared().marks); try store.save(clean); store.closeOthers(than: "other")
         XCTAssertEqual(try FileManager.default.contentsOfDirectory(atPath: store.folder.path).count, 1, "nothing waiting leaves no file")
         let file = try XCTUnwrap(FileManager.default.contentsOfDirectory(at: store.folder, includingPropertiesForKeys: nil).first); try Data("damaged".utf8).write(to: file)
         XCTAssertThrowsError(try store.open(owner: "ana")); XCTAssertEqual(try Data(contentsOf: file), Data("damaged".utf8))
+        store.erase(session: "none")
         XCTAssertThrowsError(try FieldBookFolder(folder: temporary(), write: { _, _ in throw CocoaError(.fileWriteOutOfSpace) }).save(book))
     }
     func testWhatIsSent() throws {
