@@ -28,6 +28,7 @@ import SwiftUI
 }
 
 @MainActor final class LandMapModel: ObservableObject {
+    static let lastVisit = "No signal. This is the map from your last visit."
     enum Mode { case look, tap, walk }
     @Published private(set) var answer: LandMapAnswer?
     @Published private(set) var loading = false
