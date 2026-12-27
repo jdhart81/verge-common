@@ -1175,7 +1175,7 @@ p {
   .site-header nav a:not(.site-account) { display: none; }
   body { padding-bottom: calc(78px + env(safe-area-inset-bottom)); }
   .mobile-app-nav { display: flex; position: fixed; z-index: 40; bottom: 0; left: 0; right: 0; padding: 8px 8px calc(8px + env(safe-area-inset-bottom)); background: #fff; border-top: 1px solid var(--border); box-shadow: 0 -4px 18px #142d2410; }
-  .mobile-app-nav a { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 3px; font-size: 14px; min-height: 48px; justify-content: center; }
+  .mobile-app-nav a { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 3px; font-size: clamp(11px, 3.1vw, 14px); text-align: center; white-space: nowrap; min-height: 48px; justify-content: center; }
   .install-note, .connection-note { position: sticky; bottom: calc(70px + env(safe-area-inset-bottom)); z-index: 39; }
 }
 

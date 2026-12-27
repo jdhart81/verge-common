@@ -1,17 +1,16 @@
-import { getChatGPTUser } from '@/app/chatgpt-auth';
 import { fieldDesignConfig } from '@/lib/field-design-config.mjs';
 import { getD1 } from '@/db/d1';
 import {
   authenticated,
   body,
   command,
+  createCoop,
   failure,
   guardOrigin,
   json,
   load,
   memberView,
   membership,
-  newWorkspace,
   DomainError,
 } from '@/server/workspaces';
 import { woodlandEnabled } from '@/lib/woodland-config.mjs';
@@ -72,56 +71,8 @@ export async function POST(request: Request) {
     const user = await authenticated();
     const data = await body(request);
     if (data.op === 'create') {
-      const requestId = data.requestId;
-      if (!/^[0-9a-f-]{36}$/.test(requestId ?? ''))
-        throw new DomainError('A request ID is required.');
-      const existing = await getD1()
-        .prepare('SELECT owner_id FROM workspaces WHERE id = ?')
-        .bind(requestId)
-        .first<{ owner_id: string }>();
-      if (existing) {
-        if (existing.owner_id !== user.id)
-          throw new DomainError('Request conflict.', 409);
-        return json({ id: requestId });
-      }
-      const count = await getD1()
-        .prepare('SELECT count(*) AS n FROM workspaces WHERE owner_id = ?')
-        .bind(user.id)
-        .first<{ n: number }>();
-      if ((count?.n ?? 0) >= 20)
-        throw new DomainError(
-          'You can create up to 20 co-ops in this release.',
-        );
-      // QS2: a start that names no member takes the account's own name.
-      const s = newWorkspace(
-        {
-          ...data.payload,
-          displayName:
-            data.payload?.displayName ||
-            (await getChatGPTUser())?.displayName,
-        },
-        user,
-        Date.now(),
-        requestId,
-      );
-      await getD1()
-        .prepare(
-          'INSERT INTO workspaces (id,owner_id,name,region,summary,visibility,state_json,version,created_at,updated_at) VALUES (?,?,?,?,?,?,?,?,?,?)',
-        )
-        .bind(
-          s.id,
-          user.id,
-          s.name,
-          s.region,
-          s.summary,
-          'private',
-          JSON.stringify(s),
-          0,
-          s.createdAt,
-          s.updatedAt,
-        )
-        .run();
-      return json({ id: s.id }, 201);
+      const made = await createCoop(user, data.requestId, data.payload);
+      return json({ id: made.id }, made.repeated ? 200 : 201);
     }
     if (['submit_evidence', 'post_update'].includes(data.op) && data.payload?.assetId) {
       const asset = await getD1()

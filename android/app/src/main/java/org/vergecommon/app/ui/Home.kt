@@ -342,7 +342,7 @@ class HomeSafetyScreen(val item: HomeItem, val version: Int, val block: Boolean)
                 Primary("Block ${item.author}", !screen.working) { send() }
             } else {
                 Field(screen.reason, { screen.reason = it }, "What should a steward review?", !screen.working, lines = 4, maximum = 2000)
-                Note("For a concern about a steward, use Report a concern to the project operator in Support.")
+                Note("For a concern about a steward, use Report a concern to the project operator in Support, at the top of Home.")
                 Primary("Send report", !screen.working && screen.reason.isWithin(2000)) { send() }
             }
             screen.message?.let { Problem(it) }

@@ -6,7 +6,7 @@ The [19 September Apple release review](../docs/APPLE_RELEASE.md) records the su
 
 ## Build
 
-Open `VergeCommon.xcodeproj` in Xcode. Select the `VergeCommon` scheme and an iPhone or iPad simulator, then Run. No third-party iOS dependencies are required.
+Open `VergeCommon.xcodeproj` in Xcode. Select the `VergeCommon` scheme and an iPhone or iPad simulator, then Run. The one third-party dependency is MapLibre Native, for the land map; Xcode fetches the exact version named in the project the first time.
 
 ```sh
 swift test --package-path ios

@@ -78,6 +78,10 @@ Full license texts for installed dependencies are included in their respective p
 
 The boundary editor uses MapLibre GL JS 6.7.0 with [OpenFreeMap's Liberty style](https://openfreemap.org/quick_start/). OpenFreeMap/OpenMapTiles and OpenStreetMap data attribution is displayed by the map's attribution control and must remain visible. OpenStreetMap data is distributed under the ODbL; see [OpenStreetMap copyright](https://www.openstreetmap.org/copyright). The hosted map service is external to this repository. Users opt in before it loads.
 
+## The land map in the phone apps
+
+Both apps use [MapLibre Native](https://github.com/maplibre/maplibre-native) (BSD-2-Clause): 7.1.0 on iPhone and 13.8.1 (OpenGL) on Android, with the same street map as the website. On Android it brings MapLibre Java and Gestures (BSD-2-Clause), OkHttp, Okio, Gson and Timber (Apache-2.0). The attribution button on the map must remain visible.
+
 ## Optional imagery worker
 
 The optional Python worker uses NumPy, Rasterio and dependencies pinned in `workers/imagery/requirements.txt`. They are installed separately and retain their upstream licenses and notices in their installed distributions. Rasterio includes native geospatial dependencies whose applicable notices must also be preserved when distributing a packaged runtime. This repository does not vendor those packages or their binary wheels.

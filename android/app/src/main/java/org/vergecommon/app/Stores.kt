@@ -458,6 +458,83 @@ class HomeStore(private val account: DeviceAccount) {
         finally { if (turn == mine) loading = false }
     }
 }
+/** The land map's state. A walk and an unsaved outline live here, in memory only (WK4), so turning the phone keeps them. */
+class LandMapStore(private val account: DeviceAccount, private val settings: android.content.SharedPreferences) {
+    enum class Mode { Look, Tap, Walk }
+    class Target(val points: List<LandPoint>)
+    var answer by mutableStateOf<LandMapAnswer?>(null); private set
+    var loading by mutableStateOf(false); private set
+    var message by mutableStateOf<String?>(null)
+    var notice by mutableStateOf<String?>(null)
+    var mode by mutableStateOf(Mode.Look)
+    var outline by mutableStateOf(LandOutline())
+    var walk by mutableStateOf<LandWalk?>(null)
+    var picked by mutableStateOf<String?>(null)
+    var photo by mutableStateOf(false)
+    var zoom by mutableStateOf(0.0)
+    /** Where to move the map next. A new object is a new request. */
+    var target by mutableStateOf<Target?>(null)
+    /** LV4: the person has read who sees what, and asked for the map. */
+    var agreed by mutableStateOf(settings.getBoolean("agreed", false)); private set
+    fun agree() { agreed = true; settings.edit().putBoolean("agreed", true).apply() }
+    private var turn = 0
+    fun clear() { turn++; answer = null; loading = false; message = null; notice = null; picked = null; target = null; stopDrawing() }
+    /** Signing out clears the pictures of places looked at, too. */
+    fun leave(context: Context) {
+        clear()
+        if (agreed) runCatching { org.maplibre.android.MapLibre.getInstance(context); org.maplibre.android.offline.OfflineManager.getInstance(context).clearAmbientCache(null) }
+    }
+    fun stopDrawing() { mode = Mode.Look; outline = LandOutline(); walk = null }
+    fun show(points: List<LandPoint>) { if (points.isNotEmpty()) target = Target(points) }
+    suspend fun refresh() {
+        if (!account.connected) return clear()
+        val mine = ++turn
+        loading = true
+        try {
+            val latest = account.socialClient().landMap()
+            if (turn != mine) return
+            if (answer == null) (latest.land.firstOrNull { it.who == "mine" } ?: latest.land.firstOrNull())?.let { show(it.ring) }
+            answer = latest; message = null
+        } catch (error: VergeException) {
+            if (turn != mine) return
+            if ((error as? WorkspaceException)?.requiresAccessRefresh == true) answer = null
+            message = WorkspaceException.readMessage(error)
+        } finally { if (turn == mine) loading = false }
+    }
+    fun saved(land: SavedLand) {
+        turn++; loading = false; answer = land.map; stopDrawing(); picked = land.landId; notice = "Your land is saved."
+        land.map.land.firstOrNull { it.id == land.landId }?.let { show(it.ring) }
+    }
+    fun finishWalk() {
+        val corners = walk?.corners.orEmpty()
+        if (corners.size < 3) { stopDrawing(); message = "That walk was too short to make an outline. Try again, or tap the corners instead."; return }
+        outline = LandOutline(corners); walk = null; mode = Mode.Tap; show(corners)
+    }
+}
+/** The phone's position, only while the map asks for it (LV2). Nothing here is stored or sent. */
+class PhonePosition(context: Context) : android.location.LocationListener {
+    var last by mutableStateOf<android.location.Location?>(null); private set
+    var on by mutableStateOf(false); private set
+    var received: ((android.location.Location) -> Unit)? = null
+    private val manager = context.getSystemService(android.location.LocationManager::class.java)
+    /** False when the phone has no position to give or it is switched off. Ask for permission first. */
+    @android.annotation.SuppressLint("MissingPermission") fun start(): Boolean {
+        stop()
+        val providers = listOf(android.location.LocationManager.GPS_PROVIDER, android.location.LocationManager.NETWORK_PROVIDER).filter { it in manager.allProviders && manager.isProviderEnabled(it) }
+        on = providers.isNotEmpty() && try { providers.forEach { manager.requestLocationUpdates(it, 1000L, 0f, this, android.os.Looper.getMainLooper()) }; true } catch (_: SecurityException) { false }
+        return on
+    }
+    fun stop() { manager.removeUpdates(this); on = false; last = null; received = null }
+    override fun onLocationChanged(location: android.location.Location) {
+        if (!on) return
+        // A rough fix from the network never replaces a good recent one.
+        last?.let { if (location.accuracy > it.accuracy * 2 && location.time - it.time < 10_000) return }
+        last = location; received?.invoke(location)
+    }
+    override fun onProviderEnabled(provider: String) = Unit
+    override fun onProviderDisabled(provider: String) = Unit
+    @Deprecated("Only called by Android 9") override fun onStatusChanged(provider: String?, status: Int, extras: android.os.Bundle?) = Unit
+}
 /** Post photos, in memory only and only while this person is signed in. */
 class PhotoStore {
     private val images = object : LruCache<String, ImageBitmap>(48 * 1024) { override fun sizeOf(key: String, value: ImageBitmap) = value.width * value.height / 256 + 1 }
@@ -470,7 +547,7 @@ class PhotoStore {
         return image
     }
 }
-class AppStores(context: Context, private val scope: CoroutineScope) {
+class AppStores(private val context: Context, private val scope: CoroutineScope) {
     val service = Service(BuildConfig.ORIGIN)
     val navigator = Navigator()
     val seasons by lazy { SeasonGuide.read(context.assets.open("season-activities.json").use { it.readBytes() }) }
@@ -483,7 +560,10 @@ class AppStores(context: Context, private val scope: CoroutineScope) {
     val evidence = EvidenceStore(File(context.noBackupFilesDir, "prepared-evidence"), account)
     val home = HomeStore(account)
     val photos = PhotoStore()
+    val landContent by lazy { LandMapContent.read(context.assets.open("land-map.json").use { it.readBytes() }) }
+    val land = LandMapStore(account, context.getSharedPreferences("land-map", Context.MODE_PRIVATE))
+    val position = PhonePosition(context)
     init { if (account.connected) navigator.go(Tab.Home) }
     fun launch(work: suspend () -> Unit) { scope.launch { work() } }
-    private fun onSessionChanged() { navigator.leavePrivate(); replies.lock(); home.clear(); photos.clear() }
+    private fun onSessionChanged() { navigator.leavePrivate(); replies.lock(); home.clear(); photos.clear(); position.stop(); land.leave(context) }
 }

@@ -13,6 +13,7 @@ import { boundaryFeatures } from '@/lib/boundary-editor.mjs';
 type Point = number[];
 import { browserTimeZone, mapStart } from '@/lib/map-start.mjs';
 import { PHOTO_SOURCE } from '@/lib/land-overlay.mjs';
+import mapContent from '@/content/land-map.json';
 import {
   LOCATE_LABEL,
   LOCATE_NOTE,
@@ -76,6 +77,12 @@ type Props = {
   under?: ReactNode;
   // a corridor sketch drawn inside the outline; it stays in this browser like the outline
   corridor?: unknown;
+  // LV1 (docs/LAND_MAP.md): land and corridor the person may see, drawn under the outline
+  land?: GeoJSON.FeatureCollection;
+  onPick?: (id: string) => void;
+  // LV2: the browser's own locate button keeps following while it is on and the map is open
+  follow?: boolean;
+  label?: string;
 };
 
 export function BoundaryMap(props: Props) {
@@ -225,7 +232,7 @@ export function BoundaryMap(props: Props) {
         instance.addControl(new lib.NavigationControl(), 'top-right');
         const locate = new lib.GeolocateControl({
           positionOptions: { enableHighAccuracy: true },
-          trackUserLocation: false,
+          trackUserLocation: latest.current.follow === true,
         });
         instance.addControl(locate, 'top-right');
         locate.on('error', () =>
@@ -292,6 +299,7 @@ export function BoundaryMap(props: Props) {
               'line-dasharray': [2, 2],
             },
           });
+          if (latest.current.land) addLand(instance, latest.current.land);
           const start = points.length
             ? points
             : (latest.current.reference ?? []);
@@ -320,6 +328,11 @@ export function BoundaryMap(props: Props) {
             } catch (e) {
               setParcelWords((e as Error).message);
             }
+            return;
+          }
+          if (!latest.current.drawing && latest.current.onPick && instance?.getLayer('land-fill')) {
+            const id = instance.queryRenderedFeatures(event.point, { layers: ['land-fill'] })[0]?.properties.id;
+            if (id) latest.current.onPick(String(id));
             return;
           }
           if (!latest.current.drawing || latest.current.disabled) return;
@@ -435,6 +448,11 @@ export function BoundaryMap(props: Props) {
     )?.setData(referenceFeature(props.reference));
   }, [props.reference, ready]);
 
+  useEffect(() => {
+    if (ready && props.land)
+      void (map.current?.getSource('land') as GeoJSONSource | undefined)?.setData(props.land);
+  }, [props.land, ready]);
+
   const corridorText = props.corridor ? JSON.stringify(props.corridor) : '';
   useEffect(() => {
     if (!ready || !map.current) return;
@@ -455,7 +473,7 @@ export function BoundaryMap(props: Props) {
         maxzoom: PHOTO_SOURCE.maxZoom,
         attribution: PHOTO_SOURCE.attribution,
       });
-      m.addLayer({ id: 'photo', type: 'raster', source: 'photo' }, 'boundary-fill');
+      m.addLayer({ id: 'photo', type: 'raster', source: 'photo' }, m.getLayer('land-fill') ? 'land-fill' : 'boundary-fill');
     } else if (m.getLayer('photo'))
       m.setLayoutProperty('photo', 'visibility', photo ? 'visible' : 'none');
   }, [photo, ready]);
@@ -473,7 +491,7 @@ export function BoundaryMap(props: Props) {
       <div
         ref={container}
         className="boundary-map-canvas w-full overflow-hidden rounded-xl border"
-        aria-label="Private parcel boundary map"
+        aria-label={props.label ?? 'Private parcel boundary map'}
       />
       {props.onRemove && chosen >= 0 && (
         <Button
@@ -493,20 +511,22 @@ export function BoundaryMap(props: Props) {
       )}
       {props.under}
       <div className="flex flex-wrap gap-2 mt-2">
-        <Button
-          type="button"
-          variant="outline"
-          disabled={!ready || !(props.points.length || props.reference?.length)}
-          onClick={() =>
-            map.current &&
-            fit(
-              map.current,
-              props.points.length ? props.points : (props.reference ?? []),
-            )
-          }
-        >
-          Fit boundary
-        </Button>
+        {(!props.land || props.points.length > 0) && (
+          <Button
+            type="button"
+            variant="outline"
+            disabled={!ready || !(props.points.length || props.reference?.length)}
+            onClick={() =>
+              map.current &&
+              fit(
+                map.current,
+                props.points.length ? props.points : (props.reference ?? []),
+              )
+            }
+          >
+            Fit boundary
+          </Button>
+        )}
         {props.photoToggle && (
           <Button
             type="button"
@@ -607,19 +627,19 @@ export function BoundaryMap(props: Props) {
       {!ready && !error && (
         <output className="small block">Loading background map…</output>
       )}
-      {ready && !props.points.length && openedOn === 'region' && (
+      {ready && !props.land && !props.points.length && openedOn === 'region' && (
         <p className="small" data-map-opened="region">
           The map opened on your part of the world, from this device&apos;s time
           zone. Nothing was sent. Zoom in to your land, or use the locate
           button on the map.
         </p>
       )}
-      {ready && !props.points.length && openedOn === 'world' && (
+      {ready && !props.land && !props.points.length && openedOn === 'world' && (
         <p className="small" data-map-opened="world">
           Zoom in to your land, or use the locate button on the map.
         </p>
       )}
-      {ready && !props.points.length && openedOn === 'near' && (
+      {ready && !props.land && !props.points.length && openedOn === 'near' && (
         <p className="small" data-map-opened="near">
           The map opened near land this co-op has already mapped.
         </p>
@@ -647,6 +667,18 @@ function markChosen(
   if (!dot) return;
   dot.style.background = chosen ? '#193628' : '#fff';
   dot.style.color = chosen ? '#fff' : '#193628';
+}
+
+// LV1: the same colors as the phone apps (content/land-map.json)
+function addLand(map: LibreMap, data: GeoJSON.FeatureCollection) {
+  const { colors } = mapContent;
+  const who = (['match', ['get', 'who'], 'mine', colors.mine, 'record', colors.record, colors.shown] as unknown) as string;
+  map.addSource('land', { type: 'geojson', data });
+  map.addLayer({ id: 'land-fill', type: 'fill', source: 'land', filter: ['!=', ['get', 'who'], 'corridor'], paint: { 'fill-color': who, 'fill-opacity': 0.25 } }, 'boundary-fill');
+  map.addLayer({ id: 'land-corridor', type: 'fill', source: 'land', filter: ['==', ['get', 'who'], 'corridor'], paint: { 'fill-color': colors.corridor, 'fill-opacity': 0.55 } }, 'boundary-fill');
+  map.addLayer({ id: 'land-halo', type: 'line', source: 'land', filter: ['!=', ['get', 'who'], 'corridor'], paint: { 'line-color': colors.line, 'line-width': 5, 'line-opacity': 0.8 } }, 'boundary-fill');
+  map.addLayer({ id: 'land-line', type: 'line', source: 'land', filter: ['!=', ['get', 'who'], 'corridor'], paint: { 'line-color': who, 'line-width': 2.5 } }, 'boundary-fill');
+  map.addLayer({ id: 'land-name', type: 'symbol', source: 'land', minzoom: 12, filter: ['!=', ['get', 'name'], ''], layout: { 'text-field': ['get', 'name'], 'text-font': ['Noto Sans Regular'], 'text-size': 14 }, paint: { 'text-color': '#142d24', 'text-halo-color': '#ffffff', 'text-halo-width': 2 } }, 'boundary-fill');
 }
 
 function corridorFeature(geometry: unknown) {

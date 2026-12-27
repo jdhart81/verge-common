@@ -1,5 +1,6 @@
 // The database side of Home (lib/social-feed.mjs).
 import { getD1 } from '@/db/d1';
+import { MAP_KEYS, landMap } from '@/lib/land-map.mjs';
 import { FEED_KEYS, homeFeed, withThanks } from '@/lib/social-feed.mjs';
 
 const ROWS = 100;
@@ -16,20 +17,26 @@ export async function thanksRows(postIds: string[]): Promise<ThanksRow[]> {
   return results;
 }
 
-/** SF4: the query itself reads only the parts of a co-op the feed shows. */
-export async function feedFor(
-  userId: string,
-  origin: string,
-  page: { before: number | null; beforeId: string | null },
-) {
-  const parts = FEED_KEYS.map((key) => `'${key}', json_extract(state_json, '$.${key}')`).join(', ');
+/** SF4, MP1: the query itself reads only the parts of a co-op the caller shows. */
+async function coopParts(userId: string, keys: readonly string[]) {
+  const parts = keys.map((key) => `'${key}', json_extract(state_json, '$.${key}')`).join(', ');
   const { results } = await getD1()
     .prepare(
       `SELECT version, json_object(${parts}) AS part FROM workspaces WHERE EXISTS (SELECT 1 FROM json_each(state_json,'$.members') m WHERE json_extract(m.value,'$.userId') = ? AND json_extract(m.value,'$.status') IN ('active','pending')) ORDER BY updated_at DESC LIMIT ${ROWS}`,
     )
     .bind(userId)
     .all<{ version: number; part: string }>();
-  const rows = results.map((r) => ({ version: r.version, state: JSON.parse(r.part) }));
+  return results.map((r) => ({ version: r.version, state: JSON.parse(r.part) }));
+}
+
+export const mapFor = async (userId: string) => landMap(await coopParts(userId, MAP_KEYS), { userId });
+
+export async function feedFor(
+  userId: string,
+  origin: string,
+  page: { before: number | null; beforeId: string | null },
+) {
+  const rows = await coopParts(userId, FEED_KEYS);
   const feed = homeFeed(rows, { userId, origin, ...page });
   const posts = feed.items.filter((i) => i.kind === 'post').map((i) => i.id);
   return withThanks(feed, rows.map((r) => r.state), userId, await thanksRows(posts));

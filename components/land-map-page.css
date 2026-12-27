@@ -1,0 +1,15 @@
+/* The land map (components/land-map-page.tsx). */
+.land-map .boundary-map-canvas { height: min(620px, 62svh); }
+.land-map button { min-height: 44px; }
+.land-map-buttons { margin: 14px 0; }
+.land-map-words { min-height: 32px; margin-top: 10px; }
+.land-map-words p { margin: 0; }
+.land-map-key { display: flex; flex-wrap: wrap; gap: 6px 18px; list-style: none; padding: 0; margin: 14px 0 22px; }
+.land-map-key li { display: inline-flex; align-items: center; gap: 8px; }
+.land-map-key span { width: 16px; height: 16px; border-radius: 3px; }
+.land-map-list { list-style: none; padding: 0; margin: 0; }
+.land-map-list li { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; padding: 12px 0; border-top: 1px solid var(--border); }
+.land-map-list p { margin: 2px 0 0; }
+.land-map-list .button-row { align-items: center; margin: 0; }
+.land-map form .button-row { margin-top: 14px; }
+.land-map .quick-start-check input { min-height: 0; }

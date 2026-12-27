@@ -1,0 +1,24 @@
+{
+  "note": "The land map's sources, colors, limits and words. The website and both phone apps read this one file (docs/LAND_MAP.md).",
+  "streetStyle": "https://tiles.openfreemap.org/styles/liberty",
+  "photoTiles": "https://basemap.nationalmap.gov/arcgis/rest/services/USGSImageryOnly/MapServer/tile/{z}/{y}/{x}",
+  "photoCredit": "Aerial photos: USGS The National Map, Orthoimagery (public domain)",
+  "photoZoom": 16,
+  "colors": { "mine": "#17513b", "record": "#7a5c00", "shown": "#1f5f8b", "corridor": "#0f7a4d", "line": "#ffffff", "draft": "#c2410c" },
+  "drawZoom": 14,
+  "landZoom": 16,
+  "walk": { "accuracyMetres": 25, "stepMetres": 5, "closeMetres": 15, "looseMetres": 3, "maxCorners": 200, "maxFixes": 20000, "jumpMetresPerSecond": 12 },
+  "words": {
+    "title": "Map",
+    "providers": "Map pictures load from OpenFreeMap and, for aerial photos, the US Geological Survey. They see your internet address and the area you look at. Your land's outline is not sent to them.",
+    "location": "Your position is used only while this map is open. It is never sent to VergeCommon or kept.",
+    "walkStart": "Walk the edge of your land with the phone in your hand. Keep this screen open.",
+    "walkWeak": "Waiting for a better position. Stand in the open for a moment.",
+    "walkNote": "A phone's position is usually good to a few metres, and worse under trees. This is a sketch, not a survey.",
+    "draw": "Tap each corner of your land, going around its edge.",
+    "zoom": "Zoom in until you can see your own land, then tap its corners.",
+    "private": "Your land stays private. Only you and the co-op's stewards see its name and outline, unless you choose to show it.",
+    "empty": "No land on the map yet. Add yours to start.",
+    "corridor": "Reviewed corridor"
+  }
+}

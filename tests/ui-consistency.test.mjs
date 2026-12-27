@@ -26,12 +26,12 @@ const sources = [
 ];
 
 await test('UC1 one header: every page but the home page uses SiteHeader with the same links', () => {
-  assert.deepEqual(MAIN_NAV.map((item) => item.label), ['Home', 'Find a co-op', 'My co-ops', 'Get the app']);
-  assert.deepEqual(MAIN_NAV.map((item) => item.href), ['/home/', '/network/', '/workspace/', '/app/']);
+  assert.deepEqual(MAIN_NAV.map((item) => item.label), ['Home', 'Map', 'Find a co-op', 'My co-ops', 'Get the app']);
+  assert.deepEqual(MAIN_NAV.map((item) => item.href), ['/home/', '/map/', '/network/', '/workspace/', '/app/']);
   // only the shared header and the home page's translated header draw a site header
   const headers = sources.filter((f) => /<header className="nav\b/.test(read(f)));
   assert.deepEqual(headers.toSorted((a, b) => a.localeCompare(b)), ['components/home-content.tsx', 'components/site-chrome.tsx']);
-  for (const page of ['components/information-page.tsx', 'components/network-app.tsx', 'components/join-coop.tsx', 'components/coop-workbench.tsx', 'app/demo/page.tsx', 'app/try/page.tsx', 'app/home/page.tsx', 'app/activity/[coopId]/[kind]/[id]/page.tsx'])
+  for (const page of ['components/information-page.tsx', 'components/network-app.tsx', 'components/join-coop.tsx', 'components/coop-workbench.tsx', 'app/demo/page.tsx', 'app/try/page.tsx', 'app/home/page.tsx', 'app/map/page.tsx', 'app/activity/[coopId]/[kind]/[id]/page.tsx'])
     assert.match(read(page), /<SiteHeader\b/, page);
   // no page draws the logo on its own
   assert.deepEqual(sources.filter((f) => /<BrandLogo \/>/.test(read(f))).toSorted((a, b) => a.localeCompare(b)), ['components/home-content.tsx', 'components/site-chrome.tsx']);
@@ -45,7 +45,7 @@ await test('UC1 one header: every page but the home page uses SiteHeader with th
   assert.match(home, /findCoop: 'Find a co-op'/);
   assert.match(home, /signIn: 'Sign in'/);
   // the gateway's own pages carry the same links
-  assert.equal(siteNavHtml(), '<a href="/home/">Home</a><a href="/network/">Find a co-op</a><a href="/workspace/">My co-ops</a><a href="/app/">Get the app</a><a href="/account">Your account</a>');
+  assert.equal(siteNavHtml(), '<a href="/home/">Home</a><a href="/map/">Map</a><a href="/network/">Find a co-op</a><a href="/workspace/">My co-ops</a><a href="/app/">Get the app</a><a href="/account">Your account</a>');
   assert.match(read('self-hosted/account.mjs'), /\$\{siteNavHtml\(\)\}/);
   assert.match(read('self-hosted/updates.mjs'), /\$\{siteNavHtml\(\)\}/);
 });

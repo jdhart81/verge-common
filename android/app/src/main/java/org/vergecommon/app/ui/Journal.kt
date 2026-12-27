@@ -93,7 +93,8 @@ class DraftScreen(draft: FieldDraft) : Screen("Field observation") {
     }
 }
 
-@Composable fun SupportTab() {
+class SupportScreen : Screen("Support & tools")
+@Composable fun SupportPage() {
     val stores = LocalStores.current
     val context = LocalContext.current
     val store = stores.journal
@@ -119,7 +120,7 @@ class DraftScreen(draft: FieldDraft) : Screen("Field observation") {
         }
         section("Your records") {
             Body("Drafts stay in this app’s storage until you export or delete them. Your device backup settings may include them. Removing the app may remove its drafts.")
-            Body("This app does not read your location and has no analytics or advertising identifiers. Posts, replies, reports, photos, files and observations are sent only when you confirm them. Nothing uploads in the background.")
+            Body("The map uses your position only while you ask it to; the position itself is never sent or kept. There are no analytics or advertising identifiers. Posts, replies, reports, photos, files and observations are sent only when you confirm them. Nothing uploads in the background.")
             WebLink("Privacy and your records", stores.service.page("privacy/"))
             WebLink("Terms of Use", stores.service.page("terms/"))
         }

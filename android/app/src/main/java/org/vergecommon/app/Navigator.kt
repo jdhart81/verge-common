@@ -17,7 +17,7 @@ abstract class Screen(val title: String) {
     /** Closed whenever the signed-in account changes. */
     open val isPrivate get() = false
 }
-enum class Tab(val label: String) { Home("Home"), Discover("Discover"), Coops("My co-ops"), Journal("Journal"), Support("Support") }
+enum class Tab(val label: String) { Home("Home"), Map("Map"), Discover("Discover"), Coops("My co-ops"), Journal("Journal") }
 
 class Navigator {
     var tab by mutableStateOf(Tab.Discover); private set

@@ -25,7 +25,7 @@ Full description:
 >
 > Sign in to take part in your co-op: read and post member updates, reply to neighbors, submit field observations, and send a photo or document for a steward to review. You see where it is going before you choose Send.
 >
-> Your records are yours. The app does not read your location, shows no ads and has no trackers. Photo location data is removed before a photo is shared. You can export your journal, and delete your account in the app.
+> Your records are yours. The map uses your position only while you ask it to and never sends it. The app shows no ads and has no trackers. Photo location data is removed before a photo is shared. You can export your journal, and delete your account in the app.
 >
 > Mapping tools, invitations, voting and co-op records are on the VergeCommon website. Joining some co-ops needs a steward's approval. VergeCommon is open source. It does not certify carbon credits or promise funding or payouts.
 
@@ -43,7 +43,7 @@ Google counts data sent off the phone, even when the person sends it on purpose.
 | Photos; files and docs | Collected only when the person sends evidence. Optional |
 | App activity: other user-generated content | Posts, replies, observations and reports. Optional |
 | App activity: in-app search history | Search text is sent to answer the search. Confirm the server's log retention before answering |
-| Location | The app never reads it. A submitted observation is tied to a parcel the member mapped on the website; confirm whether to declare approximate location |
+| Location | Precise location: collected, optional, for app functionality, not shared. The position is used on the device only, but an outline drawn by walking and saved by the member shows a precise place |
 | Personal info: email address | Collected only from people who choose Google or Apple sign-in, by our sign-in processor (Supabase), for account management. Optional. Not used for contact or advertising |
 | Phone, contacts, financial, health, device IDs, advertising | Not collected |
 

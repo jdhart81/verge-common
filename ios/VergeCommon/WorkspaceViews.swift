@@ -216,6 +216,7 @@ struct MyCoops: View {
                     }
                 }
             }.id(account.pendingRecovery != nil) // A new recovery code starts at the top of the page, not scrolled past.
+                .toolbar { SupportButton() }
                 .navigationTitle("My co-ops").scrollDismissesKeyboard(.interactively)
                 .refreshable { await account.refresh() }
                 .task(id: account.sessionID) { await account.refresh() }

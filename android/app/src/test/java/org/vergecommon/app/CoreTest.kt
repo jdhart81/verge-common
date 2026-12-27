@@ -8,6 +8,7 @@ import java.time.Instant
 import java.time.ZoneId
 import kotlin.concurrent.thread
 import kotlinx.coroutines.runBlocking
+import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonNull
@@ -428,4 +429,45 @@ class CoreTest {
         assertEquals("1 neighbor said thanks", ThanksCount(1, false).words); assertEquals("3 neighbors said thanks", ThanksCount(3, true).words)
     }
     @Test fun aPublicPhotoSendsNoSignIn() { assertFalse("Authorization" in SocialClient(service, null).photoRequest("a", "b").headers); assertTrue("Authorization" in social.photoRequest("a", "b").headers) }
+
+    // --- The land map (docs/LAND_MAP.md). The answers come from the server's own tests. ---
+
+    @Serializable private class WalkedOutline(val corners: List<LandPoint>, val problem: String, val squareMetres: Double? = null, val size: String? = null)
+    @Serializable private class Walked(val fixes: List<LandWalk.Fix>, val kept: Int, val metres: Double, val corners: List<LandPoint>, val outlines: List<WalkedOutline>)
+    private val landContent by lazy { LandMapContent.read(File(fixtures, "../../../content/land-map.json").readBytes()) }
+    private val square = LandOutline(listOf(LandPoint(-72.8, 44.2), LandPoint(-72.79, 44.2), LandPoint(-72.79, 44.21), LandPoint(-72.8, 44.21)))
+
+    @Test fun readsTheServersLandMap() {
+        val map = vergeJson.decodeFromString<LandMapAnswer>(File(fixtures, "land-map.json").readText())
+        assertEquals(listOf("mine", "shown"), map.land.map { it.who }); assertEquals(1, map.corridor.size); assertNull(map.hiddenWords)
+        assertEquals("North lot", map.land[0].title); assertTrue("Only you and the stewards see it" in map.land[0].about)
+        assertEquals("Woods", map.land[1].title); assertTrue("with their agreement" in map.land[1].about)
+    }
+    @Test fun aWalkGivesTheWebsitesOutline() {
+        val sample = vergeJson.decodeFromString<Walked>(File(fixtures, "land-walk.json").readText())
+        val walk = sample.fixes.fold(LandWalk(landContent.walk)) { walk, fix -> walk.with(fix) }
+        assertEquals(sample.kept, walk.path.size); assertEquals(sample.metres, Math.round(walk.metres).toDouble(), 0.0); assertEquals(sample.corners, walk.corners)
+        for (known in sample.outlines) {
+            val outline = LandOutline(known.corners)
+            assertEquals(mapOf("few" to LandOutline.Verdict.Few, "big" to LandOutline.Verdict.Big, "crossed" to LandOutline.Verdict.Crossed, "" to LandOutline.Verdict.Ready)[known.problem], outline.verdict)
+            known.squareMetres?.let { assertEquals(it, Math.round(outline.squareMetres).toDouble(), 0.0); assertEquals(known.size, LandOutline.size(outline.squareMetres, LandOutline.middle(known.corners))) }
+        }
+    }
+    @Test fun drawingByTapping() {
+        val moved = square.copy(chosen = 1).tap(LandPoint(-72.785, 44.2))
+        assertEquals(4, moved.corners.size); assertEquals(-72.785, moved.corners[1].lon, 0.0); assertNull(moved.chosen)
+        val fewer = moved.copy(chosen = 0).removeChosen(); assertEquals(3, fewer.corners.size)
+        assertEquals(LandOutline.Verdict.Few, fewer.undo().verdict); assertTrue(LandOutline().undo().removeChosen().ring.isEmpty())
+    }
+    @Test fun savingLandKeepsItsIdentityAndAssumesNothing() {
+        refuses<WorkspaceException> { LandAttempt("Back woods", "woods", null, square, false, false) }
+        refuses<WorkspaceException> { LandAttempt(" ", "woods", null, square, true, false) }
+        refuses<WorkspaceException> { LandAttempt("Back woods", "", null, square, true, false) }
+        refuses<WorkspaceException> { LandAttempt("Back woods", "woods", null, LandOutline(), true, false) }
+        val attempt = LandAttempt(" Back woods ", "woods", null, square, true, false, "en-US"); val client = SocialClient(service, TOKEN)
+        assertArrayEquals(client.landRequest(attempt).body, client.landRequest(attempt).body)
+        val body = vergeJson.parseToJsonElement(attempt.body().decodeToString()).jsonObject
+        assertEquals("Back woods", body.getValue("name").jsonPrimitive.content); assertNull(body["coopId"]); assertEquals("false", body.getValue("outside").jsonPrimitive.content)
+        assertEquals(5, body.getValue("geometry").jsonObject.getValue("coordinates").jsonArray[0].jsonArray.size)
+    }
 }

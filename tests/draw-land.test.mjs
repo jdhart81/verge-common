@@ -35,7 +35,7 @@ await test('DP2 the note comes before the press, and the outline stays above the
   assert.match(PHOTO_BUTTON_NOTE, /internet address and the area you look at/);
   assert.match(PHOTO_BUTTON_NOTE, /Your outline is not sent/);
   assert.match(map, /\{props\.photoToggle && !photo && \(\s*<p className="small" data-photo-note>\s*\{photoOutside \? PHOTO_OUTSIDE : PHOTO_BUTTON_NOTE\}/);
-  assert.match(map, /m\.addLayer\(\{ id: 'photo', type: 'raster', source: 'photo' \}, 'boundary-fill'\);/);
+  assert.match(map, /m\.addLayer\(\{ id: 'photo', type: 'raster', source: 'photo' \}, m\.getLayer\('land-fill'\) \? 'land-fill' : 'boundary-fill'\);/);
 });
 
 await test('DP3 tap, drag, undo and clear keep one outline', () => {
