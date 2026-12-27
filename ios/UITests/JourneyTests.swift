@@ -393,7 +393,7 @@ final class JourneyTests: XCTestCase {
         relay("lose-reply"); press("Send 1 change"); see("Your marks are safe on this phone", timeout: 60); press("Send 1 change"); gone("Send 1 change", timeout: 60); picture("155-sent")
         let sent = try marks().filter { $0["name"] as? String == name }; XCTAssertEqual(sent.count, 1); XCTAssertEqual(sent.first?["trunkCm"] as? Double, 81.3)
         // A wall, walked.
-        stand(0, 0); markA("Line"); press("Walk it instead"); allowPosition()
+        stand(0, 0); if app.buttons["Done"].firstMatch.exists { press("Done") }; markA("Line"); press("Walk it instead"); allowPosition()
         for (x, y) in [(0, 0), (20, 0), (40, 5), (60, 10)] as [(Double, Double)] { stand(x, y); Thread.sleep(forTimeInterval: 2.5) }
         press("I’m at the end"); see("feet"); picture("156-line"); press("Next"); type("Name (optional)", "Old wall"); press("Save my mark")
         for _ in 0..<30 where try !marks().contains(where: { $0["name"] as? String == "Old wall" }) { Thread.sleep(forTimeInterval: 1) }

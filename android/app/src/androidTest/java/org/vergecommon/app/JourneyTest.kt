@@ -214,7 +214,7 @@ class JourneyTest {
         relay("lose-reply"); tapText("Send 1 change"); see("Your marks are safe on this phone", 60_000); tapText("Send 1 change"); app.waitUntil(30_000) { !shows("Send 1 change") && !shows("Sending your marks") }; picture("153-sent")
         val sent = marks().filter { it.getString("name") == name }; check(sent.size == 1 && sent[0].getDouble("trunkCm") == 81.3) { "$sent" }
         // a wall, walked
-        markA("Line"); tapText("Walk it instead"); val start = System.currentTimeMillis(); listOf(0 to 0, 20 to 0, 40 to 5, 60 to 10).forEachIndexed { i, (x, y) -> stand(x, y, start + i * 15_000L) }
+        tapText("Done"); markA("Line"); tapText("Walk it instead"); val start = System.currentTimeMillis(); listOf(0 to 0, 20 to 0, 40 to 5, 60 to 10).forEachIndexed { i, (x, y) -> stand(x, y, start + i * 15_000L) }
         tapText("I’m at the end"); see("feet"); Thread.sleep(900); picture("154-line"); tapText("Next"); type("Name (optional)", "Old wall"); press("Save my mark"); app.waitUntil(30_000) { marks().any { it.getString("name") == "Old wall" } }
         app.onNodeWithContentDescription("On the map").performClick(); see("Your marks"); reveal("Maps saved for no signal"); picture("155-list"); press("Remove $name"); app.onNode(hasText("Remove mark") and hasAnyAncestor(isDialog())).performClick(); app.waitForIdle()
         app.waitUntil(30_000) { marks().none { it.getString("name") == name } }

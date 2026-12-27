@@ -41,6 +41,8 @@ import org.maplibre.android.maps.MapLibreMap
 import org.maplibre.android.maps.MapView
 import org.maplibre.android.maps.Style
 import org.maplibre.android.style.expressions.Expression.color
+import org.maplibre.android.style.expressions.Expression.eq
+import org.maplibre.android.style.expressions.Expression.geometryType
 import org.maplibre.android.style.expressions.Expression.get
 import org.maplibre.android.style.expressions.Expression.literal
 import org.maplibre.android.style.expressions.Expression.match
@@ -150,7 +152,7 @@ import org.vergecommon.app.core.*
     @Composable fun row(buttons: @Composable () -> Unit) = FlowRow(horizontalArrangement = Arrangement.spacedBy(10.dp), itemVerticalAlignment = Alignment.CenterVertically) { buttons() }
     @Composable fun main(text: String, enabled: Boolean = true, onClick: () -> Unit) = Button(onClick, Modifier.heightIn(min = 48.dp), enabled) { Text(text) }
     @Composable fun other(text: String, enabled: Boolean = true, onClick: () -> Unit) = OutlinedButton(onClick, Modifier.heightIn(min = 48.dp), enabled) { Text(text) }
-    store.message?.let { Problem(it); if (store.answer == null) other("Try again", !store.loading) { stores.launch { store.refresh() } } }
+    store.message?.let { if (it == LandMapStore.LAST_VISIT) Note(it) else Problem(it); if (store.answer == null) other("Try again", !store.loading) { stores.launch { store.refresh() } } }
     when (store.mode) {
         Mode.Look -> {
             store.notice?.let { Notice(it) }
@@ -159,10 +161,11 @@ import org.vergecommon.app.core.*
             store.answer?.hiddenWords?.let { Note(it) }
             store.book?.shown?.firstOrNull { it.mark.id == store.picked }?.let { entry ->
                 Name(entry.mark.title); Body(entry.mark.about); if (entry.mark.note.isNotEmpty()) Note(entry.mark.note)
-                row { other("Change") { store.start(entry.mark.kind, entry.mark) }; other("Remove") { store.remove(entry.mark.id); stores.launch { store.send() } } }
+                row { other("Change") { store.start(entry.mark.kind, entry.mark) }; other("Remove") { store.remove(entry.mark.id); stores.launch { store.send() } }; other("Done") { store.picked = null; store.notice = null } }
             }
             Unsent(content)
-            if (store.answer != null) row {
+            // While a mark is open its own buttons are enough, and the map keeps its room.
+            if (store.answer != null && store.book?.shown?.any { it.mark.id == store.picked } != true) row {
                 main("Draw my land") { store.message = null; store.notice = null; store.picked = null; store.mode = Mode.Tap }
                 other("Walk the edge") { allowed(walk) }
                 Box {
@@ -174,7 +177,7 @@ import org.vergecommon.app.core.*
                     val land = store.answer?.land.orEmpty().let { all -> all.firstOrNull { it.id == store.picked } ?: all.firstOrNull { it.who == "mine" } }
                     stores.areas.save(store.view, land?.let { "Around ${it.title}" } ?: "Map area", stores.service.page("land-map/photo.json"))
                 }
-            } else if (store.loading) Working("Loading your land…")
+            } else if (store.answer == null && store.loading) Working("Loading your land…")
             stores.areas.list.firstOrNull { !it.done }?.let { area -> Note("Saving the map for no signal, ${(area.share * 100).toInt()}%"); LinearProgressIndicator({ area.share }, Modifier.fillMaxWidth()) }
             stores.areas.message?.let { Note(it) }
         }
@@ -411,7 +414,7 @@ private class LandDrawing(private val content: LandMapContent, private val store
         style.addLayer(LineLayer("mark-line", "mark-lines").withProperties(lineColor(c.mark), lineWidth(3f), round))
         style.addLayer(CircleLayer("mark-dot", "mark-dots").withProperties(circleColor(match(get("kind"), color(c.mark.toColorInt()), stop("tree", color(c.tree.toColorInt())))), circleRadius(7f), circleStrokeColor(c.line), circleStrokeWidth(3f)))
         for ((id, from) in listOf("mark-name" to "mark-areas", "mark-dot-name" to "mark-dots")) style.addLayer(SymbolLayer(id, from).withProperties(textField(get("name")), textFont(arrayOf("Noto Sans Regular")), textSize(14f), textColor("#142d24"), textHaloColor("#ffffff"), textHaloWidth(2f)).apply { if (from == "mark-dots") setProperties(textAnchor(Property.TEXT_ANCHOR_TOP), textOffset(arrayOf(0f, 0.7f))); minZoom = 14f })
-        style.addLayer(FillLayer("draft-fill", "draft").withProperties(fillColor(c.draft), fillOpacity(0.15f)))
+        style.addLayer(FillLayer("draft-fill", "draft").withFilter(eq(geometryType(), "Polygon")).withProperties(fillColor(c.draft), fillOpacity(0.15f)))
         style.addLayer(LineLayer("draft-halo", "draft").withProperties(lineColor(c.line), lineWidth(6f), round))
         style.addLayer(LineLayer("draft-line", "draft").withProperties(lineColor(c.draft), lineWidth(3f), round))
         style.addLayer(CircleLayer("corner", "corners").withProperties(circleColor(match(get("chosen"), color(android.graphics.Color.WHITE), stop("yes", color(c.draft.toColorInt())))), circleRadius(8f), circleStrokeColor(c.draft), circleStrokeWidth(3f)))

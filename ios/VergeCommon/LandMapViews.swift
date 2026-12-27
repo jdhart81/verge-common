@@ -118,7 +118,7 @@ import SwiftUI
         } catch {
             guard self.turn == turn, !Task.isCancelled else { return }
             if (error as? WorkspaceError)?.requiresAccessRefresh == true { answer = nil; book = nil }
-            message = answer != nil && (error as? WorkspaceError)?.requiresAccessRefresh != true ? "No signal. This is the map from your last visit." : WorkspaceError.readMessage(error)
+            message = answer != nil && (error as? WorkspaceError)?.requiresAccessRefresh != true ? Self.lastVisit : WorkspaceError.readMessage(error)
         }
     }
     func saved(_ land: SavedLand) {
@@ -273,7 +273,7 @@ struct LandMapTab: View {
     @ViewBuilder private func picked(_ entry: FieldBook.Entry) -> some View {
         Text(entry.mark.title).font(.headline); Text(entry.mark.about).font(.subheadline)
         if !entry.mark.note.isEmpty { Text(entry.mark.note).font(.subheadline) }
-        HStack { Button("Change") { model.start(entry.mark.kind, entry.mark) }; Button("Remove", role: .destructive) { model.remove(entry.id); Task { await model.send(account) } } }.buttonStyle(.bordered).controlSize(.regular)
+        HStack { Button("Change") { model.start(entry.mark.kind, entry.mark) }; Button("Remove", role: .destructive) { model.remove(entry.id); Task { await model.send(account) } }; Button("Done") { model.picked = nil; model.notice = nil } }.buttonStyle(.bordered).controlSize(.regular)
     }
     /// Marks not yet on the server, and copies to choose between.
     @ViewBuilder private func waiting(_ content: LandMapContent) -> some View {
@@ -304,7 +304,7 @@ struct LandMapTab: View {
     }
     @ViewBuilder private func panel(_ content: LandMapContent) -> some View {
         VStack(alignment: .leading, spacing: 10) {
-            if let message = model.message { Text(message).foregroundStyle(.red); if model.answer == nil { Button("Try again") { Task { await model.refresh(account) } }.disabled(model.loading) } }
+            if let message = model.message { Text(message).foregroundStyle(message == LandMapModel.lastVisit ? Color.secondary : .red); if model.answer == nil { Button("Try again") { Task { await model.refresh(account) } }.disabled(model.loading) } }
             switch model.mode {
             case .look: looking(content)
             case .tap: tapping(content)
@@ -319,9 +319,11 @@ struct LandMapTab: View {
         if let land = model.answer?.land.first(where: { $0.id == model.picked }) { Text(land.title).font(.headline); Text(land.about).font(.subheadline) }
         else if model.answer?.land.isEmpty == true { Text(content.words.empty) }
         if let hidden = model.answer?.hiddenWords { Text(hidden).font(.footnote).foregroundStyle(.secondary) }
-        if let id = model.picked, let entry = model.book?.shown.first(where: { $0.id == id }) { picked(entry) }
+        let open = model.picked.flatMap { id in model.book?.shown.first { $0.id == id } }
+        if let open { picked(open) }
         waiting(content)
-        if model.answer != nil {
+        // While a mark is open its own buttons are enough, and the map keeps its room.
+        if model.answer != nil, open == nil {
             HStack {
                 Button("Draw my land") { model.message = nil; model.notice = nil; model.picked = nil; model.mode = .tap }.buttonStyle(.borderedProminent)
                 Button("Walk the edge") { startWalk(content) }.buttonStyle(.bordered)
@@ -332,7 +334,7 @@ struct LandMapTab: View {
             }
             if let area = areas.list.first(where: { !$0.done }) { ProgressView(value: area.share) { Text("Saving the map for no signal").font(.footnote) } }
             if let words = areas.message { Text(words).font(.footnote) }
-        } else if model.loading { ProgressView("Loading your land…") }
+        } else if model.answer == nil, model.loading { ProgressView("Loading your land…") }
     }
     @ViewBuilder private func tapping(_ content: LandMapContent) -> some View {
         Text(model.drawingWords)
@@ -462,7 +464,7 @@ private struct LandMapCanvas: UIViewRepresentable {
             let land = source("land"), corridor = source("corridor"), draft = source("draft"), corners = source("corners"), me = source("me")
             let c = content.colors
             let who = NSExpression(forMLNMatchingKey: NSExpression(forKeyPath: "who"), in: [NSExpression(forConstantValue: "mine"): NSExpression(forConstantValue: color(c.mine)), NSExpression(forConstantValue: "record"): NSExpression(forConstantValue: color(c.record))], default: NSExpression(forConstantValue: color(c.shown)))
-            func fill(_ id: String, _ from: MLNShapeSource, _ paint: NSExpression, _ opacity: Double) { let layer = MLNFillStyleLayer(identifier: id, source: from); layer.fillColor = paint; layer.fillOpacity = NSExpression(forConstantValue: opacity); style.addLayer(layer) }
+            func fill(_ id: String, _ from: MLNShapeSource, _ paint: NSExpression, _ opacity: Double) { let layer = MLNFillStyleLayer(identifier: id, source: from); layer.predicate = NSPredicate(format: "$geometryType == 'Polygon'"); layer.fillColor = paint; layer.fillOpacity = NSExpression(forConstantValue: opacity); style.addLayer(layer) }
             func line(_ id: String, _ from: MLNShapeSource, _ paint: NSExpression, _ width: Double) { let layer = MLNLineStyleLayer(identifier: id, source: from); layer.lineColor = paint; layer.lineWidth = NSExpression(forConstantValue: width); layer.lineJoin = NSExpression(forConstantValue: "round"); style.addLayer(layer) }
             func dot(_ id: String, _ from: MLNShapeSource, _ paint: NSExpression, _ radius: Double, _ edge: UIColor) { let layer = MLNCircleStyleLayer(identifier: id, source: from); layer.circleColor = paint; layer.circleRadius = NSExpression(forConstantValue: radius); layer.circleStrokeColor = NSExpression(forConstantValue: edge); layer.circleStrokeWidth = NSExpression(forConstantValue: 3); style.addLayer(layer) }
             let mark = NSExpression(forConstantValue: color(c.mark)); let areas = source("mark-areas"), lines = source("mark-lines"), dots = source("mark-dots")

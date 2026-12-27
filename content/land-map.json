@@ -12,7 +12,7 @@
   "words": {
     "title": "Map",
     "providers": "Map pictures load from OpenFreeMap and, for aerial photos, the US Geological Survey. They see your internet address and the area you look at. Your land's outline is not sent to them.",
-    "location": "Your position is used only while this map is open. It is never sent to VergeCommon or kept.",
+    "location": "Your position is used only while this map is open. VergeCommon gets it only if you save it as a mark.",
     "walkStart": "Walk the edge of your land with the phone in your hand. Keep this screen open.",
     "walkWeak": "Waiting for a better position. Stand in the open for a moment.",
     "walkNote": "A phone's position is usually good to a few metres, and worse under trees. This is a sketch, not a survey.",

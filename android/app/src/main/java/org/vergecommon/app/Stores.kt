@@ -482,6 +482,7 @@ class LandMapStore(private val account: DeviceAccount, private val settings: and
     /** LV4: the person has read who sees what, and asked for the map. */
     var agreed by mutableStateOf(settings.getBoolean("agreed", false)); private set
     fun agree() { agreed = true; settings.edit().putBoolean("agreed", true).apply() }
+    companion object { const val LAST_VISIT = "No signal. This is the map from your last visit." }
     /** The person's marks and the last map, on this phone (FB1 to FB6 in core/FieldBook.kt). */
     var book by mutableStateOf<FieldBook?>(null); private set
     var sending by mutableStateOf(false); private set
@@ -560,7 +561,7 @@ class LandMapStore(private val account: DeviceAccount, private val settings: and
             if (turn != mine) return
             val lost = (error as? WorkspaceException)?.requiresAccessRefresh == true
             if (lost) { answer = null; book = null }
-            message = if (answer != null) "No signal. This is the map from your last visit." else WorkspaceException.readMessage(error)
+            message = if (answer != null) LAST_VISIT else WorkspaceException.readMessage(error)
         } finally { if (turn == mine) loading = false }
     }
     fun saved(land: SavedLand) {
