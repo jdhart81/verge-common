@@ -63,6 +63,7 @@ void test('LT5 water gathers in the valley and nowhere on a plain slope to it', 
   const t = read(square(600), (x, y) => 200 + 0.15 * Math.abs(x - 300) + 0.03 * y);
   assert.ok(t.water.length >= 1); assert.equal(t.waterHectares, 1);
   for (const w of t.water.filter((l) => l.hectares > 5)) for (const [lon] of w.line) assert.ok(Math.abs((lon - LON) * KX - 300) < 25);
+  assert.match(t.words[3], /^Brown contours every (5 feet \(1\.5 m\)|10 feet \(3 m\))\.$/);
   assert.match(t.note, /not a survey/); assert.match(t.note, /not a stream anyone has seen/); assert.match(t.words[0], /^Average slope \d+%, steepest \d+%\.$/); assert.match(t.words[1], /feet \(\d+ to \d+ m\)/);
 });
 void test('LT2 nothing outside the outline is drawn or counted', () => {

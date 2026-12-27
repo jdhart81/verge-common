@@ -340,7 +340,10 @@ struct LandMapTab: View {
     }
     @ViewBuilder private func looking(_ content: LandMapContent) -> some View {
         if let notice = model.notice { Text(notice).font(.headline) }
-        if let land = model.answer?.land.first(where: { $0.id == model.picked }) { Text(land.title).font(.headline); Text(land.about).font(.subheadline) }
+        if let land = model.answer?.land.first(where: { $0.id == model.picked }) {
+            // The ground's figures take the place of whose land it is, so the map keeps its room.
+            Text(land.title).font(.headline); if model.terrain == nil || model.picked != model.ground { Text(land.about).font(.subheadline) }
+        }
         else if model.answer?.land.isEmpty == true { Text(content.words.empty) }
         if let terrain = model.terrain, model.picked == model.ground { groundWords(terrain) }
         if let hidden = model.answer?.hiddenWords { Text(hidden).font(.footnote).foregroundStyle(.secondary) }

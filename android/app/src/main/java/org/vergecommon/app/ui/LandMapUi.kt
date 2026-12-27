@@ -157,8 +157,10 @@ import org.vergecommon.app.core.*
         Mode.Look -> {
             store.notice?.let { Notice(it) }
             val picked = store.answer?.land?.firstOrNull { it.id == store.picked }
-            if (picked != null) { Name(picked.title); Body(picked.about) } else if (store.answer?.land?.isEmpty() == true) Body(content.words.empty)
-            store.terrain?.takeIf { store.picked == store.ground }?.let { ground -> ground.words.take(2).forEach { Body(it) }; Note(ground.short ?: ground.note) }
+            val ground = store.terrain?.takeIf { store.picked == store.ground }
+            // The figures take the place of whose land it is, so the map keeps its room.
+            if (picked != null) { Name(picked.title); if (ground == null) Body(picked.about) } else if (store.answer?.land?.isEmpty() == true) Body(content.words.empty)
+            ground?.let { ground.words.take(2).forEach { words -> Body(words) }; Note(ground.short ?: ground.note) }
             store.answer?.hiddenWords?.let { Note(it) }
             store.book?.shown?.firstOrNull { it.mark.id == store.picked }?.let { entry ->
                 Name(entry.mark.title); Body(entry.mark.about); if (entry.mark.note.isNotEmpty()) Note(entry.mark.note)
