@@ -1,3 +1,10 @@
+## A warmer look (deployed 28 December 2026, 12:23 UTC, commit `7c975db`)
+
+- **Home** opens with a valley where two woods grow together. It follows the season.
+- **Neighbors** have their letters in a color of their own, the same on every device, and walks have a date tile.
+- **The progress picture** has quiet hills at its foot.
+- **The phone apps** have the same look and a calmer map panel. They are not in a store.
+
 ## News, links and pictures that bring in the next neighbor (deployed 27 December 2026, 21:36 UTC, commit `6299cb9`)
 
 - **Share our progress** on Home makes a picture of your co-op's own totals, to share wherever you like.
