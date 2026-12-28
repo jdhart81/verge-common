@@ -82,6 +82,7 @@ fun count(number: Int, noun: String) = "$number $noun${if (number == 1) "" else 
             Body(coop.summary); if (!coop.isQuiet) Note("${count(coop.memberCount, "neighbor")} so far")
             WebLink("See its page on the website", stores.service.coopPage("network/", coop.id))
         }
+        coop.valley?.let { valley -> item { ValleyInvitation(coop.id, coop.name, valley) } }
         item { JoinCoop(coop) }
         section("Your woods and this co-op") { MapYourLand(coop.id) }
         if (coop.isQuiet) {

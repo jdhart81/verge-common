@@ -94,7 +94,7 @@ async function hash(value: string) {
 }
 // Commands that only add the sender's own new record: an update, a comment, an RSVP, a report,
 // a parcel of their own, a vote on a frozen proposal, a new action, event or piece of evidence,
-// a block of their own. A stale view cannot mislead them, so they
+// a block of their own, the part of the valley plan they are open to on their own land. A stale view cannot mislead them, so they
 // are applied to the co-op as it stands instead of failing because a neighbour saved first.
 //   CR1 Every other command still needs the version the sender saw: reviews, approvals, roles,
 //       consent, layers, plans, money and anything that changes or judges an existing record.
@@ -114,6 +114,7 @@ export const STALE_VIEW_SAFE_OPS = new Set([
   'submit_evidence',
   'block_member',
   'unblock_member',
+  'set_open_part',
 ]);
 export const CONFLICT = 'A neighbor changed this co-op while you were writing. Check the latest version, then save again.';
 //   CR4 Saves to one co-op run one after another in this process. Without the queue, members
@@ -141,7 +142,7 @@ export function command(
   input: { op: string; payload: Record<string, unknown>; requestId: string },
   expectedVersion: number,
   // Server-computed inputs only (never the request body); see applyCommand.
-  context: { woodlandCheck?: unknown; fieldDesign?: unknown } = {},
+  context: { woodlandCheck?: unknown; fieldDesign?: unknown; openPart?: unknown } = {},
 ) {
   return inTurn(id, () =>
     commandInTurn(id, user, input, expectedVersion, context),
@@ -152,7 +153,7 @@ async function commandInTurn(
   user: { id: string },
   input: { op: string; payload: Record<string, unknown>; requestId: string },
   expectedVersion: number,
-  context: { woodlandCheck?: unknown; fieldDesign?: unknown } = {},
+  context: { woodlandCheck?: unknown; fieldDesign?: unknown; openPart?: unknown } = {},
 ) {
   if (!STALE_VIEW_SAFE_OPS.has(input.op))
     return commandOnce(id, user, input, expectedVersion, context);
@@ -177,7 +178,7 @@ async function commandOnce(
   input: { op: string; payload: Record<string, unknown>; requestId: string },
   // null: apply to the co-op as it stands (STALE_VIEW_SAFE_OPS only).
   expectedVersion: number | null,
-  context: { woodlandCheck?: unknown; fieldDesign?: unknown } = {},
+  context: { woodlandCheck?: unknown; fieldDesign?: unknown; openPart?: unknown } = {},
 ) {
   const { row, state } = await load(id);
   if (!/^[0-9a-f-]{36}$/.test(input.requestId ?? ''))

@@ -127,6 +127,7 @@ import {
   needsOwnLand,
   workspaceSearch,
 } from '@/lib/neighbor-loop.mjs';
+import { ValleyCard, type ValleyInvite } from '@/components/valley-card';
 import { FieldDesignPanel } from '@/components/field-design-panel';
 import { InviteNeighbor } from '@/components/invite-neighbor';
 type NamedRecord = {
@@ -351,6 +352,7 @@ type PublicCoop = {
   link?: string;
   // DL4: a published design page on dendriticforest.com, never a private share
   design?: string;
+  valley?: ValleyInvite;
   // OJ8: present only for a public, open, moderated, unrestricted co-op
   joinPolicy?: 'open';
 };
@@ -362,7 +364,8 @@ type WorkspaceSummary = {
 };
 type WorkspaceResponse = {
   id: string;
-  features?: { woodland?: boolean; fieldDesign?: boolean };
+  features?: { woodland?: boolean; fieldDesign?: boolean; valley?: ValleyInvite };
+
   error: string;
   state?: Workspace;
   capacity?: WorkspaceCapacityStatus;
@@ -2796,6 +2799,7 @@ export function NetworkApp({
                     </a>
                   </p>
                 )}
+                <ValleyCard coopId={data.coop.id} valley={data.coop.valley} />
                 <div className="network-columns">
                   <section>
                     {isQuiet(data.coop) ? (
@@ -3063,6 +3067,7 @@ export function NetworkApp({
                 {state.design.kind === 'private' ? ` ${PRIVATE_NOTE}` : ''}
               </p>
             )}
+            <ValleyCard coopId={state.id} valley={data.features?.valley} />
             <details className="workspace-about">
             <summary>Refresh, export and how saving works</summary>
             <div className="button-row">

@@ -10,6 +10,7 @@ import kotlinx.serialization.Serializable
     val memberCount: Int, val projects: List<PublicProject>, val updates: List<PublicUpdate>, val events: List<PublicEvent>,
     /** "open" when anyone can join straight away; otherwise a steward approves. */
     val joinPolicy: String? = null,
+    val valley: ValleyPlace? = null,
 ) {
     /** Nothing public yet: the co-op is new, not empty. */
     val isQuiet get() = projects.isEmpty() && updates.isEmpty() && events.isEmpty()

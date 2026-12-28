@@ -13,10 +13,11 @@ import { PhotoPicker, PostPhoto, uploadPhoto, type ChosenPhoto } from '@/compone
 import { DateTile, Face, ValleyHeader } from '@/components/look';
 import { ShareProgress } from '@/components/share-progress';
 import { ThanksButton } from '@/components/thanks-button';
+import { ValleyCard, type ValleyInvite } from '@/components/valley-card';
 import './home-feed.css';
 
 type Message = { title: string; text: string; url: string };
-type Coop = { id: string; name: string; region: string; visibility: string; status: 'active' | 'pending'; steward: boolean; version: number; memberCount: number; waiting: number; invite: { invitation: boolean; publicPage: boolean; askSteward: boolean; message?: Message } };
+type Coop = { id: string; name: string; region: string; visibility: string; status: 'active' | 'pending'; steward: boolean; version: number; memberCount: number; waiting: number; invite: { invitation: boolean; publicPage: boolean; askSteward: boolean; message?: Message }; valley?: ValleyInvite };
 type Reply = { id: string; author: string; text: string; createdAt: number; isYou: boolean };
 type Post = { kind: 'post'; id: string; at: number; coopId: string; coopName: string; author: string; authorMemberId: string | null; isYou: boolean; text: string; visibility: string; project: string; replies: number; latest: Reply[]; thanks: number; thanked: boolean; photo?: { alt: string } };
 type Joined = { kind: 'joined'; id: string; at: number; coopId: string; coopName: string; author: string };
@@ -390,6 +391,7 @@ export function HomeFeed() {
         <ValleyHeader title="Two woods can grow into one" line={active.length === 1 ? active[0].name : `${active.length} co-ops`} />
         <div className="home-columns">
           <div>
+            {feed.coops.filter((c) => c.valley && !c.valley.mine).slice(0, 1).map((c) => <ValleyCard key={c.id} coopId={c.id} coopName={c.name} valley={c.valley} />)}
             {feed.step && (
               <section className="panel home-step">
                 <p className="eyebrow">Your next step · {feed.step.coopName}</p>
@@ -421,6 +423,7 @@ export function HomeFeed() {
           <aside>
             {feed.coming.length > 0 && <h2 className="home-heading">Coming up</h2>}
             {feed.coming.map((event) => <EventCard key={event.id} event={event} save={save} reload={load} />)}
+            {feed.coops.filter((c) => c.valley?.mine).map((c) => <ValleyCard key={c.id} coopId={c.id} coopName={c.name} valley={c.valley} />)}
             <Invite coops={open} />
             <ShareProgress coops={open} />
           </aside>

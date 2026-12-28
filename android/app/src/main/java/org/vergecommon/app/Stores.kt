@@ -724,7 +724,12 @@ class AppStores(private val context: Context, private val scope: CoroutineScope)
     val land = LandMapStore(account, context.getSharedPreferences("land-map", Context.MODE_PRIVATE), books) { landContent }
     val areas = SavedAreas(context) { landContent }
     val position = PhonePosition(context)
+    /** The valley to go back to once the person has signed in (docs/PICK_YOUR_PART.md). */
+    var valleyAfterSignIn: Pair<String, String>? = null
     init { if (account.connected) navigator.go(Tab.Home) }
     fun launch(work: suspend () -> Unit) { scope.launch { work() } }
-    private fun onSessionChanged() { navigator.leavePrivate(); news.settle(); replies.lock(); home.clear(); photos.clear(); position.stop(); land.clear(); account.erasing?.let(books::erase); books.closeOthers(account.bookSession); if (land.agreed) areas.removeAll() }
+    private fun onSessionChanged() {
+        if (!account.connected) org.vergecommon.app.ui.clearValleyMemory()
+        else valleyAfterSignIn?.let { (id, name) -> valleyAfterSignIn = null; navigator.go(Tab.Home); navigator.open(org.vergecommon.app.ui.ValleyScreen(id, name)) }
+        navigator.leavePrivate(); news.settle(); replies.lock(); home.clear(); photos.clear(); position.stop(); land.clear(); account.erasing?.let(books::erase); books.closeOthers(account.bookSession); if (land.agreed) areas.removeAll() }
 }

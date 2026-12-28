@@ -550,6 +550,26 @@ class CoreTest {
         assertTrue(SocialClient(Service("https://vergecommon.com"), "t".repeat(40)).newsRequest(1798383600000.7).url.endsWith("api/news?after=1798383600000"))
     }
 
+    /** AB1: the valley page can make three requests, on its own service, and nothing else. */
+    @Test fun theValleyPageAsksForLittle() {
+        val home = Service("https://vergecommon.com"); val id = "0f9c9a52-0f7e-4c55-8a64-2d6b1c9f0a11"
+        fun ask(path: String, method: String = "GET", body: String = "null") = ValleyMessage.read("""{"action":"ask","id":"$id","path":"$path","method":"$method","body":$body}""", home.origin)
+        val read = ask("/api/valley?coop=$id") as ValleyMessage.Ask
+        val request = read.request(home, SocialClient(home, TOKEN).headers())
+        assertEquals("https://vergecommon.com/api/valley?coop=$id", request.url); assertEquals("GET", request.method); assertEquals("Bearer $TOKEN", request.headers["Authorization"])
+        val saved = (ask("/api/valley/part", "POST", "\"{}\"") as ValleyMessage.Ask).request(home, SocialClient(home, null).headers())
+        assertEquals("POST", saved.method); assertNull(saved.headers["Authorization"]); assertEquals("{}", saved.body!!.decodeToString())
+        for (path in listOf("/api/workspaces", "/api/valley/../workspaces", "https://evil.example/api/valley", "//evil.example/api/valley", "/api/valley?coop=x", "/api/valley?id=$id", "/api/valley?coop=$id&x=1", "/api/valley#x", "/auth/token")) assertNull(path, ask(path))
+        assertNull(ask("/api/valley", "DELETE")); assertNull(ask("/api/valley/part", "POST")); assertNull(ValleyMessage.read("[]", home.origin)); assertNull(ValleyMessage.read("{\"action\":\"delete\"}", home.origin))
+        assertEquals(ValleyMessage.SignIn, ValleyMessage.read("{\"action\":\"signin\"}", home.origin))
+        assertEquals("See\nhttps://vergecommon.com/valley/?coop=1", (ValleyMessage.read("{\"action\":\"share\",\"text\":\"See\",\"url\":\"https://vergecommon.com/valley/?coop=1\"}", home.origin) as ValleyMessage.Share).words)
+        assertNull(ValleyMessage.read("{\"action\":\"share\",\"text\":\"See\",\"url\":\"https://vergecommon.com.evil.example/\"}", home.origin))
+        assertEquals("window.vergeReply && window.vergeReply('$id',200,{\"a\":\"')\"})", read.reply(200, "{\"a\":\"')\"}".encodeToByteArray()))
+        assertTrue(read.reply(200, "<html>".encodeToByteArray()).endsWith("',0,{})")); assertTrue(read.reply(502, "<html>".encodeToByteArray()).endsWith("',502,{})"))
+        assertTrue(ValleyMessage.stays("https://vergecommon.com/valley/?coop=$id&app=1", home.origin))
+        for (url in listOf(null, "https://vergecommon.com/account", "http://vergecommon.com/valley/", "https://vergecommon.com.evil.example/valley/", "https://vergecommon.com@evil.example/valley/", "about:blank")) assertFalse("$url", ValleyMessage.stays(url, home.origin))
+    }
+
     /** LK1, LK4: the same three as in tests/look.test.mjs and the iPhone app. */
     @Test fun aNameHasTheSameColorEverywhere() {
         val art = Landscape.read(java.io.File("../../content/landscape.json").readBytes())

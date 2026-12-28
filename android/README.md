@@ -17,6 +17,7 @@ cd android
 To walk the app on a device or emulator, start a local self-hosted build on port 3100 (see the [repository README](../README.md)), then:
 
 ```sh
+node tests/helpers/example-valley.mjs /tmp/valley.json sample && node self-hosted/valley-plans.mjs add /tmp/valley.json   # with the test server's VERGE_DATA_DIR
 VERGE_TEST_ORIGIN=http://127.0.0.1:3100 node scripts/mobile-demo.mjs /tmp/demo.json
 adb reverse tcp:3100 tcp:3100
 cd android

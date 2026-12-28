@@ -50,6 +50,7 @@ struct HomeCoop: Decodable, Identifiable {
     let memberCount: Int
     let waiting: Int
     let invite: Invite
+    var valley: ValleyPlace? = nil
 }
 struct PostPhotoNote: Decodable, Equatable { let alt: String }
 struct HomeReply: Decodable, Identifiable {

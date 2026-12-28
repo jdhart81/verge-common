@@ -226,6 +226,20 @@ export default function PrivacyPage() {
           your internet address and the land’s outline are not sent.
         </p>
         <p>
+          “See the valley” lets you look at a co-op’s planned path of woods and
+          pick the part you are open to adding. Looking, drawing and picking
+          stay on your device. If you press “Show property lines”, the state’s
+          public parcel map, hosted by Esri, receives your IP address and a box
+          about 2 km across. When you add your part, the land’s outline and the
+          pieces you chose are saved. Only you and the co-op’s stewards see
+          them. Other members learn how many neighbors have added a part, and
+          the acres together, only once there are three. You can take your part
+          back at any time. If you type a wish the page does not understand, it
+          asks before sending that one sentence to Anthropic, which runs the AI
+          model. Your name, land and place are not sent, and VergeCommon keeps
+          only a count.
+        </p>
+        <p>
           Satellite catalogue searches separately require confirmation before
           sending a parcel’s bounding box and a date window to Copernicus Data
           Space. Member identities, land references and consent documents are

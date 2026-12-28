@@ -5,6 +5,7 @@ import { newsFor, newsSince } from '@/lib/news.mjs';
 import { memberView, membership } from '@/lib/network.mjs';
 import { shareWords } from '@/lib/share-picture.mjs';
 import { FEED_KEYS, homeFeed, withThanks } from '@/lib/social-feed.mjs';
+import { valleyCards } from '@/server/valley';
 import { DomainError, load } from '@/server/workspaces';
 
 const ROWS = 100;
@@ -60,5 +61,7 @@ export async function feedFor(
   const rows = await coopParts(userId, FEED_KEYS);
   const feed = homeFeed(rows, { userId, origin, ...page });
   const posts = feed.items.filter((i) => i.kind === 'post').map((i) => i.id);
+  const valleys = await valleyCards(userId, feed.coops.filter((c) => c.visibility !== 'archived').map((c) => c.id));
+  if (valleys.size) feed.coops = feed.coops.map((c) => (valleys.get(c.id) ? { ...c, valley: valleys.get(c.id) } : c));
   return withThanks(feed, rows.map((r) => r.state), userId, await thanksRows(posts));
 }

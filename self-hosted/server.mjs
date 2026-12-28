@@ -8,6 +8,7 @@ import { billingConfig, createBilling, planRequest } from './billing.mjs';
 // so those two Stripe origins are allowed there while billing is on, and only then.
 export const STRIPE_FORM_ORIGINS = ['https://checkout.stripe.com', 'https://billing.stripe.com'];
 import { createGuide, guideConfig } from './guide.mjs';
+import { createValleyGuide, PATH as VALLEY_GUIDE_PATH } from './valley-guide.mjs';
 import { DOCUMENT_POLICY, findPlan, planDocument, proNeededPage } from './plan-document.mjs';
 import { applyPagePolicy } from './page-policy.mjs';
 import { createUpdates } from './updates.mjs';
@@ -138,6 +139,8 @@ export function createGateway({
   billing = null,
   // The design guide for Pro members (guide.mjs), or null when it has no key or billing is off.
   guide = null,
+  // The valley page's guide (valley-guide.mjs, GV1 to GV5), or null when it has no key.
+  valleyGuide = null,
   // Short links to public co-op pages (valley-links.mjs), or null.
   valleyLinks = null,
 }) {
@@ -835,6 +838,8 @@ export function createGateway({
       }
       if (billing && url.pathname.startsWith('/billing/'))
         return await billing.handle({ req, url, principal, readBody, json, redirect });
+      if (url.pathname === VALLEY_GUIDE_PATH)
+        return valleyGuide ? await valleyGuide.handle({ req, principal, readBody, json }) : json(404, { error: 'Not found.' });
       // What Pro adds beyond scored plans: the design guide (GD1-GD10) and plan documents
       // (PD1-PD7). None of it exists while billing is off.
       if (billing && url.pathname.startsWith('/pro/')) {
@@ -1007,7 +1012,8 @@ export function createGateway({
         )
           res.setHeader(key, value);
       if (principal || url.pathname.startsWith('/api/'))
-        res.setHeader('cache-control', 'private, no-store');
+        // A valley plan is the same for everyone and its address carries its version (VP4, lib/valley-plan.mjs).
+        res.setHeader('cache-control', url.pathname === '/api/valley/plan' && upstream.status === 200 ? 'private, max-age=86400' : 'private, no-store');
       if (planLayouts && upstream.status >= 200 && upstream.status < 300)
         billing.planAccepted(principal.id, planLayouts);
       applyPagePolicy(res);
@@ -1081,6 +1087,7 @@ export async function start() {
   const billing = createBilling(db, { config: billingConfig(), origin });
   const valleyLinks = createValleyLinks(db);
   const guide = createGuide(db, { config: guideConfig(), billing, origin });
+  const valleyGuide = createValleyGuide(db, { config: guideConfig() });
   // Recovery must reconcile committed deletions before any request can reach
   // the app, including after restoring an older database beside a newer ledger.
   recoverErasureIntents(db, ledgerDirectory);
@@ -1156,6 +1163,7 @@ export async function start() {
     push,
     billing,
     guide,
+    valleyGuide,
     socialPreview: process.env.VERGE_SOCIAL_PREVIEW === '1',
     maintenanceHealthy: () => !maintenanceFailed,
     freeDiskBytes: async () => {

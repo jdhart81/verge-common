@@ -1,0 +1,64 @@
+/* The valley page (components/valley-page.tsx). Colors follow docs/LOOK.md. */
+.valley-stage { position: relative; height: calc(100vh - 92px); height: calc(100dvh - 92px); min-height: 560px; overflow: hidden; background: linear-gradient(#b9d3dc, #eef0e6 60%); color: #17342b; line-height: 1.5; }
+.valley-stage.valley-app { height: 100vh; height: 100dvh; min-height: 0; }
+.valley-scene, .valley-scene canvas { position: absolute; inset: 0; display: block; touch-action: none; }
+.valley-stage :focus-visible { outline: 3px solid #b77a08; outline-offset: 2px; }
+.valley-scene canvas:focus-visible { outline-offset: -5px; }
+.valley-wait { position: absolute; inset: 0; display: grid; place-items: center; font-weight: 600; pointer-events: none; padding: 24px; text-align: center; }
+.valley-tools { position: absolute; left: 16px; top: 16px; display: grid; gap: 8px; justify-items: start; }
+.valley-tools button { width: 44px; height: 44px; border: 0; border-radius: 14px; background: #fff; font-size: 22px; line-height: 1; box-shadow: 0 1px 6px #17342b30; cursor: pointer; }
+.valley-north { width: 44px; height: 44px; border-radius: 50%; background: #ffffffd9; display: flex; flex-direction: column; align-items: center; justify-content: center; font-size: 13px; font-weight: 700; line-height: 1; pointer-events: none; }
+.valley-north i { border: 6px solid transparent; border-bottom: 10px solid #b3402e; border-top: 0; margin-bottom: 3px; }
+.valley-tools .wide { width: auto; padding: 0 14px; font-size: 15px; font-weight: 600; }
+.valley-side { position: absolute; right: 16px; top: 16px; bottom: 16px; width: 390px; display: flex; flex-direction: column; justify-content: flex-end; pointer-events: none; }
+.valley-card { pointer-events: auto; background: #fffefb; border-radius: 22px; padding: 22px; box-shadow: 0 10px 40px #17342b38; max-height: 100%; overflow: auto; }
+.valley-card h1 { font-size: 27px; line-height: 1.14; letter-spacing: -0.01em; font-weight: 700; margin: 0 0 8px; text-wrap: balance; }
+.valley-card p { margin: 0 0 14px; }
+.valley-go { display: flex; align-items: center; justify-content: center; text-align: center; width: 100%; min-height: 50px; padding: 8px 18px; margin: 0 0 8px; border: 0; border-radius: 25px; background: #17513b; color: #fff; font-weight: 600; cursor: pointer; }
+.valley-go:disabled { background: #c9d2c8; color: #45564d; cursor: default; }
+.valley-add { position: sticky; bottom: -22px; margin: 0 -22px; padding: 8px 22px; background: linear-gradient(#fffefb00, #fffefb 30%); }
+.valley-quiet { min-height: 44px; border: 0; background: none; color: #17513b; font-weight: 600; padding: 0 4px; cursor: pointer; }
+.valley-quiet:disabled { color: #5d6d64; cursor: default; }
+.valley-row { display: flex; flex-wrap: wrap; gap: 4px 18px; }
+.valley-card .valley-hint { font-weight: 700; margin-bottom: 4px; }
+.valley-card .valley-or { margin: 8px 0 4px; }
+.valley-card small { display: block; font-size: 13px; line-height: 1.45; color: #4c5d54; margin-top: 10px; overflow-wrap: anywhere; }
+.valley-card .valley-note { display: block; background: #ddebd9; border-radius: 14px; padding: 10px 14px; margin: 8px 0; }
+.valley-card .valley-error { color: #9c2020; font-weight: 600; margin: 12px 0 0; }
+.valley-sum { display: flex; align-items: baseline; gap: 8px; }
+.valley-sum b { font-size: 44px; line-height: 1; font-weight: 700; color: #17513b; font-variant-numeric: tabular-nums; }
+.valley-card .valley-join { display: flex; gap: 10px; align-items: center; background: #ddebd9; border-radius: 14px; padding: 10px 14px; margin: 10px 0 12px; font-weight: 500; }
+.valley-join i { flex: none; width: 12px; height: 12px; border-radius: 50%; background: #17513b; }
+.valley-card .valley-join.gap { background: #fbe9c6; }
+.valley-join.gap i { background: none; border: 3px solid #b77a08; }
+.valley-guide { background: #f4f1ea; border-radius: 16px; padding: 14px; margin: 0 0 12px; }
+.valley-guide p { margin: 0 0 10px; font-size: 15px; }
+.valley-chips { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 10px; }
+.valley-chips button { min-height: 44px; border: 1px solid #17513b80; border-radius: 22px; background: #fff; padding: 0 14px; font-size: 15px; font-weight: 500; cursor: pointer; }
+.valley-chips button[aria-pressed='true'] { background: #17513b; color: #fff; }
+.valley-ask { display: flex; gap: 8px; }
+.valley-ask input { flex: 1; min-width: 0; height: 44px; border: 1px solid #17342b80; border-radius: 22px; padding: 0 16px; background: #fff; font-size: 16px; }
+.valley-ask button { height: 44px; border: 0; border-radius: 22px; padding: 0 16px; background: #ddebd9; font-weight: 600; cursor: pointer; }
+.valley-agree { margin-top: 10px; }
+.valley-time { margin: 10px 0; }
+.valley-time label { display: flex; justify-content: space-between; font-weight: 600; }
+.valley-time input { width: 100%; height: 36px; accent-color: #17513b; }
+.valley-field { display: block; font-weight: 600; margin: 0 0 12px; }
+.valley-field input { display: block; width: 100%; height: 46px; margin-top: 4px; border: 1px solid #17342b80; border-radius: 12px; padding: 0 14px; background: #fff; font-weight: 400; font-size: 16px; }
+.valley-check, .valley-more label { display: flex; gap: 10px; align-items: flex-start; min-height: 44px; padding: 8px 0; }
+.valley-check input, .valley-more input { flex: none; width: 20px; height: 20px; margin-top: 2px; accent-color: #17513b; }
+.valley-more summary { min-height: 44px; display: flex; align-items: center; font-weight: 600; color: #17513b; cursor: pointer; }
+.valley-more ul { margin: 0; padding-left: 20px; }
+.valley-none { max-width: 640px; margin: 32px auto; }
+.valley-none h1 { font-size: 32px; letter-spacing: -0.01em; line-height: 1.15; }
+body:has(.valley-app) :is(.mobile-app-nav, .install-note) { display: none; }
+body:has(.valley-app) { padding-bottom: 0; overflow: hidden; }
+@media (max-width: 760px) {
+  .valley-add:has(:disabled) { position: static; }
+  .valley-stage { height: calc(100vh - 150px - env(safe-area-inset-bottom)); height: calc(100dvh - 150px - env(safe-area-inset-bottom)); min-height: 500px; }
+  .valley-stage.valley-app { height: 100vh; height: 100dvh; min-height: 0; }
+  .valley-side { left: 0; right: 0; bottom: 0; top: auto; width: auto; max-height: 56%; }
+  .valley-card { border-radius: 22px 22px 0 0; padding: 18px 18px calc(18px + env(safe-area-inset-bottom)); }
+  .valley-card h1 { font-size: 23px; }
+  .valley-add { bottom: calc(-18px - env(safe-area-inset-bottom)); margin: 0 -18px; padding: 8px 18px; }
+}
