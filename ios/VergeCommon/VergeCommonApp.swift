@@ -53,7 +53,10 @@ struct DraftDocument: FileDocument {
         WindowGroup {
             JournalHome().environmentObject(store).environmentObject(account).environmentObject(safety).environmentObject(receipts).environmentObject(evidence).environmentObject(replies).environmentObject(photos).environmentObject(place).environmentObject(areas).environmentObject(news).tint(.verge)
                 .onAppear { news.start(account, place); if account.connected { place.tab = .home } }
-                .onChange(of: account.sessionID) { _, _ in replies.lock(); photos.clear(); news.settle(account); if case .post = place.opening { place.opening = nil }; FieldBookFolder.onThisPhone?.closeOthers(than: account.bookSession); areas.removeAll() }
+                .onChange(of: account.sessionID) { _, _ in replies.lock(); photos.clear(); news.settle(account); if case .post = place.opening { place.opening = nil }; FieldBookFolder.onThisPhone?.closeOthers(than: account.bookSession); areas.removeAll()
+                    if !account.connected { ValleyMemory.clear() } else if let visit = place.valleyAfterSignIn { place.valleyAfterSignIn = nil; place.valley = visit }
+                }
+                .fullScreenCover(item: $place.valley) { ValleyScreen(visit: $0).environmentObject(account).environmentObject(place).tint(.verge) }
                 .onOpenURL { url in if let link = AppLink(url) { place.opening = .link(link) } else { UIApplication.shared.open(url) } }
                 .onChange(of: phase) { _, phase in
                     guard phase == .background else { return }
@@ -390,6 +393,7 @@ struct CommunityDetail: View {
             Section { ValleyHeader(title: coop.name, line: [coop.region, coop.country].filter { !$0.isEmpty }.joined(separator: " · ")) }
             Section { Text(coop.summary); if !coop.isQuiet { Label("\(coop.memberCount) \(coop.memberCount == 1 ? "neighbor" : "neighbors") so far", systemImage: "person.2.fill").foregroundStyle(Color.verge) }
                 Link("See its page on the website", destination: CommunityService.coopPage("network/", id: coop.id)) }
+            if let valley = coop.valley { Section { ValleyInvitation(coopID: coop.id, name: coop.name, valley: valley) }.listRowBackground(Color.moss) }
             JoinCoopSection(coop: coop)
             Section("Your woods and this co-op") { LandMapLink(coopID: coop.id) }
             if coop.isQuiet {

@@ -473,4 +473,25 @@ final class JourneyTests: XCTestCase {
         see("past the north, east and west sides of your land"); Thread.sleep(forTimeInterval: 3); picture("187-sides")
         press("Invite that neighbor"); see("Bring in a neighbor"); XCTAssertFalse(text("north side").exists); picture("188-ask")
     }
+    /// Pick your part (docs/PICK_YOUR_PART.md): signed out, then signed in, added, seen on the server, taken back.
+    func testZPickYourPart() throws {
+        func part() throws -> [String: Any]? {
+            let answer = try http("\(environment["VERGE_ORIGIN"]!)/api/valley?coop=\(sample()["coopId"]!)", token: who("member")["token"])
+            return ((answer["mine"] as? [[String: Any]])?.first { $0["name"] as? String == "Lower woodlot" })?["part"] as? [String: Any]
+        }
+        func tap(_ label: String) { let it = app.webViews.descendants(matching: .any).matching(NSPredicate(format: "label == %@", label)).firstMatch; XCTAssertTrue(it.waitForExistence(timeout: 40), label); for _ in 0..<6 where !it.isHittable { app.webViews.firstMatch.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.9)).press(forDuration: 0.05, thenDragTo: app.webViews.firstMatch.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.62))) }; it.tap() }
+        try signIn(); tab("Home"); news(); reveal(text("Find your part of the path")); picture("190-valley-card"); press("See the valley")
+        see("One valley, one living path", timeout: 60); Thread.sleep(forTimeInterval: 9); picture("191-valley")
+        tap("Open Lower woodlot"); see("The path runs through your land", timeout: 30); Thread.sleep(forTimeInterval: 5); picture("192-your-land")
+        tap("Smallest part that joins up"); see("still carries the path across your land"); Thread.sleep(forTimeInterval: 1); picture("193-smallest")
+        tap("All of it"); see("every piece of the path"); Thread.sleep(forTimeInterval: 1); picture("194-all")
+        tap("Add my part"); see("You joined the path", timeout: 30); Thread.sleep(forTimeInterval: 5); picture("195-added")
+        XCTAssertNotNil(try part()); tap("Ask that neighbor"); see("Bring in a neighbor"); picture("196-ask"); press("Done")
+        press("Close"); reveal(text("Your part is on the map")); picture("197-home"); press("See my part")
+        tap("See my part of Lower woodlot"); tap("Take it back"); see("Your part is taken back", timeout: 30); XCTAssertNil(try part()); press("Close")
+        // Signed out: look first, sign in when there is something to add
+        tab("My co-ops"); press("Sign out"); see("Join your conservation community"); tab("Discover"); reveal(text("Cedar Brook valley (sample)")); app.buttons.matching(NSPredicate(format: "label CONTAINS 'Cedar Brook valley (sample)'")).firstMatch.tap()
+        press("See the valley"); see("Tap the valley where your woods are", timeout: 60); XCTAssertFalse(text("Lower woodlot").exists)
+        Thread.sleep(forTimeInterval: 8); app.webViews.firstMatch.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.28)).tap(); see("Is your land here?"); Thread.sleep(forTimeInterval: 4); picture("198-place"); press("Close")
+    }
 }

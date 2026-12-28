@@ -100,7 +100,7 @@ await test('FL1, FL4 only a steward stores or removes them, once the lines are r
   assert.equal(f.s.forestLayers, undefined);
   assert.throws(() => f.run('remove_forest_layers', { projectId: f.project }), /No forest blocks or roads are stored/);
   assert.match(read('../server/workspaces.ts'), /GEOMETRY_OPS = \['save_woodland_layers', 'save_context_parcels', 'save_plan_lines', 'save_forest_layers'\]/);
-  assert.match(read('../lib/workspace-capacity.mjs'), /'planLines', 'forestLayers', 'keptGround', 'reserveReadings'\]/);
+  assert.match(read('../lib/workspace-capacity.mjs'), /'planLines', 'forestLayers', 'keptGround', 'reserveReadings', 'openParts'\]/);
 });
 
 const record = cleanForestLayers(payload(), NOW);

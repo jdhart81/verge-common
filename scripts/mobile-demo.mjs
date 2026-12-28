@@ -120,5 +120,7 @@ result = await main.act(steward, 'save_woodland_layers', { projectId: woods, lay
 ] }, params: { minWidthM: 50, minWidthSource: 'Sample value' }, notes: 'Sample corridor' });
 await main.act(reviewer, 'review_woodland_layers', { id: result.state.woodlandLayers.at(-1).id, decision: 'approve', note: 'Sample review' });
 await main.act(steward, 'set_link', { link: 'cedar-brook' });
+// The made-up valley shows once its plan is on this test server (docs/PICK_YOUR_PART.md).
+await main.act(steward, 'set_design', { design: 'https://dendriticforest.com/designs/example-valley/' });
 await writeFile(out, JSON.stringify({ origin: base, coopId: main.id, steward, reviewer, member }, null, 2), { mode: 0o600 });
 console.log(`Sample co-op ready at ${base}. Sign-in details: ${out}`);

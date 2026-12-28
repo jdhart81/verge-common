@@ -17,9 +17,10 @@ import { woodlandEnabled } from '@/lib/woodland-config.mjs';
 import { WOODLAND_OPS } from '@/lib/woodland.mjs';
 import { isPostPhoto } from '@/lib/post-photo.mjs';
 import { joinedStatus } from '@/lib/join-policy.mjs';
+import { valleyCard } from '@/server/valley';
 import { submitCheckContext } from '@/server/woodland-analysis.mjs';
 export const dynamic = 'force-dynamic';
-const features = () => ({ woodland: woodlandEnabled(), fieldDesign: !!fieldDesignConfig() });
+const features = async (state: Parameters<typeof valleyCard>[0] = {}, userId = '') => ({ woodland: woodlandEnabled(), fieldDesign: !!fieldDesignConfig(), ...((await valleyCard(state, userId)) ? { valley: await valleyCard(state, userId) } : {}) });
 export async function GET(request: Request) {
   try {
     const user = await authenticated();
@@ -40,7 +41,7 @@ export async function GET(request: Request) {
         return json({
           ...memberView(state, user.id),
           version: row.version,
-          features: features(),
+          features: await features(state, user.id),
         });
       const m = state.members.find(
         (x: { userId: string; activity?: string; status: string }) =>
@@ -60,7 +61,7 @@ export async function GET(request: Request) {
       )
       .bind(user.id)
       .all();
-    return json({ workspaces: rows.results, features: features() });
+    return json({ workspaces: rows.results, features: await features() });
   } catch (e) {
     return failure(e);
   }
@@ -160,7 +161,7 @@ export async function POST(request: Request) {
     return json({
       ...memberView(result.state, user.id),
       version: result.version,
-      features: features(),
+      features: await features(result.state, user.id),
     });
   } catch (e) {
     return failure(e);

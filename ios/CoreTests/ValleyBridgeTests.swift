@@ -1,0 +1,35 @@
+import XCTest
+@testable import VergeFieldCore
+
+/// AB1 (lib/app-bridge.mjs): the valley page can make three requests, on its own service, and nothing else.
+final class ValleyBridgeTests: XCTestCase {
+    private let id = "0f9c9a52-0f7e-4c55-8a64-2d6b1c9f0a11"
+    private let token = String(repeating: "t", count: 40)
+    private func ask(_ path: String, _ method: String = "GET", body: String = "null") -> ValleyAsk? {
+        if case .ask(let ask)? = ValleyMessage("{\"action\":\"ask\",\"id\":\"\(id)\",\"path\":\"\(path)\",\"method\":\"\(method)\",\"body\":\(body)}") { return ask }
+        return nil
+    }
+    func testItReadsAndSavesWithTheAppsOwnSignIn() throws {
+        let read = try XCTUnwrap(ask("/api/valley?coop=\(id)")).request(SocialClient(token: token))
+        XCTAssertEqual(read.url?.absoluteString, "\(CommunityService.origin.absoluteString)/api/valley?coop=\(id)"); XCTAssertEqual(read.httpMethod, "GET")
+        XCTAssertEqual(read.value(forHTTPHeaderField: "Authorization"), "Bearer \(token)")
+        let save = try XCTUnwrap(ask("/api/valley/part", "POST", body: "\"{}\"")).request(SocialClient(token: nil))
+        XCTAssertEqual(save.httpMethod, "POST"); XCTAssertEqual(save.httpBody, Data("{}".utf8)); XCTAssertNil(save.value(forHTTPHeaderField: "Authorization"))
+    }
+    func testItRefusesEverythingElse() {
+        for path in ["/api/workspaces", "/api/valley/../workspaces", "https://evil.example/api/valley", "//evil.example/api/valley", "/api/valley?coop=x", "/api/valley?id=\(id)", "/api/valley?coop=\(id)&x=1", "/api/valley#x", "/auth/token"] { XCTAssertNil(ask(path), path) }
+        XCTAssertNil(ask("/api/valley", "DELETE")); XCTAssertNil(ask("/api/valley/part", "POST"))
+        XCTAssertNil(ValleyMessage("[]")); XCTAssertNil(ValleyMessage("{\"action\":\"delete\"}"))
+        XCTAssertEqual(ValleyMessage("{\"action\":\"signin\"}"), .signIn)
+        let home = CommunityService.origin.absoluteString
+        XCTAssertEqual(ValleyMessage("{\"action\":\"share\",\"text\":\"See\",\"url\":\"\(home)/valley/\"}"), .share("See\n\(home)/valley/"))
+        XCTAssertNil(ValleyMessage("{\"action\":\"share\",\"text\":\"See\",\"url\":\"https://vergecommon.com.evil.example/\"}"))
+    }
+    func testOnlyJSONGoesBackAndOnlyThePageStays() throws {
+        let read = try XCTUnwrap(ask("/api/valley"))
+        XCTAssertEqual(read.reply(status: 200, data: Data("{\"a\":\"')\"}".utf8)), "window.vergeReply && window.vergeReply('\(id)',200,{\"a\":\"')\"})")
+        XCTAssertTrue(read.reply(status: 200, data: Data("<html>".utf8)).hasSuffix("',0,{})")); XCTAssertTrue(read.reply(status: 502, data: Data("<html>".utf8)).hasSuffix("',502,{})"))
+        XCTAssertTrue(ValleyAsk.stays(ValleyAsk.page(id)))
+        for other in ["https://vergecommon.com/account", "http://vergecommon.com/valley/", "https://vergecommon.com.evil.example/valley/", "https://vergecommon.com@evil.example/valley/", "about:blank"] { XCTAssertFalse(ValleyAsk.stays(URL(string: other)!), other) }
+    }
+}

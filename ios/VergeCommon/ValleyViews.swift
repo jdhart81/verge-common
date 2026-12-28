@@ -1,0 +1,132 @@
+import SwiftUI
+import WebKit
+
+/// One visit to a co-op's valley.
+struct ValleyVisit: Identifiable, Equatable { let coopID: String; let name: String; var id: String { coopID } }
+
+/// The way in, the same on Home and on a co-op's page.
+struct ValleyInvitation: View {
+    @EnvironmentObject private var place: AppPlace
+    let coopID: String
+    let name: String
+    let valley: ValleyPlace
+    var body: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            Label("See the whole valley · \(name)", systemImage: "mountain.2.fill").font(.caption.weight(.semibold)).foregroundStyle(Color.verge)
+            Text(valley.mine ? "Your part is on the map" : "Find your part of the path").font(.headline)
+            Text(valley.mine ? "See your woods in the path, watch them grow, or change what you added." : "A path of old woods is planned through \(valley.place). See it in 3D, tap your land, and pick the pieces you are open to adding.").font(.subheadline)
+            Button { place.valley = ValleyVisit(coopID: coopID, name: name) } label: { Text(valley.mine ? "See my part" : "See the valley").frame(minHeight: 28) }
+                .buttonStyle(.borderedProminent).foregroundStyle(Color.onVerge).padding(.top, 2)
+        }.padding(.vertical, 6)
+    }
+}
+/// The valley page, with the app's own bar above it.
+struct ValleyScreen: View {
+    @EnvironmentObject private var account: DeviceAccount
+    @EnvironmentObject private var place: AppPlace
+    @Environment(\.dismiss) private var dismiss
+    let visit: ValleyVisit
+    @State private var loading = true
+    @State private var problem: String?
+    @State private var tries = 0
+    @State private var inviting: [HomeCoop]?
+    @State private var sharing: SharedWords?
+    private struct SharedWords: Identifiable { let id = UUID(); let text: String }
+    var body: some View {
+        NavigationStack {
+            ZStack {
+                if let problem {
+                    VStack(spacing: 14) { Text(problem).multilineTextAlignment(.center); Button("Try again") { self.problem = nil; loading = true; tries += 1 }.buttonStyle(.borderedProminent).foregroundStyle(Color.onVerge) }.padding(28)
+                } else {
+                    ValleyWeb(visit: visit, client: account.socialClient(), heard: heard, state: { loading = $0; problem = $1 }).id(tries).ignoresSafeArea(edges: .bottom)
+                    if loading { ProgressView("Opening the valley…") }
+                }
+            }
+            .navigationTitle(visit.name).navigationBarTitleDisplayMode(.inline)
+            .toolbar { ToolbarItem(placement: .cancellationAction) { Button("Close") { dismiss() } } }
+            .sheet(isPresented: Binding(get: { inviting != nil }, set: { if !$0 { inviting = nil } })) { if let inviting { InviteNeighbor(coops: inviting) } }
+            .sheet(item: $sharing) { ShareWords(text: $0.text).presentationDetents([.medium, .large]) }
+        }
+    }
+    private func heard(_ message: ValleyMessage) {
+        switch message {
+        case .signIn: place.valleyAfterSignIn = visit; dismiss(); place.tab = .coops
+        case .share(let words): sharing = SharedWords(text: words)
+        case .invite: Task {
+            let coops = (try? await account.socialClient().feed())?.open.filter { $0.id == visit.coopID && ($0.invite.message != nil || $0.invite.invitation) } ?? []
+            if coops.isEmpty { sharing = SharedWords(text: "See the path through our valley, and where your woods fit in it.\n\(CommunityService.coopPage("valley/", id: visit.coopID).absoluteString)") } else { inviting = coops }
+        }
+        case .ask: break
+        }
+    }
+}
+private struct ShareWords: UIViewControllerRepresentable {
+    let text: String
+    func makeUIViewController(context: Context) -> UIActivityViewController { UIActivityViewController(activityItems: [text], applicationActivities: nil) }
+    func updateUIViewController(_ controller: UIActivityViewController, context: Context) {}
+}
+private struct ValleyWeb: UIViewRepresentable {
+    let visit: ValleyVisit
+    let client: SocialClient
+    let heard: (ValleyMessage) -> Void
+    let state: (Bool, String?) -> Void
+    func makeCoordinator() -> Guide { Guide(self) }
+    func makeUIView(context: Context) -> WKWebView {
+        let settings = WKWebViewConfiguration()
+        settings.userContentController.add(context.coordinator, name: "verge")
+        let web = WKWebView(frame: .zero, configuration: settings)
+        web.navigationDelegate = context.coordinator
+        web.isOpaque = false; web.backgroundColor = .clear; web.scrollView.bounces = false
+        web.allowsLinkPreview = false
+        web.load(URLRequest(url: ValleyAsk.page(visit.coopID)))
+        return web
+    }
+    func updateUIView(_ web: WKWebView, context: Context) { context.coordinator.view = self }
+    static func dismantleUIView(_ web: WKWebView, coordinator: Guide) { web.configuration.userContentController.removeScriptMessageHandler(forName: "verge"); web.stopLoading() }
+
+    @MainActor final class Guide: NSObject, WKScriptMessageHandler, WKNavigationDelegate {
+        var view: ValleyWeb
+        init(_ view: ValleyWeb) { self.view = view }
+        func userContentController(_ controller: WKUserContentController, didReceive message: WKScriptMessage) {
+            // AB1: only VergeCommon's own page, and only what ValleyMessage can read
+            guard message.frameInfo.isMainFrame, let web = message.webView, let address = web.url, ValleyAsk.stays(address), let text = message.body as? String, let said = ValleyMessage(text) else { return }
+            guard case .ask(let ask) = said else { view.heard(said); return }
+            let client = view.client
+            Task { [weak web] in
+                let (status, data) = await Self.send(ask, client)
+                _ = try? await web?.evaluateJavaScript(ask.reply(status: status, data: data) + ";0")
+            }
+        }
+        private static func send(_ ask: ValleyAsk, _ client: SocialClient) async -> (Int, Data) {
+            guard let request = try? ask.request(client) else { return (401, Data()) }
+            let settings = URLSessionConfiguration.ephemeral
+            settings.httpCookieStorage = nil; settings.urlCache = nil; settings.httpShouldSetCookies = false; settings.timeoutIntervalForRequest = 30
+            let session = URLSession(configuration: settings); defer { session.invalidateAndCancel() }
+            guard let (data, answer) = try? await session.data(for: request, delegate: CommunityRedirectPolicy()), let http = answer as? HTTPURLResponse else { return (0, Data()) }
+            return (http.statusCode, data)
+        }
+        func webView(_ web: WKWebView, decidePolicyFor action: WKNavigationAction) async -> WKNavigationActionPolicy {
+            guard let url = action.request.url else { return .cancel }
+            if ValleyAsk.stays(url) { return .allow }
+            if action.navigationType == .linkActivated, ["https", "mailto"].contains(url.scheme) { await UIApplication.shared.open(url) }
+            return .cancel
+        }
+        func webView(_ web: WKWebView, decidePolicyFor response: WKNavigationResponse) async -> WKNavigationResponsePolicy {
+            if let http = response.response as? HTTPURLResponse, http.statusCode >= 400 { view.state(false, http.statusCode == 404 ? "This co-op’s valley is not open to you. Ask its steward." : "The valley could not be loaded. Try again in a moment."); return .cancel }
+            return .allow
+        }
+        func webView(_ web: WKWebView, didFinish navigation: WKNavigation!) { view.state(false, nil) }
+        func webView(_ web: WKWebView, didFailProvisionalNavigation navigation: WKNavigation!, withError error: Error) { failed(error) }
+        func webView(_ web: WKWebView, didFail navigation: WKNavigation!, withError error: Error) { failed(error) }
+        func webViewWebContentProcessDidTerminate(_ web: WKWebView) { view.state(false, "The valley closed to save memory. Your choice is kept on this phone.") }
+        private func failed(_ error: Error) {
+            let code = (error as NSError).code
+            if code == NSURLErrorCancelled || code == 102 { return }                       // our own cancel above
+            view.state(false, "The valley could not be loaded. Check your connection and try again.")
+        }
+    }
+}
+enum ValleyMemory {
+    /// What the page kept on this phone (an outline and a choice not added yet) goes when a person signs out.
+    @MainActor static func clear() { WKWebsiteDataStore.default().removeData(ofTypes: WKWebsiteDataStore.allWebsiteDataTypes(), modifiedSince: .distantPast) {} }
+}

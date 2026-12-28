@@ -60,6 +60,7 @@ struct PublicCoop: Decodable, Identifiable {
     let events: [PublicEvent]
     /// "open" when anyone can join straight away; otherwise a steward approves.
     var joinPolicy: String? = nil
+    var valley: ValleyPlace? = nil
     /// Nothing public yet: the co-op is new, not empty.
     var isQuiet: Bool { projects.isEmpty && updates.isEmpty && events.isEmpty }
     var standing: String {

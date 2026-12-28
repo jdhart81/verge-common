@@ -20,6 +20,7 @@ For a physical device or archive, select your own developer team in Signing & Ca
 The `VergeCommonUITests` target signs in, writes a note, posts, submits an observation and replies, using synthetic records. Start a local self-hosted build on port 3100 (see the [repository README](../README.md)), then:
 
 ```sh
+node tests/helpers/example-valley.mjs /tmp/valley.json sample && node self-hosted/valley-plans.mjs add /tmp/valley.json   # with the test server's VERGE_DATA_DIR
 VERGE_TEST_ORIGIN=http://127.0.0.1:3100 node scripts/mobile-demo.mjs /tmp/demo.json
 TEST_RUNNER_VERGE_ORIGIN=http://127.0.0.1:3100 TEST_RUNNER_VERGE_USERNAME=<member username> TEST_RUNNER_VERGE_PASSWORD=<member password> \
   xcodebuild test -project ios/VergeCommon.xcodeproj -scheme VergeCommon -destination 'platform=iOS Simulator,name=iPhone 17' CODE_SIGN_IDENTITY=-

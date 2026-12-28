@@ -33,7 +33,7 @@ import kotlinx.serialization.json.JsonPrimitive
 @Serializable data class HomeInvite(val invitation: Boolean, val publicPage: Boolean, val askSteward: Boolean, val message: InviteMessage? = null)
 @Serializable data class HomeCoop(
     val id: String, val name: String, val visibility: String, val status: String, val steward: Boolean,
-    val version: Int, val memberCount: Int, val waiting: Int, val invite: HomeInvite,
+    val version: Int, val memberCount: Int, val waiting: Int, val invite: HomeInvite, val valley: ValleyPlace? = null,
 )
 @Serializable data class PostPhotoNote(val alt: String)
 @Serializable data class HomeReply(val id: String, val author: String, val text: String, val isYou: Boolean)
@@ -80,7 +80,7 @@ class PostAttempt(val coop: HomeCoop, text: String, everyone: Boolean = false, v
 
 /** `token` is null only for a photo on a public page. */
 class SocialClient(private val service: Service, private val token: String?) {
-    private fun headers() = linkedMapOf("Origin" to service.origin).apply { token?.let { put("Authorization", "Bearer ${DeviceCredential.validate(it)}") } }
+    fun headers() = linkedMapOf("Origin" to service.origin).apply { token?.let { put("Authorization", "Bearer ${DeviceCredential.validate(it)}") } }
     private fun json(path: String, vararg fields: Pair<String, JsonPrimitive>) = HttpRequest(
         service.page(path), "POST", headers().apply { put("Content-Type", "application/json") },
         vergeJson.encodeToString(JsonObject(mapOf(*fields).toSortedMap())).encodeToByteArray(),

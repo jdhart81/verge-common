@@ -442,4 +442,31 @@ class JourneyTest {
         app.onNodeWithContentDescription("On the map").performClick(); app.waitForIdle(); press("Show Lower woodlot on the map"); see("past the north, east and west sides of your land"); Thread.sleep(2500); picture("187-sides")
         tapText("Invite that neighbor"); see("What you send", 20_000); check(!shows("north")) { "the invitation does not say whose land is next" }; picture("188-ask")
     }
+    /** Pick your part (docs/PICK_YOUR_PART.md): added from the app, seen on the server, taken back, and looked at signed out. */
+    @Test fun za_pickYourPart() {
+        argument("steward"); val device = androidx.test.uiautomator.UiDevice.getInstance(InstrumentationRegistry.getInstrumentation())
+        fun find(words: String, wait: Long = 40_000): androidx.test.uiautomator.UiObject2 {
+            val by = androidx.test.uiautomator.By.textContains(words); val until = System.currentTimeMillis() + wait
+            while (System.currentTimeMillis() < until) {
+                device.findObject(by)?.let { return it }
+                Thread.sleep(400); if (System.currentTimeMillis() > until - wait * 2 / 3) device.swipe(device.displayWidth / 2, device.displayHeight * 8 / 10, device.displayWidth / 2, device.displayHeight * 65 / 100, 20)
+            }
+            error("Missing on the valley page: $words")
+        }
+        fun tap(words: String) { find(words).click(); Thread.sleep(600) }
+        val member = http("${BuildConfig.ORIGIN}/auth/native/login", body = JSONObject().put("username", argument("username")).put("password", argument("password")).toString()).getString("token")
+        fun part(): JSONObject? { val mine = http("${BuildConfig.ORIGIN}/api/valley?coop=${argument("coopId")}", member).getJSONArray("mine"); return (0 until mine.length()).map(mine::getJSONObject).first { it.getString("name") == "Lower woodlot" }.optJSONObject("part") }
+        signIn(); tab("Home"); reveal("Find your part of the path"); picture("190-valley-card"); press("See the valley")
+        find("One valley, one living path", 60_000); Thread.sleep(12_000); picture("191-valley")
+        tap("Open Lower woodlot"); find("The path runs through your land"); Thread.sleep(6000); picture("192-your-land")
+        tap("Smallest part that joins up"); find("still carries the path across your land"); Thread.sleep(1500); picture("193-smallest")
+        tap("All of it"); find("every piece of the path"); Thread.sleep(1500); picture("194-all")
+        tap("Add my part"); find("You joined the path"); Thread.sleep(5000); picture("195-added"); check(part() != null) { "kept on the server" }
+        tap("Ask that neighbor"); see("What you send", 20_000); picture("196-ask"); app.onNodeWithContentDescription("Back").performClick(); app.waitForIdle()
+        find("See my part of Lower woodlot", 60_000).click(); tap("Take it back"); find("Your part is taken back"); check(part() == null) { "taken back" }
+        app.onNodeWithContentDescription("Back").performClick(); app.waitForIdle(); signOut()
+        tab("Discover"); reveal("Open Cedar Brook valley (sample)"); press("Open Cedar Brook valley (sample)"); press("See the valley"); find("Tap the valley where your woods are", 60_000)
+        check(device.findObject(androidx.test.uiautomator.By.textContains("Lower woodlot")) == null) { "nobody's land shows signed out" }; picture("198-signed-out")
+        app.onNodeWithContentDescription("Back").performClick(); app.waitForIdle()
+    }
 }

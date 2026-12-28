@@ -88,6 +88,7 @@ private fun refused(error: VergeException) = error !is WorkspaceException || err
                 } else {
                     item { ValleyHeader(greeting(account.displayName), feed.active.singleOrNull()?.name ?: count(feed.active.size, "co-op"), true) }
                     if (feed.open.isNotEmpty()) item { ShareRow(account.displayName.orEmpty()) { stores.navigator.open(ComposeScreen(feed.open)) } }
+                    feed.open.firstOrNull { it.valley?.mine == false }?.let { coop -> item { ValleyInvitation(coop.id, coop.name, coop.valley!!) } }
                     feed.step?.let { step -> item { NextStep(step, feed) } }
                     items(feed.coming, { "event-${it.id}" }) { EventCard(it, feed) }
                     item { Text("What’s new", Modifier.padding(top = 8.dp), style = MaterialTheme.typography.titleLarge) }
@@ -96,6 +97,7 @@ private fun refused(error: VergeException) = error !is WorkspaceException || err
                         if (item.kind == "post") PostCard(item, feed.coops.firstOrNull { it.id == item.coopId })
                         else Joined(item)
                     }
+                    feed.open.filter { it.valley?.mine == true }.forEach { coop -> item("valley-${coop.id}") { ValleyInvitation(coop.id, coop.name, coop.valley!!) } }
                     if (feed.next != null) item { Action(if (home.loading) "Loading…" else "Show older", !home.loading) { stores.launch { home.older() } } }
                     if (feed.inviting.isNotEmpty()) section("Bring in a neighbor") {
                         Note("A corridor grows from one piece of land to the next.")

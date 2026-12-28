@@ -6,6 +6,10 @@ import SwiftUI
     enum Tab { case home, map, discover, coops, journal }
     @Published var tab: Tab = .discover
     @Published var supporting = false
+    /// The valley page, open over everything (docs/PICK_YOUR_PART.md).
+    @Published var valley: ValleyVisit?
+    /// Where to go back to once the person has signed in.
+    @Published var valleyAfterSignIn: ValleyVisit?
     /// A link or a notification asked for this.
     @Published var opening: Opening?
 }
@@ -109,6 +113,7 @@ struct HomeView: View {
             .navigationDestination(item: $opened) { HomeDiscussion(opening: $0) }
             .onChange(of: opened) { before, now in if before != nil, now == nil { reload() } }
             .task(id: account.sessionID) { opened = nil; model.clear(); await model.refresh(account) }
+            .onChange(of: place.valley) { _, now in if now == nil { reload() } }
             .onChange(of: place.tab) { _, tab in if tab == .home, account.connected { Task { await model.refresh(account) } } }
             .sheet(isPresented: $composing) { if let feed = model.feed { HomeComposer(coops: feed.open) { reload() } } }
             .sheet(isPresented: $inviting) { if let feed = model.feed { InviteNeighbor(coops: feed.open.filter { $0.invite.message != nil || $0.invite.invitation }) } }
@@ -148,6 +153,9 @@ struct HomeView: View {
                     }.accessibilityLabel("Share something you saw")
                 }
             }
+            if let coop = feed.open.first(where: { $0.valley?.mine == false }), let valley = coop.valley {
+                Section { ValleyInvitation(coopID: coop.id, name: coop.name, valley: valley) }.listRowBackground(Color.moss)
+            }
             if let step = feed.step {
                 Section {
                     VStack(alignment: .leading, spacing: 8) {
@@ -180,6 +188,7 @@ struct HomeView: View {
                 }
                 if feed.next != nil { Button(model.loading ? "Loading…" : "Show older") { Task { await model.older(account) } }.disabled(model.loading) }
             }
+            ForEach(feed.open.filter { $0.valley?.mine == true }) { coop in Section { ValleyInvitation(coopID: coop.id, name: coop.name, valley: coop.valley!) } }
             if canInvite(feed) {
                 Section("Bring in a neighbor") {
                     Text("A corridor grows from one piece of land to the next.").foregroundStyle(.secondary)
