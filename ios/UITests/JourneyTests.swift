@@ -321,7 +321,7 @@ final class JourneyTests: XCTestCase {
     }
     /// Home: thanks, an answer to an event, a post with a photo, and taking it back.
     func testHomeFromThanksToAPost() throws {
-        try signIn(); tab("Home"); news(); picture("120-home")
+        try signIn(); tab("Home"); see("Share something you saw"); picture("120-home")
         press("I’m going"); see("1 going")
         reveal(text("Two hemlocks came down")); press("Say thanks"); see("Take back thanks"); picture("121-thanked")
         press(app.buttons["2 replies"].exists ? "2 replies" : "1 reply"); see("hold gravel for the trout"); app.navigationBars.buttons.firstMatch.tap(); news()
