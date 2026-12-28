@@ -38,6 +38,7 @@ import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
 import java.util.TimeZone
+import kotlin.math.ceil
 import org.vergecommon.app.core.Landscape
 
 private fun ink(hex: String) = Color(hex.toColorInt())
@@ -62,14 +63,17 @@ private var hasGrown = false
     val grown = remember { Animatable(if (!grows || still || hasGrown) 1f else 0f) }
     LaunchedEffect(Unit) { if (grown.value < 1f) { hasGrown = true; grown.animateTo(1f, tween(2400, 250, FastOutSlowInEasing)) } }
     Canvas(modifier.clearAndSetSemantics { }) {
-        // Fills the width and keeps its foot at the bottom; a tall space only gets more sky.
-        val scale = maxOf(size.width / art.size[0], size.height / (art.size[1] * 1.6f))
+        // All of it, with its foot at the bottom. A tall space gets more sky; a wide one continues with the mirror image on both sides.
+        val scale = maxOf(minOf(size.width / art.size[0], size.height * 1.05f / art.size[1]), size.height / (art.size[1] * 1.6f))
         val left = (size.width - art.size[0] * scale) / 2; val top = size.height - art.size[1] * scale
-        fun at(x: Float, y: Float) = Offset(left + x * scale, top + y * scale)
+        var tile = 0
+        fun at(x: Float, y: Float) = Offset(left + (tile * art.size[0] + if (tile % 2 == 0) x else art.size[0] - x) * scale, top + y * scale)
+        val sides = maxOf(0, ceil(left / (art.size[0] * scale)).toInt())
         drawRect(Brush.verticalGradient(colors.sky.map(::ink), 0f, at(0f, 300f).y))
         val sun = at(art.sun[0], art.sun[1]); val r = art.sun[2] * scale
         drawCircle(ink(colors.sun).copy(alpha = 0.35f), r * 1.7f, sun); drawCircle(ink(colors.sun), r, sun)
         fun shape(points: List<Offset>, color: String) = drawPath(Path().apply { points.forEachIndexed { i, p -> if (i == 0) moveTo(p.x, p.y) else lineTo(p.x, p.y) }; close() }, ink(color))
+        for (side in -sides..sides) { tile = side
         listOf(art.far to colors.far, art.mid to colors.mid, art.near to colors.near, art.front to colors.front).forEach { (heights, color) ->
             shape(heights.mapIndexed { i, y -> at(i * art.step, y) } + at(art.size[0], art.size[1] + 2) + at(0f, art.size[1] + 2), color)
         }
@@ -77,11 +81,12 @@ private var hasGrown = false
         art.trees.forEach { (x, foot, height, kind, order) ->
             val h = height * if (order == 0f) 1f else ((grown.value * (art.last + 5) - order) / 5).coerceIn(0f, 1f)
             if (h > 0) {
-                drawRect(ink(colors.trunk), at(x - h * 0.05f, foot - h * 0.22f), Size(h * 0.1f * scale, h * 0.22f * scale))
+                drawRect(ink(colors.trunk), at(x, foot - h * 0.22f) - Offset(h * 0.05f * scale, 0f), Size(h * 0.1f * scale, h * 0.22f * scale))
                 if (kind == 0f) listOf(Triple(1f, 0.55f, 0.19f), Triple(0.78f, 0.32f, 0.26f), Triple(0.55f, 0.12f, 0.33f)).forEach { (tip, base, half) ->
                     shape(listOf(at(x, foot - h * tip), at(x + h * half, foot - h * base), at(x - h * half, foot - h * base)), colors.conifer)
-                } else drawOval(ink(colors.broad), at(x - h * 0.3f, foot - h * 0.94f), Size(h * 0.6f * scale, h * 0.76f * scale))
+                } else drawOval(ink(colors.broad), at(x, foot - h * 0.94f) - Offset(h * 0.3f * scale, 0f), Size(h * 0.6f * scale, h * 0.76f * scale))
             }
+        }
         }
     }
 }

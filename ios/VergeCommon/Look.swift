@@ -61,15 +61,20 @@ private struct ValleyDrawing: View, Animatable {
     var animatableData: Double { get { grown } set { grown = newValue } }
     var body: some View {
         Canvas { context, size in
-            // Fills the width and keeps its foot at the bottom; a tall space only gets more sky.
-            let scale = max(size.width / art.size[0], size.height / (art.size[1] * 1.6))
+            // All of it, with its foot at the bottom. A tall space gets more sky; a wide one continues with the mirror image on both sides.
+            let scale = max(min(size.width / art.size[0], size.height * 1.05 / art.size[1]), size.height / (art.size[1] * 1.6))
             let left = (size.width - art.size[0] * scale) / 2, top = size.height - art.size[1] * scale
-            func at(_ x: Double, _ y: Double) -> CGPoint { CGPoint(x: left + x * scale, y: top + y * scale) }
+            var tile = 0
+            func at(_ x: Double, _ y: Double) -> CGPoint { CGPoint(x: left + (Double(tile) * art.size[0] + (tile % 2 == 0 ? x : art.size[0] - x)) * scale, y: top + y * scale) }
+            // A box is named by its middle, so it mirrors like everything else.
+            func box(_ x: Double, _ y: Double, _ w: Double, _ h: Double) -> CGRect { let c = at(x, y); return CGRect(x: c.x - w * scale / 2, y: c.y, width: w * scale, height: h * scale) }
+            let sides = max(0, Int((left / (art.size[0] * scale)).rounded(.up)))
             func color(_ hex: String) -> GraphicsContext.Shading { .color(Color(hex: hex)) }
             context.fill(Path(CGRect(origin: .zero, size: size)), with: .linearGradient(Gradient(colors: colors.sky.map { Color(hex: $0) }), startPoint: .zero, endPoint: at(0, 300).applying(.init(translationX: -left, y: 0))))
             let sun = at(art.sun[0], art.sun[1]), r = art.sun[2] * scale
             func disc(_ r: Double) -> Path { Path(ellipseIn: CGRect(x: sun.x - r, y: sun.y - r, width: r * 2, height: r * 2)) }
             context.fill(disc(r * 1.7), with: .color(Color(hex: colors.sun).opacity(0.35))); context.fill(disc(r), with: color(colors.sun))
+            for side in -sides...sides { tile = side
             for (heights, hex) in [(art.far, colors.far), (art.mid, colors.mid), (art.near, colors.near), (art.front, colors.front)] {
                 var hill = Path(); hill.move(to: at(0, art.size[1] + 2))
                 for (i, y) in heights.enumerated() { hill.addLine(to: at(Double(i) * art.step, y)) }
@@ -80,12 +85,13 @@ private struct ValleyDrawing: View, Animatable {
                 let turn = tree[4] == 0 ? 1 : min(1, max(0, (grown * (art.last + 5) - tree[4]) / 5))
                 if turn <= 0 { continue }
                 let x = tree[0], foot = tree[1], h = tree[2] * turn
-                context.fill(Path(CGRect(origin: at(x - h * 0.05, foot - h * 0.22), size: CGSize(width: h * 0.1 * scale, height: h * 0.22 * scale))), with: color(colors.trunk))
+                context.fill(Path(box(x, foot - h * 0.22, h * 0.1, h * 0.22)), with: color(colors.trunk))
                 if tree[3] == 0 {
                     var crown = Path()
                     for (tip, base, half) in [(1.0, 0.55, 0.19), (0.78, 0.32, 0.26), (0.55, 0.12, 0.33)] { crown.addLines([at(x, foot - h * tip), at(x + h * half, foot - h * base), at(x - h * half, foot - h * base)]); crown.closeSubpath() }
                     context.fill(crown, with: color(colors.conifer))
-                } else { context.fill(Path(ellipseIn: CGRect(origin: at(x - h * 0.3, foot - h * 0.94), size: CGSize(width: h * 0.6 * scale, height: h * 0.76 * scale))), with: color(colors.broad)) }
+                } else { context.fill(Path(ellipseIn: box(x, foot - h * 0.94, h * 0.6, h * 0.76)), with: color(colors.broad)) }
+            }
             }
         }
     }

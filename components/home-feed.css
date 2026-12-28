@@ -1,6 +1,7 @@
 /* Home (components/home-feed.tsx) and photos on posts. */
 .home-columns { display: grid; grid-template-columns: minmax(0, 1.7fr) minmax(0, 1fr); gap: 28px; align-items: start; margin-top: 20px; }
 .home-columns .panel { margin-bottom: 20px; }
+.home-columns .panel, .home-columns .network-card { border-radius: 14px; }
 .home-heading { font-size: 23px; margin: 8px 0 14px; }
 .home-step, .home-joined { background: #ddebd9; }
 .home-reply { background: #f4f1ea; border-radius: 12px; padding: 10px 12px; }
