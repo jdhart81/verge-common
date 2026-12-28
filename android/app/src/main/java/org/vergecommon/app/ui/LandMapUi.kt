@@ -152,7 +152,7 @@ import org.vergecommon.app.core.*
 /** Equal parts of one row, or one above the other. */
 @Composable private fun Sides(stacked: Boolean, content: @Composable (Modifier) -> Unit) =
     if (stacked) Column(Modifier.fillMaxWidth(), Arrangement.spacedBy(8.dp)) { content(Modifier.fillMaxWidth()) }
-    else Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(8.dp), Alignment.CenterVertically) { content(Modifier.weight(1f)) }
+    else Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min), Arrangement.spacedBy(8.dp), Alignment.CenterVertically) { content(Modifier.weight(1f).fillMaxHeight()) }
 @OptIn(ExperimentalLayoutApi::class)
 @Composable private fun Panel(content: LandMapContent, walk: () -> Unit, allowed: (() -> Unit) -> Unit, here: () -> Unit) {
     val stores = LocalStores.current
@@ -189,7 +189,7 @@ import org.vergecommon.app.core.*
             if (choices) Sides(large) { tile ->
                 Box(tile) {
                     var open by remember { mutableStateOf(false) }
-                    ToolTile("Mark…", Icons.Default.Place, Modifier.fillMaxWidth()) { open = true }
+                    ToolTile("Mark…", Icons.Default.Place, if (large) Modifier.fillMaxWidth() else Modifier.fillMaxSize()) { open = true }
                     DropdownMenu(open, { open = false }) { FieldMark.Kind.entries.forEach { kind -> DropdownMenuItem({ Text(kind.label) }, { open = false; store.start(kind) }) } }
                 }
                 ToolTile("Save this area", Glyph.Keep, tile) {
