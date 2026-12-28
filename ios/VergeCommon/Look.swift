@@ -32,7 +32,7 @@ extension Color {
 }
 extension View {
     /// LK2: lists and forms stand on warm paper, not on grey.
-    func onPaper() -> some View { scrollContentBackground(.hidden).background(Color.paper.ignoresSafeArea()) }
+    func onPaper() -> some View { listSectionSpacing(16).scrollContentBackground(.hidden).background(Color.paper.ignoresSafeArea()) }
 }
 
 /// The valley. Its two woods grow together once, when it first shows (LK3: never while Reduce Motion is on).

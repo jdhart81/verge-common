@@ -388,7 +388,7 @@ struct CommunityDetail: View {
     var body: some View {
         List {
             Section { ValleyHeader(title: coop.name, line: [coop.region, coop.country].filter { !$0.isEmpty }.joined(separator: " · ")) }
-            Section { Text(coop.summary); Label("\(coop.memberCount) \(coop.memberCount == 1 ? "neighbor" : "neighbors") so far", systemImage: "person.2.fill").foregroundStyle(Color.verge)
+            Section { Text(coop.summary); if !coop.isQuiet { Label("\(coop.memberCount) \(coop.memberCount == 1 ? "neighbor" : "neighbors") so far", systemImage: "person.2.fill").foregroundStyle(Color.verge) }
                 Link("See its page on the website", destination: CommunityService.coopPage("network/", id: coop.id)) }
             JoinCoopSection(coop: coop)
             Section("Your woods and this co-op") { LandMapLink(coopID: coop.id) }

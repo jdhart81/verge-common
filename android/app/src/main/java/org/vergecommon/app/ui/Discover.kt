@@ -79,7 +79,7 @@ fun count(number: Int, noun: String) = "$number $noun${if (number == 1) "" else 
     Page {
         item { ValleyHeader(coop.name, listOf(coop.region, coop.country).filter { it.isNotEmpty() }.joinToString(" · ")) }
         section {
-            Body(coop.summary); Note("${count(coop.memberCount, "neighbor")} so far")
+            Body(coop.summary); if (!coop.isQuiet) Note("${count(coop.memberCount, "neighbor")} so far")
             WebLink("See its page on the website", stores.service.coopPage("network/", coop.id))
         }
         item { JoinCoop(coop) }

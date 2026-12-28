@@ -29,6 +29,10 @@ final class JourneyTests: XCTestCase {
     private func see(_ part: String, timeout: TimeInterval = 20, file: StaticString = #filePath, line: UInt = #line) {
         XCTAssertTrue(text(part).waitForExistence(timeout: timeout), "Missing: \(part)", file: file, line: line)
     }
+    /// Home has loaded: its feed is below the next step and the coming walks.
+    private func news(timeout: TimeInterval = 20, file: StaticString = #filePath, line: UInt = #line) {
+        XCTAssertTrue(app.buttons["Share something you saw"].firstMatch.waitForExistence(timeout: timeout), "Home did not load", file: file, line: line); reveal(text("What’s new"), file: file, line: line)
+    }
     @discardableResult private func reveal(_ element: XCUIElement, file: StaticString = #filePath, line: UInt = #line) -> XCUIElement {
         for _ in 0..<30 where !(element.exists && element.isHittable) {
             guard element.exists else { app.swipeUp(velocity: .slow); continue }
@@ -317,10 +321,10 @@ final class JourneyTests: XCTestCase {
     }
     /// Home: thanks, an answer to an event, a post with a photo, and taking it back.
     func testHomeFromThanksToAPost() throws {
-        try signIn(); tab("Home"); see("What’s new"); picture("120-home")
+        try signIn(); tab("Home"); news(); picture("120-home")
         press("I’m going"); see("1 going")
         reveal(text("Two hemlocks came down")); press("Say thanks"); see("Take back thanks"); picture("121-thanked")
-        press(app.buttons["2 replies"].exists ? "2 replies" : "1 reply"); see("hold gravel for the trout"); app.navigationBars.buttons.firstMatch.tap(); see("What’s new")
+        press(app.buttons["2 replies"].exists ? "2 replies" : "1 reply"); see("hold gravel for the trout"); app.navigationBars.buttons.firstMatch.tap(); news()
         for _ in 0..<6 { app.swipeDown(velocity: .fast) }
         press("Share something you saw")
         let words = "A vernal pool \(UUID().uuidString.prefix(4))"
@@ -329,7 +333,7 @@ final class JourneyTests: XCTestCase {
         XCTAssertTrue(shot.waitForExistence(timeout: 30)); shot.tap()
         reveal(text("The photo you chose")); picture("122-compose")
         app.navigationBars.buttons["Post"].tap()
-        see("What’s new", timeout: 40); reveal(text(words)); see("Photo with this post"); Thread.sleep(forTimeInterval: 2); picture("123-posted")
+        news(timeout: 40); reveal(text(words)); see("Photo with this post"); Thread.sleep(forTimeInterval: 2); picture("123-posted")
         let posts = (try XCTUnwrap(coop()["state"] as? [String: Any])["updates"] as? [[String: Any]] ?? []).filter { $0["text"] as? String == words }
         XCTAssertEqual(posts.count, 1); XCTAssertNotNil(posts.first?["photo"])
         reveal(app.buttons["Options for your post"].firstMatch).tap(); app.buttons["Remove my post"].firstMatch.tap()
@@ -341,7 +345,7 @@ final class JourneyTests: XCTestCase {
         let words = "Snow on the bridge \(UUID().uuidString.prefix(4))"
         type("Your post", words); relay("lose-reply"); app.navigationBars.buttons["Post"].tap()
         see("this may already be posted", timeout: 40); picture("124-no-answer"); XCTAssertEqual(try copies(of: words, in: "updates"), 1)
-        app.navigationBars.buttons["Try again"].tap(); see("What’s new"); reveal(text(words)); XCTAssertEqual(try copies(of: words, in: "updates"), 1)
+        app.navigationBars.buttons["Try again"].tap(); news(); reveal(text(words)); XCTAssertEqual(try copies(of: words, in: "updates"), 1)
     }
     private func spot(_ x: CGFloat, _ y: CGFloat) -> XCUICoordinate { app.otherElements["land-map"].firstMatch.coordinate(withNormalizedOffset: CGVector(dx: x, dy: y)) }
     private func lands() throws -> [[String: Any]] { try http("\(environment["VERGE_ORIGIN"]!)/api/map", token: who("member")["token"])["land"] as? [[String: Any]] ?? [] }
@@ -443,7 +447,7 @@ final class JourneyTests: XCTestCase {
     /// NT1 to NT5: off at first; tells one new post once, never its words; opens it; and goes with the sign-in.
     func testZToldWhatIsNew() throws {
         app.terminate(); app.launchEnvironment["VERGE_NEWS_ON_LEAVE"] = "1"; app.launch()
-        try signIn(); tab("Home"); see("What’s new")
+        try signIn(); tab("Home"); news()
         let toggle = reveal(app.switches["Tell me what’s new"].firstMatch); XCTAssertEqual(toggle.value as? String, "0", "Off until asked for")
         toggle.switches.firstMatch.tap()
         let phone = XCUIApplication(bundleIdentifier: "com.apple.springboard"), allow = phone.buttons["Allow"]
@@ -458,11 +462,11 @@ final class JourneyTests: XCTestCase {
         see(words, timeout: 30); picture("184-opened"); press("Done")
         XCUIDevice.shared.press(.home); XCTAssertFalse(told.waitForExistence(timeout: 6), "Told once"); app.activate()
         tab("My co-ops"); press("Sign out"); see("Join your conservation community")
-        try signIn(); tab("Home"); see("What’s new"); XCTAssertEqual(reveal(app.switches["Tell me what’s new"].firstMatch).value as? String, "0", "It goes with the sign-in")
+        try signIn(); tab("Home"); news(); XCTAssertEqual(reveal(app.switches["Tell me what’s new"].firstMatch).value as? String, "0", "It goes with the sign-in")
     }
     /// The picture of the co-op's progress, and the sides the corridor runs on past, each leading to an invitation.
     func testZShareProgressAndAskNextDoor() throws {
-        try signIn(); tab("Home"); see("What’s new"); press("Share our progress"); see("Share this picture", timeout: 30); picture("185-progress")
+        try signIn(); tab("Home"); news(); press("Share our progress"); see("Share this picture", timeout: 30); picture("185-progress")
         press("Share this picture"); Thread.sleep(forTimeInterval: 3); picture("186-share"); app.terminate(); app.launch()
         tab("Map"); if app.buttons["Show the map"].waitForExistence(timeout: 5) { press("Show the map") }
         see("Draw my land"); app.buttons["On the map"].tap(); see("Lower woodlot"); app.buttons.matching(NSPredicate(format: "label CONTAINS 'Lower woodlot'")).firstMatch.tap()
