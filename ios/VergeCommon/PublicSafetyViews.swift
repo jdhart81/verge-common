@@ -122,7 +122,7 @@ struct SafetyReportForm: View {
                     }
                 }
             }
-            .navigationTitle("Report a concern")
+            .onPaper().navigationTitle("Report a concern")
             .toolbar { ToolbarItem(placement: .cancellationAction) { Button("Close") { if pending != nil && !complete { closing = true } else { dismiss() } }.disabled(sending) } }
             .interactiveDismissDisabled(sending || (pending != nil && !complete))
             .confirmationDialog("Close this report?", isPresented: $closing, titleVisibility: .visible) {
@@ -156,7 +156,7 @@ struct SafetyReportHistory: View {
                 SafetyReportReceiptRow(receipt: receipt)
                     .swipeActions(allowsFullSwipe: false) { Button("Remove receipt", role: .destructive) { removing = receipt } }
             }
-        }.navigationTitle("Report receipts")
+        }.onPaper().navigationTitle("Report receipts")
             .confirmationDialog("Remove this receipt from the device?", isPresented: Binding(get: { removing != nil }, set: { if !$0 { removing = nil } }), titleVisibility: .visible) {
                 Button("Remove receipt", role: .destructive) { if let removing { receipts.remove(removing.id) }; removing = nil }
             } message: { Text("You will lose the ability to check this report from the app. Removing a receipt does not withdraw or delete the report held by the operator.") }
@@ -200,6 +200,6 @@ struct HiddenCoopsView: View {
                     }
                 }
             }
-        }.navigationTitle("Hidden co-ops")
+        }.onPaper().navigationTitle("Hidden co-ops")
     }
 }

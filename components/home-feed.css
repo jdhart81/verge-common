@@ -1,8 +1,10 @@
 /* Home (components/home-feed.tsx) and photos on posts. */
 .home-columns { display: grid; grid-template-columns: minmax(0, 1.7fr) minmax(0, 1fr); gap: 28px; align-items: start; margin-top: 20px; }
 .home-columns .panel { margin-bottom: 20px; }
+.home-columns .panel, .home-columns .network-card { border-radius: 14px; }
 .home-heading { font-size: 23px; margin: 8px 0 14px; }
-.home-step { background: #eaf0e9; }
+.home-step, .home-joined { background: #ddebd9; }
+.home-reply { background: #f4f1ea; border-radius: 12px; padding: 10px 12px; }
 .home-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin-top: 14px; }
 .home-actions button, .home-composer button, .home-replies button { min-height: 44px; }
 .home-actions button[aria-pressed='true'] { background: #17513b; color: #fff; }

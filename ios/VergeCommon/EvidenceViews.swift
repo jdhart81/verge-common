@@ -177,7 +177,7 @@ struct EvidenceComposer: View {
                 if !missing.isEmpty { Text("Still needed: \(missing.joined(separator: ", ")).").font(.subheadline).foregroundStyle(.secondary) }
                 Button("Save to private queue") { save() }.disabled(preparing || !missing.isEmpty || queue.busy)
             }.disabled(preparing)
-                .navigationTitle("Prepare evidence")
+                .onPaper().navigationTitle("Prepare evidence")
                 .toolbar { ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() }.disabled(preparing) } }
                 .fileImporter(isPresented: $importing, allowedContentTypes: [.image, .pdf, .plainText]) { result in
                     do {
@@ -242,7 +242,7 @@ struct EvidenceQueueView: View {
                 Button("Erase all local evidence copies and receipts", role: .destructive) { confirmingErase = true }.disabled(queue.busy)
                 Text("Available after sign-out or account deletion. This removes every account’s prepared copies on this device. It does not send requests or erase online evidence.").font(.caption).foregroundStyle(.secondary)
             }
-        }.navigationTitle("Evidence queue")
+        }.onPaper().navigationTitle("Evidence queue")
             .confirmationDialog("Erase all local evidence copies and receipts?", isPresented: $confirmingErase, titleVisibility: .visible) {
                 Button("Erase all local copies", role: .destructive) { queue.eraseAllLocal() }
             } message: { Text("This cannot be undone. Unconfirmed retry records are lost. Submitted evidence remains in its co-op; unattached server uploads expire after 24 hours. Your selected original files remain unchanged.") }
@@ -302,7 +302,7 @@ struct EvidenceQueueDetail: View {
                 if queue.busy { ProgressView("Checking and saving…") }
                 if let message = queue.message { Text(message).foregroundStyle(.secondary) }
             } else { Text("This item is unavailable for the current account.") }
-        }.navigationTitle("Prepared evidence")
+        }.onPaper().navigationTitle("Prepared evidence")
             .confirmationDialog("Remove this prepared copy?", isPresented: $confirmingDiscard, titleVisibility: .visible) {
                 Button("Confirm removal", role: .destructive) {
                     guard let owner = account.userID, let item = queue.items.first(where: { $0.id == id && $0.ownerID == owner }) else { return }

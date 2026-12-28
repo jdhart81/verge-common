@@ -39,7 +39,7 @@ class ReceiptsScreen : Screen("Report receipts")
                 }
             }
             // While searching, the results come first.
-            if (query.isEmpty()) { section { BrandLogo(); MapYourLand() }; seasonSection(stores) }
+            if (query.isEmpty()) { item { ValleyHeader("Your woods, joined to your neighbors’", "One piece of land at a time.", true) }; section { MapYourLand() }; seasonSection(stores) }
             section("Find a co-op") {
                 Note("People caring for a place near you. Only information a co-op has made public appears here.")
                 Field(query, { query = it }, "Name, region or conservation interest", capitals = KeyboardCapitalization.None)
@@ -50,8 +50,8 @@ class ReceiptsScreen : Screen("Report receipts")
             }
             if (model.coops.isNotEmpty() && visible.isEmpty()) section { Body("The loaded co-ops are hidden on this device. Load more communities, or open Hidden co-ops to show them again.") }
             items(visible, { it.id }) { coop ->
-                Block(coop.name) {
-                    Note(coop.region); Body(coop.summary)
+                Block {
+                    CoopTitle(coop.name, coop.region); Body(coop.summary)
                     Note(count(coop.memberCount, "member") + " · " + if (coop.isQuiet) "just getting started" else count(coop.projects.size, "public project"))
                     Action("Open ${coop.name}") { stores.navigator.open(CoopScreen(coop)) }
                 }
@@ -77,8 +77,9 @@ fun count(number: Int, noun: String) = "$number $noun${if (number == 1) "" else 
     val coop = screen.coop
     var hiding by remember { mutableStateOf(false) }
     Page {
+        item { ValleyHeader(coop.name, listOf(coop.region, coop.country).filter { it.isNotEmpty() }.joinToString(" · ")) }
         section {
-            Body(coop.summary); Note(listOf(coop.region, coop.country).filter { it.isNotEmpty() }.joinToString(" · "))
+            Body(coop.summary); if (!coop.isQuiet) Note("${count(coop.memberCount, "neighbor")} so far")
             WebLink("See its page on the website", stores.service.coopPage("network/", coop.id))
         }
         item { JoinCoop(coop) }

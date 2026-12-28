@@ -718,6 +718,7 @@ class AppStores(private val context: Context, private val scope: CoroutineScope)
     val home = HomeStore(account)
     val news = NewsWatch(context, account)
     val photos = PhotoStore()
+    val landscape by lazy { Landscape.read(context.assets.open("landscape.json").use { it.readBytes() }) }
     val landContent by lazy { LandMapContent.read(context.assets.open("land-map.json").use { it.readBytes() }) }
     private val books = FieldBookFolder(File(context.noBackupFilesDir, "field-book"))
     val land = LandMapStore(account, context.getSharedPreferences("land-map", Context.MODE_PRIVATE), books) { landContent }

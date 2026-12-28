@@ -1,7 +1,11 @@
 package org.vergecommon.app.ui
 
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.lazy.items
 import androidx.compose.runtime.*
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.unit.dp
 import org.vergecommon.app.AppStores
 import org.vergecommon.app.Screen
 import org.vergecommon.app.core.*
@@ -63,7 +67,8 @@ private suspend fun AppStores.send(screen: DiscussionScreen, workspace: Workspac
             if (comments.isEmpty()) section { Note("No replies to show yet.") }
             items(comments, { it.id }) { comment ->
                 Block {
-                    Body(comment.text); Note("${comment.author}${if (comment.isYou == true) " · You" else ""} · ${day(comment.createdAt)}")
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) { Face(comment.author, 28.dp); Note("${comment.author}${if (comment.isYou == true) " · You" else ""} · ${day(comment.createdAt)}") }
+                    Body(comment.text)
                     if (comment.isYou != true) Quiet("Report reply by ${comment.author}") { stores.navigator.open(MemberSafetyScreen(workspace, SafetyAction.ReportReply, comment.id, comment.author)) }
                 }
             }

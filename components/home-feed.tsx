@@ -3,13 +3,14 @@
 // what GET /api/feed answers, and saves with the same commands as the co-op pages.
 import Link from 'next/link';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { CalendarDays, MessageCircle, UserPlus } from 'lucide-react';
+import { MessageCircle } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
 import { ControlLabel } from '@/components/ui/label';
 import { NativeSelect, NativeSelectOption } from '@/components/ui/native-select';
 import { PhotoPicker, PostPhoto, uploadPhoto, type ChosenPhoto } from '@/components/post-photo';
+import { DateTile, Face, ValleyHeader } from '@/components/look';
 import { ShareProgress } from '@/components/share-progress';
 import { ThanksButton } from '@/components/thanks-button';
 import './home-feed.css';
@@ -134,11 +135,16 @@ function PostCard({ post, coop, save, reload }: { post: Post; coop?: Coop; save:
   const shareable = post.visibility === 'public' && coop?.visibility === 'public';
   return (
     <article className="network-card" id={`post-${post.id}`}>
-      <h3>{post.isYou ? 'You' : post.author}</h3>
-      <p className="small">
-        <Link href={inside(post.coopId)}>{post.coopName}</Link>{post.project && ` · ${post.project}`} · {when(post.at)}
-        {post.visibility === 'public' && ' · Everyone can see this'}
-      </p>
+      <div className="with-face">
+        <Face name={post.author} />
+        <div>
+          <h3>{post.isYou ? 'You' : post.author}</h3>
+          <p className="small">
+            <Link href={inside(post.coopId)}>{post.coopName}</Link>{post.project && ` · ${post.project}`} · {when(post.at)}
+            {post.visibility === 'public' && ' · Everyone can see this'}
+          </p>
+        </div>
+      </div>
       <p className="whitespace-pre-wrap">{post.text}</p>
       {post.photo && <PostPhoto coopId={post.coopId} postId={post.id} alt={post.photo.alt} />}
       <div className="home-actions">
@@ -168,7 +174,7 @@ function PostCard({ post, coop, save, reload }: { post: Post; coop?: Coop; save:
         <div className="home-replies">
           {post.replies > post.latest.length && <Link href={inside(post.coopId)}>See all {post.replies} replies</Link>}
           {post.latest.map((r) => (
-            <p key={r.id}><strong>{r.isYou ? 'You' : r.author}</strong> <span className="whitespace-pre-wrap">{r.text}</span></p>
+            <p className="home-reply" key={r.id}><Face name={r.author} small /> <strong>{r.isYou ? 'You' : r.author}</strong> <span className="whitespace-pre-wrap">{r.text}</span></p>
           ))}
           <form onSubmit={async (e) => { e.preventDefault(); if (reply.trim() && (await act('post_comment', { updateId: post.id, text: reply }, 'Reply sent.'))) setReply(''); }}>
             <ControlLabel>
@@ -215,9 +221,14 @@ function EventCard({ event, save, reload }: { event: Coming; save: Save; reload:
   const answers = [['going', 'I’m going'], ['interested', 'Maybe'], ['not_going', 'Can’t make it']] as const;
   return (
     <article className="network-card">
-      <p className="eyebrow"><CalendarDays size={16} aria-hidden="true" /> {new Date(event.startsAt).toLocaleString(undefined, { weekday: 'short', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit', timeZone: event.timeZone })}</p>
-      <h3>{event.title}</h3>
-      <p className="small"><Link href={inside(event.coopId)}>{event.coopName}</Link> · {event.goingCount} going</p>
+      <div className="with-face">
+        <DateTile at={event.startsAt} timeZone={event.timeZone} />
+        <div>
+          <p className="eyebrow">{new Date(event.startsAt).toLocaleString(undefined, { weekday: 'short', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit', timeZone: event.timeZone })}</p>
+          <h3>{event.title}</h3>
+          <p className="small"><Link href={inside(event.coopId)}>{event.coopName}</Link> · {event.goingCount} going</p>
+        </div>
+      </div>
       <p>{event.summary}</p>
       {event.meetingDetails && <p className="small whitespace-pre-wrap">Where to meet: {event.meetingDetails}</p>}
       <div className="home-actions">
@@ -363,8 +374,9 @@ export function HomeFeed() {
       {error && <p role="alert" className="notice">{error}</p>}
       {waiting.map((c) => <p className="notice mt-4" key={c.id}>You asked to join <strong>{c.name}</strong>. A steward will answer.</p>)}
       {!active.length ? (
+        <>
+        <ValleyHeader title="Start with your own land, or with your neighbors" />
         <section className="panel">
-          <h2>Start with your own land, or with your neighbors</h2>
           <p>When you are in a co-op, its posts, walks and new neighbors show here.</p>
           <div className="home-actions">
             <Link className="button primary" href="/network/">Find a co-op near you</Link>
@@ -372,7 +384,10 @@ export function HomeFeed() {
             <Link className="text-link" href="/workspace/?all=1">Start a co-op</Link>
           </div>
         </section>
+        </>
       ) : (
+        <>
+        <ValleyHeader title="Two woods can grow into one" line={active.length === 1 ? active[0].name : `${active.length} co-ops`} />
         <div className="home-columns">
           <div>
             {feed.step && (
@@ -391,8 +406,13 @@ export function HomeFeed() {
                 <PostCard key={item.id} post={item} coop={active.find((c) => c.id === item.coopId)} save={save} reload={load} />
               ) : (
                 <article className="network-card home-joined" key={item.id}>
-                  <h3><UserPlus size={18} aria-hidden="true" /> {item.author} joined <Link href={inside(item.coopId)}>{item.coopName}</Link></h3>
-                  <p className="small">{when(item.at)}. Say hello with a post.</p>
+                  <div className="with-face">
+                    <Face name={item.author} />
+                    <div>
+                      <h3>{item.author} joined <Link href={inside(item.coopId)}>{item.coopName}</Link></h3>
+                      <p className="small">{when(item.at)}. Say hello with a post.</p>
+                    </div>
+                  </div>
                 </article>
               ),
             )}
@@ -405,6 +425,7 @@ export function HomeFeed() {
             <ShareProgress coops={open} />
           </aside>
         </div>
+        </>
       )}
     </>
   );

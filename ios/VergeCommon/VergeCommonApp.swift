@@ -94,8 +94,10 @@ struct JournalHome: View {
                     ForEach(store.drafts) { draft in
                         Button { editor = draft } label: {
                             VStack(alignment: .leading, spacing: 5) {
-                                Text(draft.place).font(.headline).foregroundStyle(.primary)
-                                Text(draft.date).font(.subheadline).foregroundStyle(.secondary)
+                                HStack(spacing: 12) {
+                                    if let day = FieldDraft.dateFormatter(in: draft.observationTimeZone).date(from: draft.date) { DateTile(date: day, zone: draft.observationTimeZone) }
+                                    VStack(alignment: .leading, spacing: 3) { Text(draft.place).font(.headline).foregroundStyle(.primary); Text(draft.date).font(.subheadline).foregroundStyle(.secondary) }
+                                }
                                 Text(draft.finding).lineLimit(2).foregroundStyle(.secondary)
                                 Text("Local draft • Check co-op for submission status").font(.caption).foregroundStyle(.secondary)
                             }.padding(.vertical, 5).frame(maxWidth: .infinity, alignment: .leading).contentShape(Rectangle())
@@ -110,7 +112,7 @@ struct JournalHome: View {
                         }
                     }
                 }
-                .navigationTitle("Field journal")
+                .navigationTitle("Field journal").onPaper()
                 .toolbar { SupportButton(); ToolbarItem(placement: .primaryAction) { Button { editor = FieldDraft(place: "", date: Self.today, method: "", finding: "") } label: { Label("Add observation", systemImage: "plus") } } }
                 .sheet(item: $editor) { draft in DraftEditor(draft: draft) }
                 .confirmationDialog("Delete this local draft? Export a copy first if you need to keep it.", isPresented: Binding(get: { removing != nil }, set: { if !$0 { removing = nil } }), titleVisibility: .visible) {
@@ -189,7 +191,7 @@ struct SupportView: View {
                     Link("Manage website account", destination: CommunityService.page("account"))
                     Link("Open-source project", destination: URL(string: "https://github.com/jdhart81/verge-common")!)
                 }
-            }.navigationTitle("Support & tools").toolbar { Button("Done") { dismiss() } }
+            }.onPaper().navigationTitle("Support & tools").toolbar { Button("Done") { dismiss() } }
         }
         .fileExporter(isPresented: $exporting, document: export, contentType: .json, defaultFilename: exportName) { result in
             if case .failure(let error) = result { store.error = error.localizedDescription }
@@ -235,7 +237,7 @@ struct DraftEditor: View {
                 Section("What did you find?") { TextField("Findings, measurements and uncertainty", text: $draft.finding, axis: .vertical).accessibilityLabel("Findings, measurements and uncertainty").lineLimit(5...12); Text("Up to 2,000 characters").font(.caption) }
                 Section("Optional reference") { TextField("https://…", text: $draft.reference).keyboardType(.URL).textInputAutocapitalization(.never).autocorrectionDisabled() }
                 Section { Text("Save keeps a draft on this device. A co-op steward must review any submitted observation.").font(.subheadline) }
-            }.onChange(of: error) { _, problem in if problem != nil { withAnimation { page.scrollTo("problem", anchor: .top) } } } }.navigationTitle("Field observation")
+            }.onChange(of: error) { _, problem in if problem != nil { withAnimation { page.scrollTo("problem", anchor: .top) } } } }.onPaper().navigationTitle("Field observation")
                 .toolbar {
                     ToolbarItem(placement: .cancellationAction) { Button("Cancel") { if draft == original { dismiss() } else { leaving = true } } }
                     ToolbarItem(placement: .confirmationAction) { Button("Save") { do { if let missing = draft.missing { error = missing; return }; try store.save(draft); dismiss() } catch { self.error = error.localizedDescription } } }
@@ -325,8 +327,8 @@ struct CommunityDiscovery: View {
                 }
                 // While searching, the results come first.
                 if query.isEmpty {
+                    Section { ValleyHeader(title: "Your woods, joined to your neighbors’", line: "One piece of land at a time.", grows: true) }
                     Section {
-                        BrandLogo()
                         LandMapLink()
                     }
                     SeasonSection()
@@ -350,8 +352,10 @@ struct CommunityDiscovery: View {
                         CommunityDetail(coop: coop)
                     } label: {
                         VStack(alignment: .leading, spacing: 6) {
-                            Text(coop.name).font(.headline)
-                            Text(coop.region).font(.subheadline).foregroundStyle(.secondary)
+                            HStack(spacing: 12) {
+                                CoopTile(name: coop.name)
+                                VStack(alignment: .leading, spacing: 2) { Text(coop.name).font(.headline); Text(coop.region).font(.subheadline).foregroundStyle(.secondary) }
+                            }
                             Text(coop.summary).lineLimit(3)
                             Text(coop.standing).font(.caption).foregroundStyle(.secondary)
                         }.padding(.vertical, 6)
@@ -365,7 +369,7 @@ struct CommunityDiscovery: View {
                         Link("Browse the full network", destination: CommunityService.page("network/")) }
                 }
             }
-            .navigationTitle("Discover")
+            .navigationTitle("Discover").onPaper()
             .toolbar { SupportButton() }
             .searchable(text: $query, prompt: "Name, region or conservation interest")
             .refreshable { await model.refresh() }
@@ -383,7 +387,8 @@ struct CommunityDetail: View {
     let coop: PublicCoop
     var body: some View {
         List {
-            Section { Text(coop.summary); Text([coop.region, coop.country].filter { !$0.isEmpty }.joined(separator: " · ")).foregroundStyle(.secondary)
+            Section { ValleyHeader(title: coop.name, line: [coop.region, coop.country].filter { !$0.isEmpty }.joined(separator: " · ")) }
+            Section { Text(coop.summary); if !coop.isQuiet { Label("\(coop.memberCount) \(coop.memberCount == 1 ? "neighbor" : "neighbors") so far", systemImage: "person.2.fill").foregroundStyle(Color.verge) }
                 Link("See its page on the website", destination: CommunityService.coopPage("network/", id: coop.id)) }
             JoinCoopSection(coop: coop)
             Section("Your woods and this co-op") { LandMapLink(coopID: coop.id) }
@@ -423,7 +428,7 @@ struct CommunityDetail: View {
                 if let error = safety.error { Text(error).foregroundStyle(.red) }
                 Link("Support and reporting help", destination: CommunityService.page("support/"))
             }
-        }.navigationTitle(coop.name)
+        }.onPaper().navigationTitle(coop.name).navigationBarTitleDisplayMode(.inline)
             .confirmationDialog("Hide this co-op from Discover on this device?", isPresented: $confirmingHide, titleVisibility: .visible) {
                 Button("Hide co-op") { if safety.hide(coop) { dismiss() } }
             } message: { Text("This does not block members or remove you from a co-op. Show it again from Hidden co-ops whenever you choose.") }

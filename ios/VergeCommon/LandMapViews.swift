@@ -190,6 +190,7 @@ struct LandMapTab: View {
     @State private var asking: LandMapAnswer.Land?
     @State private var inviting: [HomeCoop]?
     @State private var session: UUID?
+    @Environment(\.dynamicTypeSize) private var letters
     var body: some View {
         NavigationStack {
             page
@@ -245,11 +246,11 @@ struct LandMapTab: View {
         model.message = "This app may not use your position. Allow it in Settings, or tap the corners instead."
     }
     private var signedOut: some View {
-        List { Section {
-            Text("See your land on a live map").font(.headline)
+        List { Section { ValleyHeader(title: "See your land on a live map") }
+          Section {
             Text("Draw it by tapping its corners, or by walking its edge. It stays private unless you choose to show it.").foregroundStyle(.secondary)
-            Button("Sign in or create an account") { place.tab = .coops }
-        } }
+            Button { place.tab = .coops } label: { Text("Sign in or create an account").frame(maxWidth: .infinity, minHeight: 32) }.buttonStyle(.borderedProminent).foregroundStyle(Color.onVerge)
+        } }.onPaper()
     }
     private func map(_ content: LandMapContent) -> some View {
         LandMapCanvas(model: model, content: content, here: position.last).ignoresSafeArea(edges: .horizontal)
@@ -261,7 +262,10 @@ struct LandMapTab: View {
                     Button { model.photo.toggle() } label: { Text(model.photo ? "Street map" : "Aerial photo").font(.subheadline.weight(.semibold)).padding(.horizontal, 14).frame(minHeight: 48).background(.regularMaterial, in: RoundedRectangle(cornerRadius: 12)) }
                 }.padding(12)
             }
-            .safeAreaInset(edge: .bottom, spacing: 0) { panel(content) }
+            .safeAreaInset(edge: .bottom, spacing: 0) {
+                // With very large text the panel scrolls, so the map keeps its half of the screen.
+                if letters.isAccessibilitySize { ScrollView { panel(content) }.frame(maxHeight: 380).background(.regularMaterial) } else { panel(content) }
+            }
     }
     private func follow() { position.received = { [weak model, weak position] place in
         model?.show([LandPoint(lon: place.coordinate.longitude, lat: place.coordinate.latitude)])
@@ -355,18 +359,18 @@ struct LandMapTab: View {
         waiting(content)
         // While a mark is open its own buttons are enough, and the map keeps its room.
         if model.answer != nil, open == nil {
-            HStack {
-                Button("Draw my land") { model.message = nil; model.notice = nil; model.picked = nil; model.mode = .tap }.buttonStyle(.borderedProminent)
-                Button("Walk the edge") { startWalk(content) }.buttonStyle(.bordered)
-            }
-            HStack {
-                Menu("Mark…") { ForEach(FieldMark.Kind.allCases) { kind in Button(kind.label) { model.start(kind) } } }.menuStyle(.button).buttonStyle(.bordered)
-                Button("Save this area") { saveArea(content) }.buttonStyle(.bordered)
-            }
-            HStack {
+            // Side by side while the letters fit, one above the other with large text.
+            let layout = letters.isAccessibilitySize ? AnyLayout(VStackLayout(spacing: 8)) : AnyLayout(HStackLayout(spacing: 8))
+            layout {
+                Button { model.message = nil; model.notice = nil; model.picked = nil; model.mode = .tap } label: { Label("Draw my land", systemImage: "hand.draw.fill").frame(maxWidth: .infinity) }.buttonStyle(.borderedProminent).foregroundStyle(Color.onVerge)
+                Button { startWalk(content) } label: { Label("Walk the edge", systemImage: "figure.walk").frame(maxWidth: .infinity) }.buttonStyle(.bordered)
+            }.lineLimit(1).minimumScaleFactor(0.8)
+            layout {
+                Menu { ForEach(FieldMark.Kind.allCases) { kind in Button(kind.label) { model.start(kind) } } } label: { ToolTile(name: "Mark…", symbol: "mappin.and.ellipse") }.accessibilityLabel("Mark…")
+                Button { saveArea(content) } label: { ToolTile(name: "Save this area", symbol: "arrow.down.circle") }.accessibilityLabel("Save this area")
                 groundButton
-                if let land = askNext { Button("Invite that neighbor") { Task { await invite(land) } }.buttonStyle(.bordered) }
-            }
+                if let land = askNext { Button { Task { await invite(land) } } label: { ToolTile(name: "Invite that neighbor", symbol: "person.badge.plus") }.accessibilityLabel("Invite that neighbor") }
+            }.buttonStyle(.plain)
             if let area = areas.list.first(where: { !$0.done }) { ProgressView(value: area.share) { Text("Saving the map for no signal").font(.footnote) } }
             if let words = areas.message { Text(words).font(.footnote) }
         } else if model.answer == nil, model.loading { ProgressView("Loading your land…") }
@@ -388,9 +392,9 @@ struct LandMapTab: View {
     }
     @ViewBuilder private var groundButton: some View {
         if model.reading { ProgressView("Reading the ground…") }
-        else if model.terrain != nil { Button("Hide slope and water") { model.ground = nil }.buttonStyle(.bordered) }
+        else if model.terrain != nil { Button { model.ground = nil } label: { ToolTile(name: "Hide slope and water", symbol: "mountain.2.fill") }.accessibilityLabel("Hide slope and water") }
         else if let land = model.subject, land.who == "mine" {
-            Button("Slope and water") { if model.book?.terrain(for: land) != nil { model.showGround(land) } else { asking = land } }.buttonStyle(.bordered)
+            Button { if model.book?.terrain(for: land) != nil { model.showGround(land) } else { asking = land } } label: { ToolTile(name: "Slope and water", symbol: "mountain.2") }.accessibilityLabel("Slope and water")
         }
     }
     @ViewBuilder private func tapping(_ content: LandMapContent) -> some View {

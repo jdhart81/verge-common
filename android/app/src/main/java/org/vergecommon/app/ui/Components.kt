@@ -45,10 +45,10 @@ import org.vergecommon.app.core.SocialProvider
 val LocalStores = staticCompositionLocalOf<AppStores> { error("stores") }
 
 private val light = lightColorScheme(
-    primary = Color(0xFF17513B), onPrimary = Color.White, primaryContainer = Color(0xFFD5E8DC), onPrimaryContainer = Color(0xFF0B2A1E),
+    primary = Color(0xFF17513B), onPrimary = Color.White, primaryContainer = Color(0xFFDDEBD9), onPrimaryContainer = Color(0xFF0B2A1E),
     secondary = Color(0xFF4F7A2B), secondaryContainer = Color(0xFFDDEBCB), onSecondaryContainer = Color(0xFF1B2E0B),
-    background = Color(0xFFF7F9F6), onBackground = Color(0xFF16201A), surface = Color(0xFFF7F9F6), onSurface = Color(0xFF16201A),
-    surfaceContainer = Color(0xFFEDF2EC), surfaceContainerLow = Color.White, onSurfaceVariant = Color(0xFF4B574F), outline = Color(0xFF75817A),
+    background = Color(0xFFF4F1EA), onBackground = Color(0xFF16201A), surface = Color(0xFFF4F1EA), onSurface = Color(0xFF16201A),
+    surfaceContainer = Color(0xFFE9EADF), surfaceContainerLow = Color.White, onSurfaceVariant = Color(0xFF4B574F), outline = Color(0xFF75817A),
 )
 private val dark = darkColorScheme(
     primary = Color(0xFF9AD3B5), onPrimary = Color(0xFF07301F), primaryContainer = Color(0xFF1F4A37), onPrimaryContainer = Color(0xFFD5E8DC),

@@ -549,4 +549,12 @@ class CoreTest {
         assertEquals("Brook Woods", answer.news[0].line); assertTrue(answer.news[1].line.contains("Dec 27, 2026")); assertTrue(answer.news[1].line.endsWith("Brook Woods"))
         assertTrue(SocialClient(Service("https://vergecommon.com"), "t".repeat(40)).newsRequest(1798383600000.7).url.endsWith("api/news?after=1798383600000"))
     }
+
+    /** LK1, LK4: the same three as in tests/look.test.mjs and the iPhone app. */
+    @Test fun aNameHasTheSameColorEverywhere() {
+        val art = Landscape.read(java.io.File("../../content/landscape.json").readBytes())
+        assertEquals(listOf("#345A9A", "#345A9A", "#3F6B1F"), listOf("Nora Alder", "Ed", "Åsa Öberg").map(art::person))
+        assertEquals(listOf("NA", "E", "ÅV", "SM", ""), listOf("Nora Alder", " ed ", "Åsa van Öberg", "\"Sam\" (Mill)", "🌲").map(Landscape::letters))
+        Season.entries.forEach { assertTrue(it.word, it.word in art.seasons) }; assertTrue("night" in art.seasons)
+    }
 }

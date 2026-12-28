@@ -174,7 +174,7 @@ struct MyCoops: View {
                         }
                         ForEach(account.workspaces) { workspace in
                             NavigationLink { PrivateWorkspace(id: workspace.id) } label: {
-                                VStack(alignment: .leading) { Text(workspace.name); Text(workspace.region).font(.caption).foregroundStyle(.secondary) }
+                                HStack(spacing: 12) { CoopTile(name: workspace.name); VStack(alignment: .leading, spacing: 2) { Text(workspace.name).font(.headline); Text(workspace.region).font(.caption).foregroundStyle(.secondary) } }
                             }
                         }
                         Link("Start a co-op, or use an invitation", destination: CommunityService.page("workspace/"))
@@ -220,7 +220,7 @@ struct MyCoops: View {
                 }
             }.id(account.pendingRecovery != nil) // A new recovery code starts at the top of the page, not scrolled past.
                 .toolbar { SupportButton() }
-                .navigationTitle("My co-ops").scrollDismissesKeyboard(.interactively)
+                .navigationTitle("My co-ops").onPaper().scrollDismissesKeyboard(.interactively)
                 .refreshable { await account.refresh() }
                 .task(id: account.sessionID) { await account.refresh() }
                 .sheet(isPresented: $deletingAccount) { DeleteAccountForm() }
@@ -343,7 +343,7 @@ struct PrivateWorkspace: View {
                 }
             }
             Button("Refresh workspace") { Task { await refresh() } }.disabled(loading)
-        }.onAppear { if let opened { page.scrollTo(opened, anchor: .center); self.opened = nil } } }.navigationTitle(workspace?.state.name ?? "Co-op")
+        }.onAppear { if let opened { page.scrollTo(opened, anchor: .center); self.opened = nil } } }.navigationTitle(workspace?.state.name ?? "Co-op").onPaper()
             .task { await refresh() }.refreshable { await refresh() }
             .onChange(of: account.connected) { _, connected in if !connected { workspace = nil; composing = false; opening = nil; submittingDraft = false; safetyAction = nil } }
             .sheet(isPresented: $composing) {
@@ -433,7 +433,7 @@ struct MemberSafetyForm: View {
                     if sending { ProgressView("Saving…") }
                     if pending != nil { Text("If the connection fails, keep this form open to retry the same request safely.").font(.caption) }
                 }
-            }.navigationTitle(action.title)
+            }.onPaper().navigationTitle(action.title)
                 .toolbar { ToolbarItem(placement: .cancellationAction) { Button("Close") { dismiss() }.disabled(sending) } }
                 .interactiveDismissDisabled(sending)
         }
@@ -509,7 +509,7 @@ struct MemberPostComposer: View {
                 }
                 if sending { ProgressView("Saving…") }
                 if pending != nil { Text("This request is retained for a safe retry. Closing this form after a connection failure may leave an update already saved on the server; check your co-op before composing it again.").font(.caption) }
-            }.navigationTitle("Member update")
+            }.onPaper().navigationTitle("Member update")
                 .toolbar { ToolbarItem(placement: .cancellationAction) { Button("Close") { dismiss() }.disabled(sending) } }
                 .interactiveDismissDisabled(sending)
         }
@@ -592,7 +592,7 @@ struct FieldSubmission: View {
                     if sending { ProgressView("Submitting…") }
                     Text("Your draft remains on this device. A repeat of the exact same note for this parcel and boundary is checked against the original submission, even after restarting the app. Edit the note only when you intend a new observation.").font(.caption).foregroundStyle(.secondary)
                 }
-            }.navigationTitle("Submit field draft")
+            }.onPaper().navigationTitle("Submit field draft")
                 .toolbar { ToolbarItem(placement: .cancellationAction) { Button("Close") { dismiss() }.disabled(sending) } }
                 .interactiveDismissDisabled(sending)
         }

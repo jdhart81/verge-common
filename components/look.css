@@ -1,0 +1,17 @@
+/* The shared look (components/look.tsx, docs/LOOK.md). */
+.valley { position: relative; overflow: hidden; border-radius: 18px; min-height: 240px; margin-bottom: 20px; }
+.valley > div { position: relative; padding: 20px 24px 130px; }
+.valley h2 { margin: 0; font-size: 26px; font-weight: 700; color: inherit; }
+.valley p { margin: 4px 0 0; font-weight: 500; }
+.valley svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+.valley .grows { animation: valley-grow 0.5s ease-out both; }
+@keyframes valley-grow { from { transform: scale(0); } }
+@media (prefers-reduced-motion: reduce) { .valley .grows { animation: none; } }
+.face { flex: none; display: inline-grid; place-items: center; width: 42px; height: 42px; border-radius: 50%; color: #fff; font-size: 16px; font-weight: 600; line-height: 1; }
+.face-small { width: 26px; height: 26px; font-size: 11px; }
+.with-face { display: flex; align-items: center; gap: 12px; margin-bottom: 12px; }
+.with-face > div { min-width: 0; }
+.with-face h3, .with-face p, .with-face .eyebrow { margin: 0; }
+.date-tile { flex: none; display: grid; grid-template-rows: auto 1fr; width: 50px; height: 54px; border-radius: 10px; overflow: hidden; background: #ddebd9; color: #17513b; text-align: center; }
+.date-tile b { background: #17513b; color: #fff; font-size: 11px; line-height: 18px; text-transform: uppercase; }
+.date-tile i { align-self: center; font-style: normal; font-size: 22px; font-weight: 700; line-height: 1; }

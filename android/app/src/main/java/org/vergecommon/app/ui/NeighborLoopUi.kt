@@ -53,8 +53,13 @@ class LinkedCoopScreen(val link: AppLink) : Screen("Opening the co-op") { var me
 }
 
 /** The picture of a co-op's progress, drawn like the website's (progressSvg in lib/share-picture.mjs). */
-fun progressPicture(words: ProgressWords): Bitmap {
+fun progressPicture(words: ProgressWords, art: Landscape): Bitmap {
     val made = Bitmap.createBitmap(1200, 630, Bitmap.Config.ARGB_8888); val canvas = Canvas(made); canvas.drawColor(0xFF17513B.toInt())
+    // LK5: the same quiet hills as the website's picture. They say nothing about this co-op.
+    listOf(art.near to 0xFF1C5C42, art.front to 0xFF21664A).forEach { (heights, green) ->
+        val hill = android.graphics.Path().apply { moveTo(0f, 630f); heights.forEachIndexed { i, y -> lineTo(i * art.step * 1.2f, 630 - (520 - y) * 0.9f) }; lineTo(1200f, 630f); close() }
+        canvas.drawPath(hill, Paint(Paint.ANTI_ALIAS_FLAG).apply { color = green.toInt() })
+    }
     val pale = 0xFFDCEAD0.toInt(); val white = 0xFFFFFFFF.toInt()
     fun text(value: String, y: Float, size: Float, color: Int, bold: Boolean = false, right: Boolean = false) {
         val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply { textSize = size; this.color = color; typeface = if (bold) Typeface.DEFAULT_BOLD else Typeface.DEFAULT; if (right) textAlign = Paint.Align.RIGHT }
@@ -95,7 +100,7 @@ class ProgressScreen(val coops: List<HomeCoop>) : Screen("Share our progress") {
             if (screen.coops.size > 1) FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) { screen.coops.forEach { coop -> FilterChip(screen.coop.id == coop.id, { screen.coop = coop }, { Text(coop.name) }, Modifier.heightIn(min = 48.dp)) } }
             val words = screen.words
             if (words != null) {
-                val picture = remember(words) { progressPicture(words) }
+                val picture = remember(words) { progressPicture(words, stores.landscape) }
                 Image(picture.asImageBitmap(), "${words.headline}. ${words.facts.joinToString(", ")}.", Modifier.fillMaxWidth().aspectRatio(1200f / 630).clip(RoundedCornerShape(12.dp)))
                 Body(words.text)
                 Primary("Share this picture") { sharePicture(context, picture, words) }
