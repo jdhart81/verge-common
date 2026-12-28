@@ -101,4 +101,5 @@ New deployment receipts should be added here with a dated filename, and STATUS.m
 | 2026-12-27 | [Slope, contours and where water gathers](RELEASE_SLOPE_WATER_2026-12-27.md) | Release receipt: #348, commit `8775841`. |
 | 2026-12-27 | [A corridor map straight from the tool that made it](RELEASE_LAND_FILE_2026-12-27.md) | Release receipt: #347, commit `54052f0`. |
 | 2026-12-27 | [News, links and pictures that bring in the next neighbor](RELEASE_VIRAL_LOOP_2026-12-27.md) | Release receipt: #350, commit `6299cb9`. |
+| 2026-12-28 | [Pick your part of the valley](RELEASE_PICK_YOUR_PART_2026-12-28.md) | Release receipt: #357, commit `da2241f`. |
 | 2026-12-28 | [A warmer look](RELEASE_LOOK_2026-12-28.md) | Release receipt: #354, commit `7c975db`. |

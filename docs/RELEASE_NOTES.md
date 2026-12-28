@@ -1,3 +1,11 @@
+## Pick your part of the valley (deployed 28 December 2026, 22:45 UTC, commit `da2241f`)
+
+- **See the valley**: a co-op with a reviewed valley plan shows its whole valley in 3D, with the planned path of woods along the streams.
+- Tap your land, then the pieces you are open to adding. The page says whether the path joins up, and shows the trees 150 years on.
+- Say what matters to you: "keep it away from my house", "only the north side", "can I still cut firewood?".
+- Look and pick with no account. Adding a part binds you to nothing, and you can take it back at any time.
+- The phone apps have the same page. They are not in a store.
+
 ## A warmer look (deployed 28 December 2026, 12:23 UTC, commit `7c975db`)
 
 - **Home** opens with a valley where two woods grow together. It follows the season.
