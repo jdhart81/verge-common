@@ -455,7 +455,7 @@ class JourneyTest {
         }
         fun tap(words: String) {
             // the page's own button can lie over the end of the panel, so bring the words up first
-            for (i in 0..5) { if (find(words).visibleCenter.y < device.displayHeight * 78 / 100) break; device.swipe(device.displayWidth / 2, device.displayHeight * 74 / 100, device.displayWidth / 2, device.displayHeight * 62 / 100, 20); Thread.sleep(500) }
+            if (words != "Add my part") for (i in 0..5) { if (find(words).visibleCenter.y < device.displayHeight * 78 / 100) break; device.swipe(device.displayWidth / 2, device.displayHeight * 74 / 100, device.displayWidth / 2, device.displayHeight * 62 / 100, 20); Thread.sleep(500) }
             find(words).click(); Thread.sleep(600)
         }
         val member = http("${BuildConfig.ORIGIN}/auth/native/login", body = JSONObject().put("username", argument("username")).put("password", argument("password")).toString()).getString("token")
