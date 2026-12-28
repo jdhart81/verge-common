@@ -469,7 +469,7 @@ class JourneyTest {
         tap("Ask that neighbor"); see("What you send", 20_000); picture("196-ask"); app.onNodeWithContentDescription("Back").performClick(); app.waitForIdle()
         find("See my part of Lower woodlot", 60_000).click(); tap("Take it back"); find("Your part is taken back"); check(part() == null) { "taken back" }
         app.onNodeWithContentDescription("Back").performClick(); app.waitForIdle(); signOut()
-        tab("Discover"); reveal("Open Cedar Brook valley (sample)"); press("Open Cedar Brook valley (sample)"); press("See the valley"); find("Tap the valley where your woods are", 60_000)
+        tab("Discover"); app.waitUntil(20_000) { runCatching { reveal("Open Cedar Brook Woods") }.isSuccess }; press("Open Cedar Brook Woods"); press("See the valley"); find("Tap the valley where your woods are", 60_000)
         check(device.findObject(androidx.test.uiautomator.By.textContains("Lower woodlot")) == null) { "nobody's land shows signed out" }; picture("198-signed-out")
         app.onNodeWithContentDescription("Back").performClick(); app.waitForIdle()
     }
