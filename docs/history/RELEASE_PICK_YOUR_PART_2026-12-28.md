@@ -23,4 +23,4 @@
 
 ## Undo
 
-`bash /root/v0205-valley.sh rollback 20261228T224155Z`. Parts people added stay in their co-op's record, and the older release ignores them.
+`bash /root/v0205-valley.sh rollback 20261228T224155Z`. If anyone has added a part by then, take `openParts` out of the co-op records first: the older release does not know to keep them from other members.
