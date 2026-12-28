@@ -47,7 +47,7 @@ export function ValleyPage({ valley: first, signedIn, name, contact }: { valley:
   const [said, setSaid] = useState(''), [years, setYears] = useState(0), [pointing, setPointing] = useState(false);
   const [busy, setBusy] = useState(false), [error, setError] = useState('');
   const [waiting, setWaiting] = useState<Draft | null>(null);
-  const host = useRef<HTMLDivElement>(null), card = useRef<HTMLElement>(null);
+  const host = useRef<HTMLDivElement>(null), card = useRef<HTMLElement>(null), north = useRef<HTMLDivElement>(null);
   const scene = useRef<Awaited<ReturnType<typeof createValleyScene>> | null>(null);
   const tap = useRef<(t: SceneTap) => void>(() => {});
   const coopId = first.coop.id, app = useSyncExternalStore(never, insideApp, () => false);
@@ -71,7 +71,7 @@ export function ValleyPage({ valley: first, signedIn, name, contact }: { valley:
         if (!answer.ok) throw new Error('plan');
         const value = (await answer.json()) as ValleyPlan;
         if (gone || !host.current) return;
-        made = await createValleyScene(host.current, value, { calm: matchMedia('(prefers-reduced-motion: reduce)').matches, label: `A 3D model of ${value.place} with the planned path of woods in green. Every step is also in the panel beside it.`, onTap: (t: SceneTap) => tap.current(t) });
+        made = await createValleyScene(host.current, value, { calm: matchMedia('(prefers-reduced-motion: reduce)').matches, label: `A 3D model of ${value.place} with the planned path of woods in green. Every step is also in the panel beside it.`, onTap: (t: SceneTap) => tap.current(t), onTurn: (a: number) => { if (north.current) north.current.style.transform = `rotate(${a}rad)`; } });
         if (gone) { made.destroy(); return; }
         scene.current = made;
         (window as unknown as { vergeValley?: unknown }).vergeValley = made;
@@ -237,6 +237,7 @@ export function ValleyPage({ valley: first, signedIn, name, contact }: { valley:
         <div className="valley-tools">
           <button type="button" aria-label="Closer" onClick={() => scene.current?.zoom(0.75)}>+</button>
           <button type="button" aria-label="Farther" onClick={() => scene.current?.zoom(1.33)}>−</button>
+          <div className="valley-north" ref={north} aria-hidden="true"><i />N</div>
           {step !== 'valley' && <button type="button" className="wide" onClick={home}>Whole valley</button>}
         </div>
       )}
@@ -306,7 +307,7 @@ export function ValleyPage({ valley: first, signedIn, name, contact }: { valley:
                 <Words act={act} signedIn={known} say={setSaid} />
               </div>
               {slider}
-              <button type="button" className="valley-go" disabled={!picks.length || busy} onClick={next}>{busy ? 'Saving…' : 'Add my part'}</button>
+              <div className="valley-add"><button type="button" className="valley-go" disabled={!picks.length || busy} onClick={next}>{busy ? 'Saving…' : 'Add my part'}</button></div>
               <details className="valley-more"><summary>Pick from a list</summary>
                 {land.pieces.pieces.map((p) => (
                   <label key={p.id}><input type="checkbox" checked={picks.includes(p.id)} onChange={() => choose(picks.includes(p.id) ? picks.filter((x) => x !== p.id) : [...picks, p.id].sort((a, b) => a - b))} /><span>Piece {p.id + 1}, {p.side} side, about {acresWords(partM2(land.pieces, [p.id]))} acres</span></label>

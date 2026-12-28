@@ -71,6 +71,8 @@ fun clearValleyMemory() = WebStorage.getInstance().deleteAllData()
         key(tries) {
             AndroidView({ here ->
                 WebView(here).apply {
+                    // Without a full size of its own the page is told its height is nothing
+                    layoutParams = android.view.ViewGroup.LayoutParams(android.view.ViewGroup.LayoutParams.MATCH_PARENT, android.view.ViewGroup.LayoutParams.MATCH_PARENT)
                     setBackgroundColor(Paint.TRANSPARENT)
                     settings.javaScriptEnabled = true
                     settings.domStorageEnabled = true
