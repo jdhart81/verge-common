@@ -118,7 +118,7 @@ private var hasGrown = false
     fun part(format: String) = SimpleDateFormat(format, Locale.getDefault()).apply { timeZone = zone }.format(Date(milliseconds.toLong()))
     val density = LocalDensity.current
     Column(Modifier.size(48.dp, 52.dp).clip(RoundedCornerShape(10.dp)).background(colors.primaryContainer).clearAndSetSemantics { }, horizontalAlignment = Alignment.CenterHorizontally) {
-        Text(part("MMM").uppercase(), Modifier.fillMaxWidth().background(colors.primary).padding(vertical = 1.dp), colors.onPrimary, with(density) { 11.dp.toSp() }, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center, maxLines = 1, lineHeight = with(density) { 15.dp.toSp() })
+        Text(part("MMM").uppercase(), Modifier.fillMaxWidth().background(colors.primary).padding(vertical = 1.dp), colors.onPrimary, fontSize = with(density) { 11.dp.toSp() }, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center, maxLines = 1, lineHeight = with(density) { 15.dp.toSp() })
         Box(Modifier.weight(1f), Alignment.Center) { Text(part("d"), color = colors.onPrimaryContainer, fontSize = with(density) { 21.dp.toSp() }, fontWeight = FontWeight.Bold) }
     }
 }
