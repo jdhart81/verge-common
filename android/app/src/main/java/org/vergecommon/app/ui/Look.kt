@@ -75,7 +75,7 @@ private var hasGrown = false
         fun shape(points: List<Offset>, color: String) = drawPath(Path().apply { points.forEachIndexed { i, p -> if (i == 0) moveTo(p.x, p.y) else lineTo(p.x, p.y) }; close() }, ink(color))
         for (side in -sides..sides) { tile = side
         listOf(art.far to colors.far, art.mid to colors.mid, art.near to colors.near, art.front to colors.front).forEach { (heights, color) ->
-            shape(heights.mapIndexed { i, y -> at(i * art.step, y) } + at(art.size[0], art.size[1] + 2) + at(0f, art.size[1] + 2), color)
+            shape(heights.mapIndexed { i, y -> at(i * art.step, y) } + at(art.size[0] + 2, heights.last()) + at(art.size[0] + 2, art.size[1] + 2) + at(-2f, art.size[1] + 2) + at(-2f, heights.first()), color)
         }
         shape(art.stream.map { at(it[0], it[1]) }, colors.stream)
         art.trees.forEach { (x, foot, height, kind, order) ->

@@ -76,9 +76,9 @@ private struct ValleyDrawing: View, Animatable {
             context.fill(disc(r * 1.7), with: .color(Color(hex: colors.sun).opacity(0.35))); context.fill(disc(r), with: color(colors.sun))
             for side in -sides...sides { tile = side
             for (heights, hex) in [(art.far, colors.far), (art.mid, colors.mid), (art.near, colors.near), (art.front, colors.front)] {
-                var hill = Path(); hill.move(to: at(0, art.size[1] + 2))
+                var hill = Path(); hill.move(to: at(-2, art.size[1] + 2)); hill.addLine(to: at(-2, heights[0]))
                 for (i, y) in heights.enumerated() { hill.addLine(to: at(Double(i) * art.step, y)) }
-                hill.addLine(to: at(art.size[0], art.size[1] + 2)); hill.closeSubpath(); context.fill(hill, with: color(hex))
+                hill.addLine(to: at(art.size[0] + 2, heights[heights.count - 1])); hill.addLine(to: at(art.size[0] + 2, art.size[1] + 2)); hill.closeSubpath(); context.fill(hill, with: color(hex))
             }
             var stream = Path(); stream.addLines(art.stream.map { at($0[0], $0[1]) }); stream.closeSubpath(); context.fill(stream, with: color(colors.stream))
             for tree in art.trees {
