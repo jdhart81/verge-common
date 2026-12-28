@@ -487,7 +487,7 @@ final class JourneyTests: XCTestCase {
         tap("All of it"); see("every piece of the path"); Thread.sleep(forTimeInterval: 1); picture("194-all")
         let years = app.webViews.sliders.firstMatch; XCTAssertTrue(years.waitForExistence(timeout: 10))
         for _ in 0..<6 where years.frame.midY > app.frame.height * 0.8 { app.webViews.firstMatch.coordinate(withNormalizedOffset: CGVector(dx: 0.03, dy: 0.86)).press(forDuration: 0.05, thenDragTo: app.webViews.firstMatch.coordinate(withNormalizedOffset: CGVector(dx: 0.03, dy: 0.66))) }
-        years.adjust(toNormalizedSliderPosition: 0.6); Thread.sleep(forTimeInterval: 2); picture("189-years-on")
+        years.coordinate(withNormalizedOffset: CGVector(dx: 0.02, dy: 0.5)).press(forDuration: 0.2, thenDragTo: years.coordinate(withNormalizedOffset: CGVector(dx: 0.6, dy: 0.5))); Thread.sleep(forTimeInterval: 2); picture("189-years-on")
         tap("Add my part"); see("You joined the path", timeout: 30); Thread.sleep(forTimeInterval: 5); picture("195-added")
         XCTAssertNotNil(try part()); tap("Ask that neighbor"); see("Bring in a neighbor"); picture("196-ask"); press("Done")
         press("Close"); reveal(text("Your part is on the map")); picture("197-home"); press("See my part")
