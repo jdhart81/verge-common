@@ -262,7 +262,10 @@ struct LandMapTab: View {
                     Button { model.photo.toggle() } label: { Text(model.photo ? "Street map" : "Aerial photo").font(.subheadline.weight(.semibold)).padding(.horizontal, 14).frame(minHeight: 48).background(.regularMaterial, in: RoundedRectangle(cornerRadius: 12)) }
                 }.padding(12)
             }
-            .safeAreaInset(edge: .bottom, spacing: 0) { panel(content) }
+            .safeAreaInset(edge: .bottom, spacing: 0) {
+                // With very large text the panel scrolls, so the map keeps its half of the screen.
+                if letters.isAccessibilitySize { ScrollView { panel(content) }.frame(maxHeight: 380).background(.regularMaterial) } else { panel(content) }
+            }
     }
     private func follow() { position.received = { [weak model, weak position] place in
         model?.show([LandPoint(lon: place.coordinate.longitude, lat: place.coordinate.latitude)])
@@ -356,12 +359,12 @@ struct LandMapTab: View {
         waiting(content)
         // While a mark is open its own buttons are enough, and the map keeps its room.
         if model.answer != nil, open == nil {
-            HStack {
+            // Side by side while the letters fit, one above the other with large text.
+            let layout = letters.isAccessibilitySize ? AnyLayout(VStackLayout(spacing: 8)) : AnyLayout(HStackLayout(spacing: 8))
+            layout {
                 Button { model.message = nil; model.notice = nil; model.picked = nil; model.mode = .tap } label: { Label("Draw my land", systemImage: "hand.draw.fill").frame(maxWidth: .infinity) }.buttonStyle(.borderedProminent).foregroundStyle(Color.onVerge)
                 Button { startWalk(content) } label: { Label("Walk the edge", systemImage: "figure.walk").frame(maxWidth: .infinity) }.buttonStyle(.bordered)
             }.lineLimit(1).minimumScaleFactor(0.8)
-            // Side by side while the letters fit, one above the other with large text.
-            let layout = letters.isAccessibilitySize ? AnyLayout(VStackLayout(spacing: 8)) : AnyLayout(HStackLayout(spacing: 8))
             layout {
                 Menu { ForEach(FieldMark.Kind.allCases) { kind in Button(kind.label) { model.start(kind) } } } label: { ToolTile(name: "Mark…", symbol: "mappin.and.ellipse") }.accessibilityLabel("Mark…")
                 Button { saveArea(content) } label: { ToolTile(name: "Save this area", symbol: "arrow.down.circle") }.accessibilityLabel("Save this area")

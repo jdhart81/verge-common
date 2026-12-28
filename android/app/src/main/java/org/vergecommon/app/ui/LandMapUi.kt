@@ -9,7 +9,9 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.List
 import androidx.compose.material.icons.filled.Edit
@@ -145,7 +147,10 @@ import org.vergecommon.app.core.*
                 FilledTonalButton({ store.photo = !store.photo }, Modifier.heightIn(min = 48.dp)) { Text(if (store.photo) "Street map" else "Aerial photo") }
             }
         }
-        Surface(Modifier.fillMaxWidth(), color = MaterialTheme.colorScheme.surfaceContainerLow) { Column(Modifier.padding(16.dp), Arrangement.spacedBy(8.dp)) { Panel(stores.landContent, ::walk, ::allowed, ::here) } }
+        Surface(Modifier.fillMaxWidth(), color = MaterialTheme.colorScheme.surfaceContainerLow) {
+            // With large text the panel scrolls, so the map keeps its half of the screen.
+            val scrolls = if (LocalDensity.current.fontScale > 1.3f) Modifier.heightIn(max = 380.dp).verticalScroll(rememberScrollState()) else Modifier
+            Column(scrolls.padding(16.dp), Arrangement.spacedBy(8.dp)) { Panel(stores.landContent, ::walk, ::allowed, ::here) } }
     }
 }
 

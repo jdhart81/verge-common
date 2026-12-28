@@ -213,6 +213,7 @@ struct HomePost: View {
     @State private var thanks: ThanksCount?
     @State private var busy = false
     @State private var message: String?
+    @Environment(\.dynamicTypeSize) private var letters
     @State private var removing = false
     private var mine: Bool { item.isYou == true }
     private var now: ThanksCount { thanks ?? ThanksCount(count: item.thanks ?? 0, you: item.thanked ?? false) }
@@ -241,7 +242,8 @@ struct HomePost: View {
                     (Text(reply.isYou ? "You  " : "\(reply.author)  ").bold() + Text(reply.text)).font(.subheadline).lineLimit(3).frame(maxWidth: .infinity, alignment: .leading)
                 }.padding(8).background(Color.paper, in: RoundedRectangle(cornerRadius: 12))
             }
-            HStack(spacing: 18) {
+            let row = letters.isAccessibilitySize ? AnyLayout(VStackLayout(alignment: .leading, spacing: 4)) : AnyLayout(HStackLayout(spacing: 18))
+            row {
                 if mine { if now.count > 0 { Label("\(now.count)", systemImage: "heart").accessibilityLabel(now.words) } }
                 else {
                     Button { Task { await thank() } } label: {
