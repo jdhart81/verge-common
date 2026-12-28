@@ -100,7 +100,7 @@ struct HomeView: View {
                 else if let feed = model.feed { content(feed) }
                 else if model.loading { ProgressView("Loading what’s new…") }
             }
-            .navigationTitle("Home")
+            .navigationTitle("Home").navigationBarTitleDisplayMode(.inline).onPaper()
             .toolbar {
                 SupportButton()
                 if let feed = model.feed, !feed.open.isEmpty { ToolbarItem(placement: .primaryAction) { Button { composing = true } label: { Label("New post", systemImage: "square.and.pencil") } } }
@@ -119,34 +119,47 @@ struct HomeView: View {
     }
     private func reload() { Task { await model.refresh(account) } }
     @ViewBuilder private var signedOut: some View {
+        Section { ValleyHeader(title: "See what your neighbors are doing", line: "Two woods can grow into one.", grows: true) }
         Section {
-            Text("See what your neighbors are doing").font(.headline)
-            Text("When you are in a co-op, its posts, walks and new neighbors show here.").foregroundStyle(.secondary)
-            Button("Sign in or create an account") { place.tab = .coops }
-            Button("Find a co-op near you") { place.tab = .discover }
+            Text("When you are in a co-op, its posts, walks and new neighbors show here.")
+            Button { place.tab = .coops } label: { Text("Sign in or create an account").frame(maxWidth: .infinity, minHeight: 32) }.buttonStyle(.borderedProminent).foregroundStyle(Color.onVerge).listRowSeparator(.hidden)
+            Button { place.tab = .discover } label: { Text("Find a co-op near you").frame(maxWidth: .infinity, minHeight: 32) }.buttonStyle(.bordered)
         }
         SeasonSection()
     }
     @ViewBuilder private func content(_ feed: HomeFeed) -> some View {
         ForEach(feed.waiting) { coop in Section { Label("You asked to join \(coop.name). A steward will answer.", systemImage: "clock") } }
         if feed.active.isEmpty {
+            Section { ValleyHeader(title: "Start with your own land, or with your neighbors", grows: true) }
             Section {
-                Text("Start with your own land, or with your neighbors").font(.headline)
                 Button("Find a co-op near you") { place.tab = .discover }
                 Link("Start a co-op", destination: CommunityService.page("workspace/"))
             }
             SeasonSection()
         } else {
-            if let step = feed.step {
-                Section("Your next step · \(step.coopName)") {
-                    Text(step.title).font(.headline)
-                    Text(step.detail).foregroundStyle(.secondary)
-                    if step.isInvite && canInvite(feed) { Button(step.button) { inviting = true } }
-                    else { Link(step.button, destination: step.page) }
+            Section { ValleyHeader(title: greeting, line: feed.active.count == 1 ? feed.active[0].name : "\(feed.active.count) co-ops", grows: true) }
+            if !feed.open.isEmpty {
+                Section {
+                    Button { composing = true } label: {
+                        HStack(spacing: 12) {
+                            Face(name: account.displayName ?? ""); Text("Share something you saw").foregroundStyle(.primary); Spacer()
+                            Image(systemName: "camera.fill").font(.title3).foregroundStyle(Color.verge)
+                        }.contentShape(Rectangle())
+                    }.accessibilityLabel("Share something you saw")
                 }
             }
-            if !feed.open.isEmpty {
-                Section { Button { composing = true } label: { Label("Share something you saw", systemImage: "camera") } }
+            if let step = feed.step {
+                Section {
+                    VStack(alignment: .leading, spacing: 8) {
+                        Label("Your next step · \(step.coopName)", systemImage: "signpost.right.fill").font(.caption.weight(.semibold)).foregroundStyle(Color.verge)
+                        Text(step.title).font(.headline)
+                        Text(step.detail).font(.subheadline)
+                        Group {
+                            if step.isInvite && canInvite(feed) { Button { inviting = true } label: { Text(step.button).frame(minHeight: 28) } }
+                            else { Link(destination: step.page) { Text(step.button).frame(minHeight: 28) } }
+                        }.buttonStyle(.borderedProminent).foregroundStyle(Color.onVerge).padding(.top, 2)
+                    }.padding(.vertical, 6)
+                }.listRowBackground(Color.moss)
             }
             if !feed.coming.isEmpty {
                 Section("Coming up") { ForEach(feed.coming) { HomeEventRow(event: $0, version: version(feed, $0.coopId), saved: reload) } }
@@ -156,10 +169,13 @@ struct HomeView: View {
                 ForEach(feed.items) { item in
                     if item.kind == "post" { HomePost(item: item, coop: feed.coops.first { $0.id == item.coopId }, safety: $safety, opened: $opened, saved: reload) }
                     else if item.kind == "joined" {
-                        VStack(alignment: .leading, spacing: 4) {
-                            Label("\(item.author) joined \(item.coopName)", systemImage: "person.badge.plus").font(.headline)
-                            Text(item.date, format: .dateTime.month().day()).font(.caption).foregroundStyle(.secondary)
-                        }.padding(.vertical, 4)
+                        HStack(spacing: 12) {
+                            Face(name: item.author).overlay(alignment: .bottomTrailing) { Image(systemName: "leaf.circle.fill").font(.footnote).symbolRenderingMode(.palette).foregroundStyle(.white, Color(hex: "#2F7D55")).offset(x: 4, y: 3).accessibilityHidden(true) }
+                            VStack(alignment: .leading, spacing: 3) {
+                                Text("\(item.author) joined \(item.coopName)").font(.headline)
+                                Text(item.date, format: .dateTime.month().day()).font(.caption)
+                            }
+                        }.padding(.vertical, 6).listRowBackground(Color.moss)
                     }
                 }
                 if feed.next != nil { Button(model.loading ? "Loading…" : "Show older") { Task { await model.older(account) } }.disabled(model.loading) }
@@ -176,6 +192,12 @@ struct HomeView: View {
             NewsSwitch()
             if feed.items.count < 3 { SeasonSection() }
         }
+    }
+    private var greeting: String {
+        let hour = Calendar.current.component(.hour, from: Date())
+        let words = hour < 5 || hour >= 18 ? "Good evening" : hour < 12 ? "Good morning" : "Good afternoon"
+        let first = account.displayName?.split(whereSeparator: \.isWhitespace).first.map(String.init) ?? ""
+        return first.isEmpty ? words : "\(words), \(first)"
     }
     private func canInvite(_ feed: HomeFeed) -> Bool { feed.open.contains { $0.invite.message != nil || $0.invite.invitation } }
     private func version(_ feed: HomeFeed, _ id: String) -> Int { feed.coops.first { $0.id == id }?.version ?? 0 }
@@ -196,7 +218,8 @@ struct HomePost: View {
     private var now: ThanksCount { thanks ?? ThanksCount(count: item.thanks ?? 0, you: item.thanked ?? false) }
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
-            HStack(alignment: .firstTextBaseline) {
+            HStack(alignment: .center, spacing: 10) {
+                Face(name: item.author)
                 VStack(alignment: .leading, spacing: 2) {
                     Text(mine ? "You" : item.author).font(.headline)
                     Text("\(item.coopName) · \(item.date.formatted(.dateTime.month().day().hour().minute()))\(item.visibility == "public" ? " · Everyone can see this" : "")").font(.caption).foregroundStyle(.secondary)
@@ -213,14 +236,17 @@ struct HomePost: View {
             Text(item.text ?? "")
             if let photo = item.photo { PostPhotoView(coopID: item.coopId, postID: item.id, alt: photo.alt) }
             ForEach(item.latest ?? []) { reply in
-                (Text(reply.isYou ? "You  " : "\(reply.author)  ").bold() + Text(reply.text)).font(.subheadline).lineLimit(3).padding(.leading, 10)
+                HStack(alignment: .top, spacing: 8) {
+                    Face(name: reply.author, size: 24)
+                    (Text(reply.isYou ? "You  " : "\(reply.author)  ").bold() + Text(reply.text)).font(.subheadline).lineLimit(3).frame(maxWidth: .infinity, alignment: .leading)
+                }.padding(8).background(Color.paper, in: RoundedRectangle(cornerRadius: 12))
             }
             HStack(spacing: 18) {
                 if mine { if now.count > 0 { Label("\(now.count)", systemImage: "heart").accessibilityLabel(now.words) } }
                 else {
                     Button { Task { await thank() } } label: {
-                        Label(now.count > 0 ? "\(now.you ? "Thanked" : "Thank") · \(now.count)" : now.you ? "Thanked" : "Thank", systemImage: now.you ? "heart.fill" : "heart").frame(minHeight: 44)
-                    }.disabled(busy).accessibilityLabel(now.you ? "Take back thanks" : "Say thanks").accessibilityValue(now.count > 0 ? now.words : "")
+                        Label(now.count > 0 ? "\(now.you ? "Thanked" : "Thank") · \(now.count)" : now.you ? "Thanked" : "Thank", systemImage: now.you ? "heart.fill" : "heart").symbolEffect(.bounce, value: now.you).frame(minHeight: 44)
+                    }.tint(now.you ? .berry : .verge).disabled(busy).accessibilityLabel(now.you ? "Take back thanks" : "Say thanks").accessibilityValue(now.count > 0 ? now.words : "")
                 }
                 // A link inside a list row would claim the whole row and drop its words, so this is a button.
                 Button { opened = HomeOpening(coopID: item.coopId, postID: item.id) } label: {
@@ -233,6 +259,7 @@ struct HomePost: View {
             if let message { Text(message).font(.caption).foregroundStyle(.red) }
         }
         .padding(.vertical, 4)
+        .sensoryFeedback(trigger: thanks?.you) { _, you in you == true ? .success : nil }
         .onChange(of: item.thanks) { _, _ in thanks = nil }
         .onChange(of: item.thanked) { _, _ in thanks = nil }
         .confirmationDialog("Remove this post? Its words and photo are deleted, and its replies go out of view.", isPresented: $removing, titleVisibility: .visible) {
@@ -271,14 +298,20 @@ struct HomeEventRow: View {
     private let answers = [("going", "I’m going"), ("interested", "Maybe"), ("not_going", "Can’t")]
     var body: some View {
         VStack(alignment: .leading, spacing: 6) {
-            Text(event.title).font(.headline)
-            Text("\(event.when) · \(event.coopName) · \(event.goingCount) going").font(.caption).foregroundStyle(.secondary)
+            HStack(spacing: 12) {
+                DateTile(date: Date(timeIntervalSince1970: event.startsAt / 1000), zone: TimeZone(identifier: event.timeZone) ?? .current)
+                VStack(alignment: .leading, spacing: 3) {
+                    Text(event.title).font(.headline)
+                    Text("\(event.when) · \(event.coopName) · \(event.goingCount) going").font(.caption).foregroundStyle(.secondary)
+                }
+            }
             Text(event.summary)
             if !event.meetingDetails.isEmpty { Text("Where to meet: \(event.meetingDetails)").font(.subheadline).foregroundStyle(.secondary) }
             HStack {
                 ForEach(answers, id: \.0) { response, label in
-                    Button { Task { await answer(response) } } label: { Text(label).frame(minHeight: 30) }
-                        .buttonStyle(.bordered).tint(event.yourResponse == response ? .verge : .secondary).disabled(busy)
+                    let chosen = event.yourResponse == response
+                    Button { Task { await answer(response) } } label: { Text(label).fontWeight(chosen ? .semibold : .regular).foregroundStyle(chosen ? Color.onVerge : .verge).padding(.horizontal, 14).frame(minHeight: 44).background(chosen ? Color.verge : .moss, in: Capsule()) }
+                        .buttonStyle(.plain).opacity(busy ? 0.5 : 1).disabled(busy)
                         .accessibilityAddTraits(event.yourResponse == response ? .isSelected : [])
                 }
             }
@@ -356,7 +389,7 @@ struct HomeComposer: View {
                 if sending { ProgressView("Posting…") }
             }
             .disabled(sending || attempt != nil)
-            .navigationTitle("New post").navigationBarTitleDisplayMode(.inline)
+            .onPaper().navigationTitle("New post").navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) { Button("Close") { dismiss() }.disabled(sending) }
                 ToolbarItem(placement: .confirmationAction) {
@@ -414,7 +447,7 @@ struct InviteNeighbor: View {
                 }
                 if let problem { Text(problem).foregroundStyle(.red) }
             }
-            .navigationTitle("Bring in a neighbor").navigationBarTitleDisplayMode(.inline)
+            .onPaper().navigationTitle("Bring in a neighbor").navigationBarTitleDisplayMode(.inline)
             .toolbar { ToolbarItem(placement: .confirmationAction) { Button("Done") { dismiss() } } }
             .onAppear { if coopID.isEmpty { coopID = coops.first?.id ?? "" } }
         }
@@ -456,7 +489,7 @@ struct HomeSafetyForm: View {
                 }
                 if let problem { Text(problem).foregroundStyle(.red) }
             }
-            .navigationTitle(action.block ? "Block member" : "Report post").navigationBarTitleDisplayMode(.inline)
+            .onPaper().navigationTitle(action.block ? "Block member" : "Report post").navigationBarTitleDisplayMode(.inline)
             .toolbar { ToolbarItem(placement: .cancellationAction) { Button(done ? "Done" : "Close") { dismiss() }.disabled(busy) } }
         }
     }

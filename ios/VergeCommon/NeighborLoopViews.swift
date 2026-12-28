@@ -106,6 +106,15 @@ func progressPicture(_ words: ProgressWords) -> Data {
     let pale = UIColor(red: 0.86, green: 0.92, blue: 0.82, alpha: 1)
     return UIGraphicsImageRenderer(size: size, format: format).pngData { context in
         UIColor(red: 0.09, green: 0.32, blue: 0.23, alpha: 1).setFill(); context.fill(CGRect(origin: .zero, size: size))
+        // LK5: the same quiet hills as the website's picture. They say nothing about this co-op.
+        if let art = Landscape.bundled {
+            func y(_ v: Double) -> CGFloat { 630 - (520 - v) * 0.9 }
+            for (heights, green) in [(art.near, UIColor(red: 0.11, green: 0.36, blue: 0.26, alpha: 1)), (art.front, UIColor(red: 0.13, green: 0.4, blue: 0.29, alpha: 1))] {
+                let hill = UIBezierPath(); hill.move(to: CGPoint(x: 0, y: 630))
+                for (i, v) in heights.enumerated() { hill.addLine(to: CGPoint(x: Double(i) * art.step * 1.2, y: y(v))) }
+                hill.addLine(to: CGPoint(x: 1200, y: 630)); hill.close(); green.setFill(); hill.fill()
+            }
+        }
         func text(_ value: String, _ y: CGFloat, _ points: CGFloat, _ color: UIColor, bold: Bool = false, right: Bool = false) {
             var points = points, line = NSAttributedString()
             repeat { line = NSAttributedString(string: value, attributes: [.font: UIFont.systemFont(ofSize: points, weight: bold ? .bold : .regular), .foregroundColor: color]); points -= 1 } while line.size().width > 1080 && points > 16
@@ -142,7 +151,7 @@ struct ShareProgress: View {
                 } else if let problem { Text(problem).foregroundStyle(.red); Button("Try again") { Task { await make() } } }
                 else { ProgressView("Making the picture…") }
             }
-            .navigationTitle("Share our progress").navigationBarTitleDisplayMode(.inline)
+            .onPaper().navigationTitle("Share our progress").navigationBarTitleDisplayMode(.inline)
             .toolbar { ToolbarItem(placement: .confirmationAction) { Button("Done") { dismiss() } } }
             .onAppear { if coopID.isEmpty { coopID = coops.first?.id ?? "" } }
             .task(id: coopID) { if !coopID.isEmpty { await make() } }

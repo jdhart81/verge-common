@@ -12,12 +12,16 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.List
+import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.LocationOn
+import androidx.compose.material.icons.filled.Person
+import androidx.compose.material.icons.filled.Place
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.input.KeyboardType
@@ -145,6 +149,10 @@ import org.vergecommon.app.core.*
     }
 }
 
+/** Equal parts of one row, or one above the other. */
+@Composable private fun Sides(stacked: Boolean, content: @Composable (Modifier) -> Unit) =
+    if (stacked) Column(Modifier.fillMaxWidth(), Arrangement.spacedBy(8.dp)) { content(Modifier.fillMaxWidth()) }
+    else Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(8.dp), Alignment.CenterVertically) { content(Modifier.weight(1f)) }
 @OptIn(ExperimentalLayoutApi::class)
 @Composable private fun Panel(content: LandMapContent, walk: () -> Unit, allowed: (() -> Unit) -> Unit, here: () -> Unit) {
     val stores = LocalStores.current
@@ -171,25 +179,31 @@ import org.vergecommon.app.core.*
             }
             Unsent(content)
             // While a mark is open its own buttons are enough, and the map keeps its room.
-            if (store.answer != null && store.book?.shown?.any { it.mark.id == store.picked } != true) row {
-                main("Draw my land") { store.message = null; store.notice = null; store.picked = null; store.mode = Mode.Tap }
-                if (sides != null) other("Invite that neighbor") { stores.launch { stores.inviteFrom(picked) } }
-                other("Walk the edge") { allowed(walk) }
-                Box {
+            val choices = store.answer != null && store.book?.shown?.any { it.mark.id == store.picked } != true
+            // Side by side while the letters fit, one above the other with large text.
+            val large = LocalDensity.current.fontScale > 1.3f
+            if (choices) Sides(large) { wide ->
+                Button({ store.message = null; store.notice = null; store.picked = null; store.mode = Mode.Tap }, wide.heightIn(min = 48.dp)) { Icon(Icons.Default.Edit, null, Modifier.size(18.dp)); Spacer(Modifier.width(8.dp)); Text("Draw my land") }
+                OutlinedButton({ allowed(walk) }, wide.heightIn(min = 48.dp)) { Icon(Glyph.Walk, null, Modifier.size(20.dp)); Spacer(Modifier.width(8.dp)); Text("Walk the edge") }
+            }
+            if (choices) Sides(large) { tile ->
+                Box(tile) {
                     var open by remember { mutableStateOf(false) }
-                    other("Mark…") { open = true }
+                    ToolTile("Mark…", Icons.Default.Place, Modifier.fillMaxWidth()) { open = true }
                     DropdownMenu(open, { open = false }) { FieldMark.Kind.entries.forEach { kind -> DropdownMenuItem({ Text(kind.label) }, { open = false; store.start(kind) }) } }
                 }
-                other("Save this area") {
+                ToolTile("Save this area", Glyph.Keep, tile) {
                     stores.areas.save(store.view, store.subject?.let { "Around ${it.title}" } ?: "Map area", stores.service.page("land-map/photo.json"))
                 }
                 val land = store.subject
                 var asking by remember { mutableStateOf<LandMapAnswer.Land?>(null) }
                 if (store.reading) Working("Reading the ground…")
-                else if (store.terrain != null) other("Hide slope and water") { store.ground = null }
-                else if (land?.who == "mine") other("Slope and water") { if (store.book?.terrain(land) != null) store.showGround(land) else asking = land }
+                else if (store.terrain != null) ToolTile("Hide slope and water", Glyph.Hills, tile) { store.ground = null }
+                else if (land?.who == "mine") ToolTile("Slope and water", Glyph.Hills, tile) { if (store.book?.terrain(land) != null) store.showGround(land) else asking = land }
                 asking?.let { chosen -> Confirm("Slope and water", content.words.terrain, "Read the ground", { asking = null }) { stores.launch { store.readGround(chosen) } } }
-            } else if (store.answer == null && store.loading) Working("Loading your land…")
+                if (sides != null) ToolTile("Invite that neighbor", Icons.Default.Person, tile) { stores.launch { stores.inviteFrom(picked) } }
+            }
+            if (store.answer == null && store.loading) Working("Loading your land…")
             stores.areas.list.firstOrNull { !it.done }?.let { area -> Note("Saving the map for no signal, ${(area.share * 100).toInt()}%"); LinearProgressIndicator({ area.share }, Modifier.fillMaxWidth()) }
             stores.areas.message?.let { Note(it) }
         }

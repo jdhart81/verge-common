@@ -96,3 +96,12 @@ extension CommunityClient {
         return one.coop
     }
 }
+
+/// LK4 (docs/LOOK.md): which of the shared colors a name has. The website and the Android app do the same sum.
+enum Person {
+    static func color(_ name: String, of count: Int) -> Int { name.unicodeScalars.reduce(0) { ($0 * 31 + Int($1.value)) % 9973 } % count }
+    /// The first letters of at most two words.
+    static func letters(_ name: String) -> String {
+        name.split(whereSeparator: \.isWhitespace).prefix(2).compactMap { word in word.first { $0.isLetter || $0.isNumber } }.map(String.init).joined().uppercased()
+    }
+}

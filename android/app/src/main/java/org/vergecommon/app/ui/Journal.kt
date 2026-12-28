@@ -3,16 +3,22 @@ package org.vergecommon.app.ui
 import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.input.KeyboardType
 import java.io.IOException
 import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneOffset
+import java.util.TimeZone
 import org.vergecommon.app.Screen
 import org.vergecommon.app.core.*
 
@@ -49,8 +55,12 @@ class DraftScreen(draft: FieldDraft) : Screen("Field observation") {
         }
         if (store.drafts.isEmpty()) { section("Your first field visit") { Body("Add a place, describe how you checked it, and record what you found.") }; seasonSection(stores) }
         items(store.drafts, { it.id }) { draft ->
-            Block(draft.place) {
-                Note(draft.date); Text(draft.finding, maxLines = 3)
+            Block {
+                Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
+                    runCatching { LocalDate.parse(draft.date) }.getOrNull()?.let { DateTile(it.atStartOfDay(ZoneOffset.UTC).toInstant().toEpochMilli().toDouble(), TimeZone.getTimeZone("UTC")) }
+                    Column(Modifier.weight(1f)) { Text(draft.place, Modifier.semantics { heading() }, style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.primary); Note(draft.date) }
+                }
+                Text(draft.finding, maxLines = 3)
                 Note("Local draft · Check your co-op for submission status")
                 Action("Edit") { stores.navigator.open(DraftScreen(draft)) }
                 Quiet("Export") { export("verge-field-draft.json") { FieldExport.data(draft) } }

@@ -20,4 +20,10 @@ final class NeighborLoopTests: XCTestCase {
         XCTAssertEqual(answer.news[0].line, "Brook Woods"); XCTAssertTrue(answer.news[1].line.contains("Dec 27, 2026")); XCTAssertTrue(answer.news[1].line.hasSuffix("Brook Woods"))
         XCTAssertEqual(try SocialClient(token: String(repeating: "t", count: 40)).newsRequest(since: 1798383600000.7).url?.query, "after=1798383600000")
     }
+
+    /// LK4: the same three as in tests/look.test.mjs and the Android app.
+    func testANameHasTheSameColorEverywhere() {
+        XCTAssertEqual(["Nora Alder", "Ed", "Åsa Öberg"].map { Person.color($0, of: 8) }, [7, 7, 5])
+        XCTAssertEqual(["Nora Alder", " ed ", "Åsa van Öberg", "\"Sam\" (Mill)", "🌲"].map(Person.letters), ["NA", "E", "ÅV", "SM", ""])
+    }
 }

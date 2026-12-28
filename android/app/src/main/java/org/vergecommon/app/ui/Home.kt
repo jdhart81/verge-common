@@ -3,8 +3,13 @@ package org.vergecommon.app.ui
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
@@ -19,11 +24,16 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.scale
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
@@ -31,6 +41,8 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
+import java.util.Calendar
+import java.util.TimeZone
 import java.util.UUID
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -56,7 +68,8 @@ private fun refused(error: VergeException) = error !is WorkspaceException || err
             home.message?.let { message -> section { Problem(message); Action("Try again", !home.loading) { stores.launch { home.refresh() } } } }
             val feed = home.feed
             if (!account.connected) {
-                section("See what your neighbors are doing") {
+                item { ValleyHeader("See what your neighbors are doing", "Two woods can grow into one.", true) }
+                section {
                     Body("When you are in a co-op, its posts, walks and new neighbors show here.")
                     Primary("Sign in or create an account") { stores.navigator.go(Tab.Coops) }
                     Action("Find a co-op near you") { stores.navigator.go(Tab.Discover) }
@@ -66,20 +79,22 @@ private fun refused(error: VergeException) = error !is WorkspaceException || err
             else {
                 items(feed.waiting, { "waiting-${it.id}" }) { Block { Body("You asked to join ${it.name}. A steward will answer.") } }
                 if (feed.active.isEmpty()) {
-                    section("Start with your own land, or with your neighbors") {
+                    item { ValleyHeader("Start with your own land, or with your neighbors", grows = true) }
+                    section {
                         Primary("Find a co-op near you") { stores.navigator.go(Tab.Discover) }
                         WebLink("Start a co-op", stores.service.page("workspace/"))
                     }
                     seasonSection(stores)
                 } else {
+                    item { ValleyHeader(greeting(account.displayName), feed.active.singleOrNull()?.name ?: count(feed.active.size, "co-op"), true) }
+                    if (feed.open.isNotEmpty()) item { ShareRow(account.displayName.orEmpty()) { stores.navigator.open(ComposeScreen(feed.open)) } }
                     feed.step?.let { step -> item { NextStep(step, feed) } }
-                    if (feed.open.isNotEmpty()) section { Primary("Share something you saw") { stores.navigator.open(ComposeScreen(feed.open)) } }
                     items(feed.coming, { "event-${it.id}" }) { EventCard(it, feed) }
                     item { Text("What’s new", Modifier.padding(top = 8.dp), style = MaterialTheme.typography.titleLarge) }
                     if (feed.items.isEmpty()) section { Note("Nothing yet. Say hello, or share a photo of something you saw today.") }
                     items(feed.items.filter { it.kind == "post" || it.kind == "joined" }, { "${it.kind}-${it.id}" }) { item ->
                         if (item.kind == "post") PostCard(item, feed.coops.firstOrNull { it.id == item.coopId })
-                        else Block { Name("${item.author} joined ${item.coopName}"); Note(day(item.at)) }
+                        else Joined(item)
                     }
                     if (feed.next != null) item { Action(if (home.loading) "Loading…" else "Show older", !home.loading) { stores.launch { home.older() } } }
                     if (feed.inviting.isNotEmpty()) section("Bring in a neighbor") {
@@ -95,11 +110,29 @@ private fun refused(error: VergeException) = error !is WorkspaceException || err
     }
 }
 
+private fun greeting(name: String?): String {
+    val hour = Calendar.getInstance().get(Calendar.HOUR_OF_DAY)
+    val words = if (hour < 5 || hour >= 18) "Good evening" else if (hour < 12) "Good morning" else "Good afternoon"
+    val first = name?.trim()?.substringBefore(' ').orEmpty()
+    return if (first.isEmpty()) words else "$words, $first"
+}
+@Composable private fun ShareRow(name: String, onClick: () -> Unit) = Surface(onClick, Modifier.fillMaxWidth(), shape = RoundedCornerShape(16.dp), color = MaterialTheme.colorScheme.surfaceContainerLow) {
+    Row(Modifier.padding(14.dp), Arrangement.spacedBy(12.dp), Alignment.CenterVertically) {
+        Face(name); Text("Share something you saw", Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge); Icon(Glyph.Camera, null, tint = MaterialTheme.colorScheme.primary)
+    }
+}
+@Composable private fun Joined(item: HomeItem) = MossBlock {
+    Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
+        Face(item.author); Column(Modifier.weight(1f)) { Name("${item.author} joined ${item.coopName}"); Text(day(item.at), style = MaterialTheme.typography.bodyMedium) }
+        Icon(Glyph.Tree, null, Modifier.size(28.dp), MaterialTheme.colorScheme.secondary)
+    }
+}
 @Composable private fun NextStep(step: HomeStep, feed: HomeFeed) {
     val stores = LocalStores.current
     val context = LocalContext.current
-    Block("Your next step · ${step.coopName}") {
-        Name(step.title); Note(step.detail)
+    MossBlock {
+        Text("Your next step · ${step.coopName}", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary)
+        Name(step.title); Text(step.detail, style = MaterialTheme.typography.bodyMedium)
         Primary(step.button) {
             if (step.isInvite && feed.inviting.isNotEmpty()) stores.navigator.open(InviteScreen(feed.inviting))
             else openWeb(context, stores.service.page("workspace/", listOf("coop" to step.coopId, "tab" to step.tab)))
@@ -112,8 +145,15 @@ private fun refused(error: VergeException) = error !is WorkspaceException || err
     val stores = LocalStores.current
     var busy by remember { mutableStateOf(false) }
     var message by remember { mutableStateOf<String?>(null) }
-    Block("Coming up: ${event.title}") {
-        Note("${event.time} · ${event.coopName} · ${event.goingCount} going"); Body(event.summary)
+    Block {
+        Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
+            DateTile(event.startsAt, if (event.timeZone in TimeZone.getAvailableIDs()) TimeZone.getTimeZone(event.timeZone) else TimeZone.getDefault())
+            Column(Modifier.weight(1f)) {
+                Text("Coming up: ${event.title}", Modifier.semantics { heading() }, style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.primary)
+                Note("${event.time} · ${event.coopName} · ${event.goingCount} going")
+            }
+        }
+        Body(event.summary)
         if (event.meetingDetails.isNotEmpty()) Note("Where to meet: ${event.meetingDetails}")
         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             listOf("going" to "I’m going", "interested" to "Maybe", "not_going" to "Can’t").forEach { (response, label) ->
@@ -125,7 +165,7 @@ private fun refused(error: VergeException) = error !is WorkspaceException || err
                             stores.home.refresh()
                         } catch (error: VergeException) { message = error.message } finally { busy = false }
                     }
-                }, { Text(label) }, Modifier.heightIn(min = 48.dp), enabled = !busy)
+                }, { Text(label) }, Modifier.heightIn(min = 48.dp), enabled = !busy, colors = FilterChipDefaults.filterChipColors(labelColor = MaterialTheme.colorScheme.primary, selectedContainerColor = MaterialTheme.colorScheme.primary, selectedLabelColor = MaterialTheme.colorScheme.onPrimary))
             }
         }
         message?.let { Problem(it) }
@@ -146,6 +186,7 @@ private fun refused(error: VergeException) = error !is WorkspaceException || err
     }
 }
 
+@Composable private fun berry() = if (isSystemInDarkTheme()) Color(0xFFFF9DB0) else Color(0xFFB0334F)
 @OptIn(ExperimentalLayoutApi::class)
 @Composable private fun PostCard(item: HomeItem, coop: HomeCoop?) {
     val stores = LocalStores.current
@@ -155,9 +196,12 @@ private fun refused(error: VergeException) = error !is WorkspaceException || err
     var busy by remember { mutableStateOf(false) }
     var menu by remember { mutableStateOf(false) }
     var removing by remember { mutableStateOf(false) }
+    val touch = LocalHapticFeedback.current
+    val beat = remember { Animatable(1f) }
     var message by remember { mutableStateOf<String?>(null) }
     Block {
-        Row(verticalAlignment = Alignment.CenterVertically) {
+        Row(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
+            Face(item.author)
             Column(Modifier.weight(1f)) {
                 Name(if (item.isYou) "You" else item.author)
                 Note("${item.coopName} · ${moment(item.at)}${if (item.visibility == "public") " · Everyone can see this" else ""}")
@@ -176,8 +220,11 @@ private fun refused(error: VergeException) = error !is WorkspaceException || err
         Body(item.text)
         item.photo?.let { PostPhoto(item.coopId, item.id, it.alt) }
         item.latest.forEach { reply ->
-            Text(buildAnnotatedString { withStyle(SpanStyle(fontWeight = FontWeight.Bold)) { append(if (reply.isYou) "You  " else "${reply.author}  ") }; append(reply.text) },
-                Modifier.padding(start = 12.dp), maxLines = 3, overflow = TextOverflow.Ellipsis, style = MaterialTheme.typography.bodyMedium)
+            Row(Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.background, RoundedCornerShape(12.dp)).padding(8.dp), Arrangement.spacedBy(8.dp)) {
+                Face(reply.author, 24.dp)
+                Text(buildAnnotatedString { withStyle(SpanStyle(fontWeight = FontWeight.Bold)) { append(if (reply.isYou) "You  " else "${reply.author}  ") }; append(reply.text) },
+                    Modifier.weight(1f), maxLines = 3, overflow = TextOverflow.Ellipsis, style = MaterialTheme.typography.bodyMedium)
+            }
         }
         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), itemVerticalAlignment = Alignment.CenterVertically) {
             if (item.isYou) { if (thanks.count > 0) Note(thanks.words) }
@@ -185,10 +232,10 @@ private fun refused(error: VergeException) = error !is WorkspaceException || err
                 stores.launch {
                     if (busy) return@launch
                     busy = true; message = null
-                    try { answered = stores.account.socialClient().thank(item, !thanks.you) } catch (error: VergeException) { message = error.message } finally { busy = false }
+                    try { answered = stores.account.socialClient().thank(item, !thanks.you); if (answered?.you == true) { touch.performHapticFeedback(HapticFeedbackType.LongPress); beat.animateTo(1.45f, tween(130)); beat.animateTo(1f, spring(Spring.DampingRatioMediumBouncy)) } } catch (error: VergeException) { message = error.message } finally { busy = false }
                 }
-            }, Modifier.heightIn(min = 48.dp).semantics { contentDescription = (if (thanks.you) "Take back thanks" else "Say thanks") + if (thanks.count > 0) ". ${thanks.words}" else "" }, enabled = !busy) {
-                Icon(if (thanks.you) Icons.Default.Favorite else Icons.Default.FavoriteBorder, null, Modifier.size(20.dp)); Spacer(Modifier.width(6.dp))
+            }, Modifier.heightIn(min = 48.dp).semantics { contentDescription = (if (thanks.you) "Take back thanks" else "Say thanks") + if (thanks.count > 0) ". ${thanks.words}" else "" }, enabled = !busy, colors = ButtonDefaults.textButtonColors(contentColor = if (thanks.you) berry() else MaterialTheme.colorScheme.primary)) {
+                Icon(if (thanks.you) Icons.Default.Favorite else Icons.Default.FavoriteBorder, null, Modifier.size(20.dp).scale(beat.value)); Spacer(Modifier.width(6.dp))
                 Text((if (thanks.you) "Thanked" else "Thank") + if (thanks.count > 0) " · ${thanks.count}" else "")
             }
             Quiet(if (item.replies == 0) "Reply" else replies(item.replies)) { stores.navigator.open(DiscussionScreen(item.coopId, item.id)) }

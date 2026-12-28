@@ -10,6 +10,7 @@ struct SeasonSection: View {
                 Section("This \(season.rawValue) on your land") {
                     NavigationLink { SeasonActivityView(activity: activity, season: season, permission: guide.permission) } label: {
                         VStack(alignment: .leading, spacing: 5) {
+                            Label("Something to do outside", systemImage: "figure.walk").font(.caption.weight(.semibold)).foregroundStyle(Color.verge)
                             Text(activity.title).font(.headline)
                             Text("About \(activity.minutes) minutes · no account needed").font(.caption).foregroundStyle(.secondary)
                             Text(activity.why).font(.subheadline)
@@ -37,7 +38,7 @@ struct SeasonList: View {
                     }
                 }
             }
-        }.navigationTitle("Things to do")
+        }.onPaper().navigationTitle("Things to do")
     }
 }
 struct SeasonActivityView: View {
@@ -73,7 +74,7 @@ struct SeasonActivityView: View {
                 ShareLink(item: activity.invitation(season: season)) { Text("Invite someone along") }
                 Text("You choose who gets it. You can change the words before you send them.").font(.caption).foregroundStyle(.secondary)
             }
-        }.navigationTitle(activity.title).navigationBarTitleDisplayMode(.inline)
+        }.onPaper().navigationTitle(activity.title).navigationBarTitleDisplayMode(.inline)
             .sheet(item: $note) { DraftEditor(draft: $0) }
     }
 }

@@ -45,7 +45,7 @@ class DeleteAccountScreen : Screen("Delete account") {
                 section("Your co-ops") {
                     if (account.workspaces.isEmpty() && account.listed && !account.loading) Note("No co-ops to show. Start one or accept an invitation on the website, then refresh.")
                     account.workspaces.forEach { workspace ->
-                        Name(workspace.name); Note(workspace.region)
+                        CoopTitle(workspace.name, workspace.region)
                         Action("Open ${workspace.name}") { stores.navigator.open(WorkspaceScreen(workspace.id, workspace.name)) }
                     }
                     WebLink("Start or join a co-op", stores.service.page("workspace/"))
@@ -56,6 +56,7 @@ class DeleteAccountScreen : Screen("Delete account") {
                 if (account.deleted) section("Account deleted") {
                     Body("Your online account has been deleted. Your local field journal is still on this device; delete its drafts in Support, at the top of Home, if you want to remove them too. Prepared evidence and saved replies are also kept privately, but the deleted account can no longer resume them. Erase them from their own pages below.")
                 }
+                item { BrandLogo() }
                 item { SignInForm() }
             }
             if (account.loading && account.connected) item { Working("Working…") }

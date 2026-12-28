@@ -180,7 +180,7 @@ struct DeleteAccountForm: View {
                     }
                     if account.loading { ProgressView("Deleting account…") }
                 }
-            }.navigationTitle("Delete account")
+            }.onPaper().navigationTitle("Delete account")
                 .toolbar { ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() }.disabled(account.loading) } }
                 .interactiveDismissDisabled(account.loading)
                 .onDisappear { password = ""; confirmation = "" }

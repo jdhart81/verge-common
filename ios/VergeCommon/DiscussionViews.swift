@@ -164,8 +164,8 @@ struct MemberDiscussion: View {
                     if comments.isEmpty { Text("No replies to show yet.").foregroundStyle(.secondary) }
                     ForEach(comments) { comment in
                         VStack(alignment: .leading, spacing: 6) {
+                            HStack(spacing: 8) { Face(name: comment.author, size: 28); Text(comment.isYou == true ? "\(comment.author) · You" : comment.author).font(.subheadline.weight(.semibold)) }
                             Text(comment.text)
-                            Text(comment.isYou == true ? "\(comment.author) · You" : comment.author).font(.caption).foregroundStyle(.secondary)
                             Text(Date(timeIntervalSince1970: comment.createdAt / 1000), style: .date).font(.caption).foregroundStyle(.secondary)
                             Button("Report reply") { reporting = MemberSafetyAction(targetId: comment.id, name: comment.author, isReport: true, reportKind: "comment") }
                                 .buttonStyle(.borderless).accessibilityLabel("Report reply by \(comment.author)")
@@ -208,7 +208,7 @@ struct MemberDiscussion: View {
             Button("Refresh discussion") { Task { await refresh() } }.disabled(loading || queue.busy)
             NavigationLink("Saved replies and receipts") { ReplyQueueView() }
         }
-        .navigationTitle("Discussion")
+        .onPaper().navigationTitle("Discussion")
         .task(id: account.sessionID) {
             workspace = nil; text = ""; await refresh(); await queue.open(account: account)
             if pending?.phase == .rejected { text = pending?.text ?? "" }
@@ -281,7 +281,7 @@ struct ReplyQueueView: View {
                 Button("Erase all local replies and receipts", role: .destructive) { confirmingErase = true }.disabled(queue.busy)
                 Text("Works after sign-out or account deletion. It removes every account’s local replies and retry information on this device, without deleting posted replies.").font(.caption).foregroundStyle(.secondary)
             }
-        }.navigationTitle("Saved replies")
+        }.onPaper().navigationTitle("Saved replies")
             .task(id: account.sessionID) { if account.connected { await queue.open(account: account) } }
             .alert("Erase all local replies and receipts?", isPresented: $confirmingErase) {
                 Button("Erase local copies", role: .destructive) { queue.eraseAllLocal() }
