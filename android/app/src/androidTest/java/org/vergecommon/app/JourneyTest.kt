@@ -465,6 +465,9 @@ class JourneyTest {
         tap("Open Lower woodlot"); find("The path runs through your land"); Thread.sleep(6000); picture("192-your-land")
         tap("Smallest part that joins up"); find("still carries the path across your land"); Thread.sleep(1500); picture("193-smallest")
         tap("All of it"); find("every piece of the path"); Thread.sleep(1500); picture("194-all")
+        val years = androidx.test.uiautomator.By.clazz("android.widget.SeekBar")
+        for (i in 0..5) { if ((device.findObject(years)?.visibleCenter?.y ?: Int.MAX_VALUE) < device.displayHeight * 78 / 100) break; device.swipe(20, device.displayHeight * 74 / 100, 20, device.displayHeight * 62 / 100, 20); Thread.sleep(500) }
+        device.findObject(years)?.click(); Thread.sleep(2500); picture("189-years-on")
         tap("Add my part"); find("You joined the path"); Thread.sleep(5000); picture("195-added"); check(part() != null) { "kept on the server" }
         tap("Ask that neighbor"); see("What you send", 20_000); picture("196-ask"); app.onNodeWithContentDescription("Back").performClick(); app.waitForIdle()
         find("See my part of Lower woodlot", 60_000).click(); tap("Take it back"); find("Your part is taken back"); check(part() == null) { "taken back" }
