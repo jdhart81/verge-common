@@ -222,7 +222,7 @@ struct HomePost: View {
                 Face(name: item.author)
                 VStack(alignment: .leading, spacing: 2) {
                     Text(mine ? "You" : item.author).font(.headline)
-                    Text("\(item.coopName) · \(item.date.formatted(.dateTime.month().day().hour().minute()))\(item.visibility == "public" ? " · Everyone can see this" : "")").font(.caption).foregroundStyle(.secondary)
+                    Text("\(item.coopName) · \(item.date.formatted(.dateTime.month().day().hour().minute()))\(item.visibility == "public" ? " · Everyone can see this" : "")").font(.caption).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
                 }
                 Spacer()
                 Menu {
@@ -245,7 +245,7 @@ struct HomePost: View {
                 if mine { if now.count > 0 { Label("\(now.count)", systemImage: "heart").accessibilityLabel(now.words) } }
                 else {
                     Button { Task { await thank() } } label: {
-                        Label(now.count > 0 ? "\(now.you ? "Thanked" : "Thank") · \(now.count)" : now.you ? "Thanked" : "Thank", systemImage: now.you ? "heart.fill" : "heart").symbolEffect(.bounce, value: now.you).frame(minHeight: 44)
+                        Label(now.count > 0 ? "\(now.you ? "Thanked" : "Thank") · \(now.count)" : now.you ? "Thanked" : "Thank", systemImage: now.you ? "heart.fill" : "heart").symbolEffect(.bounce, value: now.you).foregroundStyle(now.you ? Color.berry : .verge).frame(minHeight: 44)
                     }.tint(now.you ? .berry : .verge).disabled(busy).accessibilityLabel(now.you ? "Take back thanks" : "Say thanks").accessibilityValue(now.count > 0 ? now.words : "")
                 }
                 // A link inside a list row would claim the whole row and drop its words, so this is a button.
@@ -302,7 +302,7 @@ struct HomeEventRow: View {
                 DateTile(date: Date(timeIntervalSince1970: event.startsAt / 1000), zone: TimeZone(identifier: event.timeZone) ?? .current)
                 VStack(alignment: .leading, spacing: 3) {
                     Text(event.title).font(.headline)
-                    Text("\(event.when) · \(event.coopName) · \(event.goingCount) going").font(.caption).foregroundStyle(.secondary)
+                    Text("\(event.when) · \(event.coopName) · \(event.goingCount) going").font(.caption).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
                 }
             }
             Text(event.summary)
