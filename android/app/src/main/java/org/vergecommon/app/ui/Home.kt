@@ -198,6 +198,7 @@ private fun greeting(name: String?): String {
     var removing by remember { mutableStateOf(false) }
     val touch = LocalHapticFeedback.current
     val beat = remember { Animatable(1f) }
+    LaunchedEffect(answered) { if (answered?.you == true) { touch.performHapticFeedback(HapticFeedbackType.LongPress); beat.animateTo(1.45f, tween(130)); beat.animateTo(1f, spring(Spring.DampingRatioMediumBouncy)) } }
     var message by remember { mutableStateOf<String?>(null) }
     Block {
         Row(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -232,7 +233,7 @@ private fun greeting(name: String?): String {
                 stores.launch {
                     if (busy) return@launch
                     busy = true; message = null
-                    try { answered = stores.account.socialClient().thank(item, !thanks.you); if (answered?.you == true) { touch.performHapticFeedback(HapticFeedbackType.LongPress); beat.animateTo(1.45f, tween(130)); beat.animateTo(1f, spring(Spring.DampingRatioMediumBouncy)) } } catch (error: VergeException) { message = error.message } finally { busy = false }
+                    try { answered = stores.account.socialClient().thank(item, !thanks.you) } catch (error: VergeException) { message = error.message } finally { busy = false }
                 }
             }, Modifier.heightIn(min = 48.dp).semantics { contentDescription = (if (thanks.you) "Take back thanks" else "Say thanks") + if (thanks.count > 0) ". ${thanks.words}" else "" }, enabled = !busy, colors = ButtonDefaults.textButtonColors(contentColor = if (thanks.you) berry() else MaterialTheme.colorScheme.primary)) {
                 Icon(if (thanks.you) Icons.Default.Favorite else Icons.Default.FavoriteBorder, null, Modifier.size(20.dp).scale(beat.value)); Spacer(Modifier.width(6.dp))
