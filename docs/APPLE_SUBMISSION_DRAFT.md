@@ -14,7 +14,7 @@ The coordinator verified access to an **individual** App Store Connect account, 
 | Secondary category | Social Networking |
 | Language | English (U.S.) |
 | Bundle identifier | `org.vergecommon.app`, registered September 20 under owner-approved team `ST9K746229` for web sign-in; no App Store app record created |
-| Version / build | `1.0.0` / `2` (build 1 was the first private test, 26 December 2026) |
+| Version / build | `1.0.0` / `4` (build 1 was the first private test, 26 December 2026) |
 | Compatibility | iPhone and iPad; iOS 17 or later |
 | Marketing URL | `https://vergecommon.com/` |
 | Support URL | `https://vergecommon.com/support/` |
@@ -31,6 +31,9 @@ Description:
 >
 > SEE YOUR LAND TOGETHER
 > Open the map and draw your land by tapping its corners or walking its edge. See the land neighbors chose to show, and the corridor your co-op has agreed on. Your outline is private to you and your co-op's stewards unless you choose to show it to members.
+>
+> PICK YOUR PART
+> Where a co-op has a planned path of woods, see the valley in 3D. Tap your land, pick the pieces you are open to adding, and see whether the path still joins up. It binds you to nothing, and you can change it or take it back.
 >
 > TAKE THE MAP OUTSIDE
 > Mark trees, places, lines and areas. Only you can see them. Save a part of the map for places with no signal. In the United States, add an aerial photo. Read the slope of your land and see where water would gather.
@@ -108,6 +111,8 @@ Complete Apple's current questionnaire from these facts; no numeric age rating i
 > To review native evidence, open the co-op and choose Prepare a photo or evidence file. Choose a project, enter the required evidence details and select an existing synthetic photo, PDF or text file. Saving only creates a protected local copy. In Evidence queue, inspect the destination and details, then choose Send evidence for review. Selected photo source reads are bounded to 20 MB plus one overflow byte before preparation. Photos become capped JPEGs without source metadata; PDF/text contents are unchanged. No camera permission is requested, and the app does not upload in the background. An interrupted upload/submission resumes the same request after restart and verified sign-in to the same account. A local write failure requires Reload protected queue before further access. A denied retry keeps an earlier uncertain submission pending until its outcome can be confirmed. Completed receipts show that evidence was submitted, not approved.
 >
 > Map shows the reviewer's sample land. Press Show the map, pick the land, draw land by tapping four corners, or choose Mark to mark a tree. Location is asked for only when you press Walk the edge or Use my position, only while the app is in use, and tapping works without it.
+>
+> Where a co-op has a planned path of woods, its page in Discover has a See the valley button. Tap a property, choose the pieces, and move the slider to see the years ahead. Nothing is saved until Add my part. If you type a wish in your own words, the app first asks before sending that one sentence to Anthropic, which runs the AI model; your name, land and place are not sent, and tapping does everything without it.
 >
 > "Tell me what's new" on Home is optional and off. When it is on, the app uses background app refresh to ask our service for news a few times a day and shows a local notification. There is no push service. Co-op links (vergecommon.com/v/...) open in the app.
 >
