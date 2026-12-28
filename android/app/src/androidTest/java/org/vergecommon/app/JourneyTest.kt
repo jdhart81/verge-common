@@ -451,7 +451,7 @@ class JourneyTest {
                 device.findObject(by)?.let { return it }
                 Thread.sleep(400); if (System.currentTimeMillis() > until - wait * 2 / 3) device.swipe(device.displayWidth / 2, device.displayHeight * 8 / 10, device.displayWidth / 2, device.displayHeight * 65 / 100, 20)
             }
-            error("Missing on the valley page: $words")
+            picture("199-stopped"); error("Missing on the valley page: $words")
         }
         fun tap(words: String) { find(words).click(); Thread.sleep(600) }
         val member = http("${BuildConfig.ORIGIN}/auth/native/login", body = JSONObject().put("username", argument("username")).put("password", argument("password")).toString()).getString("token")

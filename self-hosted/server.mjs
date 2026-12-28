@@ -1012,7 +1012,8 @@ export function createGateway({
         )
           res.setHeader(key, value);
       if (principal || url.pathname.startsWith('/api/'))
-        res.setHeader('cache-control', 'private, no-store');
+        // A valley plan is the same for everyone and its address carries its version (VP4, lib/valley-plan.mjs).
+        res.setHeader('cache-control', url.pathname === '/api/valley/plan' && upstream.status === 200 ? 'private, max-age=86400' : 'private, no-store');
       if (planLayouts && upstream.status >= 200 && upstream.status < 300)
         billing.planAccepted(principal.id, planLayouts);
       applyPagePolicy(res);
