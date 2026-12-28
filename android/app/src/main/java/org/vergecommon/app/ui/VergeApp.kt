@@ -45,7 +45,8 @@ import org.vergecommon.app.Tab
                 )
             },
             bottomBar = {
-                NavigationBar {
+                // The valley needs the whole screen; Back is in the bar above it.
+                if (screen !is ValleyScreen) NavigationBar {
                     Tab.entries.forEach { tab ->
                         val icon = when (tab) { Tab.Home -> Icons.Default.Home; Tab.Map -> Icons.Default.Place; Tab.Discover -> Icons.Default.Search; Tab.Coops -> Icons.Default.Person; Tab.Journal -> Icons.Default.Edit; }
                         NavigationBarItem(navigator.tab == tab, { navigator.select(tab) }, { Icon(icon, null) }, label = { Text(tab.label, maxLines = 1) })

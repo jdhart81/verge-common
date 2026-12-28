@@ -453,7 +453,11 @@ class JourneyTest {
             }
             picture("199-stopped"); error("Missing on the valley page: $words")
         }
-        fun tap(words: String) { find(words).click(); Thread.sleep(600) }
+        fun tap(words: String) {
+            // the page's own button can lie over the end of the panel, so bring the words up first
+            for (i in 0..5) { if (find(words).visibleCenter.y < device.displayHeight * 78 / 100) break; device.swipe(device.displayWidth / 2, device.displayHeight * 74 / 100, device.displayWidth / 2, device.displayHeight * 62 / 100, 20); Thread.sleep(500) }
+            find(words).click(); Thread.sleep(600)
+        }
         val member = http("${BuildConfig.ORIGIN}/auth/native/login", body = JSONObject().put("username", argument("username")).put("password", argument("password")).toString()).getString("token")
         fun part(): JSONObject? { val mine = http("${BuildConfig.ORIGIN}/api/valley?coop=${argument("coopId")}", member).getJSONArray("mine"); return (0 until mine.length()).map(mine::getJSONObject).first { it.getString("name") == "Lower woodlot" }.optJSONObject("part") }
         signIn(); tab("Home"); reveal("Find your part of the path"); picture("190-valley-card"); press("See the valley")
