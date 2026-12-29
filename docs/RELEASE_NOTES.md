@@ -1,3 +1,7 @@
+## The valley on tall screens (deployed 29 December 2026, 00:15 UTC, commit `1bafff6`)
+
+- On an iPad or a large tablet held upright, your whole piece of land shows beside or above the panel. Before, part of it was cut off.
+
 ## Pick your part of the valley (deployed 28 December 2026, 22:45 UTC, commit `da2241f`)
 
 - **See the valley**: a co-op with a reviewed valley plan shows its whole valley in 3D, with the planned path of woods along the streams.
