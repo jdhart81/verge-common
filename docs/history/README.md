@@ -101,6 +101,7 @@ New deployment receipts should be added here with a dated filename, and STATUS.m
 | 2026-12-27 | [Slope, contours and where water gathers](RELEASE_SLOPE_WATER_2026-12-27.md) | Release receipt: #348, commit `8775841`. |
 | 2026-12-27 | [A corridor map straight from the tool that made it](RELEASE_LAND_FILE_2026-12-27.md) | Release receipt: #347, commit `54052f0`. |
 | 2026-12-27 | [News, links and pictures that bring in the next neighbor](RELEASE_VIRAL_LOOP_2026-12-27.md) | Release receipt: #350, commit `6299cb9`. |
+| 2026-12-29 | [The front door](RELEASE_FRONT_DOOR_2026-12-29.md) | Release receipt: #366 and #368, commit `fac3726`, and every town drawn ahead. |
 | 2026-12-29 | [The living valley](RELEASE_LIVING_VALLEY_2026-12-29.md) | Release receipt: #363, commit `1cebc42`, and the nightly town plan job. |
 | 2026-12-29 | [The valley on tall screens](RELEASE_TALL_SCREENS_2026-12-29.md) | Release receipt: #361, commit `1bafff6`. |
 | 2026-12-28 | [Pick your part of the valley](RELEASE_PICK_YOUR_PART_2026-12-28.md) | Release receipt: #357, commit `da2241f`. |

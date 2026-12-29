@@ -1,3 +1,11 @@
+## Find your woods (deployed 29 December 2026, 20:36 UTC, commit `fac3726`)
+
+- VergeCommon opens on a living valley in 3D. Type your town, tap, and see your own ground in a real aerial photo. No account is needed to look.
+- Add your piece to join. In a town with no co-op yet, your piece starts one: a public co-op for the town, with the name and outline of your land kept private.
+- Land beside the path is welcome too.
+- One finger moves the map, two fingers zoom and turn.
+- It covers Vermont and 17 towns in the Flathead in Montana so far.
+
 ## Your valley draws itself (deployed 29 December 2026, 14:01 UTC, commit `1cebc42`)
 
 - Name your co-op's town, such as "Columbia Falls, Montana", and its valley appears in 3D by itself, usually within minutes. It covers Vermont and the Flathead in Montana so far.
