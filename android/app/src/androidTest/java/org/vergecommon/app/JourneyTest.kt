@@ -459,7 +459,7 @@ class JourneyTest {
         wait("Find my woods").click(); wait("Where are your woods?"); Thread.sleep(1500); picture("201-find")
         bottom("Neighbors"); see("Look at the co-ops"); bottom("Me"); picture("202-me"); reveal("Map of my land"); bottom("Valley"); wait("Where are your woods?")
         relay("down"); try { app.activityRule.scenario.recreate(); wait("could not be loaded"); picture("203-no-signal"); bottom("Me"); press("Field journal"); see("Add observation") } finally { relay("normal") }
-        bottom("Valley"); wait("Try again").click(); wait("One valley, one living path")
+        bottom("Valley"); wait("Try again").click(); Thread.sleep(500); app.waitForIdle(); wait("One valley, one living path")
     }
     /** Pick your part (docs/PICK_YOUR_PART.md): added from the app, seen on the server, taken back, and looked at signed out. */
     @Test fun za_pickYourPart() {
