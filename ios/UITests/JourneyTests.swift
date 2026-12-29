@@ -280,7 +280,7 @@ final class JourneyTests: XCTestCase {
         tab("Journal"); press("Add observation"); type("Place name (up to 200 characters)", "Offline spot")
         type("Method, sampling locations and units", "Walked"); type("Findings, measurements and uncertainty", "Works without a connection")
         app.buttons["Save"].tap(); see("Offline spot")
-        tab("Discover"); pull(); see("Unable to load communities", timeout: 40); picture("34-offline-discover")
+        relay("normal"); tab("Home"); news(timeout: 60); tab("Discover"); relay("down"); pull(); see("Unable to load communities", timeout: 40); picture("34-offline-discover")
         relay("normal"); press("Try again"); gone("Unable to load communities")
     }
     func testBlockReportAndUnblock() throws {
@@ -396,7 +396,7 @@ final class JourneyTests: XCTestCase {
         for (x, y) in [(0, 0), (20, 0), (40, 0), (60, 0), (60, 20), (60, 40), (40, 40), (20, 40), (0, 40), (0, 20), (0, 4)] as [(Double, Double)] { stand(x, y); Thread.sleep(forTimeInterval: 2.5) }
         see("m walked"); tab("Journal"); Thread.sleep(forTimeInterval: 2); tab("Map"); see("m walked"); picture("139-walk"); press("I’m back at the start"); see("corners, about"); picture("140-walked"); press("Cancel")
         XCTAssertFalse(text("Your position is used only").exists, "The position stops with the walk")
-        press("Support"); see("Your community"); press("Done")
+        tab("My co-ops"); press("Support"); see("Your community"); press("Done")
     }
     private func marks() throws -> [[String: Any]] { try http("\(environment["VERGE_ORIGIN"]!)/api/marks", token: who("member")["token"])["marks"] as? [[String: Any]] ?? [] }
     private func stand(_ x: Double, _ y: Double) { XCUIDevice.shared.location = XCUILocation(location: CLLocation(coordinate: CLLocationCoordinate2D(latitude: 44.401 + y / 111_195, longitude: -73.199 + x / 79_400), altitude: 100, horizontalAccuracy: 5, verticalAccuracy: 5, timestamp: Date())) }
