@@ -456,7 +456,7 @@ class JourneyTest {
         argument("steward"); val device = androidx.test.uiautomator.UiDevice.getInstance(InstrumentationRegistry.getInstrumentation())
         fun wait(words: String) = checkNotNull(device.wait(Until.findObject(By.textContains(words)), 60_000)) { picture("209-stopped"); "Missing at the front door: $words" }
         wait("One valley, one living path"); Thread.sleep(9000); picture("200-front-door")
-        wait("Find my woods").click(); wait("Where are your woods?"); picture("201-find")
+        wait("Find my woods").click(); wait("Where are your woods?"); Thread.sleep(1500); picture("201-find")
         bottom("Neighbors"); see("Look at the co-ops"); bottom("Me"); see("Map of my land"); picture("202-me"); bottom("Valley"); wait("Where are your woods?")
         relay("down"); try { app.activityRule.scenario.recreate(); wait("could not be loaded"); picture("203-no-signal"); bottom("Me"); press("Field journal"); see("Add observation") } finally { relay("normal") }
         bottom("Valley"); wait("Try again").click(); wait("One valley, one living path")

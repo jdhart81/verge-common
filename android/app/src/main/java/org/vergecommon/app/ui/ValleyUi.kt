@@ -112,7 +112,7 @@ fun clearValleyMemory() = WebStorage.getInstance().deleteAllData()
                     }
                     loadUrl(stores.service.page("valley/", listOfNotNull(screen.coopId?.let { "coop" to it }, "app" to "1")))
                 }
-            }, Modifier.fillMaxSize(), update = { it.visibility = if (shown) android.view.View.VISIBLE else android.view.View.INVISIBLE; if (shown) it.onResume() else it.onPause() }, onRelease = { it.removeJavascriptInterface("VergeApp"); it.destroy() })
+            }, Modifier.fillMaxSize(), update = { it.visibility = if (shown) android.view.View.VISIBLE else android.view.View.INVISIBLE; if (shown) it.onResume() else { if (it.hasFocus()) { it.context.getSystemService(android.view.inputmethod.InputMethodManager::class.java)?.hideSoftInputFromWindow(it.windowToken, 0); it.clearFocus() }; it.onPause() } }, onRelease = { it.removeJavascriptInterface("VergeApp"); it.destroy() })
         }
         if (loading && shown) Working("Opening the valley…")
     }
