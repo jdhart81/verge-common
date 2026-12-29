@@ -1,3 +1,10 @@
+## Your valley draws itself (deployed 29 December 2026, 14:01 UTC, commit `1cebc42`)
+
+- Name your co-op's town, such as "Columbia Falls, Montana", and its valley appears in 3D by itself, usually within minutes. It covers Vermont and the Flathead in Montana so far.
+- Add your part, and say whether it may be shown. It is shown without names, and only once three neighbors say yes. Mark what a map cannot know: old trees, wet ground, a culvert.
+- A page for your town shows the map and what has been added. A steward opens it and can close it.
+- It is a first drawing from public maps. Nobody has checked it yet.
+
 ## The valley on tall screens (deployed 29 December 2026, 00:15 UTC, commit `1bafff6`)
 
 - On an iPad or a large tablet held upright, your whole piece of land shows beside or above the panel. Before, part of it was cut off.
