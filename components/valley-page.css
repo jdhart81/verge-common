@@ -110,3 +110,10 @@ body:has(.valley-app) { padding-bottom: 0; overflow: hidden; }
   .valley-stage[data-step='find'] .valley-card { border-radius: 0 0 22px 22px; padding-top: calc(18px + env(safe-area-inset-top)); }
   .valley-stage[data-step='find'] .valley-tools { display: none; }
 }
+/* The way back stands in the other corner, clear of a person's land */
+.valley-tools { pointer-events: none; }
+.valley-tools button { pointer-events: auto; }
+@media (max-width: 760px), (max-width: 900px) and (orientation: portrait) {
+  .valley-tools { right: 16px; }
+  .valley-tools .wide { position: absolute; right: 0; top: 0; }
+}
