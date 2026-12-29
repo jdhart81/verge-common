@@ -115,6 +115,8 @@ export const STALE_VIEW_SAFE_OPS = new Set([
   'block_member',
   'unblock_member',
   'set_open_part',
+  'show_open_part',
+  'set_valley_mark',
 ]);
 export const CONFLICT = 'A neighbor changed this co-op while you were writing. Check the latest version, then save again.';
 //   CR4 Saves to one co-op run one after another in this process. Without the queue, members

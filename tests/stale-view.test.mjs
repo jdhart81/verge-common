@@ -25,6 +25,8 @@ await test('CR1 only commands that add the sender’s own new record skip the ve
     'block_member',
     'unblock_member',
     'set_open_part',
+    'show_open_part',
+    'set_valley_mark',
   ]);
   // Nothing that reviews, approves, grants, consents, removes or moves money is on the list.
   for (const op of list)

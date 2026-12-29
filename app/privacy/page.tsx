@@ -240,6 +240,21 @@ export default function PrivacyPage() {
           only a count.
         </p>
         <p>
+          When a co-op’s region names a town we can map, or a steward picks
+          one, a first map of its valley is drawn by itself. VergeCommon’s
+          server asks the US Geological Survey and Amazon’s
+          public elevation map for the valley around one place, rounded to
+          about a kilometer. No name, co-op or outline is sent. From the same kind of public maps,
+          Viridis Conservation also prepares a draft plan for that town. It
+          holds nothing from the co-op or its members. If you say yes
+          to showing your part, its shape, with no name, is drawn on the co-op’s
+          model once three neighbors have said yes, and it may go into the plan
+          for your town. You can say no again at any time. What you mark on your
+          land, such as old trees or a culvert, is seen only by you and the
+          co-op’s stewards. On the page a co-op makes for its town, which a
+          steward can open to anyone, there are only counts and those shapes.
+        </p>
+        <p>
           Satellite catalogue searches separately require confirmation before
           sending a parcel’s bounding box and a date window to Copernicus Data
           Space. Member identities, land references and consent documents are

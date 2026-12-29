@@ -6,6 +6,7 @@ import { useCallback, useEffect, useMemo, useReducer, useRef, useState, useSyncE
 import { ask, insideApp, tellApp } from '@/lib/app-bridge.mjs';
 import { draftText } from '@/lib/boundary-editor.mjs';
 import { drawWords } from '@/lib/draw-land.mjs';
+import { KINDS } from '@/lib/living-valley.mjs';
 import { OPEN_PART_NOTE } from '@/lib/open-part.mjs';
 import { outlineAt, outlineForDraft, parcelBox, parcelQuery, parcelsFromAnswer, parcelSource, parcelsNotice } from '@/lib/public-parcels.mjs';
 import { QUICK_CONFIRM } from '@/lib/quick-start.mjs';
@@ -14,13 +15,15 @@ import type { ValleyPlan } from '@/lib/valley-plan.mjs';
 import { TOPICS, understand } from '@/lib/valley-words.mjs';
 import type { createValleyScene } from '@/lib/valley-scene.mjs';
 import type { Valley, ValleyLand } from '@/server/valley';
+import { ValleyStart } from '@/components/valley-start';
 import './valley-page.css';
 
 type Pieces = NonNullable<ReturnType<typeof valleyPieces>>;
 type Place = [number, number];
 type Draft = { ring: number[][]; picks: number[]; landId?: string; version: string };
 type Outline = { ring: number[][]; holes: number; pieces: number };
-type Step = 'valley' | 'place' | 'draw' | 'pick' | 'about' | 'done';
+type Step = 'valley' | 'place' | 'draw' | 'pick' | 'about' | 'done' | 'know';
+type Kind = keyof typeof KINDS;
 type Action = { do: string; side?: string; topic?: string };
 type SceneTap = { place: Place; x: number; y: number; close: boolean };
 
@@ -45,6 +48,7 @@ export function ValleyPage({ valley: first, signedIn, name, contact }: { valley:
   const [lines, setLines] = useState<Outline[] | null>(null);
   const [draft, setDraft] = useState<Place[]>([]);
   const [said, setSaid] = useState(''), [years, setYears] = useState(0), [pointing, setPointing] = useState(false);
+  const [kind, setKind] = useState<Kind | null>(null);
   const [busy, setBusy] = useState(false), [error, setError] = useState('');
   const [waiting, setWaiting] = useState<Draft | null>(null);
   const host = useRef<HTMLDivElement>(null), card = useRef<HTMLElement>(null), north = useRef<HTMLDivElement>(null);
@@ -61,7 +65,7 @@ export function ValleyPage({ valley: first, signedIn, name, contact }: { valley:
     });
   }, [coopId]);
 
-  const slug = first.plan?.slug, version = first.plan?.version;
+  const slug = valley.plan?.slug, version = valley.plan?.version;
   useEffect(() => {
     if (!slug || !host.current) return;
     let gone = false, made: Awaited<ReturnType<typeof createValleyScene>> | null = null;
@@ -85,6 +89,7 @@ export function ValleyPage({ valley: first, signedIn, name, contact }: { valley:
 
   const parts = useMemo(() => valley.mine.filter((l) => l.part?.current), [valley]);
   useEffect(() => { scene.current?.setPlaces(parts.map((l) => [0, 1].map((k) => l.ring.slice(1).reduce((t, p) => t + p[k], 0) / (l.ring.length - 1)))); }, [parts, plan]);
+  useEffect(() => { scene.current?.setShown(valley.shown.rings); }, [valley.shown, plan]);
   useEffect(() => { card.current?.scrollTo?.(0, 0); }, [step, said]);
 
   const openLand = useCallback((ring: number[][], from: { landId?: string; name?: string; picks?: number[]; done?: boolean } = {}) => {
@@ -120,6 +125,16 @@ export function ValleyPage({ valley: first, signedIn, name, contact }: { valley:
     try { openLand([...outlineForDraft(outline).points, outlineForDraft(outline).points[0]]); } catch (e) { setError((e as Error).message); }
   };
 
+  // The page's other steps go to the same address as a part, which both phone apps already allow
+  const change = async (body: Record<string, unknown>, words = '') => {
+    if (busy) return;
+    setBusy(true); setError('');
+    const { status, value } = (await ask('/api/valley/part', { method: 'POST', body: { ...body, coopId, requestId: crypto.randomUUID() } }).catch(() => ({ status: 0, value: {} }))) as { status: number; value: Valley & { error?: string } };
+    setBusy(false);
+    if (status !== 200) { setError(value.error ?? 'No answer came back. Check your connection and try again.'); return; }
+    setValley(value); setSaid(words);
+  };
+
   const tapped = (t: SceneTap) => {
     if (!plan) return;
     if (step === 'valley' && !t.close) return goTo(t.place);
@@ -131,6 +146,7 @@ export function ValleyPage({ valley: first, signedIn, name, contact }: { valley:
       return;
     }
     if (step === 'draw') { const next = [...draft, t.place.map((n) => Number(n.toFixed(6))) as Place]; setDraft(next); scene.current?.show({ draft: next }); return; }
+    if (step === 'know' && kind && land?.landId) { void change({ do: 'mark', landId: land.landId, kind, place: t.place.map((n) => Number(n.toFixed(6))) }, `Added: ${KINDS[kind].one.toLowerCase()}. Tap again for another.`); return; }
     if (step === 'pick' && land) {
       if (pointing) {
         const left = awayFrom(land.pieces, t.place, plan), out = land.pieces.pieces.length - left.length;
@@ -183,6 +199,8 @@ export function ValleyPage({ valley: first, signedIn, name, contact }: { valley:
     if (value.coop.member === 'pending') { const d = { ring: land.ring, picks, version: plan.version }; keep(coopId, d); setWaiting(d); setValley(value); return; }
     added(value, land.landId);
   };
+  const own = land?.landId ? valley.mine.find((l) => l.landId === land.landId) : undefined;
+  useEffect(() => { if (step === 'know' || step === 'done') scene.current?.show({ marks: own?.marks ?? [] }); }, [own, step]);
   const takeBack = async () => {
     if (!land?.landId || busy) return;
     setBusy(true); setError('');
@@ -198,15 +216,8 @@ export function ValleyPage({ valley: first, signedIn, name, contact }: { valley:
   };
 
   const title = 'One valley, one living path';
-  if (!first.plan)
-    return (
-      <section className="panel valley-none">
-        <h1>There is no valley map here yet</h1>
-        <p>With one, everyone in {valley.coop.name} could see a path of old woods through your whole valley, find their own land in it, and pick the part they are open to adding.</p>
-        {contact && <a className="button primary" href={`mailto:${contact}?subject=${encodeURIComponent(`A valley map for ${valley.coop.name}`)}&body=${encodeURIComponent('Our valley or towns:\nAbout how many landowners we know:\nWhat we hope for:\n')}`}>Ask for a map of our valley</a>}
-        <p className="small">This opens an email to the people who draw the maps. {valley.coop.steward ? 'When yours is ready and reviewed, set it as this co-op’s corridor design and it appears here.' : 'A steward adds it here when it is ready and reviewed.'}</p>
-      </section>
-    );
+  if (!valley.plan)
+    return <ValleyStart valley={valley} known={known} busy={busy} error={error} contact={contact} start={(body) => void change({ do: 'start', ...body })} update={setValley} />;
 
   const j = land ? joinsUp(land.pieces, picks) : null;
   const sum = land && picks.length > 0 && (
@@ -257,14 +268,17 @@ export function ValleyPage({ valley: first, signedIn, name, contact }: { valley:
                   ({ coords }) => { const { longitude: x, latitude: y } = coords, b = plan.box; if (x > b[0] && x < b[2] && y > b[1] && y < b[3]) goTo([x, y]); else setError('You are outside this valley right now. Tap the map where your woods are.'); },
                   () => setError('Your position is not available. Tap the map where your woods are.'), { enableHighAccuracy: true, timeout: 15000 })}>I am on my land now</button>
               )}
+              {plan?.living && <p className="valley-note" data-living><b>First drawing.</b> The engine drew it from public maps and nobody has checked it yet. What you and your neighbors add makes it better.</p>}
               {valley.together && <p className="valley-note" data-together>{valley.together.neighbors} neighbors have added about {acresWords(valley.together.areaM2)} acres so far.</p>}
               {valley.added.length > 0 && (
                 <details className="valley-more"><summary>Added by neighbors ({valley.added.length})</summary>
                   <ul>{valley.added.map((x) => <li key={x.landId}>{x.name}: {x.current ? `about ${acresWords(x.areaM2)} of ${acresWords(x.ofM2)} acres` : 'on hold until they pick again'}</li>)}</ul><small>You see this because you are a steward.</small></details>
               )}
+              {valley.shown.neighbors > 0 && <p className="valley-note" data-shown>The parts in gold are what {valley.shown.neighbors} of them agreed to show.</p>}
               <button type="button" className="valley-quiet" onClick={() => void shareValley()}>Share this valley</button>
+              {!app && (valley.coop.member === 'active' || valley.town) && plan && <Link className="valley-quiet valley-link" href={`/valley/town/?coop=${coopId}`}>The page for our town</Link>}
               {said && <output className="valley-note">{said}</output>}
-              {plan && <small>{valley.coop.name}. {plan.title}, reviewed {plan.reviewed}. {SMALL} {plan.credit}</small>}
+              {plan && <small>{valley.coop.name}. {plan.title}, {plan.living ? 'first drawing, not reviewed' : `reviewed ${plan.reviewed}`}. {SMALL} {plan.credit}</small>}
             </>
           )}
           {step === 'place' && place && (
@@ -350,6 +364,15 @@ export function ValleyPage({ valley: first, signedIn, name, contact }: { valley:
               {sum}
               <p>{j!.missing.length ? `The next piece is next door, to the ${sidesWords(j!.missing)}.` : j!.all.length ? `The path goes on next door, to the ${sidesWords(j!.all)}.` : 'Every part your neighbors add makes the path longer.'}</p>
               {app ? <button type="button" className="valley-go" onClick={() => tellApp('invite')}>Ask that neighbor</button> : <Link className="valley-go" href="/home/#invite">Ask that neighbor</Link>}
+              {own?.part && (own.part.shown ? (
+                <p className="valley-note" data-show="yes">Your part is on the model for your neighbors and your town, with no name. <button type="button" className="valley-quiet" disabled={busy} onClick={() => void change({ do: 'show', landId: own.landId, show: false }, 'It is private again.')}>Make it private</button></p>
+              ) : (
+                <div className="valley-guide" data-show="no">
+                  <p>May we draw your part on the co-op’s model, and use its shape in the plan for your town? No name is shown, and only once three neighbors say yes. You can say no later.</p>
+                  <div className="valley-chips"><button type="button" disabled={busy} onClick={() => void change({ do: 'show', landId: own.landId, show: true }, 'Thank you. Your part counts toward the plan.')}>Yes, show my part</button></div>
+                </div>
+              ))}
+              {own && <button type="button" className="valley-quiet" onClick={() => { setKind(null); setSaid(''); setStep('know'); }}>Add what you know about this land{own.marks.length ? ` (${own.marks.length})` : ''}</button>}
               {slider}
               <div className="valley-row">
                 <button type="button" className="valley-quiet" onClick={() => { scene.current?.show({ done: false }); setSaid(''); setStep('pick'); }}>Change my part</button>
@@ -358,6 +381,17 @@ export function ValleyPage({ valley: first, signedIn, name, contact }: { valley:
               </div>
               {said && <output className="valley-note">{said}</output>}
               <small>{TOPICS.after} {TOPICS.seen}</small>
+            </>
+          )}
+          {step === 'know' && own && (
+            <>
+              <h1>What do you know that a map does not?</h1>
+              <p>{kind ? `Now tap the place on your land: ${KINDS[kind].one.toLowerCase()}.` : 'Choose one, then tap the place on your land.'}</p>
+              <div className="valley-chips">{(Object.keys(KINDS) as Kind[]).map((k) => <button key={k} type="button" aria-pressed={kind === k} onClick={() => { setKind(k); setSaid(''); }}>{KINDS[k].one}</button>)}</div>
+              {said && <output className="valley-note">{said}</output>}
+              {own.marks.length > 0 && <ul className="valley-marks">{own.marks.map((m) => <li key={m.id}>{KINDS[m.kind as Kind].one}<button type="button" className="valley-quiet" disabled={busy} aria-label={`Remove: ${KINDS[m.kind as Kind].one}`} onClick={() => void change({ do: 'unmark', markId: m.id }, 'Removed.')}>Remove</button></li>)}</ul>}
+              <button type="button" className="valley-go" onClick={() => { setKind(null); setSaid(''); setStep('done'); }}>Done</button>
+              <small>Only you and your co-op’s stewards see where these are. Your town is told only how many there are, and only if you said yes to showing your part.</small>
             </>
           )}
           {error && <p role="alert" className="valley-error">{error}</p>}

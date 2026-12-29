@@ -3,6 +3,7 @@
 // The short start (lib/quick-start.mjs, QS1 to QS7): name the land, say what it is, draw it, confirm, go.
 // Shown and done are each counted once by name only (lib/step-counts.mjs, SC1 to SC3).
 import { useEffect, useState } from 'react';
+import { TOWNS } from '@/lib/valley-towns.mjs';
 import { DrawLand } from '@/components/draw-land';
 import { Button } from '@/components/ui/button';
 import {
@@ -192,10 +193,12 @@ export function QuickStart({
                 name="place"
                 value={place}
                 maxLength={60}
-                placeholder="Moretown"
+                placeholder="Moretown, Vermont"
+                list="quick-start-towns"
                 disabled={busy}
                 onChange={(event) => setPlace(event.target.value)}
               />
+              <datalist id="quick-start-towns">{TOWNS.map((t) => <option key={t.label} value={t.label}>{t.label}</option>)}</datalist>
             </label>
           )}
           <label className="quick-start-check">

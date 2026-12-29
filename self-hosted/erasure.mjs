@@ -298,7 +298,7 @@ export function eraseWorkspaceState(
     return task;
   });
   // KG5 (lib/kept-ground.mjs), OP5 (lib/open-part.mjs), ND (lib/node-changes.mjs): what hung on a deleted woodlot goes with it
-  for (const key of ['keptGround', 'nodeChanges', 'openParts']) {
+  for (const key of ['keptGround', 'nodeChanges', 'openParts', 'valleyMarks']) {
     if (!Array.isArray(s[key])) continue;
     s[key] = s[key].filter((r) => !deletedParcelIds.has(r.parcelId));
     if (!s[key].length) delete s[key];

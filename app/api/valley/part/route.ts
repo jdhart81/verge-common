@@ -1,12 +1,13 @@
 import { authenticated, body, failure, guardOrigin, json } from '@/server/workspaces';
-import { savePart } from '@/server/valley';
+import { savePart, valleyAction } from '@/server/valley';
 export const dynamic = 'force-dynamic';
-/** Add, change or take back the part of the plan a person is open to adding on their own land. */
+/** Add, change or take back the part of the plan a person is open to adding, and the page's other steps (docs/LIVING_VALLEY.md). */
 export async function POST(request: Request) {
   try {
     guardOrigin(request);
     const user = await authenticated();
-    return json(await savePart(user, await body(request)));
+    const input = await body(request);
+    return json(await (input?.do ? valleyAction(user, input) : savePart(user, input)));
   } catch (e) {
     return failure(e);
   }
