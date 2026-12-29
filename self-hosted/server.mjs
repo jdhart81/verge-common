@@ -11,6 +11,7 @@ import { createGuide, guideConfig } from './guide.mjs';
 import { createValleyDrawing, registerValleyDrawing } from './valley-drawing.mjs';
 import { planStore, plansRoot } from './valley-plans.mjs';
 import { drawAhead } from './valley-ahead.mjs';
+import { TOWNS, valleyPlaceOf } from '../lib/valley-towns.mjs';
 import { createValleyGuide, PATH as VALLEY_GUIDE_PATH } from './valley-guide.mjs';
 import { DOCUMENT_POLICY, findPlan, planDocument, proNeededPage } from './plan-document.mjs';
 import { applyPagePolicy } from './page-policy.mjs';
@@ -1149,7 +1150,12 @@ export async function start() {
   // VD1 (valley-drawing.mjs): living valleys are drawn in a worker of their own.
   const drawings = registerValleyDrawing(createValleyDrawing({ root: plansRoot(dataDir) }));
   // AV1 (valley-ahead.mjs): a co-op that names its town has its valley drawn without asking.
-  if (process.env.VERGE_VALLEYS_AHEAD !== '0') drawAhead({ db, drawings, plans: planStore(plansRoot(dataDir)) });
+  if (process.env.VERGE_VALLEYS_AHEAD !== '0') drawAhead({
+      db, drawings, plans: planStore(plansRoot(dataDir)),
+      // AV5: every town, only where the host asked for it, and only while 6 GB of disk are free
+      towns: process.env.VERGE_VALLEYS_AHEAD === 'all' ? TOWNS.map(({ label }) => valleyPlaceOf({ region: label }).place) : [],
+      room: async () => { const s = await statfs(dataDir); return Number(s.bavail) * Number(s.bsize) > 6e9; },
+    });
   const { startProdServer } = await import('vinext/server/prod-server');
   const internal = await startProdServer({
     port: 0,

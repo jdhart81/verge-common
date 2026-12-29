@@ -17,8 +17,8 @@ const SLUG = /^[a-z0-9](?:[a-z0-9-]{0,62}[a-z0-9])?$/;
 const file = (root, slug) => { if (!SLUG.test(slug ?? '')) throw new Error('Not a plan name.'); return resolve(root, `${slug}.json`); };
 
 /** Reads a plan once and again only when its file changes. A missing or bad file is no plan. */
-export function planStore(root) {
-  const kept = new Map();
+export function planStore(root, { most = 12 } = {}) {
+  const kept = new Map(); // the plans asked for last: there can be hundreds on a server, of a few megabytes each
   return {
     async get(slug) {
       if (!SLUG.test(slug ?? '')) return null;
@@ -27,10 +27,11 @@ export function planStore(root) {
         const info = await lstat(path);
         if (!info.isFile() || info.size > PLAN_BYTES) return null;
         const mark = `${info.mtimeMs}/${info.size}/${info.ino}`, had = kept.get(slug);
-        if (had?.mark === mark) return had.plan;
+        if (had?.mark === mark) { kept.delete(slug); kept.set(slug, had); return had.plan; }
         const plan = cleanPlan(JSON.parse(await readFile(path, 'utf8')));
         if (plan.slug !== slug) return null;
-        kept.set(slug, { mark, plan });
+        kept.delete(slug); kept.set(slug, { mark, plan });
+        if (kept.size > most) kept.delete(kept.keys().next().value);
         return plan;
       } catch {
         kept.delete(slug);

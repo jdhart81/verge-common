@@ -115,5 +115,5 @@ await test('HS5 the first action is under the headline, and again under the pict
   assert.deepEqual([...marks].sort((a, b) => a - b), marks);
   assert.equal(section.split('href={startLink}').length, 3, 'the same link, twice');
   const first = section.slice(marks[1], marks[2]);
-  assert.match(first, /\{publicPreview \? t\.planFirstProject : t\.planMyLand\}/);
+  assert.match(first, /\{publicPreview \? t\.planFirstProject : t\.findMyWoods\}/);
 });

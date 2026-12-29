@@ -6,7 +6,8 @@ import { drawnRing } from '@/lib/shared-land.mjs';
 import { knownTogether } from '@/lib/living-valley.mjs';
 import { isCurrent, partsTogether, shownParts } from '@/lib/open-part.mjs';
 import { planSlug, type ValleyPlan } from '@/lib/valley-plan.mjs';
-import { valleyPlaceOf } from '@/lib/valley-towns.mjs';
+import { bestValleyCoop, TOWNS, valleyPlaceOf } from '@/lib/valley-towns.mjs';
+import { shareLink, shareName, shareSummary } from '@/lib/quick-start.mjs';
 import { landM2, partM2, partShape, piecesMark, valleyPieces } from '@/lib/valley-part.mjs';
 import { validateBoundary } from '@/lib/monitoring.mjs';
 import { addLandFor } from '@/server/land';
@@ -18,6 +19,8 @@ type Part = { parcelId: string; picks: number[]; areaM2: number; ofM2: number; a
 type Mark = { id: string; parcelId: string; kind: string; place: number[] };
 export type ValleyLand = { landId: string; name: string; ring: number[][]; part: { picks: number[]; areaM2: number; ofM2: number; at: number; current: boolean; shown: boolean } | null; marks: { id: string; kind: string; place: number[] }[] };
 export type Valley = {
+  /** FD3: the town, when nobody has started a co-op here yet. Its `coop.id` is then empty. */
+  founding?: string;
   coop: { id: string; name: string; member: 'active' | 'pending' | null; steward: boolean; open: boolean; public: boolean; archived: boolean };
   plan: { slug: string; version: string; title: string; reviewed: string | null } | null;
   /** Where the co-op's own first drawing stands (docs/LIVING_VALLEY.md); null when it has a plan. */
@@ -100,11 +103,98 @@ export async function valleyFor(userId: string | null, coopId: string): Promise<
   return out;
 }
 
-type Choice = { do?: string; place?: number[]; town?: string; show?: boolean; open?: boolean; kind?: string; markId?: string; requestId?: string; coopId?: string; landId?: string; takeBack?: boolean; name?: string; ring?: number[][]; confirmed?: boolean; locale?: string; version?: string; mark?: string; picks?: number[]; memberName?: string };
+type Choice = { do?: string; join?: string; beside?: boolean; place?: number[]; town?: string; show?: boolean; open?: boolean; kind?: string; markId?: string; requestId?: string; coopId?: string; landId?: string; takeBack?: boolean; name?: string; ring?: number[][]; confirmed?: boolean; locale?: string; version?: string; mark?: string; picks?: number[]; memberName?: string };
+
+/** FD3: the valley of a town. Its co-op's when there is one a person may join, else the valley alone, ready to be started. */
+export async function valleyOfTown(userId: string | null, label: string): Promise<Valley> {
+  const town = TOWNS.find((x) => x.label === label);
+  if (!town) throw new DomainError('That town is not one we can draw yet.', 404);
+  const at = valleyPlaceOf({ region: town.label })!.place as number[];
+  const found = drawing() ? await drawing()!.look(at, { start: true }) : null;
+  const plan = found?.state === 'ready' ? await planOf(found.slug!) : null;
+  const coopId = await coopOfTown(userId, town.label, plan?.slug ?? null);
+  if (coopId) return valleyFor(userId, coopId);
+  return {
+    founding: town.label,
+    coop: { id: '', name: shareName(town.name), member: null, steward: false, open: true, public: true, archived: false },
+    plan: plan && { slug: plan.slug, version: plan.version, title: plan.title, reviewed: plan.reviewed ?? null },
+    drawing: plan ? null : found ? { state: found.state === 'failed' && !found.again ? 'failed' : 'drawing', why: found.why, slow: found.state === 'failed' || undefined, town: town.label, can: false } : { state: 'none', can: false },
+    shown: { neighbors: 0, rings: [] }, town: false, mine: [], together: null, added: [],
+  };
+}
+type Standing = { id: string; name: string; region: string; reviewed: boolean; slug: string | null; members: number; created: number; mine: boolean };
+/** The co-ops whose valley a visitor may see: public ones, and this person's own. Only what choosing between them needs is read. */
+async function standingCoops(userId: string | null): Promise<Standing[]> {
+  const { results } = await getD1()
+    .prepare("SELECT state_json FROM workspaces WHERE visibility = 'public' OR (?1 IS NOT NULL AND visibility != 'archived' AND EXISTS (SELECT 1 FROM json_each(state_json,'$.members') m WHERE json_extract(m.value,'$.userId') = ?1 AND json_extract(m.value,'$.status') = 'active')) ORDER BY created_at LIMIT 500")
+    .bind(userId)
+    .all<{ state_json: string }>();
+  const out = await Promise.all(results.map(async ({ state_json }) => {
+    const state = JSON.parse(state_json), mine = !!userId && !!membership(state, userId);
+    if (state.operatorRestriction && !mine) return null;
+    const seen: State = mine ? state : outsideView(state), at = valleyPlaceOf(seen);
+    // A living valley's name is enough here: its plan, a few megabytes, is read only for the one that opens
+    const plan = await planOf(planSlug(seen.design)), drawn = !plan && at && drawing() ? await drawing()!.look(at.place as number[]) : null;
+    if (!plan && !at) return null;
+    return { id: state.id, name: mine ? state.name : (publicWorkspace(state) as { name: string }).name, region: seen.region ?? '', reviewed: !!plan, slug: plan?.slug ?? drawn?.slug ?? null, members: state.members.filter((m: { status: string }) => m.status === 'active').length, created: Number(state.createdAt) || 0, mine };
+  }));
+  return out.filter((x): x is Standing => !!x);
+}
+const coopOfTown = async (userId: string | null, label: string, slug: string | null) => (bestValleyCoop(await standingCoops(userId), { label, slug }) as Standing | null)?.id ?? null;
+
+export type Door = { valley: Valley | null; open: { id: string; name: string; place: string }[] };
+/** FD1, FD2: what the front door opens on, and the valleys that already have neighbors in them. */
+export async function frontDoor(userId: string | null): Promise<Door> {
+  const all = (await standingCoops(userId)).filter((x) => x.slug), best = bestValleyCoop(all, {}) as Standing | null;
+  return { valley: best && (await valleyFor(userId, best.id)), open: all.map((x) => ({ id: x.id, name: x.name, place: x.region })) };
+}
+
+/** FD6: land the path does not cross is as welcome. It comes in with no part, and is never turned away. */
+function besideThePath(ring: number[][], plan: ValleyPlan) {
+  const land = valleyPieces(ring, plan);
+  if (!land) throw new DomainError('That land reaches past the edge of this valley’s plan.');
+  if (land.pieces.length) throw new DomainError('The path crosses this land. Pick the part you are open to adding.', 409);
+}
+/** The pieces chosen, checked against the plan before anything is written. */
+function chosen(ring: number[][], plan: ValleyPlan, input: Choice) {
+  const land = valleyPieces(ring, plan);
+  if (!land?.pieces.length) throw new DomainError('The path does not cross this land.');
+  const picks = [...new Set(Array.isArray(input.picks) ? input.picks : [])].sort((a, b) => a - b);
+  if (input.mark !== piecesMark(land) || !picks.length || !picks.every((n) => Number.isInteger(n) && n >= 0 && n < land.pieces.length))
+    throw new DomainError('Those pieces do not match this land. Reload the page and pick again.', 409);
+  return { land, picks };
+}
+const outlineOf = (ring: unknown): number[][] => {
+  try { return validateBoundary({ type: 'Polygon', coordinates: [ring] }).geometry.coordinates[0]; }
+  catch (e) { throw new DomainError((e as Error).message); }
+};
+/**
+ * FD4: the first part in a town starts its co-op. Everything is checked first; then the land, the public
+ * face, the open door and the short link go in as the commands a quick start already uses, each with an
+ * ID that follows from the one request, so asking again repeats nothing.
+ */
+async function startTown(user: { id: string }, input: Choice): Promise<{ coopId: string; landId?: string }> {
+  const now = await valleyOfTown(user.id, input.town!);
+  if (now.coop.id) return { coopId: now.coop.id };                 // somebody was first: this part joins theirs
+  if (input.join !== 'start') throw new DomainError('Say yes to starting a public co-op first.');
+  const plan = await planOf(now.plan?.slug ?? null), town = TOWNS.find((x) => x.label === input.town)!;
+  if (!plan) throw new DomainError('This valley is still being drawn.', 409);
+  if (input.version !== plan.version) throw new DomainError('The valley plan changed. Reload the page and pick again.', 409);
+  const ring = outlineOf(input.ring);
+  if (input.beside === true) besideThePath(ring, plan); else chosen(ring, plan, input);
+  const { coopId, landId } = await addLandFor(user, { requestId: input.requestId, name: input.name, land: 'woods', geometry: { type: 'Polygon', coordinates: [ring] }, confirmed: input.confirmed, outside: false, locale: input.locale });
+  const step = async (op: string, payload: Record<string, unknown>) => command(coopId, user, { op, payload, requestId: await stepId(input.requestId!, op) }, (await load(coopId)).row.version);
+  await step('update_coop', { name: shareName(town.name), region: town.label, summary: shareSummary(town.name), visibility: 'public' });
+  await step('set_join_policy', { policy: 'open' });
+  const link = shareLink(town.name);
+  if (link) try { await step('set_link', { link }); } catch (e) { if (!(e instanceof DomainError)) throw e; /* GS4: a link that is taken only leaves the co-op without one */ }
+  return { coopId, landId };
+}
 
 /** OP2, OP3: add, change or take back a part. New land is recorded first, through the map's own steps. */
 export async function savePart(user: { id: string }, input: Choice): Promise<Valley> {
   if (!UUID.test(input.requestId ?? '')) throw new DomainError('A request ID is required.');
+  if (!input.coopId && typeof input.town === 'string') input = { ...input, ...(await startTown(user, input)) };
   if (!UUID.test(input.coopId ?? '')) throw new DomainError('Co-op not found.', 404);
   const coopId = input.coopId!, requestId = await stepId(input.requestId!, 'set_open_part');
   let { state } = await load(coopId);
@@ -126,14 +216,14 @@ export async function savePart(user: { id: string }, input: Choice): Promise<Val
     ring = drawnRing(state.parcels.find((p: Parcel) => p.id === landId && p.createdBy === user.id));
     if (!ring) throw new DomainError('That land is not yours on this co-op’s map.', 404);
   } else {
-    try { ring = validateBoundary({ type: 'Polygon', coordinates: [input.ring] }).geometry.coordinates[0]; }
-    catch (e) { throw new DomainError((e as Error).message); }
+    ring = outlineOf(input.ring);
   }
-  const land = valleyPieces(ring!, plan);
-  if (!land?.pieces.length) throw new DomainError('The path does not cross this land.');
-  const picks = [...new Set(Array.isArray(input.picks) ? input.picks : [])].sort((a, b) => a - b);
-  if (input.mark !== piecesMark(land) || !picks.length || !picks.every((n) => Number.isInteger(n) && n >= 0 && n < land.pieces.length))
-    throw new DomainError('Those pieces do not match this land. Reload the page and pick again.', 409);
+  if (input.beside === true) {
+    besideThePath(ring!, plan);
+    if (!landId) await addLandFor(user, { requestId: input.requestId, coopId, name: input.name, land: 'woods', geometry: { type: 'Polygon', coordinates: [ring] }, confirmed: input.confirmed, outside: false, locale: input.locale });
+    return valleyFor(user.id, coopId);
+  }
+  const { land, picks } = chosen(ring!, plan, input);
   if (!landId) ({ landId } = await addLandFor(user, { requestId: input.requestId, coopId, name: input.name, land: 'woods', geometry: { type: 'Polygon', coordinates: [ring] }, confirmed: input.confirmed, outside: false, locale: input.locale }));
   const now = await load(coopId);
   const parcel = now.state.parcels.find((p: Parcel) => p.id === landId) as Parcel;
