@@ -44,6 +44,8 @@ class DraftScreen(draft: FieldDraft) : Screen("Field observation") {
     return { name, content -> waiting = content; launcher.launch(name) }
 }
 
+class JournalScreen : Screen("Field journal")
+
 @Composable fun JournalTab() {
     val stores = LocalStores.current
     val store = stores.journal
@@ -51,7 +53,7 @@ class DraftScreen(draft: FieldDraft) : Screen("Field observation") {
     var removing by remember { mutableStateOf<FieldDraft?>(null) }
     Page {
         section {
-            Body("Keep field observations on this device, even without a connection. Submit a draft from My co-ops, or export it, when you’re ready.")
+            Body("Keep field observations on this device, even without a connection. Submit a draft from Me, or export it, when you’re ready.")
             Primary("Add observation") { stores.navigator.open(DraftScreen(FieldDraft.blank())) }
         }
         if (store.drafts.isEmpty()) { section("Your first field visit") { Body("Add a place, describe how you checked it, and record what you found.") }; seasonSection(stores) }
@@ -120,7 +122,7 @@ class SupportScreen : Screen("Support & tools")
     Page {
         section("Your community") {
             WebLink("Open my co-op workspace", stores.service.page("workspace/"))
-            Note("The website has mapping, governance, invitations and other detailed tools. Sign in from My co-ops to take part directly in the app.")
+            Note("The website has mapping, governance, invitations and other detailed tools. Sign in from Me to take part directly in the app.")
         }
         section("Journal backup") {
             Action("Export all drafts") { export("verge-journal-backup.json") { store.backup() } }

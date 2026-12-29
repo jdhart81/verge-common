@@ -57,7 +57,7 @@ class WorkspaceException(val kind: Kind, message: String) : VergeException(messa
     /** The service answered and refused. It says nothing about an earlier unanswered attempt. */
     val isDefiniteRefusal get() = requiresAccessRefresh || kind == Kind.Rejected
     companion object {
-        fun unauthorized() = WorkspaceException(Kind.Unauthorized, "Your sign-in is missing, expired or revoked. Sign out or remove the saved sign-in in My co-ops, then sign in again.")
+        fun unauthorized() = WorkspaceException(Kind.Unauthorized, "Your sign-in is missing, expired or revoked. Sign out or remove the saved sign-in in Me, then sign in again.")
         fun denied() = WorkspaceException(Kind.Denied, "This action is not permitted. Check your co-op membership. If you used an advanced device token, it must allow the requested access.")
         fun inactive(status: String) = WorkspaceException(Kind.Inactive, "Your membership is $status. A steward can check your access on the website.")
         fun conflict() = WorkspaceException(Kind.Conflict, "This co-op changed. Refresh it, review the latest information, and confirm your change again.")

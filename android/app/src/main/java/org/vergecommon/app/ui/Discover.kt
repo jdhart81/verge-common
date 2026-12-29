@@ -9,17 +9,19 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import kotlinx.coroutines.delay
 import org.vergecommon.app.Screen
+import org.vergecommon.app.Tab
 import org.vergecommon.app.core.*
 
 class CoopScreen(val coop: PublicCoop) : Screen(coop.name)
+class DiscoverScreen : Screen("Find a co-op")
 class HiddenScreen : Screen("Hidden co-ops")
 class ReceiptsScreen : Screen("Report receipts")
 
-@Composable fun MapYourLand(coopId: String? = null) {
+@Composable private fun MapYourLand(coopId: String) {
     val stores = LocalStores.current
     val context = LocalContext.current
-    Body(if (coopId == null) "Draw your woods and see how they could join a corridor. No account needed." else "Draw your woods and see how they could join this co-op’s corridor. No account needed.")
-    Primary("Map your land") { openWeb(context, if (coopId == null) stores.service.page("try/") else stores.service.coopPage("try/", coopId)) }
+    Body("Draw your woods and see how they could join this co-op’s corridor. No account needed.")
+    Primary("Map your land") { openWeb(context, stores.service.coopPage("try/", coopId)) }
     Note("Opens the VergeCommon map in your browser. The sketch is worked out on your device and your land is not sent.")
 }
 
@@ -39,8 +41,8 @@ class ReceiptsScreen : Screen("Report receipts")
                 }
             }
             // While searching, the results come first.
-            if (query.isEmpty()) { item { ValleyHeader("Your woods, joined to your neighbors’", "One piece of land at a time.", true) }; section { MapYourLand() }; seasonSection(stores) }
-            section("Find a co-op") {
+            if (query.isEmpty()) { item { ValleyHeader("Your woods, joined to your neighbors’", "One piece of land at a time.", true) }; section { Body("The quickest way in is your own woods: find your town in the valley and tap your land."); Primary("Find my woods") { stores.navigator.go(Tab.Valley) } }; seasonSection(stores) }
+            section("Co-ops near you") {
                 Note("People caring for a place near you. Only information a co-op has made public appears here.")
                 Field(query, { query = it }, "Name, region or conservation interest", capitals = KeyboardCapitalization.None)
             }
@@ -84,7 +86,7 @@ fun count(number: Int, noun: String) = "$number $noun${if (number == 1) "" else 
         }
         coop.valley?.let { valley -> item { ValleyInvitation(coop.id, coop.name, valley) } }
         item { JoinCoop(coop) }
-        section("Your woods and this co-op") { MapYourLand(coop.id) }
+        if (coop.valley == null) section("Your woods and this co-op") { MapYourLand(coop.id) }
         if (coop.isQuiet) {
             section("Just getting started") {
                 Body("${count(coop.memberCount, "neighbor")} so far, and nothing shared publicly yet. The people who join now shape what it does first.")
@@ -110,7 +112,7 @@ fun count(number: Int, noun: String) = "$number $noun${if (number == 1) "" else 
         }
         section("Safety") {
             ReportLink(coop.id, ReportKind.Coop, null)
-            Note("Reports go directly to the project operator after you describe the concern and choose Send. Check their status in Support, at the top of Home, under Report receipts. For other help, write to ${PublicSafety.SUPPORT_EMAIL}.")
+            Note("Reports go directly to the project operator after you describe the concern and choose Send. Check their status in Support, at the top of Me, under Report receipts. For other help, write to ${PublicSafety.SUPPORT_EMAIL}.")
             Quiet("Hide this co-op on this device") { hiding = true }
             Note("Hiding affects Discover on this device only. Blocking a member is available inside your co-op.")
             stores.hidden.error?.let { Problem(it) }
@@ -150,7 +152,7 @@ private val categories = listOf("abuse" to "Harmful content or conduct", "privac
     val stores = LocalStores.current
     Page {
         if (screen.complete) section("Report received") {
-            Body("The project operator received your report. A receipt is saved on this device; check its status in Support, at the top of Home, under Report receipts. Reporting does not automatically remove content.")
+            Body("The project operator received your report. A receipt is saved on this device; check its status in Support, at the top of Me, under Report receipts. Reporting does not automatically remove content.")
             Primary("Done") { stores.navigator.close(screen) }
         } else {
             section {

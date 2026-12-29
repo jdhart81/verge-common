@@ -68,13 +68,21 @@ class JourneyTest {
         app.onAllNodes(hasText(label, substring = true) and hasClickAction()).onFirst().performScrollTo().performClick(); app.waitForIdle()
         app.onNode(hasText(option, substring = true) and hasAnyAncestor(isPopup())).performClick(); app.waitForIdle()
     }
-    private fun tab(name: String) { app.onNode(hasText(name) and isSelectable()).performClick(); app.waitForIdle() }
+    private fun bottom(name: String) { app.onNode(hasText(name) and isSelectable()).performClick(); app.waitForIdle() }
+    /** Three tabs, and the pages one step inside them. */
+    private fun tab(name: String) {
+        val (tab, page) = when (name) { "Home" -> "Neighbors" to null; "My co-ops" -> "Me" to null; "Map" -> "Me" to "Map of my land"; "Journal" -> "Me" to "Field journal"; "Discover" -> "Neighbors" to "co-ops"; else -> name to null }
+        if (page == null) { bottom(tab); if (app.onAllNodesWithContentDescription("Back").fetchSemanticsNodes().isNotEmpty() && name != "Home") bottom(tab); return }
+        bottom(tab); bottom(tab)
+        if (page == "co-ops") { app.waitUntil(20_000) { listOf("Look at the co-ops", "Look at other co-ops").any { words -> runCatching { reveal(words) }.isSuccess } }; press(if (shows("Look at the co-ops")) "Look at the co-ops" else "Look at other co-ops") }
+        else press(page)
+    }
 
     /** Stop before anything is sent unless this really is the sample server. */
     @Before fun onlyTheSampleServer() { check(BuildConfig.ORIGIN.startsWith("http://127.0.0.1:")) { "Build with -PvergeOrigin" } }
 
     @Test fun a_discoverAndReport() {
-        see("Map your land"); reveal("Find a co-op"); app.waitUntil(15_000) { runCatching { reveal("Open Cedar Brook Woods") }.isSuccess }
+        tab("Discover"); see("Find my woods"); reveal("Co-ops near you"); app.waitUntil(15_000) { runCatching { reveal("Open Cedar Brook Woods") }.isSuccess }
         picture("1-discover")
         press("Open Cedar Brook Woods")
         picture("2-coop"); reveal("Brookside corridor")
@@ -243,7 +251,7 @@ class JourneyTest {
         app.waitUntil(30_000) { marks().none { it.getString("name") == name } }
     }
     private fun support() { app.onNodeWithContentDescription("Support").performClick(); app.waitForIdle() }
-    @Test fun d_support() { support(); see("Journal backup"); picture("7-support") }
+    @Test fun d_support() { tab("My co-ops"); support(); see("Journal backup"); picture("7-support") }
 
     // --- Awkward cases. These need scripts/mobile-fault-proxy.mjs and the sample co-op's details. ---
 
@@ -410,7 +418,7 @@ class JourneyTest {
     private fun open(path: String) = app.runOnUiThread { InstrumentationRegistry.getInstrumentation().targetContext.startActivity(android.content.Intent(android.content.Intent.ACTION_VIEW, android.net.Uri.parse(BuildConfig.ORIGIN + path)).setClass(app.activity, MainActivity::class.java).addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK)) }
     /** AL1: a co-op's short link and its page open that co-op here, and a link that no longer works says so. */
     @Test fun x_aLinkOpensTheCoop() {
-        argument("steward"); tab("Discover"); see("Map your land")
+        argument("steward"); tab("Discover"); see("Find my woods")
         open("/v/cedar-brook"); see("Cedar Brook valley (sample)", 30_000); reveal("Brookside corridor"); picture("180-link"); app.onNodeWithContentDescription("Back").performClick(); app.waitForIdle()
         open("/network/?coop=${argument("coopId")}"); see("Cedar Brook valley (sample)", 30_000); app.onNodeWithContentDescription("Back").performClick(); app.waitForIdle()
         open("/v/no-such-place"); see("public page is not available", 30_000); picture("181-gone")
@@ -472,7 +480,7 @@ class JourneyTest {
         tap("Ask that neighbor"); see("What you send", 20_000); picture("196-ask"); app.onNodeWithContentDescription("Back").performClick(); app.waitForIdle()
         find("See my part of Lower woodlot", 60_000).click(); tap("Take it back"); find("Your part is taken back"); check(part() == null) { "taken back" }
         app.onNodeWithContentDescription("Back").performClick(); app.waitForIdle(); signOut()
-        tab("Discover"); app.waitUntil(20_000) { runCatching { reveal("Open Cedar Brook Woods") }.isSuccess }; press("Open Cedar Brook Woods"); press("See the valley"); find("Tap the valley where your woods are", 60_000)
+        tab("Discover"); app.waitUntil(20_000) { runCatching { reveal("Open Cedar Brook Woods") }.isSuccess }; press("Open Cedar Brook Woods"); press("See the valley"); find("Tap the valley where yours are", 60_000)
         check(device.findObject(androidx.test.uiautomator.By.textContains("Lower woodlot")) == null) { "nobody's land shows signed out" }; picture("198-signed-out")
         app.onNodeWithContentDescription("Back").performClick(); app.waitForIdle()
     }

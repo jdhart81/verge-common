@@ -75,6 +75,8 @@ import org.vergecommon.app.Screen
 import org.vergecommon.app.Tab
 import org.vergecommon.app.core.*
 
+class LandMapScreen : Screen("Map of my land")
+
 @Composable fun LandMapTab() {
     val stores = LocalStores.current
     val store = stores.land
