@@ -1,6 +1,6 @@
 # The land map
 
-One live map of a member's own land and their co-ops' land: `/map/` on the website and the **Map** tab in both phone apps. All three draw the same answer (`GET /api/map`), add land the same way (`POST /api/land`), and read their colors, limits, map sources and words from one file, `content/land-map.json`.
+One live map of a member's own land and their co-ops' land: `/map/` on the website and **Map of my land** under **Me** in both phone apps. All three draw the same answer (`GET /api/map`), add land the same way (`POST /api/land`), and read their colors, limits, map sources and words from one file, `content/land-map.json`.
 
 | Part | What it does | Rules |
 | --- | --- | --- |

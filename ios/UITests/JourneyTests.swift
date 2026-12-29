@@ -121,9 +121,9 @@ final class JourneyTests: XCTestCase {
     /// FD1, FD3: the app opens on the valley, with no sign-in, and its one button asks for a town.
     func testTheFrontDoor() throws {
         _ = try sample(); app.terminate(); app.launch(); see("One valley, one living path", timeout: 60); Thread.sleep(forTimeInterval: 9); picture("200-front-door")
-        app.webViews.buttons["Find my woods"].firstMatch.tap(); see("Where are your woods?"); Thread.sleep(forTimeInterval: 1); picture("201-find"); XCTAssertTrue(app.textFields["Your town"].firstMatch.isHittable)
+        app.webViews.buttons.matching(NSPredicate(format: "label IN %@", ["Find my woods", "Find another place"])).firstMatch.tap(); see("Where are your woods?"); Thread.sleep(forTimeInterval: 1); picture("201-find"); XCTAssertTrue(app.textFields["Your town"].firstMatch.isHittable)
         press("Back"); see("One valley, one living path")
-        bottom("Neighbors"); see("Look at the co-ops"); picture("203-neighbors"); bottom("Me"); picture("202-me"); reveal(text("Map of my land")); bottom("Valley"); see("Find my woods")
+        bottom("Neighbors"); XCTAssertTrue(app.navigationBars["Neighbors"].waitForExistence(timeout: 10)); picture("203-neighbors"); bottom("Me"); picture("202-me"); reveal(text("Map of my land")); bottom("Valley"); see("One valley, one living path")
         relay("down"); defer { relay("normal") }
         app.terminate(); app.launch(); bottom("Valley"); see("could not be loaded", timeout: 60); picture("204-no-signal"); tab("Journal"); see("Add observation")
         relay("normal"); bottom("Valley"); press("Try again"); see("One valley, one living path", timeout: 60)

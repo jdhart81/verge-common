@@ -72,7 +72,7 @@ private struct ValleyPane: View {
 /// The first tab: a living valley, with nothing above it (FD1). Signing in or out opens it anew.
 struct ValleyDoor: View {
     @EnvironmentObject private var account: DeviceAccount
-    var body: some View { ValleyPane(visit: ValleyVisit(coopID: nil, name: "Valley"), close: { }).id(account.sessionID).background(Color(red: 0.73, green: 0.83, blue: 0.86).ignoresSafeArea()) }
+    var body: some View { ValleyPane(visit: ValleyVisit(coopID: nil, name: "Valley"), close: { }).id(account.sessionID).background(VStack(spacing: 0) { Color(red: 0.73, green: 0.83, blue: 0.86); Color(red: 1, green: 0.996, blue: 0.984) }.ignoresSafeArea()) }
 }
 private struct ShareWords: UIViewControllerRepresentable {
     let text: String
