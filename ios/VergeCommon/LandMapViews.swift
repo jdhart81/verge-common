@@ -28,6 +28,8 @@ import SwiftUI
 }
 
 @MainActor final class LandMapModel: ObservableObject {
+    /// Whose land this holds. Another person's sign-in starts it empty.
+    var shownFor: UUID?
     static let lastVisit = "No signal. This is the map from your last visit."
     enum Mode { case look, tap, walk }
     @Published private(set) var answer: LandMapAnswer?
@@ -189,7 +191,6 @@ struct LandMapTab: View {
     @State private var listing = false
     @State private var asking: LandMapAnswer.Land?
     @State private var inviting: [HomeCoop]?
-    @State private var session: UUID?
     @Environment(\.dynamicTypeSize) private var letters
     var body: some View {
         NavigationStack {
@@ -206,7 +207,7 @@ struct LandMapTab: View {
         }
         .task(id: account.sessionID) {
             // This also runs each time the tab comes back; only another person's sign-in starts over.
-            if session != account.sessionID { session = account.sessionID; position.stop(); model.clear() }
+            if model.shownFor != account.sessionID { model.shownFor = account.sessionID; position.stop(); model.clear() }
             await model.refresh(account)
         }
         .onAppear { if agreed, let content = model.content { areas.open(content.offline) } }

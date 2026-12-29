@@ -83,7 +83,7 @@ final class JourneyTests: XCTestCase {
 
     func testDiscoverAndReport() {
         tab("Discover"); see("Find my woods"); picture("1-discover")
-        reveal(text("Cedar Brook Woods")).tap(); see("Neighbors along the brook"); picture("2-coop")
+        reveal(app.collectionViews.buttons.matching(NSPredicate(format: "label CONTAINS %@", "Cedar Brook valley (sample)")).firstMatch).tap(); see("Neighbors along the brook"); picture("2-coop")
         press("Report this co-op"); see("Send a concern directly")
         type("Describe what happened and where", "Synthetic concern from the device journey test.")
         press("Send report to project operator"); see("The project operator received your report"); press("Done")
@@ -121,7 +121,7 @@ final class JourneyTests: XCTestCase {
     /// FD1, FD3: the app opens on the valley, with no sign-in, and its one button asks for a town.
     func testTheFrontDoor() throws {
         _ = try sample(); app.terminate(); app.launch(); see("One valley, one living path", timeout: 60); Thread.sleep(forTimeInterval: 9); picture("200-front-door")
-        press("Find my woods"); see("Where are your woods?"); Thread.sleep(forTimeInterval: 1); picture("201-find"); XCTAssertTrue(app.textFields["Your town"].firstMatch.isHittable)
+        app.webViews.buttons["Find my woods"].firstMatch.tap(); see("Where are your woods?"); Thread.sleep(forTimeInterval: 1); picture("201-find"); XCTAssertTrue(app.textFields["Your town"].firstMatch.isHittable)
         press("Back"); see("One valley, one living path")
         bottom("Neighbors"); see("Look at the co-ops"); picture("203-neighbors"); bottom("Me"); picture("202-me"); reveal(text("Map of my land")); bottom("Valley"); see("Find my woods")
         relay("down"); defer { relay("normal") }
