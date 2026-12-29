@@ -100,7 +100,7 @@ private const val NO_BROWSER = "This phone has no browser to sign in with. Use a
     val free = !account.loading
     val context = LocalContext.current
     Block("Join your conservation community") {
-        Body("Sign in to see your co-ops and share field observations. Discover and your field journal work without an account.")
+        Body("Sign in to see your co-ops and share field observations. The valley and your field journal work without an account.")
         if (mode != AccountAction.Recover) {
             SocialProvider.entries.forEach { provider -> SocialButton(provider, free) {
                 if (!openWeb(context, account.startSocial(provider))) account.message = NO_BROWSER

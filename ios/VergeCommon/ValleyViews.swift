@@ -129,6 +129,7 @@ private struct ValleyWeb: UIViewRepresentable {
             if let http = response.response as? HTTPURLResponse, http.statusCode >= 400 { view.state(false, http.statusCode == 404 ? "This co-op’s valley is not open to you. Ask its steward." : "The valley could not be loaded. Try again in a moment."); return .cancel }
             return .allow
         }
+        func webView(_ web: WKWebView, didCommit navigation: WKNavigation!) { view.state(false, nil) }   // the page has its own words from here
         func webView(_ web: WKWebView, didFinish navigation: WKNavigation!) { view.state(false, nil) }
         func webView(_ web: WKWebView, didFailProvisionalNavigation navigation: WKNavigation!, withError error: Error) { failed(error) }
         func webView(_ web: WKWebView, didFail navigation: WKNavigation!, withError error: Error) { failed(error) }

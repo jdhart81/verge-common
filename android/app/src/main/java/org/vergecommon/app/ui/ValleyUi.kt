@@ -103,6 +103,8 @@ fun clearValleyMemory() = WebStorage.getInstance().deleteAllData()
                             if (request.hasGesture()) { if (request.url.scheme == "mailto") sendMail(context, request.url.schemeSpecificPart.substringBefore('?')) else if (request.url.scheme == "https") openWeb(context, url) }
                             return true
                         }
+                        // The page has its own words for a valley that is still coming
+                        override fun onPageCommitVisible(view: WebView, url: String?) { loading = false }
                         override fun onPageFinished(view: WebView, url: String?) { loading = false }
                         override fun onReceivedError(view: WebView, request: WebResourceRequest, error: WebResourceError) { if (request.isForMainFrame) { loading = false; problem = "The valley could not be loaded. Check your connection and try again." } }
                         override fun onReceivedHttpError(view: WebView, request: WebResourceRequest, response: WebResourceResponse) {

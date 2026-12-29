@@ -378,7 +378,7 @@ class JourneyTest {
     @Test fun k_findHideAndShowACoop() { tab("Discover");
         type("Name, region or conservation interest", "Mill Pond"); see("Mill Pond Stewards"); app.waitUntil(15_000) { !shows("North Ridge Commons") }
         press("Open Mill Pond Stewards"); press("Hide this co-op on this device"); app.onNode(hasText("Hide co-op") and hasClickAction()).performClick(); see("The loaded co-ops are hidden")
-        press("Hidden co-ops on this device"); press("Show Mill Pond Stewards in Discover"); see("No co-ops hidden"); app.onNodeWithContentDescription("Back").performClick(); reveal("Open Mill Pond Stewards")
+        press("Hidden co-ops on this device"); press("Show Mill Pond Stewards in the list"); see("No co-ops hidden"); app.onNodeWithContentDescription("Back").performClick(); reveal("Open Mill Pond Stewards")
     }
     @Test fun l_leavingANoteAsksFirst() {
         tab("Journal"); press("Add observation"); press("Save on this device"); see("Still needed: the place name"); picture("70-empty-note"); type("Place name", "Unsaved"); app.onNodeWithContentDescription("Back").performClick(); see("have not been saved"); picture("71-leave-note")

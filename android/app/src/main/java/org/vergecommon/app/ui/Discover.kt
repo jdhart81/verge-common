@@ -114,22 +114,22 @@ fun count(number: Int, noun: String) = "$number $noun${if (number == 1) "" else 
             ReportLink(coop.id, ReportKind.Coop, null)
             Note("Reports go directly to the project operator after you describe the concern and choose Send. Check their status in Support, at the top of Me, under Report receipts. For other help, write to ${PublicSafety.SUPPORT_EMAIL}.")
             Quiet("Hide this co-op on this device") { hiding = true }
-            Note("Hiding affects Discover on this device only. Blocking a member is available inside your co-op.")
+            Note("Hiding affects the list of co-ops on this device only. Blocking a member is available inside your co-op.")
             stores.hidden.error?.let { Problem(it) }
         }
     }
-    if (hiding) Confirm("Hide this co-op from Discover?", "This does not block members or remove you from a co-op. Show it again from Hidden co-ops whenever you choose.", "Hide co-op", { hiding = false }) {
+    if (hiding) Confirm("Hide this co-op from the list?", "This does not block members or remove you from a co-op. Show it again from Hidden co-ops whenever you choose.", "Hide co-op", { hiding = false }) {
         if (stores.hidden.hide(coop)) stores.navigator.close(screen)
     }
 }
 @Composable fun HiddenCoops() {
     val store = LocalStores.current.hidden
     Page {
-        section { Body("Hidden co-ops stay out of Discover on this device, including after you sign out or change accounts. This does not block a member, leave a co-op or change its public website.") }
+        section { Body("Hidden co-ops stay out of the list of co-ops on this device, including after you sign out or change accounts. This does not block a member, leave a co-op or change its public website.") }
         store.error?.let { error -> section { Problem(error); Action("Reload hidden co-ops") { store.reload() } } }
         section("Hidden on this device") {
             if (store.hidden.isEmpty()) Note("No co-ops hidden.")
-            store.hidden.forEach { Name(it.name); Quiet("Show ${it.name} in Discover") { store.unhide(it.id) } }
+            store.hidden.forEach { Name(it.name); Quiet("Show ${it.name} in the list") { store.unhide(it.id) } }
         }
     }
 }

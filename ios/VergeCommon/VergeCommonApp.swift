@@ -447,13 +447,13 @@ struct CommunityDetail: View {
                 PublicReportLink(coopID: coop.id, kind: .coop, itemID: nil)
                 Text("Reports go directly to the project operator after you describe the concern and confirm Send. Check their status in Support, at the top of Me, under Report receipts. For other help, contact \(PublicSafety.supportEmail).").font(.caption).foregroundStyle(.secondary)
                 Button("Hide this co-op on this device") { confirmingHide = true }
-                    .accessibilityHint("Removes this co-op from Discover. You can show it again from Hidden co-ops.")
-                Text("Hiding affects Discover on this device only. It does not block an author or change a public website. Member blocking is available inside your co-op workspace.").font(.caption).foregroundStyle(.secondary)
+                    .accessibilityHint("Takes this co-op out of the list. You can show it again from Hidden co-ops.")
+                Text("Hiding affects the list of co-ops on this device only. It does not block an author or change a public website. Member blocking is available inside your co-op workspace.").font(.caption).foregroundStyle(.secondary)
                 if let error = safety.error { Text(error).foregroundStyle(.red) }
                 Link("Support and reporting help", destination: CommunityService.page("support/"))
             }
         }.onPaper().navigationTitle(coop.name).navigationBarTitleDisplayMode(.inline)
-            .confirmationDialog("Hide this co-op from Discover on this device?", isPresented: $confirmingHide, titleVisibility: .visible) {
+            .confirmationDialog("Hide this co-op from the list on this device?", isPresented: $confirmingHide, titleVisibility: .visible) {
                 Button("Hide co-op") { if safety.hide(coop) { dismiss() } }
             } message: { Text("This does not block members or remove you from a co-op. Show it again from Hidden co-ops whenever you choose.") }
     }

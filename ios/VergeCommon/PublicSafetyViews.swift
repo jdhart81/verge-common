@@ -186,7 +186,7 @@ struct HiddenCoopsView: View {
     var body: some View {
         List {
             Section {
-                Text("Hidden co-ops stay out of Discover on this device, including after you sign out or change accounts. This does not block a member, leave a co-op or change its public website.")
+                Text("Hidden co-ops stay out of the list of co-ops on this device, including after you sign out or change accounts. This does not block a member, leave a co-op or change its public website.")
                 Text("Use member blocking inside your co-op to restrict social interaction with a member.").font(.caption).foregroundStyle(.secondary)
             }
             if let error = safety.error { Section { Text(error).foregroundStyle(.red); Button("Reload hidden co-ops") { safety.reload() } } }
@@ -195,8 +195,8 @@ struct HiddenCoopsView: View {
                 ForEach(safety.hidden) { coop in
                     VStack(alignment: .leading) {
                         Text(coop.name).font(.headline)
-                        Button("Show in Discover") { safety.unhide(coop.id) }
-                            .accessibilityLabel("Show \(coop.name) in Discover")
+                        Button("Show in the list") { safety.unhide(coop.id) }
+                            .accessibilityLabel("Show \(coop.name) in the list")
                     }
                 }
             }
