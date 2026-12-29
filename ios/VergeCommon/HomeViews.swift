@@ -119,6 +119,8 @@ struct HomeView: View {
             .onChange(of: opened) { before, now in if before != nil, now == nil { reload() } }
             .task(id: account.sessionID) { opened = nil; model.clear(); await model.refresh(account) }
             .onChange(of: place.valley) { _, now in if now == nil { reload() } }
+            // Coming back from the list of co-ops, a person may have joined one
+            .onChange(of: place.page) { before, now in if before == .discover, now == nil { reload() } }
             .onChange(of: place.tab) { _, tab in if tab == .home, account.connected { Task { await model.refresh(account) } } }
             .sheet(isPresented: $composing) { if let feed = model.feed { HomeComposer(coops: feed.open) { reload() } } }
             .sheet(isPresented: $inviting) { if let feed = model.feed { InviteNeighbor(coops: feed.open.filter { $0.invite.message != nil || $0.invite.invitation }) } }

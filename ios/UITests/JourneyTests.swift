@@ -78,7 +78,9 @@ final class JourneyTests: XCTestCase {
         let (tab, page) = pages[name] ?? (["Home": "Neighbors", "My co-ops": "Me"][name] ?? name, "")
         bottom(tab); Thread.sleep(forTimeInterval: 0.4); bottom(tab); Thread.sleep(forTimeInterval: 0.6)
         if page.isEmpty { return }
-        reveal(app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", page)).firstMatch).tap(); Thread.sleep(forTimeInterval: 0.6)
+        let button = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", page)).firstMatch, bar = app.navigationBars[name == "Discover" ? "Find a co-op" : page]
+        // The tab bar floats over the end of the page: a button under it is brought up first
+        for _ in 0..<3 { reveal(button); if button.frame.maxY > app.frame.height - 110 { app.swipeUp(velocity: .slow) }; button.tap(); if bar.waitForExistence(timeout: 4) { return } }
     }
 
     func testDiscoverAndReport() {
