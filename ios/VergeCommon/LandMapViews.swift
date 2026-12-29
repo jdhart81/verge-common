@@ -181,7 +181,7 @@ struct LandMapTab: View {
     @EnvironmentObject var account: DeviceAccount
     @EnvironmentObject var place: AppPlace
     @Environment(\.scenePhase) private var phase
-    @StateObject private var model = LandMapModel()
+    @ObservedObject var model: LandMapModel
     @StateObject private var position = PhonePosition()
     @EnvironmentObject private var areas: SavedAreas
     @AppStorage("landMapAgreed") private var agreed = false

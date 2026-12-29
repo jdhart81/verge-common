@@ -78,12 +78,15 @@ struct JournalHome: View {
     @State private var exportName = "verge-field-draft"
     // Named tabs keep a person where they are when a sign-in rebuilds My co-ops.
     @EnvironmentObject private var place: AppPlace
+    /// Kept here so that a walk half done is still there when a person comes back to the map.
+    @StateObject private var landMap = LandMapModel()
     var body: some View {
-        TabView(selection: $place.tab) {
+        // Tapping the tab a person is on leads back to its first page
+        TabView(selection: Binding(get: { place.tab }, set: { next in if next == place.tab { withAnimation(.easeOut(duration: 0.22)) { place.page = nil } } else { place.tab = next } })) {
             ValleyDoor().tabItem { Label("Valley", systemImage: "tree") }.tag(AppPlace.Tab.valley)
             inside(.home) { HomeView() } page: { if place.page == .discover { CommunityDiscovery() } }
                 .tabItem { Label("Neighbors", systemImage: "person.3") }.tag(AppPlace.Tab.home)
-            inside(.coops) { MyCoops() } page: { if place.page == .map { LandMapTab() } else if place.page == .journal { journal } }
+            inside(.coops) { MyCoops() } page: { if place.page == .map { LandMapTab(model: landMap) } else if place.page == .journal { journal } }
                 .tabItem { Label("Me", systemImage: "person.crop.circle") }.tag(AppPlace.Tab.coops)
         }
                 .fileExporter(isPresented: $exporting, document: export, contentType: .json, defaultFilename: exportName) { result in
@@ -106,7 +109,7 @@ struct JournalHome: View {
     private func inside(_ tab: AppPlace.Tab, @ViewBuilder root: () -> some View, @ViewBuilder page: () -> some View) -> some View {
         let covered = place.page.map { ($0 == .discover) == (tab == .home) } ?? false
         return ZStack {
-            root().accessibilityHidden(covered).allowsHitTesting(!covered)
+            root().opacity(covered ? 0 : 1).accessibilityHidden(covered).allowsHitTesting(!covered)
             if covered { page().transition(.move(edge: .trailing)).zIndex(1) }
         }
     }

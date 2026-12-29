@@ -74,10 +74,10 @@ final class JourneyTests: XCTestCase {
     /// Three tabs, and the pages one step inside them.
     private func tab(_ name: String) {
         let pages = ["Map": ("Me", "Map of my land"), "Journal": ("Me", "Field journal"), "Discover": ("Neighbors", "Look at")]
-        guard let (tab, page) = pages[name] else { bottom(["Home": "Neighbors", "My co-ops": "Me"][name] ?? name); if app.navigationBars.buttons["Back"].waitForExistence(timeout: 1), name != "Home" { app.navigationBars.buttons["Back"].firstMatch.tap() }; return }
-        bottom(tab)
-        if app.navigationBars[page].exists || (name == "Discover" && app.navigationBars["Find a co-op"].exists) { return }
-        while app.navigationBars.buttons["Back"].exists { app.navigationBars.buttons["Back"].firstMatch.tap(); Thread.sleep(forTimeInterval: 0.6) }
+        // The second tap on a tab leads to its first page
+        let (tab, page) = pages[name] ?? (["Home": "Neighbors", "My co-ops": "Me"][name] ?? name, "")
+        bottom(tab); Thread.sleep(forTimeInterval: 0.4); bottom(tab); Thread.sleep(forTimeInterval: 0.6)
+        if page.isEmpty { return }
         reveal(app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", page)).firstMatch).tap(); Thread.sleep(forTimeInterval: 0.6)
     }
 
@@ -120,12 +120,12 @@ final class JourneyTests: XCTestCase {
     }
     /// FD1, FD3: the app opens on the valley, with no sign-in, and its one button asks for a town.
     func testTheFrontDoor() throws {
-        _ = try sample(); see("One valley, one living path", timeout: 60); Thread.sleep(forTimeInterval: 9); picture("200-front-door")
+        _ = try sample(); app.terminate(); app.launch(); see("One valley, one living path", timeout: 60); Thread.sleep(forTimeInterval: 9); picture("200-front-door")
         press("Find my woods"); see("Where are your woods?"); Thread.sleep(forTimeInterval: 1); picture("201-find"); XCTAssertTrue(app.textFields["Your town"].firstMatch.isHittable)
         press("Back"); see("One valley, one living path")
         bottom("Neighbors"); see("Look at the co-ops"); picture("203-neighbors"); bottom("Me"); picture("202-me"); reveal(text("Map of my land")); bottom("Valley"); see("Find my woods")
         relay("down"); defer { relay("normal") }
-        app.terminate(); app.launch(); see("could not be loaded", timeout: 60); picture("204-no-signal"); tab("Journal"); see("Add observation")
+        app.terminate(); app.launch(); bottom("Valley"); see("could not be loaded", timeout: 60); picture("204-no-signal"); tab("Journal"); see("Add observation")
         relay("normal"); bottom("Valley"); press("Try again"); see("One valley, one living path", timeout: 60)
     }
     func testSupport() { tab("My co-ops"); press("Support"); see("Your community"); picture("7-support") }
