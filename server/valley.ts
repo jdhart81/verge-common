@@ -5,7 +5,7 @@ import { stepId } from '@/lib/land-map.mjs';
 import { drawnRing } from '@/lib/shared-land.mjs';
 import { knownTogether } from '@/lib/living-valley.mjs';
 import { isCurrent, partsTogether, shownParts } from '@/lib/open-part.mjs';
-import { planSlug, type ValleyPlan } from '@/lib/valley-plan.mjs';
+import { planHolds, planSlug, type ValleyPlan } from '@/lib/valley-plan.mjs';
 import { bestValleyCoop, TOWNS, valleyPlaceOf } from '@/lib/valley-towns.mjs';
 import { shareLink, shareName, shareSummary } from '@/lib/quick-start.mjs';
 import { landM2, partM2, partShape, piecesMark, valleyPieces } from '@/lib/valley-part.mjs';
@@ -112,7 +112,7 @@ export async function valleyOfTown(userId: string | null, label: string): Promis
   const at = valleyPlaceOf({ region: town.label })!.place as number[];
   const found = drawing() ? await drawing()!.look(at, { start: true }) : null;
   const plan = found?.state === 'ready' ? await planOf(found.slug!) : null;
-  const coopId = await coopOfTown(userId, town.label, plan?.slug ?? null);
+  const coopId = await coopOfTown(userId, town.label, plan?.slug ?? null, at);
   if (coopId) return valleyFor(userId, coopId);
   return {
     founding: town.label,
@@ -122,9 +122,9 @@ export async function valleyOfTown(userId: string | null, label: string): Promis
     shown: { neighbors: 0, rings: [] }, town: false, mine: [], together: null, added: [],
   };
 }
-type Standing = { id: string; name: string; region: string; reviewed: boolean; slug: string | null; members: number; created: number; mine: boolean };
+type Standing = { id: string; name: string; region: string; reviewed: boolean; slug: string | null; members: number; created: number; mine: boolean; holds: boolean };
 /** The co-ops whose valley a visitor may see: public ones, and this person's own. Only what choosing between them needs is read. */
-async function standingCoops(userId: string | null): Promise<Standing[]> {
+async function standingCoops(userId: string | null, town?: number[]): Promise<Standing[]> {
   const { results } = await getD1()
     .prepare("SELECT state_json FROM workspaces WHERE visibility = 'public' OR (?1 IS NOT NULL AND visibility != 'archived' AND EXISTS (SELECT 1 FROM json_each(state_json,'$.members') m WHERE json_extract(m.value,'$.userId') = ?1 AND json_extract(m.value,'$.status') = 'active')) ORDER BY created_at LIMIT 500")
     .bind(userId)
@@ -136,11 +136,11 @@ async function standingCoops(userId: string | null): Promise<Standing[]> {
     // A living valley's name is enough here: its plan, a few megabytes, is read only for the one that opens
     const plan = await planOf(planSlug(seen.design)), drawn = !plan && at && drawing() ? await drawing()!.look(at.place as number[]) : null;
     if (!plan && !at) return null;
-    return { id: state.id, name: mine ? state.name : (publicWorkspace(state) as { name: string }).name, region: seen.region ?? '', reviewed: !!plan, slug: plan?.slug ?? drawn?.slug ?? null, members: state.members.filter((m: { status: string }) => m.status === 'active').length, created: Number(state.createdAt) || 0, mine };
+    return { id: state.id, name: mine ? state.name : (publicWorkspace(state) as { name: string }).name, region: seen.region ?? '', reviewed: !!plan, slug: plan?.slug ?? drawn?.slug ?? null, members: state.members.filter((m: { status: string }) => m.status === 'active').length, created: Number(state.createdAt) || 0, mine, holds: !!plan && !!town && planHolds(plan, town) };
   }));
   return out.filter((x): x is Standing => !!x);
 }
-const coopOfTown = async (userId: string | null, label: string, slug: string | null) => (bestValleyCoop(await standingCoops(userId), { label, slug }) as Standing | null)?.id ?? null;
+const coopOfTown = async (userId: string | null, label: string, slug: string | null, at: number[]) => (bestValleyCoop(await standingCoops(userId, at), { label, slug }) as Standing | null)?.id ?? null;
 
 export type Door = { valley: Valley | null; open: { id: string; name: string; place: string }[] };
 /** FD1, FD2: what the front door opens on, and the valleys that already have neighbors in them. */

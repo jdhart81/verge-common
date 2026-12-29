@@ -64,7 +64,7 @@ Google counts data sent off the phone, even when the person sends it on purpose.
 ## App content
 
 - **Ads:** none.
-- **Notifications:** off until the person turns on "Tell me what's new" on Home. The phone asks our service itself; no push service or device ID is used.
+- **Notifications:** off until the person turns on "Tell me what's new" on Neighbors. The phone asks our service itself; no push service or device ID is used.
 - **App access:** some parts need an account. Give the review account in the private field.
 - **Target audience:** adults (18 and over). The app is not designed for children.
 - **Content rating:** people can post and reply; posts can be reported and members blocked; no gambling, sexual or violent content of its own.
@@ -73,6 +73,6 @@ Google counts data sent off the phone, even when the person sends it on purpose.
 
 ## Reviewer notes
 
-> Discover, Map your land and the field journal work without an account. Sign in from My co-ops with the review account, using the username and password boxes. Continue with Google and Continue with Apple open the website's sign-in in the browser and return to the app. Open the review co-op to post an update, open a discussion and reply, submit a journal draft to the sample parcel, or prepare a photo. On Map, press Show the map, then pick the sample land, draw land by tapping, or mark a tree. Location is asked for only by a button and tapping works without it. Where a co-op has a planned path, its page has a See the valley button: tap a property and choose pieces; nothing is saved until Add my part. "Tell me what's new" on Home is optional; the phone then checks a few times a day. Nothing is sent until you choose Send or Save. Reports are in every post and in Support; blocking is under Member safety. Account deletion is at the bottom of My co-ops; please make a new account to try it, so the review account stays. The app sells nothing.
+> The app opens on a valley in 3D. Press Find my woods and type a town, for example Elmore, Vermont or Columbia Falls, Montana, then tap the ground to look closely. This, the list of co-ops (Neighbors, Look at the co-ops) and the field journal (Me) work without an account. Sign in from Me with the review account, using the username and password boxes. Continue with Google and Continue with Apple open the website's sign-in in the browser and return to the app. Open the review co-op to post an update, open a discussion and reply, submit a journal draft to the sample parcel, or prepare a photo. Under Me, open Map of my land and press Show the map, then pick the sample land, draw land by tapping, or mark a tree. Location is asked for only by a button and tapping works without it. In the valley, tap a property and choose pieces; nothing is saved until Add my part. "Tell me what's new" on Neighbors is optional; the phone then checks a few times a day. Nothing is sent until you choose Send or Save. Reports are in every post and in Support; blocking is under Member safety. Account deletion is at the bottom of My co-ops; please make a new account to try it, so the review account stays. The app sells nothing.
 
 Do not put review credentials in this repository.

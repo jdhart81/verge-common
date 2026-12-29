@@ -16,11 +16,12 @@ import kotlinx.serialization.json.JsonPrimitive
  */
 sealed interface ValleyMessage {
     data object SignIn : ValleyMessage
-    data object Invite : ValleyMessage
+    /** The co-op to bring a neighbor into, when the page knows it. */
+    data class Invite(val coopId: String?) : ValleyMessage
     data class Share(val words: String) : ValleyMessage
-    data class Ask(val id: String, val path: String, val coopId: String?, val body: String?) : ValleyMessage {
+    data class Ask(val id: String, val path: String, val about: Pair<String, String>?, val body: String?) : ValleyMessage {
         fun request(service: Service, headers: Map<String, String>) = HttpRequest(
-            service.page(path.drop(1), coopId?.let { listOf("coop" to it) } ?: emptyList()), if (body == null) "GET" else "POST",
+            service.page(path.drop(1), listOfNotNull(about)), if (body == null) "GET" else "POST",
             if (body == null) headers else headers + ("Content-Type" to "application/json"), body?.encodeToByteArray(),
         )
         /** The answer as a call the page is waiting for. Only JSON goes back in. */
@@ -33,13 +34,14 @@ sealed interface ValleyMessage {
     companion object {
         val paths = setOf("/api/valley", "/api/valley/part", "/guide/valley")
         private const val MAXIMUM = 200_000
+        private val TOWN = Regex("[\\p{L}.' -]{1,60}, [A-Za-z ]{2,30}")
         fun read(text: String, origin: String): ValleyMessage? {
             if (text.length > MAXIMUM) return null
             val value = try { vergeJson.parseToJsonElement(text) as? JsonObject } catch (_: IllegalArgumentException) { null } ?: return null
             fun word(key: String) = (value[key] as? JsonPrimitive)?.takeIf { it !is JsonNull && it.isString }?.content
             return when (word("action")) {
                 "signin" -> SignIn
-                "invite" -> Invite
+                "invite" -> Invite(word("coop")?.takeIf(::isUuid))
                 "share" -> {
                     val words = word("text")?.takeIf { it.length <= 500 } ?: return null
                     val url = word("url")?.takeIf { it.startsWith("$origin/") } ?: return null
@@ -51,8 +53,12 @@ sealed interface ValleyMessage {
                     val path = address.substringBefore('?')
                     if (path !in paths || '#' in address) return null
                     val query = address.substringAfter('?', "")
-                    val coop = if (query.isEmpty()) null else query.removePrefix("coop=").takeIf { query.startsWith("coop=") && isUuid(URLDecoder.decode(it, "UTF-8")) } ?: return null
-                    when (word("method")) { "GET" -> Ask(id, path, coop, null); "POST" -> Ask(id, path, coop, word("body") ?: return null); else -> null }
+                    // One co-op, or one town by its name and state
+                    val about = if (query.isEmpty()) null else {
+                        val name = query.substringBefore('='); val said = try { URLDecoder.decode(query.substringAfter('=', ""), "UTF-8") } catch (_: IllegalArgumentException) { return null }
+                        if (name == "coop" && isUuid(said) || name == "town" && path == "/api/valley" && TOWN.matches(said)) name to said else return null
+                    }
+                    when (word("method")) { "GET" -> Ask(id, path, about, null); "POST" -> Ask(id, path, about, word("body") ?: return null); else -> null }
                 }
                 else -> null
             }

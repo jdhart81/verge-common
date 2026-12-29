@@ -71,8 +71,9 @@ private fun refused(error: VergeException) = error !is WorkspaceException || err
                 item { ValleyHeader("See what your neighbors are doing", "Two woods can grow into one.", true) }
                 section {
                     Body("When you are in a co-op, its posts, walks and new neighbors show here.")
-                    Primary("Sign in or create an account") { stores.navigator.go(Tab.Coops) }
-                    Action("Find a co-op near you") { stores.navigator.go(Tab.Discover) }
+                    Primary("Find my woods") { stores.navigator.go(Tab.Valley) }
+                    Action("Look at the co-ops") { stores.navigator.open(DiscoverScreen()) }
+                    Quiet("I have an account") { stores.navigator.go(Tab.Coops) }
                 }
                 seasonSection(stores)
             } else if (feed == null) { if (home.loading) item { Working("Loading what’s new…") } }
@@ -81,7 +82,8 @@ private fun refused(error: VergeException) = error !is WorkspaceException || err
                 if (feed.active.isEmpty()) {
                     item { ValleyHeader("Start with your own land, or with your neighbors", grows = true) }
                     section {
-                        Primary("Find a co-op near you") { stores.navigator.go(Tab.Discover) }
+                        Primary("Find my woods") { stores.navigator.go(Tab.Valley) }
+                        Action("Look at the co-ops") { stores.navigator.open(DiscoverScreen()) }
                         WebLink("Start a co-op", stores.service.page("workspace/"))
                     }
                     seasonSection(stores)
@@ -103,6 +105,7 @@ private fun refused(error: VergeException) = error !is WorkspaceException || err
                         Note("A corridor grows from one piece of land to the next.")
                         Action("Invite a neighbor") { stores.navigator.open(InviteScreen(feed.inviting)) }
                     }
+                    section { Quiet("Look at other co-ops") { stores.navigator.open(DiscoverScreen()) } }
                     if (feed.open.isNotEmpty()) section("Show what you are building") { Action("Share our progress") { stores.navigator.open(ProgressScreen(feed.open)) } }
                     section { NewsSwitch() }
                     if (feed.items.size < 3) seasonSection(stores)
@@ -395,7 +398,7 @@ class HomeSafetyScreen(val item: HomeItem, val version: Int, val block: Boolean)
                 Primary("Block ${item.author}", !screen.working) { send() }
             } else {
                 Field(screen.reason, { screen.reason = it }, "What should a steward review?", !screen.working, lines = 4, maximum = 2000)
-                Note("For a concern about a steward, use Report a concern to the project operator in Support, at the top of Home.")
+                Note("For a concern about a steward, use Report a concern to the project operator in Support, at the top of Me.")
                 Primary("Send report", !screen.working && screen.reason.isWithin(2000)) { send() }
             }
             screen.message?.let { Problem(it) }
@@ -417,7 +420,7 @@ class HomeSafetyScreen(val item: HomeItem, val version: Int, val block: Boolean)
     Block("Join ${coop.name}") {
         if (joined == true || (joined == null && account.workspaces.any { it.id == coop.id })) {
             Notice(if (joined == true) "You’re in. Welcome!" else "You are in this co-op, or waiting for a steward.")
-            Action("Open Home") { stores.navigator.go(Tab.Home) }
+            Action("Open Neighbors") { stores.navigator.go(Tab.Home) }
         } else if (joined == false) Notice("Request sent. A steward will answer.")
         else if (account.connected) {
             Field(name, { name = it }, "The name your neighbors will see", !busy, maximum = 80)

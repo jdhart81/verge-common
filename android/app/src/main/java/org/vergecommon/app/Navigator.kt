@@ -17,10 +17,11 @@ abstract class Screen(val title: String) {
     /** Closed whenever the signed-in account changes. */
     open val isPrivate get() = false
 }
-enum class Tab(val label: String) { Home("Home"), Map("Map"), Discover("Discover"), Coops("My co-ops"), Journal("Journal") }
+/** Three places (docs/FRONT_DOOR.md): the valley, the people in it, and what is yours. */
+enum class Tab(val label: String) { Valley("Valley"), Home("Neighbors"), Coops("Me") }
 
 class Navigator {
-    var tab by mutableStateOf(Tab.Discover); private set
+    var tab by mutableStateOf(Tab.Valley); private set
     private val stacks = Tab.entries.associateWith { mutableStateListOf<Screen>() }
     var confirmingLeave by mutableStateOf<String?>(null)
     val top: Screen? get() = stacks.getValue(tab).lastOrNull()
@@ -32,6 +33,8 @@ class Navigator {
     }
     /** One screen sending the person to another tab, at its first page. */
     fun go(next: Tab) { if (top?.busy != true) tab = next }
+    /** A page of a tab, opened from anywhere. It is not opened twice. */
+    fun go(next: Tab, page: Screen) { go(next); if (tab == next && stacks.getValue(next).lastOrNull()?.javaClass != page.javaClass) open(page) }
     fun back() {
         val screen = top ?: return
         if (screen.busy) return

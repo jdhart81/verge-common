@@ -54,10 +54,15 @@ class DeleteAccountScreen : Screen("Delete account") {
                 if (account.workspaces.isEmpty() && account.listed) seasonSection(stores)
             } else {
                 if (account.deleted) section("Account deleted") {
-                    Body("Your online account has been deleted. Your local field journal is still on this device; delete its drafts in Support, at the top of Home, if you want to remove them too. Prepared evidence and saved replies are also kept privately, but the deleted account can no longer resume them. Erase them from their own pages below.")
+                    Body("Your online account has been deleted. Your local field journal is still on this device; delete its drafts in Support, at the top of Me, if you want to remove them too. Prepared evidence and saved replies are also kept privately, but the deleted account can no longer resume them. Erase them from their own pages below.")
                 }
                 item { BrandLogo() }
                 item { SignInForm() }
+            }
+            section("Out on your land") {
+                Action("Map of my land") { stores.navigator.open(LandMapScreen()) }
+                Action("Field journal") { stores.navigator.open(JournalScreen()) }
+                Note("The journal works with no signal and no account.")
             }
             if (account.loading && account.connected) item { Working("Working…") }
             if (account.connected || pending != null) account.message?.let { message -> section { Problem(message) } }
@@ -95,7 +100,7 @@ private const val NO_BROWSER = "This phone has no browser to sign in with. Use a
     val free = !account.loading
     val context = LocalContext.current
     Block("Join your conservation community") {
-        Body("Sign in to see your co-ops and share field observations. Discover and your field journal work without an account.")
+        Body("Sign in to see your co-ops and share field observations. The valley and your field journal work without an account.")
         if (mode != AccountAction.Recover) {
             SocialProvider.entries.forEach { provider -> SocialButton(provider, free) {
                 if (!openWeb(context, account.startSocial(provider))) account.message = NO_BROWSER

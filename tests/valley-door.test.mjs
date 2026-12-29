@@ -8,6 +8,7 @@ import { photoTiles } from '../lib/valley-photo.mjs';
 import { bestValleyCoop, TOWNS, townNear, townsLike } from '../lib/valley-towns.mjs';
 import { createValleyAhead } from '../self-hosted/valley-ahead.mjs';
 import { planStore } from '../self-hosted/valley-plans.mjs';
+import { planHolds } from '../lib/valley-plan.mjs';
 import { exampleValley } from './helpers/example-valley.mjs';
 
 const coop = (id, extra = {}) => ({ id, region: 'Somewhere', slug: null, reviewed: false, members: 1, created: 1, mine: false, ...extra });
@@ -16,11 +17,18 @@ await test('TW4 one valley, one co-op: whose a town leads to', () => {
   assert.equal(bestValleyCoop([beside, named, other], { label, slug: 'living-a' }).id, 'named', 'the one that names the town');
   assert.equal(bestValleyCoop([beside, other], { label, slug: 'living-a' }).id, 'beside', 'else one in the same valley');
   assert.equal(bestValleyCoop([other], { label, slug: 'living-a' }), null);
+  assert.equal(bestValleyCoop([other, coop('signed', { slug: 'signed', reviewed: true, holds: true })], { label, slug: 'living-a' }).id, 'signed', 'a reviewed valley the town lies in, under another name');
   assert.equal(bestValleyCoop([beside, other], { label, slug: null }), null, 'a valley not drawn yet matches by name alone');
   assert.equal(bestValleyCoop([named, coop('own', { slug: 'living-a', mine: true })], { label, slug: 'living-a' }).id, 'own', 'this person’s own goes first');
   assert.equal(bestValleyCoop([other, coop('signed', { reviewed: true })]).id, 'signed', 'the door opens on a reviewed valley');
   assert.equal(bestValleyCoop([coop('new', { created: 9 }), coop('old', { created: 2 })]).id, 'old');
   assert.equal(bestValleyCoop([]), null);
+});
+await test('TW4 a plan holds the places inside its watershed', () => {
+  const plan = exampleValley();
+  assert.equal(planHolds(plan, [-72.84, 44.16]), true);
+  assert.equal(planHolds(plan, [-72.899, 44.219]), false, 'in the box, outside the watershed');
+  assert.equal(planHolds(plan, [-70, 44]), false);
 });
 await test('FD3 a town is found from the first letters, and from a place on the device', () => {
   assert.equal(townsLike('waits')[0].label, 'Waitsfield, Vermont');
