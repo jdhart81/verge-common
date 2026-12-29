@@ -210,7 +210,8 @@ struct LandMapTab: View {
             await model.refresh(account)
         }
         .onAppear { if agreed, let content = model.content { areas.open(content.offline) } }
-        .onChange(of: place.tab) { _, tab in changed(tab) }
+        .onChange(of: place.tab) { _, _ in changed() }
+        .onDisappear { position.stop() }
         .onChange(of: phase) { _, phase in changed(phase) }
         .onChange(of: model.mode) { _, mode in UIApplication.shared.isIdleTimerDisabled = mode == .walk }
         .onChange(of: position.refusals) { _, _ in refusedPosition() }
@@ -235,11 +236,12 @@ struct LandMapTab: View {
             }
         } else if let answer = model.answer { LandForm(coops: answer.coops.filter(\.canAdd), outline: model.outline, words: model.content?.words.private ?? "") { model.saved($0) } }
     }
-    private func changed(_ tab: AppPlace.Tab) {
-        if tab == .map { followWalk() } else { position.stop() }
+    private var open: Bool { place.tab == .coops && place.page == .map }
+    private func changed() {
+        if open { followWalk() } else { position.stop() }
     }
     private func changed(_ phase: ScenePhase) {
-        if phase == .background { position.stop() } else if phase == .active, place.tab == .map, !position.on { followWalk() }
+        if phase == .background { position.stop() } else if phase == .active, open, !position.on { followWalk() }
     }
     private func refusedPosition() {
         if model.mode == .walk { model.stopDrawing() }

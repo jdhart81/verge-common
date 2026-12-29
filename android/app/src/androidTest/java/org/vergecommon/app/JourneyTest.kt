@@ -375,7 +375,7 @@ class JourneyTest {
         press("Save to private queue"); see("Saved locally"); press("Send evidence for review"); see("Submitted for steward review", 40_000); picture("53-sent")
         check(list("evidence").count { it.optString("title") == "Crossing photo" } == 1); signOut()
     }
-    @Test fun k_findHideAndShowACoop() {
+    @Test fun k_findHideAndShowACoop() { tab("Discover");
         type("Name, region or conservation interest", "Mill Pond"); see("Mill Pond Stewards"); app.waitUntil(15_000) { !shows("North Ridge Commons") }
         press("Open Mill Pond Stewards"); press("Hide this co-op on this device"); app.onNode(hasText("Hide co-op") and hasClickAction()).performClick(); see("The loaded co-ops are hidden")
         press("Hidden co-ops on this device"); press("Show Mill Pond Stewards in Discover"); see("No co-ops hidden"); app.onNodeWithContentDescription("Back").performClick(); reveal("Open Mill Pond Stewards")
@@ -395,7 +395,7 @@ class JourneyTest {
     }
     /** A newcomer with no account, no co-op and no signal still has something real to do. */
     @Test fun n_thingsToDoAlone() {
-        argument("steward"); see("on your land"); relay("down")
+        argument("steward"); tab("Discover"); see("on your land"); relay("down")
         try {
             press("More things to do"); picture("100-things-to-do"); choose("Season where you are", "Spring")
             press("Open Listen for ten minutes at dawn"); see("What to do"); picture("101-activity")
@@ -406,6 +406,7 @@ class JourneyTest {
     }
     /** A co-op that has just started says so, and helps with the first post. */
     @Test fun o_aQuietCoop() {
+        tab("Discover")
         app.waitUntil(15_000) { runCatching { reveal("Open New Meadow Neighbors") }.isSuccess }; press("Open New Meadow Neighbors"); reveal("Just getting started"); see("1 neighbor so far"); check(!shows("No public projects")); picture("110-quiet-coop")
         val member = http("${BuildConfig.ORIGIN}/auth/native/login", body = JSONObject().put("username", argument("username")).put("password", argument("password")).toString()).getString("token")
         val words = JSONObject().put("name", "Hollow Lane").put("region", "Hollow Lane (sample)").put("summary", "Two gardens and a hedge.").put("displayName", "Rowan")
@@ -449,6 +450,16 @@ class JourneyTest {
         tab("Map"); app.waitUntil(20_000) { shows("Show the map") || shows("Draw my land") }; if (shows("Show the map")) press("Show the map"); see("Draw my land")
         app.onNodeWithContentDescription("On the map").performClick(); app.waitForIdle(); press("Show Lower woodlot on the map"); see("past the north, east and west sides of your land"); Thread.sleep(2500); picture("187-sides")
         tapText("Invite that neighbor"); see("What you send", 20_000); check(!shows("north")) { "the invitation does not say whose land is next" }; picture("188-ask")
+    }
+    /** FD1, FD3: the app opens on the valley, with no sign-in, and its one button asks for a town. */
+    @Test fun zb_theFrontDoor() {
+        argument("steward"); val device = androidx.test.uiautomator.UiDevice.getInstance(InstrumentationRegistry.getInstrumentation())
+        fun wait(words: String) = checkNotNull(device.wait(Until.findObject(By.textContains(words)), 60_000)) { picture("209-stopped"); "Missing at the front door: $words" }
+        wait("One valley, one living path"); Thread.sleep(9000); picture("200-front-door")
+        wait("Find my woods").click(); wait("Where are your woods?"); picture("201-find")
+        bottom("Neighbors"); see("Look at the co-ops"); bottom("Me"); see("Map of my land"); picture("202-me"); bottom("Valley"); wait("Where are your woods?")
+        relay("down"); try { app.activityRule.scenario.recreate(); wait("could not be loaded"); picture("203-no-signal"); bottom("Me"); press("Field journal"); see("Add observation") } finally { relay("normal") }
+        bottom("Valley"); wait("Try again").click(); wait("One valley, one living path")
     }
     /** Pick your part (docs/PICK_YOUR_PART.md): added from the app, seen on the server, taken back, and looked at signed out. */
     @Test fun za_pickYourPart() {
