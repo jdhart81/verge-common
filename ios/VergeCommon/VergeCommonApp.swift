@@ -52,9 +52,9 @@ struct DraftDocument: FileDocument {
     var body: some Scene {
         WindowGroup {
             JournalHome().environmentObject(store).environmentObject(account).environmentObject(safety).environmentObject(receipts).environmentObject(evidence).environmentObject(replies).environmentObject(photos).environmentObject(place).environmentObject(areas).environmentObject(news).tint(.verge)
-                .onAppear { news.start(account, place); if account.connected { place.tab = .home } }
+                .onAppear { news.start(account, place) }
                 .onChange(of: account.sessionID) { _, _ in replies.lock(); photos.clear(); news.settle(account); if case .post = place.opening { place.opening = nil }; FieldBookFolder.onThisPhone?.closeOthers(than: account.bookSession); areas.removeAll()
-                    if !account.connected { ValleyMemory.clear() } else if let visit = place.valleyAfterSignIn { place.valleyAfterSignIn = nil; place.valley = visit }
+                    if !account.connected { ValleyMemory.clear() } else if let visit = place.valleyAfterSignIn { place.valleyAfterSignIn = nil; if visit.coopID == nil { place.tab = .valley } else { place.valley = visit } }
                 }
                 .fullScreenCover(item: $place.valley) { ValleyScreen(visit: $0).environmentObject(account).environmentObject(place).tint(.verge) }
                 .onOpenURL { url in if let link = AppLink(url) { place.opening = .link(link) } else { UIApplication.shared.open(url) } }
@@ -80,51 +80,11 @@ struct JournalHome: View {
     @EnvironmentObject private var place: AppPlace
     var body: some View {
         TabView(selection: $place.tab) {
-            HomeView().tabItem { Label("Home", systemImage: "house") }.tag(AppPlace.Tab.home)
-            LandMapTab().tabItem { Label("Map", systemImage: "map") }.tag(AppPlace.Tab.map)
-            CommunityDiscovery().tabItem { Label("Discover", systemImage: "globe") }.tag(AppPlace.Tab.discover)
-            MyCoops().tabItem { Label("My co-ops", systemImage: "person.3") }.tag(AppPlace.Tab.coops)
-            NavigationStack {
-                List {
-                    Section {
-                        Text("Keep field observations on this device, even without a connection. Submit a draft from My co-ops or export it for review when you’re ready.")
-                            .font(.subheadline).foregroundStyle(.secondary)
-                    }
-                    if store.drafts.isEmpty {
-                        ContentUnavailableView("Your first field visit", systemImage: "leaf", description: Text("Add a place, describe how you checked it, and record what you found."))
-                        SeasonSection()
-                    }
-                    ForEach(store.drafts) { draft in
-                        Button { editor = draft } label: {
-                            VStack(alignment: .leading, spacing: 5) {
-                                HStack(spacing: 12) {
-                                    if let day = FieldDraft.dateFormatter(in: draft.observationTimeZone).date(from: draft.date) { DateTile(date: day, zone: draft.observationTimeZone) }
-                                    VStack(alignment: .leading, spacing: 3) { Text(draft.place).font(.headline).foregroundStyle(.primary); Text(draft.date).font(.subheadline).foregroundStyle(.secondary) }
-                                }
-                                Text(draft.finding).lineLimit(2).foregroundStyle(.secondary)
-                                Text("Local draft • Check co-op for submission status").font(.caption).foregroundStyle(.secondary)
-                            }.padding(.vertical, 5).frame(maxWidth: .infinity, alignment: .leading).contentShape(Rectangle())
-                        }
-                        .buttonStyle(.plain)
-                        .swipeActions(edge: .trailing, allowsFullSwipe: false) {
-                            Button("Delete", role: .destructive) { removing = draft }
-                            Button("Export") {
-                                do { export = DraftDocument(data: try FieldExport(draft).data()); exportName = "verge-field-draft"; exporting = true }
-                                catch { store.error = error.localizedDescription }
-                            }.tint(.blue)
-                        }
-                    }
-                }
-                .navigationTitle("Field journal").onPaper()
-                .toolbar { SupportButton(); ToolbarItem(placement: .primaryAction) { Button { editor = FieldDraft(place: "", date: Self.today, method: "", finding: "") } label: { Label("Add observation", systemImage: "plus") } } }
-                .sheet(item: $editor) { draft in DraftEditor(draft: draft) }
-                .confirmationDialog("Delete this local draft? Export a copy first if you need to keep it.", isPresented: Binding(get: { removing != nil }, set: { if !$0 { removing = nil } }), titleVisibility: .visible) {
-                    Button("Delete draft", role: .destructive) {
-                        if let draft = removing { do { try store.remove(draft) } catch { store.error = error.localizedDescription } }
-                        removing = nil
-                    }
-                }
-            }.tabItem { Label("Journal", systemImage: "leaf") }.tag(AppPlace.Tab.journal)
+            ValleyDoor().tabItem { Label("Valley", systemImage: "tree") }.tag(AppPlace.Tab.valley)
+            inside(.home) { HomeView() } page: { if place.page == .discover { CommunityDiscovery() } }
+                .tabItem { Label("Neighbors", systemImage: "person.3") }.tag(AppPlace.Tab.home)
+            inside(.coops) { MyCoops() } page: { if place.page == .map { LandMapTab() } else if place.page == .journal { journal } }
+                .tabItem { Label("Me", systemImage: "person.crop.circle") }.tag(AppPlace.Tab.coops)
         }
                 .fileExporter(isPresented: $exporting, document: export, contentType: .json, defaultFilename: exportName) { result in
                     if case .failure(let error) = result { store.error = error.localizedDescription }
@@ -142,12 +102,70 @@ struct JournalHome: View {
             }
         }
     }
+    /// A tab with a page of its own over it. The tab underneath keeps its place.
+    private func inside(_ tab: AppPlace.Tab, @ViewBuilder root: () -> some View, @ViewBuilder page: () -> some View) -> some View {
+        let covered = place.page.map { ($0 == .discover) == (tab == .home) } ?? false
+        return ZStack {
+            root().accessibilityHidden(covered).allowsHitTesting(!covered)
+            if covered { page().transition(.move(edge: .trailing)).zIndex(1) }
+        }
+    }
+    private var journal: some View {
+        NavigationStack {
+            List {
+                Section {
+                    Text("Keep field observations on this device, even without a connection. Submit a draft from Me or export it for review when you’re ready.")
+                        .font(.subheadline).foregroundStyle(.secondary)
+                }
+                if store.drafts.isEmpty {
+                    ContentUnavailableView("Your first field visit", systemImage: "leaf", description: Text("Add a place, describe how you checked it, and record what you found."))
+                    SeasonSection()
+                }
+                ForEach(store.drafts) { draft in
+                    Button { editor = draft } label: {
+                        VStack(alignment: .leading, spacing: 5) {
+                            HStack(spacing: 12) {
+                                if let day = FieldDraft.dateFormatter(in: draft.observationTimeZone).date(from: draft.date) { DateTile(date: day, zone: draft.observationTimeZone) }
+                                VStack(alignment: .leading, spacing: 3) { Text(draft.place).font(.headline).foregroundStyle(.primary); Text(draft.date).font(.subheadline).foregroundStyle(.secondary) }
+                            }
+                            Text(draft.finding).lineLimit(2).foregroundStyle(.secondary)
+                            Text("Local draft • Check co-op for submission status").font(.caption).foregroundStyle(.secondary)
+                        }.padding(.vertical, 5).frame(maxWidth: .infinity, alignment: .leading).contentShape(Rectangle())
+                    }
+                    .buttonStyle(.plain)
+                    .swipeActions(edge: .trailing, allowsFullSwipe: false) {
+                        Button("Delete", role: .destructive) { removing = draft }
+                        Button("Export") {
+                            do { export = DraftDocument(data: try FieldExport(draft).data()); exportName = "verge-field-draft"; exporting = true }
+                            catch { store.error = error.localizedDescription }
+                        }.tint(.blue)
+                    }
+                }
+            }
+            .navigationTitle("Field journal").onPaper()
+            .toolbar { SupportButton(back: true); ToolbarItem(placement: .primaryAction) { Button { editor = FieldDraft(place: "", date: Self.today, method: "", finding: "") } label: { Label("Add observation", systemImage: "plus") } } }
+            .sheet(item: $editor) { draft in DraftEditor(draft: draft) }
+            .confirmationDialog("Delete this local draft? Export a copy first if you need to keep it.", isPresented: Binding(get: { removing != nil }, set: { if !$0 { removing = nil } }), titleVisibility: .visible) {
+                Button("Delete draft", role: .destructive) {
+                    if let draft = removing { do { try store.remove(draft) } catch { store.error = error.localizedDescription } }
+                    removing = nil
+                }
+            }
+        }
+    }
     static var today: String { FieldDraft.today() }
 }
 /// Help, journal backup and records, from the button at the top of every tab.
 struct SupportButton: ToolbarContent {
     @EnvironmentObject private var place: AppPlace
-    var body: some ToolbarContent { ToolbarItem(placement: .topBarLeading) { Button { place.supporting = true } label: { Label("Support", systemImage: "questionmark.circle") } } }
+    /// On a page inside a tab the way back stands where Support is otherwise.
+    var back = false
+    var body: some ToolbarContent {
+        ToolbarItem(placement: .topBarLeading) {
+            if back { Button { withAnimation(.easeOut(duration: 0.22)) { place.page = nil } } label: { Label("Back", systemImage: "chevron.backward") } }
+            else { Button { place.supporting = true } label: { Label("Support", systemImage: "questionmark.circle") } }
+        }
+    }
 }
 struct SupportView: View {
     @EnvironmentObject var store: JournalStore
@@ -164,10 +182,10 @@ struct SupportView: View {
                 Section("Your community") {
                     Link("Discover conservation co-ops", destination: CommunityService.page("network/"))
                     Link("Open my co-op workspace", destination: CommunityService.page("workspace/"))
-                    Text("Opens your browser. Sign-in and the site’s access rules apply. Sign in from My co-ops to participate directly in the app.").font(.subheadline).foregroundStyle(.secondary)
+                    Text("Opens your browser. Sign-in and the site’s access rules apply. Sign in from Me to participate directly in the app.").font(.subheadline).foregroundStyle(.secondary)
                 }
                 Section("Submit a field draft") {
-                    Text("In My co-ops, open a co-op and choose Submit a field journal draft. Select the draft and reviewed parcel, check the details, then explicitly submit for steward review.")
+                    Text("In Me, open a co-op and choose Submit a field journal draft. Select the draft and reviewed parcel, check the details, then explicitly submit for steward review.")
                     Text("You can also use the manual export workflow:").font(.subheadline)
                     Text("1. Swipe a journal entry and choose Export. Save the JSON file somewhere private.")
                     Text("2. Open your co-op’s Monitoring page in the browser and select the correct parcel.")
@@ -314,6 +332,7 @@ struct BrandLogo: View {
 }
 
 struct CommunityDiscovery: View {
+    @EnvironmentObject private var place: AppPlace
     @EnvironmentObject var safety: PublicSafetyStore
     @StateObject private var model = CommunityModel()
     @State private var query = ""
@@ -332,7 +351,8 @@ struct CommunityDiscovery: View {
                 if query.isEmpty {
                     Section { ValleyHeader(title: "Your woods, joined to your neighbors’", line: "One piece of land at a time.", grows: true) }
                     Section {
-                        LandMapLink()
+                        Text("The quickest way in is your own woods: find your town in the valley and tap your land.")
+                        Button { place.tab = .valley } label: { Text("Find my woods").frame(maxWidth: .infinity, minHeight: 32) }.buttonStyle(.borderedProminent).foregroundStyle(Color.onVerge)
                     }
                     SeasonSection()
                     Section("Find a co-op") {
@@ -372,8 +392,8 @@ struct CommunityDiscovery: View {
                         Link("Browse the full network", destination: CommunityService.page("network/")) }
                 }
             }
-            .navigationTitle("Discover").onPaper()
-            .toolbar { SupportButton() }
+            .navigationTitle("Find a co-op").onPaper()
+            .toolbar { SupportButton(back: true) }
             .searchable(text: $query, prompt: "Name, region or conservation interest")
             .refreshable { await model.refresh() }
             .task(id: query) {
@@ -395,7 +415,7 @@ struct CommunityDetail: View {
                 Link("See its page on the website", destination: CommunityService.coopPage("network/", id: coop.id)) }
             if let valley = coop.valley { Section { ValleyInvitation(coopID: coop.id, name: coop.name, valley: valley) }.listRowBackground(Color.moss) }
             JoinCoopSection(coop: coop)
-            Section("Your woods and this co-op") { LandMapLink(coopID: coop.id) }
+            if coop.valley == nil { Section("Your woods and this co-op") { LandMapLink(coopID: coop.id) } }
             if coop.isQuiet {
                 Section("Just getting started") {
                     Text("\(coop.memberCount) \(coop.memberCount == 1 ? "neighbor" : "neighbors") so far, and nothing shared publicly yet. The people who join now shape what it does first.")
@@ -425,7 +445,7 @@ struct CommunityDetail: View {
             }
             Section("Safety") {
                 PublicReportLink(coopID: coop.id, kind: .coop, itemID: nil)
-                Text("Reports go directly to the project operator after you describe the concern and confirm Send. Check their status in Support, at the top of Home, under Report receipts. For other help, contact \(PublicSafety.supportEmail).").font(.caption).foregroundStyle(.secondary)
+                Text("Reports go directly to the project operator after you describe the concern and confirm Send. Check their status in Support, at the top of Me, under Report receipts. For other help, contact \(PublicSafety.supportEmail).").font(.caption).foregroundStyle(.secondary)
                 Button("Hide this co-op on this device") { confirmingHide = true }
                     .accessibilityHint("Removes this co-op from Discover. You can show it again from Hidden co-ops.")
                 Text("Hiding affects Discover on this device only. It does not block an author or change a public website. Member blocking is available inside your co-op workspace.").font(.caption).foregroundStyle(.secondary)

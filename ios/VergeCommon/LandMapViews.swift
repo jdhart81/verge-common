@@ -194,8 +194,8 @@ struct LandMapTab: View {
     var body: some View {
         NavigationStack {
             page
-                .navigationTitle("Map").navigationBarTitleDisplayMode(.inline)
-                .toolbar { SupportButton(); listButton }
+                .navigationTitle("Map of my land").navigationBarTitleDisplayMode(.inline)
+                .toolbar { SupportButton(back: true); listButton }
                 .sheet(isPresented: $saving) { form }
                 .alert("Slope and water", isPresented: Binding(get: { asking != nil }, set: { if !$0 { asking = nil } }), presenting: asking) { land in
                     Button("Read the ground") { Task { await model.readGround(land, account) } }

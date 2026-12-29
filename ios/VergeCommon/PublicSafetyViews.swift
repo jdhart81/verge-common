@@ -92,7 +92,7 @@ struct SafetyReportForm: View {
             Form {
                 if complete {
                     Section("Report received") {
-                        Text("The project operator received your report. A receipt is saved on this device; check its status in Support, at the top of Home, under Report receipts. Reporting does not automatically remove content.")
+                        Text("The project operator received your report. A receipt is saved on this device; check its status in Support, at the top of Me, under Report receipts. Reporting does not automatically remove content.")
                         Button("Done") { dismiss() }
                     }
                 } else {
@@ -187,7 +187,7 @@ struct HiddenCoopsView: View {
         List {
             Section {
                 Text("Hidden co-ops stay out of Discover on this device, including after you sign out or change accounts. This does not block a member, leave a co-op or change its public website.")
-                Text("Use member blocking inside My co-ops to restrict social interaction with a member.").font(.caption).foregroundStyle(.secondary)
+                Text("Use member blocking inside your co-op to restrict social interaction with a member.").font(.caption).foregroundStyle(.secondary)
             }
             if let error = safety.error { Section { Text(error).foregroundStyle(.red); Button("Reload hidden co-ops") { safety.reload() } } }
             Section("Hidden on this device") {

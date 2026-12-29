@@ -2,7 +2,8 @@ import SwiftUI
 import WebKit
 
 /// One visit to a co-op's valley.
-struct ValleyVisit: Identifiable, Equatable { let coopID: String; let name: String; var id: String { coopID } }
+/// With no co-op it is the front door (docs/FRONT_DOOR.md).
+struct ValleyVisit: Identifiable, Equatable { let coopID: String?; let name: String; var id: String { coopID ?? "door" } }
 
 /// The way in, the same on Home and on a co-op's page.
 struct ValleyInvitation: View {
@@ -22,10 +23,21 @@ struct ValleyInvitation: View {
 }
 /// The valley page, with the app's own bar above it.
 struct ValleyScreen: View {
-    @EnvironmentObject private var account: DeviceAccount
-    @EnvironmentObject private var place: AppPlace
     @Environment(\.dismiss) private var dismiss
     let visit: ValleyVisit
+    var body: some View {
+        NavigationStack {
+            ValleyPane(visit: visit, close: { dismiss() }).navigationTitle(visit.name).navigationBarTitleDisplayMode(.inline)
+                .toolbar { ToolbarItem(placement: .cancellationAction) { Button("Close") { dismiss() } } }
+        }
+    }
+}
+/// The page alone: under a bar for one co-op, or bare as the first tab.
+private struct ValleyPane: View {
+    @EnvironmentObject private var account: DeviceAccount
+    @EnvironmentObject private var place: AppPlace
+    let visit: ValleyVisit
+    let close: () -> Void
     @State private var loading = true
     @State private var problem: String?
     @State private var tries = 0
@@ -33,32 +45,34 @@ struct ValleyScreen: View {
     @State private var sharing: SharedWords?
     private struct SharedWords: Identifiable { let id = UUID(); let text: String }
     var body: some View {
-        NavigationStack {
             ZStack {
                 if let problem {
-                    VStack(spacing: 14) { Text(problem).multilineTextAlignment(.center); Button("Try again") { self.problem = nil; loading = true; tries += 1 }.buttonStyle(.borderedProminent).foregroundStyle(Color.onVerge) }.padding(28)
+                    VStack(spacing: 14) { Text(problem).multilineTextAlignment(.center); if visit.coopID == nil { Text("Your field journal, under Me, works without a connection.").font(.subheadline).foregroundStyle(.secondary).multilineTextAlignment(.center) }; Button("Try again") { self.problem = nil; loading = true; tries += 1 }.buttonStyle(.borderedProminent).foregroundStyle(Color.onVerge) }.padding(28)
                 } else {
                     ValleyWeb(visit: visit, client: account.socialClient(), heard: heard, state: { loading = $0; problem = $1 }).id(tries).ignoresSafeArea(edges: .bottom)
                     if loading { ProgressView("Opening the valley…") }
                 }
             }
-            .navigationTitle(visit.name).navigationBarTitleDisplayMode(.inline)
-            .toolbar { ToolbarItem(placement: .cancellationAction) { Button("Close") { dismiss() } } }
             .sheet(isPresented: Binding(get: { inviting != nil }, set: { if !$0 { inviting = nil } })) { if let inviting { InviteNeighbor(coops: inviting) } }
             .sheet(item: $sharing) { ShareWords(text: $0.text).presentationDetents([.medium, .large]) }
-        }
     }
     private func heard(_ message: ValleyMessage) {
         switch message {
-        case .signIn: place.valleyAfterSignIn = visit; dismiss(); place.tab = .coops
+        case .signIn: place.valleyAfterSignIn = visit; close(); place.page = nil; place.tab = .coops
         case .share(let words): sharing = SharedWords(text: words)
-        case .invite: Task {
-            let coops = (try? await account.socialClient().feed())?.open.filter { $0.id == visit.coopID && ($0.invite.message != nil || $0.invite.invitation) } ?? []
-            if coops.isEmpty { sharing = SharedWords(text: "See the path through our valley, and where your woods fit in it.\n\(CommunityService.coopPage("valley/", id: visit.coopID).absoluteString)") } else { inviting = coops }
+        case .invite(let said): Task {
+            let coopID = said ?? visit.coopID
+            let coops = (try? await account.socialClient().feed())?.open.filter { $0.id == coopID && ($0.invite.message != nil || $0.invite.invitation) } ?? []
+            if coops.isEmpty { sharing = SharedWords(text: "See the path through our valley, and where your woods fit in it.\n\((coopID.map { CommunityService.coopPage("valley/", id: $0) } ?? CommunityService.page("valley/")).absoluteString)") } else { inviting = coops }
         }
         case .ask: break
         }
     }
+}
+/// The first tab: a living valley, with nothing above it (FD1). Signing in or out opens it anew.
+struct ValleyDoor: View {
+    @EnvironmentObject private var account: DeviceAccount
+    var body: some View { ValleyPane(visit: ValleyVisit(coopID: nil, name: "Valley"), close: { }).id(account.sessionID).background(Color(red: 0.73, green: 0.83, blue: 0.86).ignoresSafeArea()) }
 }
 private struct ShareWords: UIViewControllerRepresentable {
     let text: String

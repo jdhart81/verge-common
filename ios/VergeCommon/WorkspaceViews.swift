@@ -160,6 +160,7 @@ private struct AccountStatus: View {
 
 struct MyCoops: View {
     @EnvironmentObject var account: DeviceAccount
+    @EnvironmentObject private var place: AppPlace
     @State private var deletingAccount = false
     var body: some View {
         NavigationStack {
@@ -170,7 +171,7 @@ struct MyCoops: View {
                 } else if account.connected {
                     Section("Your co-ops") {
                         if account.workspaces.isEmpty && account.listed && !account.loading {
-                            Text("No co-ops to show. Find one in Discover, or start one on the website.").foregroundStyle(.secondary)
+                            Text("No co-ops to show. Find your woods in the Valley tab to join or start one.").foregroundStyle(.secondary)
                         }
                         ForEach(account.workspaces) { workspace in
                             NavigationLink { PrivateWorkspace(id: workspace.id) } label: {
@@ -198,6 +199,11 @@ struct MyCoops: View {
                     }
                     NativeSignInForm()
                 }
+                Section("Out on your land") {
+                    Button { place.open(.map) } label: { Label("Map of my land", systemImage: "map") }
+                    Button { place.open(.journal) } label: { Label("Field journal", systemImage: "leaf") }
+                    Text("The journal works with no signal and no account.").font(.caption).foregroundStyle(.secondary)
+                }
                 Section("Prepared evidence") {
                     NavigationLink("Evidence queue") { EvidenceQueueView() }
                     Text("Files stay on this device until you choose Send. No background uploads.").font(.caption).foregroundStyle(.secondary)
@@ -220,7 +226,7 @@ struct MyCoops: View {
                 }
             }.id(account.pendingRecovery != nil) // A new recovery code starts at the top of the page, not scrolled past.
                 .toolbar { SupportButton() }
-                .navigationTitle("My co-ops").onPaper().scrollDismissesKeyboard(.interactively)
+                .navigationTitle("Me").onPaper().scrollDismissesKeyboard(.interactively)
                 .refreshable { await account.refresh() }
                 .task(id: account.sessionID) { await account.refresh() }
                 .sheet(isPresented: $deletingAccount) { DeleteAccountForm() }
@@ -567,7 +573,7 @@ struct FieldSubmission: View {
                     Section("Submitted for review") { Text("The observation is saved in this co-op for steward review. Your local journal draft is preserved. Submission does not verify a conservation outcome."); Button("Done") { dismiss() } }
                 } else {
                     Section("Choose the records") {
-                        if journal.drafts.isEmpty { Text("Your journal has no drafts yet. Add an observation in Journal first.") }
+                        if journal.drafts.isEmpty { Text("Your journal has no drafts yet. Add an observation in your field journal first.") }
                         Picker("Local field draft", selection: $draftId) {
                             Text("Choose a draft").tag("")
                             ForEach(journal.drafts) { Text("\($0.place) · \($0.date)").tag($0.id.uuidString) }

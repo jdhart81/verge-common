@@ -18,6 +18,9 @@ final class ValleyBridgeTests: XCTestCase {
     }
     func testItRefusesEverythingElse() {
         for path in ["/api/workspaces", "/api/valley/../workspaces", "https://evil.example/api/valley", "//evil.example/api/valley", "/api/valley?coop=x", "/api/valley?id=\(id)", "/api/valley?coop=\(id)&x=1", "/api/valley#x", "/auth/token"] { XCTAssertNil(ask(path), path) }
+        for path in ["/api/valley?town=x", "/api/valley?town=a%26coop%3D1, Vermont", "/api/valley?town=Elmore,%20Vermont&x=1", "/api/valley/part?town=Elmore,%20Vermont"] { XCTAssertNil(ask(path), path) }
+        XCTAssertEqual(ask("/api/valley?town=Avery's%20Gore%2C%20Vermont")?.about?.value, "Avery's Gore, Vermont")
+        XCTAssertEqual(ValleyMessage("{\"action\":\"invite\",\"coop\":\"x\"}"), .invite(nil)); XCTAssertEqual(ValleyMessage("{\"action\":\"invite\",\"coop\":\"\(id)\"}"), .invite(id))
         XCTAssertNil(ask("/api/valley", "DELETE")); XCTAssertNil(ask("/api/valley/part", "POST"))
         XCTAssertNil(ValleyMessage("[]")); XCTAssertNil(ValleyMessage("{\"action\":\"delete\"}"))
         XCTAssertEqual(ValleyMessage("{\"action\":\"signin\"}"), .signIn)
@@ -29,7 +32,7 @@ final class ValleyBridgeTests: XCTestCase {
         let read = try XCTUnwrap(ask("/api/valley"))
         XCTAssertEqual(read.reply(status: 200, data: Data("{\"a\":\"')\"}".utf8)), "window.vergeReply && window.vergeReply('\(id)',200,{\"a\":\"')\"})")
         XCTAssertTrue(read.reply(status: 200, data: Data("<html>".utf8)).hasSuffix("',0,{})")); XCTAssertTrue(read.reply(status: 502, data: Data("<html>".utf8)).hasSuffix("',502,{})"))
-        XCTAssertTrue(ValleyAsk.stays(ValleyAsk.page(id)))
+        XCTAssertTrue(ValleyAsk.stays(ValleyAsk.page(id))); XCTAssertTrue(ValleyAsk.stays(ValleyAsk.page(nil))); XCTAssertEqual(ValleyAsk.page(nil).query, "app=1")
         for other in ["https://vergecommon.com/account", "http://vergecommon.com/valley/", "https://vergecommon.com.evil.example/valley/", "https://vergecommon.com@evil.example/valley/", "about:blank"] { XCTAssertFalse(ValleyAsk.stays(URL(string: other)!), other) }
     }
 }

@@ -67,13 +67,22 @@ final class JourneyTests: XCTestCase {
         let choice = app.buttons.matching(NSPredicate(format: "label CONTAINS %@", option)).firstMatch
         XCTAssertTrue(choice.waitForExistence(timeout: 10)); choice.tap()
     }
-    private func tab(_ name: String) {
+    private func bottom(_ name: String) {
         let bar = app.tabBars.buttons[name]
         (bar.exists ? bar : app.buttons.matching(NSPredicate(format: "label == %@", name)).firstMatch).tap()
     }
+    /// Three tabs, and the pages one step inside them.
+    private func tab(_ name: String) {
+        let pages = ["Map": ("Me", "Map of my land"), "Journal": ("Me", "Field journal"), "Discover": ("Neighbors", "Look at")]
+        guard let (tab, page) = pages[name] else { bottom(["Home": "Neighbors", "My co-ops": "Me"][name] ?? name); if app.navigationBars.buttons["Back"].waitForExistence(timeout: 1), name != "Home" { app.navigationBars.buttons["Back"].firstMatch.tap() }; return }
+        bottom(tab)
+        if app.navigationBars[page].exists || (name == "Discover" && app.navigationBars["Find a co-op"].exists) { return }
+        while app.navigationBars.buttons["Back"].exists { app.navigationBars.buttons["Back"].firstMatch.tap(); Thread.sleep(forTimeInterval: 0.6) }
+        reveal(app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", page)).firstMatch).tap(); Thread.sleep(forTimeInterval: 0.6)
+    }
 
     func testDiscoverAndReport() {
-        see("Map your land"); picture("1-discover")
+        tab("Discover"); see("Find my woods"); picture("1-discover")
         reveal(text("Cedar Brook Woods")).tap(); see("Neighbors along the brook"); picture("2-coop")
         press("Report this co-op"); see("Send a concern directly")
         type("Describe what happened and where", "Synthetic concern from the device journey test.")
