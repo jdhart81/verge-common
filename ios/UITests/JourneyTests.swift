@@ -516,7 +516,7 @@ final class JourneyTests: XCTestCase {
         tap("See my part of Lower woodlot"); tap("Take it back"); see("Your part is taken back", timeout: 30); XCTAssertNil(try part()); press("Close")
         // Signed out: look first, sign in when there is something to add
         tab("My co-ops"); press("Sign out"); see("Join your conservation community"); tab("Discover"); reveal(text("Cedar Brook valley (sample)")); app.buttons.matching(NSPredicate(format: "label CONTAINS 'Cedar Brook valley (sample)'")).firstMatch.tap()
-        press("See the valley"); see("Tap the valley where your woods are", timeout: 60); XCTAssertFalse(text("Lower woodlot").exists)
+        press("See the valley"); see("Tap the valley where yours are", timeout: 60); XCTAssertFalse(text("Lower woodlot").exists)
         Thread.sleep(forTimeInterval: 8); app.webViews.firstMatch.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.28)).tap(); see("Is your land here?"); Thread.sleep(forTimeInterval: 4); picture("198-place"); press("Close")
     }
 }
