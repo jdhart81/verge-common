@@ -4,11 +4,11 @@ import SwiftUI
 /// The land map lives on the website. It opens in Safari's own view, so the
 /// app neither sees nor stores what a person draws.
 struct LandMapLink: View {
-    var coopID: String?
+    let coopID: String
     @State private var showing = false
-    private var address: URL { coopID.map { CommunityService.coopPage("try/", id: $0) } ?? CommunityService.page("try/") }
+    private var address: URL { CommunityService.coopPage("try/", id: coopID) }
     var body: some View {
-        Text(coopID == nil ? "Draw your woods and see how they could join a corridor. No account needed." : "Draw your woods and see how they could join this co-op’s corridor. No account needed.")
+        Text("Draw your woods and see how they could join this co-op’s corridor. No account needed.")
         Button { showing = true } label: { Text("Map your land").frame(maxWidth: .infinity, minHeight: 32) }
             .buttonStyle(.borderedProminent)
             .foregroundStyle(Color(UIColor { $0.userInterfaceStyle == .dark ? .black : .white }))

@@ -47,7 +47,7 @@ class MainActivity : ComponentActivity() {
         } else if (intent.action != Intent.ACTION_VIEW) return
         // The website opens the app again after Google or Apple sign-in.
         else if (intent.data?.scheme == "org.vergecommon.app") stores.launch { stores.account.finishSocial(address) }
-        else { navigator.go(Tab.Discover); AppLink.read(address, stores.service)?.let { if (navigator.tab == Tab.Discover) navigator.open(LinkedCoopScreen(it)) } }
+        else { navigator.go(Tab.Home); AppLink.read(address, stores.service)?.let { if (navigator.tab == Tab.Home) navigator.open(LinkedCoopScreen(it)) } }
     }
     private companion object { const val SOCIAL = "social" }
 }

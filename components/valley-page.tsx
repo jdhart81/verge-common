@@ -381,7 +381,7 @@ export function ValleyPage({ valley: first, signedIn, name, contact, way, aim }:
               <h1>{first.founding ? `You started ${valley.coop.name}` : !land.pieces.pieces.length ? `You are in ${valley.coop.name}` : j!.ok ? 'You joined the path' : 'You started the path here'}</h1>
               {sum}
               <p>{!land.pieces.pieces.length ? `The path runs past you to the ${land.pieces.toward}. The neighbor on that side is the one to ask.` : j!.missing.length ? `The next piece is next door, to the ${sidesWords(j!.missing)}.` : j!.all.length ? `The path goes on next door, to the ${sidesWords(j!.all)}.` : 'Every part your neighbors add makes the path longer.'}</p>
-              {app ? <button type="button" className="valley-go" onClick={() => tellApp('invite')}>Ask that neighbor</button> : <Link className="valley-go" href="/home/#invite">Ask that neighbor</Link>}
+              {app ? <button type="button" className="valley-go" onClick={() => tellApp('invite', { coop: coopId })}>Ask that neighbor</button> : <Link className="valley-go" href="/home/#invite">Ask that neighbor</Link>}
               {own?.part && (own.part.shown ? (
                 <p className="valley-note" data-show="yes">Your part is on the model for your neighbors and your town, with no name. <button type="button" className="valley-quiet" disabled={busy} onClick={() => void change({ do: 'show', landId: own.landId, show: false }, 'It is private again.')}>Make it private</button></p>
               ) : (

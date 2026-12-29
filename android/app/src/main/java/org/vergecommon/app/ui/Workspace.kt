@@ -221,7 +221,7 @@ fun replies(count: Int) = if (count == 1) "1 reply" else "$count replies"
             Primary("Done") { stores.navigator.close(screen) }
         } else {
             section("Choose the records") {
-                if (drafts.isEmpty()) Body("Your journal has no drafts yet. Add an observation in Journal first.")
+                if (drafts.isEmpty()) Body("Your journal has no drafts yet. Add an observation in your field journal first.")
                 Choice("Field draft", drafts, draft, { "${it.place} · ${it.date}" }, screen.pending == null) { screen.draftId = it.id }
                 if (parcels.isEmpty()) Body("You have no parcel with a reviewed boundary in this co-op. A steward can review boundaries on the website.")
                 Choice("Co-op parcel", parcels, parcels.firstOrNull { it.id == screen.parcelId }, { it.name }, screen.pending == null) { screen.parcelId = it.id }

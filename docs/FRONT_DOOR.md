@@ -14,6 +14,12 @@ VergeCommon opens on a living valley: the website at `/valley/`, and both phone 
 
 "Use where I am now" is matched to a town on the device. The position is not sent.
 
+## In the phone apps
+
+Three tabs: **Valley** (this page), **Neighbors** (posts, walks, the list of co-ops) and **Me** (sign-in, your co-ops, the map of your land, the field journal). Tapping a tab a second time leads back to its first page. The page stays loaded behind the other tabs, and is opened anew when a person signs in or out. With no signal it says so and points to the journal, which works without one.
+
+The apps let the page ask for one co-op or one town by name and state, and nothing else (AB1 in `lib/app-bridge.mjs`).
+
 ## Drawing every town ahead
 
 With `VERGE_VALLEYS_AHEAD=all` the server draws every town it can, one at a time, when no co-op is waiting (AV5 in `self-hosted/valley-ahead.mjs`). Without it, a town is drawn when the first person asks for it, which takes a minute or two. Set it to `0` to draw nothing ahead.

@@ -3,8 +3,13 @@ import SwiftUI
 
 /// Which tab is showing, so one screen can send a person to another.
 @MainActor final class AppPlace: ObservableObject {
-    enum Tab { case home, map, discover, coops, journal }
-    @Published var tab: Tab = .discover
+    /// Three places (docs/FRONT_DOOR.md): the valley, the people in it, and what is yours.
+    enum Tab { case valley, home, coops }
+    @Published var tab: Tab = .valley
+    /// A page one step inside a tab. The co-ops belong to Neighbors, the map and the journal to Me.
+    enum Page { case discover, map, journal }
+    @Published var page: Page?
+    func open(_ page: Page) { tab = page == .discover ? .home : .coops; withAnimation(.easeOut(duration: 0.22)) { self.page = page } }
     @Published var supporting = false
     /// The valley page, open over everything (docs/PICK_YOUR_PART.md).
     @Published var valley: ValleyVisit?
@@ -104,7 +109,7 @@ struct HomeView: View {
                 else if let feed = model.feed { content(feed) }
                 else if model.loading { ProgressView("Loading what’s new…") }
             }
-            .navigationTitle("Home").navigationBarTitleDisplayMode(.inline).onPaper()
+            .navigationTitle("Neighbors").navigationBarTitleDisplayMode(.inline).onPaper()
             .toolbar {
                 SupportButton()
                 if let feed = model.feed, !feed.open.isEmpty { ToolbarItem(placement: .primaryAction) { Button { composing = true } label: { Label("New post", systemImage: "square.and.pencil") } } }
@@ -114,6 +119,8 @@ struct HomeView: View {
             .onChange(of: opened) { before, now in if before != nil, now == nil { reload() } }
             .task(id: account.sessionID) { opened = nil; model.clear(); await model.refresh(account) }
             .onChange(of: place.valley) { _, now in if now == nil { reload() } }
+            // Coming back from the list of co-ops, a person may have joined one
+            .onChange(of: place.page) { before, now in if before == .discover, now == nil { reload() } }
             .onChange(of: place.tab) { _, tab in if tab == .home, account.connected { Task { await model.refresh(account) } } }
             .sheet(isPresented: $composing) { if let feed = model.feed { HomeComposer(coops: feed.open) { reload() } } }
             .sheet(isPresented: $inviting) { if let feed = model.feed { InviteNeighbor(coops: feed.open.filter { $0.invite.message != nil || $0.invite.invitation }) } }
@@ -127,8 +134,9 @@ struct HomeView: View {
         Section { ValleyHeader(title: "See what your neighbors are doing", line: "Two woods can grow into one.", grows: true) }
         Section {
             Text("When you are in a co-op, its posts, walks and new neighbors show here.")
-            Button { place.tab = .coops } label: { Text("Sign in or create an account").frame(maxWidth: .infinity, minHeight: 32) }.buttonStyle(.borderedProminent).foregroundStyle(Color.onVerge).listRowSeparator(.hidden)
-            Button { place.tab = .discover } label: { Text("Find a co-op near you").frame(maxWidth: .infinity, minHeight: 32) }.buttonStyle(.bordered)
+            Button { place.tab = .valley } label: { Text("Find my woods").frame(maxWidth: .infinity, minHeight: 32) }.buttonStyle(.borderedProminent).foregroundStyle(Color.onVerge).listRowSeparator(.hidden)
+            Button { place.open(.discover) } label: { Text("Look at the co-ops").frame(maxWidth: .infinity, minHeight: 32) }.buttonStyle(.bordered).listRowSeparator(.hidden)
+            Button("I have an account") { place.tab = .coops }
         }
         SeasonSection()
     }
@@ -137,7 +145,8 @@ struct HomeView: View {
         if feed.active.isEmpty {
             Section { ValleyHeader(title: "Start with your own land, or with your neighbors", grows: true) }
             Section {
-                Button("Find a co-op near you") { place.tab = .discover }
+                Button("Find my woods") { place.tab = .valley }
+                Button("Look at the co-ops") { place.open(.discover) }
                 Link("Start a co-op", destination: CommunityService.page("workspace/"))
             }
             SeasonSection()
@@ -195,6 +204,7 @@ struct HomeView: View {
                     Button("Invite a neighbor") { inviting = true }
                 }
             }
+            Section { Button("Look at other co-ops") { place.open(.discover) } }
             if !feed.open.isEmpty {
                 Section("Show what you are building") { Button("Share our progress") { sharing = true } }
             }
@@ -495,7 +505,7 @@ struct HomeSafetyForm: View {
                     Button("Block \(action.item.author)", role: .destructive) { Task { await send() } }.disabled(busy)
                 } else {
                     Section { TextField("What should a steward review?", text: $reason, axis: .vertical).accessibilityLabel("Describe the concern").lineLimit(4...10) }
-                    footer: { Text("Up to 2,000 characters. For a concern about a steward, use Report a concern to the project operator in Support, at the top of Home.") }
+                    footer: { Text("Up to 2,000 characters. For a concern about a steward, use Report a concern to the project operator in Support, at the top of Me.") }
                     Button("Send report") { Task { await send() } }.disabled(busy || reason.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty || reason.utf16.count > 2000)
                 }
                 if let problem { Text(problem).foregroundStyle(.red) }
@@ -532,7 +542,7 @@ struct JoinCoopSection: View {
         Section("Join \(coop.name)") {
             if joined == true || (joined == nil && account.workspaces.contains { $0.id == coop.id }) {
                 Label(joined == true ? "You’re in. Welcome!" : "You are in this co-op, or waiting for a steward.", systemImage: "checkmark.circle").foregroundStyle(Color.verge)
-                Button("Open Home") { place.tab = .home }
+                Button("Open Neighbors") { place.tab = .home }
             } else if joined == false {
                 Label("Request sent. A steward will answer.", systemImage: "clock")
             } else if account.connected {

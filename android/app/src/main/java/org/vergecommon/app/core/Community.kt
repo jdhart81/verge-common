@@ -24,7 +24,7 @@ import kotlinx.serialization.Serializable
 
 class CommunityException(message: String) : VergeException(message) {
     companion object {
-        fun restricted() = CommunityException("This community service requires access. Open the website to check availability, or sign in from My co-ops.")
+        fun restricted() = CommunityException("This community service requires access. Open the website to check availability, or sign in from Me.")
         fun unavailable() = CommunityException("The community service is unavailable. Check your connection and try again.")
         fun invalid() = CommunityException("The service did not return a supported community response.")
         fun gone() = CommunityException("That co-op’s public page is not available. It may be private now, or the link may be mistyped.")

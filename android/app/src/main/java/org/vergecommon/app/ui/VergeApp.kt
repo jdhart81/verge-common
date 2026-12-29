@@ -6,12 +6,9 @@ import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.Person
-import androidx.compose.material.icons.filled.Place
-import androidx.compose.material.icons.filled.Search
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveableStateHolder
@@ -32,8 +29,9 @@ import org.vergecommon.app.Tab
         BackHandler(screen != null) { navigator.back() }
         Scaffold(
             topBar = {
-                TopAppBar(
-                    { Text(screen?.title ?: if (navigator.tab == Tab.Journal) "Field journal" else navigator.tab.label, Modifier.semantics { heading() }, maxLines = 1, overflow = TextOverflow.Ellipsis) },
+                // The valley is the first thing a person sees, so nothing stands above it (FD1).
+                if (screen != null || navigator.tab != Tab.Valley) TopAppBar(
+                    { Text(screen?.title ?: navigator.tab.label, Modifier.semantics { heading() }, maxLines = 1, overflow = TextOverflow.Ellipsis) },
                     navigationIcon = {
                         if (screen != null) IconButton({ navigator.back() }, enabled = !screen.busy) { Icon(Icons.AutoMirrored.Filled.ArrowBack, "Back") }
                     },
@@ -48,16 +46,18 @@ import org.vergecommon.app.Tab
                 // The valley needs the whole screen; Back is in the bar above it.
                 if (screen !is ValleyScreen) NavigationBar {
                     Tab.entries.forEach { tab ->
-                        val icon = when (tab) { Tab.Home -> Icons.Default.Home; Tab.Map -> Icons.Default.Place; Tab.Discover -> Icons.Default.Search; Tab.Coops -> Icons.Default.Person; Tab.Journal -> Icons.Default.Edit; }
+                        val icon = when (tab) { Tab.Valley -> Glyph.Tree; Tab.Home -> Icons.Default.Home; Tab.Coops -> Icons.Default.Person }
                         NavigationBarItem(navigator.tab == tab, { navigator.select(tab) }, { Icon(icon, null) }, label = { Text(tab.label, maxLines = 1) })
                     }
                 }
             },
         ) { padding ->
             Box(Modifier.padding(padding).consumeWindowInsets(padding)) {
+                // Kept while another tab is open, so coming back is at once. It is made anew when the person signs in or out.
+                key(stores.account.session) { ValleyWeb(DOOR, screen == null && navigator.tab == Tab.Valley) }
                 positions.SaveableStateProvider(screen?.let { "${navigator.tab}-${System.identityHashCode(it)}" } ?: navigator.tab.name) {
                     if (screen != null) Show(screen) else when (navigator.tab) {
-                        Tab.Home -> HomeTab(); Tab.Map -> LandMapTab(); Tab.Discover -> DiscoverTab(); Tab.Coops -> CoopsTab(); Tab.Journal -> JournalTab()
+                        Tab.Valley -> Unit; Tab.Home -> HomeTab(); Tab.Coops -> CoopsTab()
                     }
                 }
             }
@@ -69,6 +69,7 @@ import org.vergecommon.app.Tab
     }
 }
 
+private val DOOR = ValleyScreen(null, "Valley")
 @Composable private fun Show(screen: Screen) = when (screen) {
     is ComposeScreen -> ComposeForm(screen)
     is ValleyScreen -> ValleyWeb(screen)
@@ -81,6 +82,9 @@ import org.vergecommon.app.Tab
     is LandListScreen -> LandList()
     is MarkFormScreen -> MarkForm(screen)
     is CoopScreen -> CoopDetail(screen)
+    is DiscoverScreen -> DiscoverTab()
+    is LandMapScreen -> LandMapTab()
+    is JournalScreen -> JournalTab()
     is HiddenScreen -> HiddenCoops()
     is SeasonListScreen -> SeasonList(screen)
     is ActivityScreen -> ActivityDetail(screen)

@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -39,7 +40,7 @@ import org.vergecommon.app.core.ValleyPlace
 import org.vergecommon.app.core.VergeException
 
 /** One visit to a co-op's valley (docs/PICK_YOUR_PART.md). */
-class ValleyScreen(val coopId: String, val name: String) : Screen(name)
+class ValleyScreen(val coopId: String?, val name: String) : Screen(name)
 
 /** The way in, the same on Home and on a co-op's page. */
 @Composable fun ValleyInvitation(coopId: String, name: String, valley: ValleyPlace) {
@@ -56,16 +57,18 @@ class ValleyScreen(val coopId: String, val name: String) : Screen(name)
 fun clearValleyMemory() = WebStorage.getInstance().deleteAllData()
 
 @SuppressLint("SetJavaScriptEnabled")
-@Composable fun ValleyWeb(screen: ValleyScreen) {
+/** With no co-op it is the front door (docs/FRONT_DOOR.md), which stays loaded behind the other tabs. */
+@Composable fun ValleyWeb(screen: ValleyScreen, shown: Boolean = true) {
     val stores = LocalStores.current
     val context = LocalContext.current
     var loading by remember { mutableStateOf(true) }
     var problem by remember { mutableStateOf<String?>(null) }
     var tries by remember { mutableIntStateOf(0) }
     val origin = stores.service.origin
-    Box(Modifier.fillMaxSize(), Alignment.Center) {
+    // The page gets shorter while the keyboard is up, so what a person types into stays in sight
+    Box(Modifier.fillMaxSize().imePadding(), Alignment.Center) {
         problem?.let { words ->
-            Column(Modifier.padding(28.dp), Arrangement.spacedBy(14.dp), Alignment.CenterHorizontally) { Text(words); Primary("Try again") { problem = null; loading = true; tries += 1 } }
+            if (shown) Column(Modifier.padding(28.dp), Arrangement.spacedBy(14.dp), Alignment.CenterHorizontally) { Text(words); Primary("Try again") { problem = null; loading = true; tries += 1 }; if (screen.coopId == null) Note("Your field journal, under Me, works without a connection.") }
             return@Box
         }
         key(tries) {
@@ -81,12 +84,13 @@ fun clearValleyMemory() = WebStorage.getInstance().deleteAllData()
                     isVerticalScrollBarEnabled = false
                     addJavascriptInterface(ValleyEar(this, stores, origin) { said ->
                         when (said) {
-                            ValleyMessage.SignIn -> { stores.valleyAfterSignIn = screen.coopId to screen.name; stores.navigator.close(screen); stores.navigator.go(Tab.Coops) }
-                            ValleyMessage.Invite -> stores.launch {
-                                if (stores.home.feed == null) stores.home.refresh()
-                                val coops = stores.home.feed?.inviting?.filter { it.id == screen.coopId }.orEmpty()
+                            ValleyMessage.SignIn -> { stores.valleyAfterSignIn = screen.coopId to screen.name; if (screen.coopId != null) stores.navigator.close(screen); stores.navigator.go(Tab.Coops) }
+                            is ValleyMessage.Invite -> stores.launch {
+                                val coopId = said.coopId ?: screen.coopId
+                                if (screen.coopId == null || stores.home.feed == null) stores.home.refresh()
+                                val coops = stores.home.feed?.inviting?.filter { it.id == coopId }.orEmpty()
                                 if (coops.isNotEmpty()) stores.navigator.open(InviteScreen(coops))
-                                else shareText(context, "See the path through our valley, and where your woods fit in it.\n${stores.service.coopPage("valley/", screen.coopId)}")
+                                else shareText(context, "See the path through our valley, and where your woods fit in it.\n${if (coopId == null) stores.service.page("valley/") else stores.service.coopPage("valley/", coopId)}")
                             }
                             is ValleyMessage.Share -> shareText(context, said.words)
                             is ValleyMessage.Ask -> Unit
@@ -99,6 +103,8 @@ fun clearValleyMemory() = WebStorage.getInstance().deleteAllData()
                             if (request.hasGesture()) { if (request.url.scheme == "mailto") sendMail(context, request.url.schemeSpecificPart.substringBefore('?')) else if (request.url.scheme == "https") openWeb(context, url) }
                             return true
                         }
+                        // The page has its own words for a valley that is still coming
+                        override fun onPageCommitVisible(view: WebView, url: String?) { loading = false }
                         override fun onPageFinished(view: WebView, url: String?) { loading = false }
                         override fun onReceivedError(view: WebView, request: WebResourceRequest, error: WebResourceError) { if (request.isForMainFrame) { loading = false; problem = "The valley could not be loaded. Check your connection and try again." } }
                         override fun onReceivedHttpError(view: WebView, request: WebResourceRequest, response: WebResourceResponse) {
@@ -106,11 +112,11 @@ fun clearValleyMemory() = WebStorage.getInstance().deleteAllData()
                         }
                         override fun onRenderProcessGone(view: WebView, detail: android.webkit.RenderProcessGoneDetail): Boolean { problem = "The valley closed to save memory. Your choice is kept on this phone."; return true }
                     }
-                    loadUrl(stores.service.page("valley/", listOf("coop" to screen.coopId, "app" to "1")))
+                    loadUrl(stores.service.page("valley/", listOfNotNull(screen.coopId?.let { "coop" to it }, "app" to "1")))
                 }
-            }, Modifier.fillMaxSize(), onRelease = { it.removeJavascriptInterface("VergeApp"); it.destroy() })
+            }, Modifier.fillMaxSize(), update = { it.visibility = if (shown) android.view.View.VISIBLE else android.view.View.INVISIBLE; if (shown) it.onResume() else { if (it.hasFocus()) { it.context.getSystemService(android.view.inputmethod.InputMethodManager::class.java)?.hideSoftInputFromWindow(it.windowToken, 0); it.clearFocus() }; it.onPause() } }, onRelease = { it.removeJavascriptInterface("VergeApp"); it.destroy() })
         }
-        if (loading) Working("Opening the valley…")
+        if (loading && shown) Working("Opening the valley…")
     }
 }
 

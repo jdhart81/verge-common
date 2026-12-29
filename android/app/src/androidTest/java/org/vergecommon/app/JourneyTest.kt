@@ -68,13 +68,21 @@ class JourneyTest {
         app.onAllNodes(hasText(label, substring = true) and hasClickAction()).onFirst().performScrollTo().performClick(); app.waitForIdle()
         app.onNode(hasText(option, substring = true) and hasAnyAncestor(isPopup())).performClick(); app.waitForIdle()
     }
-    private fun tab(name: String) { app.onNode(hasText(name) and isSelectable()).performClick(); app.waitForIdle() }
+    private fun bottom(name: String) { app.onNode(hasText(name) and isSelectable()).performClick(); app.waitForIdle() }
+    /** Three tabs, and the pages one step inside them. */
+    private fun tab(name: String) {
+        val (tab, page) = when (name) { "Home" -> "Neighbors" to null; "My co-ops" -> "Me" to null; "Map" -> "Me" to "Map of my land"; "Journal" -> "Me" to "Field journal"; "Discover" -> "Neighbors" to "co-ops"; else -> name to null }
+        if (page == null) { bottom(tab); if (app.onAllNodesWithContentDescription("Back").fetchSemanticsNodes().isNotEmpty() && name != "Home") bottom(tab); return }
+        bottom(tab); bottom(tab)
+        if (page == "co-ops") { app.waitUntil(20_000) { listOf("Look at the co-ops", "Look at other co-ops").any { words -> runCatching { reveal(words) }.isSuccess } }; press(if (shows("Look at the co-ops")) "Look at the co-ops" else "Look at other co-ops") }
+        else press(page)
+    }
 
     /** Stop before anything is sent unless this really is the sample server. */
     @Before fun onlyTheSampleServer() { check(BuildConfig.ORIGIN.startsWith("http://127.0.0.1:")) { "Build with -PvergeOrigin" } }
 
     @Test fun a_discoverAndReport() {
-        see("Map your land"); reveal("Find a co-op"); app.waitUntil(15_000) { runCatching { reveal("Open Cedar Brook Woods") }.isSuccess }
+        tab("Discover"); see("Find my woods"); reveal("Co-ops near you"); app.waitUntil(15_000) { runCatching { reveal("Open Cedar Brook Woods") }.isSuccess }
         picture("1-discover")
         press("Open Cedar Brook Woods")
         picture("2-coop"); reveal("Brookside corridor")
@@ -243,7 +251,7 @@ class JourneyTest {
         app.waitUntil(30_000) { marks().none { it.getString("name") == name } }
     }
     private fun support() { app.onNodeWithContentDescription("Support").performClick(); app.waitForIdle() }
-    @Test fun d_support() { support(); see("Journal backup"); picture("7-support") }
+    @Test fun d_support() { tab("My co-ops"); support(); see("Journal backup"); picture("7-support") }
 
     // --- Awkward cases. These need scripts/mobile-fault-proxy.mjs and the sample co-op's details. ---
 
@@ -367,10 +375,10 @@ class JourneyTest {
         press("Save to private queue"); see("Saved locally"); press("Send evidence for review"); see("Submitted for steward review", 40_000); picture("53-sent")
         check(list("evidence").count { it.optString("title") == "Crossing photo" } == 1); signOut()
     }
-    @Test fun k_findHideAndShowACoop() {
+    @Test fun k_findHideAndShowACoop() { tab("Discover");
         type("Name, region or conservation interest", "Mill Pond"); see("Mill Pond Stewards"); app.waitUntil(15_000) { !shows("North Ridge Commons") }
         press("Open Mill Pond Stewards"); press("Hide this co-op on this device"); app.onNode(hasText("Hide co-op") and hasClickAction()).performClick(); see("The loaded co-ops are hidden")
-        press("Hidden co-ops on this device"); press("Show Mill Pond Stewards in Discover"); see("No co-ops hidden"); app.onNodeWithContentDescription("Back").performClick(); reveal("Open Mill Pond Stewards")
+        press("Hidden co-ops on this device"); press("Show Mill Pond Stewards in the list"); see("No co-ops hidden"); app.onNodeWithContentDescription("Back").performClick(); reveal("Open Mill Pond Stewards")
     }
     @Test fun l_leavingANoteAsksFirst() {
         tab("Journal"); press("Add observation"); press("Save on this device"); see("Still needed: the place name"); picture("70-empty-note"); type("Place name", "Unsaved"); app.onNodeWithContentDescription("Back").performClick(); see("have not been saved"); picture("71-leave-note")
@@ -387,7 +395,7 @@ class JourneyTest {
     }
     /** A newcomer with no account, no co-op and no signal still has something real to do. */
     @Test fun n_thingsToDoAlone() {
-        argument("steward"); see("on your land"); relay("down")
+        argument("steward"); tab("Discover"); see("on your land"); relay("down")
         try {
             press("More things to do"); picture("100-things-to-do"); choose("Season where you are", "Spring")
             press("Open Listen for ten minutes at dawn"); see("What to do"); picture("101-activity")
@@ -398,6 +406,7 @@ class JourneyTest {
     }
     /** A co-op that has just started says so, and helps with the first post. */
     @Test fun o_aQuietCoop() {
+        tab("Discover")
         app.waitUntil(15_000) { runCatching { reveal("Open New Meadow Neighbors") }.isSuccess }; press("Open New Meadow Neighbors"); reveal("Just getting started"); see("1 neighbor so far"); check(!shows("No public projects")); picture("110-quiet-coop")
         val member = http("${BuildConfig.ORIGIN}/auth/native/login", body = JSONObject().put("username", argument("username")).put("password", argument("password")).toString()).getString("token")
         val words = JSONObject().put("name", "Hollow Lane").put("region", "Hollow Lane (sample)").put("summary", "Two gardens and a hedge.").put("displayName", "Rowan")
@@ -410,7 +419,7 @@ class JourneyTest {
     private fun open(path: String) = app.runOnUiThread { InstrumentationRegistry.getInstrumentation().targetContext.startActivity(android.content.Intent(android.content.Intent.ACTION_VIEW, android.net.Uri.parse(BuildConfig.ORIGIN + path)).setClass(app.activity, MainActivity::class.java).addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK)) }
     /** AL1: a co-op's short link and its page open that co-op here, and a link that no longer works says so. */
     @Test fun x_aLinkOpensTheCoop() {
-        argument("steward"); tab("Discover"); see("Map your land")
+        argument("steward"); tab("Discover"); see("Find my woods")
         open("/v/cedar-brook"); see("Cedar Brook valley (sample)", 30_000); reveal("Brookside corridor"); picture("180-link"); app.onNodeWithContentDescription("Back").performClick(); app.waitForIdle()
         open("/network/?coop=${argument("coopId")}"); see("Cedar Brook valley (sample)", 30_000); app.onNodeWithContentDescription("Back").performClick(); app.waitForIdle()
         open("/v/no-such-place"); see("public page is not available", 30_000); picture("181-gone")
@@ -442,6 +451,16 @@ class JourneyTest {
         app.onNodeWithContentDescription("On the map").performClick(); app.waitForIdle(); press("Show Lower woodlot on the map"); see("past the north, east and west sides of your land"); Thread.sleep(2500); picture("187-sides")
         tapText("Invite that neighbor"); see("What you send", 20_000); check(!shows("north")) { "the invitation does not say whose land is next" }; picture("188-ask")
     }
+    /** FD1, FD3: the app opens on the valley, with no sign-in, and its one button asks for a town. */
+    @Test fun zb_theFrontDoor() {
+        argument("steward"); val device = androidx.test.uiautomator.UiDevice.getInstance(InstrumentationRegistry.getInstrumentation())
+        fun wait(words: String) = checkNotNull(device.wait(Until.findObject(By.textContains(words)), 60_000)) { picture("209-stopped"); "Missing at the front door: $words" }
+        wait("One valley, one living path"); Thread.sleep(9000); picture("200-front-door")
+        wait("Find my woods").click(); wait("Where are your woods?"); Thread.sleep(1500); picture("201-find")
+        bottom("Neighbors"); see("Look at the co-ops"); bottom("Me"); picture("202-me"); reveal("Map of my land"); bottom("Valley"); wait("Where are your woods?")
+        relay("down"); try { app.activityRule.scenario.recreate(); wait("could not be loaded"); picture("203-no-signal"); bottom("Me"); press("Field journal"); see("Add observation") } finally { relay("normal") }
+        bottom("Valley"); wait("Try again").click(); Thread.sleep(500); app.waitForIdle(); wait("One valley, one living path")
+    }
     /** Pick your part (docs/PICK_YOUR_PART.md): added from the app, seen on the server, taken back, and looked at signed out. */
     @Test fun za_pickYourPart() {
         argument("steward"); val device = androidx.test.uiautomator.UiDevice.getInstance(InstrumentationRegistry.getInstrumentation())
@@ -472,7 +491,7 @@ class JourneyTest {
         tap("Ask that neighbor"); see("What you send", 20_000); picture("196-ask"); app.onNodeWithContentDescription("Back").performClick(); app.waitForIdle()
         find("See my part of Lower woodlot", 60_000).click(); tap("Take it back"); find("Your part is taken back"); check(part() == null) { "taken back" }
         app.onNodeWithContentDescription("Back").performClick(); app.waitForIdle(); signOut()
-        tab("Discover"); app.waitUntil(20_000) { runCatching { reveal("Open Cedar Brook Woods") }.isSuccess }; press("Open Cedar Brook Woods"); press("See the valley"); find("Tap the valley where your woods are", 60_000)
+        tab("Discover"); app.waitUntil(20_000) { runCatching { reveal("Open Cedar Brook Woods") }.isSuccess }; press("Open Cedar Brook Woods"); press("See the valley"); find("Tap the valley where yours are", 60_000)
         check(device.findObject(androidx.test.uiautomator.By.textContains("Lower woodlot")) == null) { "nobody's land shows signed out" }; picture("198-signed-out")
         app.onNodeWithContentDescription("Back").performClick(); app.waitForIdle()
     }

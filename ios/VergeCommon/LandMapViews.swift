@@ -28,6 +28,8 @@ import SwiftUI
 }
 
 @MainActor final class LandMapModel: ObservableObject {
+    /// Whose land this holds. Another person's sign-in starts it empty.
+    var shownFor: UUID?
     static let lastVisit = "No signal. This is the map from your last visit."
     enum Mode { case look, tap, walk }
     @Published private(set) var answer: LandMapAnswer?
@@ -181,7 +183,7 @@ struct LandMapTab: View {
     @EnvironmentObject var account: DeviceAccount
     @EnvironmentObject var place: AppPlace
     @Environment(\.scenePhase) private var phase
-    @StateObject private var model = LandMapModel()
+    @ObservedObject var model: LandMapModel
     @StateObject private var position = PhonePosition()
     @EnvironmentObject private var areas: SavedAreas
     @AppStorage("landMapAgreed") private var agreed = false
@@ -189,13 +191,12 @@ struct LandMapTab: View {
     @State private var listing = false
     @State private var asking: LandMapAnswer.Land?
     @State private var inviting: [HomeCoop]?
-    @State private var session: UUID?
     @Environment(\.dynamicTypeSize) private var letters
     var body: some View {
         NavigationStack {
             page
-                .navigationTitle("Map").navigationBarTitleDisplayMode(.inline)
-                .toolbar { SupportButton(); listButton }
+                .navigationTitle("Map of my land").navigationBarTitleDisplayMode(.inline)
+                .toolbar { SupportButton(back: true); listButton }
                 .sheet(isPresented: $saving) { form }
                 .alert("Slope and water", isPresented: Binding(get: { asking != nil }, set: { if !$0 { asking = nil } }), presenting: asking) { land in
                     Button("Read the ground") { Task { await model.readGround(land, account) } }
@@ -206,11 +207,12 @@ struct LandMapTab: View {
         }
         .task(id: account.sessionID) {
             // This also runs each time the tab comes back; only another person's sign-in starts over.
-            if session != account.sessionID { session = account.sessionID; position.stop(); model.clear() }
+            if model.shownFor != account.sessionID { model.shownFor = account.sessionID; position.stop(); model.clear() }
             await model.refresh(account)
         }
         .onAppear { if agreed, let content = model.content { areas.open(content.offline) } }
-        .onChange(of: place.tab) { _, tab in changed(tab) }
+        .onChange(of: place.tab) { _, _ in changed() }
+        .onDisappear { position.stop() }
         .onChange(of: phase) { _, phase in changed(phase) }
         .onChange(of: model.mode) { _, mode in UIApplication.shared.isIdleTimerDisabled = mode == .walk }
         .onChange(of: position.refusals) { _, _ in refusedPosition() }
@@ -235,11 +237,12 @@ struct LandMapTab: View {
             }
         } else if let answer = model.answer { LandForm(coops: answer.coops.filter(\.canAdd), outline: model.outline, words: model.content?.words.private ?? "") { model.saved($0) } }
     }
-    private func changed(_ tab: AppPlace.Tab) {
-        if tab == .map { followWalk() } else { position.stop() }
+    private var open: Bool { place.tab == .coops && place.page == .map }
+    private func changed() {
+        if open { followWalk() } else { position.stop() }
     }
     private func changed(_ phase: ScenePhase) {
-        if phase == .background { position.stop() } else if phase == .active, place.tab == .map, !position.on { followWalk() }
+        if phase == .background { position.stop() } else if phase == .active, open, !position.on { followWalk() }
     }
     private func refusedPosition() {
         if model.mode == .walk { model.stopDrawing() }

@@ -55,7 +55,7 @@ struct NativeSignInForm: View {
     var body: some View {
         Section("Join your conservation community") {
             BrandLogo()
-            Text("Sign in to see your co-ops and share field observations. You can use Discover and your local field journal without an account.")
+            Text("Sign in to see your co-ops and share field observations. The valley and your field journal work without an account.")
             if mode != .recover {
                 ForEach(SocialSignIn.Provider.allCases) { provider in
                     SocialButton(provider: provider, title: "Continue with \(provider.name)") {
