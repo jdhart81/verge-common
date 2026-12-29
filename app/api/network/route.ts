@@ -1,6 +1,6 @@
 import { getD1 } from '@/db/d1';
 import { json, failure, publicWorkspace } from '@/server/workspaces';
-import { valleyCard } from '@/server/valley';
+import { publicValleyCard } from '@/server/valley';
 import { directoryQuery, directoryPage } from '@/lib/network-directory.mjs';
 export const dynamic = 'force-dynamic';
 export async function GET(request: Request) {
@@ -15,8 +15,8 @@ export async function GET(request: Request) {
         .bind(id)
         .first<{ state_json: string }>();
       if (!row) return json({ error: 'Public co-op not found.' }, 404);
-      const coop = publicWorkspace(JSON.parse(row.state_json)) as { design?: string };
-      const valley = await valleyCard({ design: coop.design ? { kind: 'public', url: coop.design } : undefined }, null);
+      const state = JSON.parse(row.state_json), coop = publicWorkspace(state) as Record<string, unknown>;
+      const valley = await publicValleyCard(state);
       return json({ coop: { ...coop, ...(valley ? { valley } : {}) } });
     }
     let query;
@@ -27,8 +27,9 @@ export async function GET(request: Request) {
       .bind(...query.values)
       .all<{ id: string; state_json: string; updated_at: number }>();
     const page = directoryPage(rows.results, query.limit, publicWorkspace, query.search);
-    const coops = await Promise.all(page.coops.map(async (c: { design?: string }) => {
-      const valley = c.design ? await valleyCard({ design: { kind: 'public', url: c.design } }, null) : null;
+    const kept = new Map(rows.results.map((r) => [r.id, r.state_json]));
+    const coops = await Promise.all(page.coops.map(async (c: { id: string }) => {
+      const valley = kept.has(c.id) ? await publicValleyCard(JSON.parse(kept.get(c.id)!)) : null;
       return valley ? { ...c, valley } : c;
     }));
     return json({ ...page, coops });

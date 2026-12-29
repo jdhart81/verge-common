@@ -64,3 +64,28 @@ body:has(.valley-app) { padding-bottom: 0; overflow: hidden; }
   .valley-card h1 { font-size: 23px; }
   .valley-add { bottom: calc(-18px - env(safe-area-inset-bottom)); margin: 0 -18px; padding: 8px 18px; }
 }
+.valley-none form { display: grid; gap: 14px; justify-items: start; }
+.valley-none select { display: block; width: min(100%, 340px); min-height: 48px; margin-top: 4px; padding: 0 12px; border: 1px solid #17342b80; border-radius: 12px; background: #fff; font: inherit; }
+.valley-link { display: inline-flex; align-items: center; text-decoration: none; }
+.valley-marks { list-style: none; margin: 0 0 12px; padding: 0; }
+.valley-marks li { display: flex; align-items: center; justify-content: space-between; border-bottom: 1px solid #17342b22; }
+.valley-chips button[aria-pressed='true'] { background: #17513b; color: #fff; }
+.valley-town { max-width: 860px; margin: 28px auto 64px; padding: 0 20px; color: #17342b; line-height: 1.55; }
+.valley-town h1 { font-size: clamp(30px, 5vw, 46px); line-height: 1.1; letter-spacing: -0.015em; margin: 6px 0 14px; text-wrap: balance; }
+.valley-town h2 { font-size: 23px; line-height: 1.25; margin: 34px 0 10px; }
+.valley-town .lede { font-size: 20px; max-width: 62ch; }
+.valley-town figure { margin: 26px 0; }
+.valley-town svg { display: block; width: 100%; max-height: 82vh; }
+.valley-town figcaption { font-size: 14px; color: #4c5d54; margin-top: 10px; }
+.valley-town ul { padding-left: 22px; list-style: disc; }
+.valley-town li { margin: 6px 0; }
+.valley-town-tools { margin-bottom: 30px; }
+.valley-town-tools h2 { margin-top: 0; }
+.valley-town-tools .valley-row { gap: 10px; margin: 14px 0; flex-wrap: wrap; }
+.valley-facts { display: grid; margin: 0; }
+.valley-facts div { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); gap: 16px; padding: 12px 0; border-top: 1px solid #17342b22; }
+.valley-facts dd { margin: 0; font-weight: 600; }
+@media print {
+  body:has(.valley-town) :is(header, footer, .mobile-app-nav, .valley-town-tools, .install-note) { display: none; }
+  .valley-town { margin: 0; max-width: none; } .valley-town svg { max-height: 150mm; } .valley-town figure { break-inside: avoid; } .valley-town h2 { break-after: avoid; } .valley-town figure + h2 { break-before: page; }
+}

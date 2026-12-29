@@ -364,7 +364,7 @@ type WorkspaceSummary = {
 };
 type WorkspaceResponse = {
   id: string;
-  features?: { woodland?: boolean; fieldDesign?: boolean; valley?: ValleyInvite };
+  features?: { woodland?: boolean; fieldDesign?: boolean; valley?: ValleyInvite; valleyOffer?: 'start' | 'drawing' };
 
   error: string;
   state?: Workspace;
@@ -3067,7 +3067,7 @@ export function NetworkApp({
                 {state.design.kind === 'private' ? ` ${PRIVATE_NOTE}` : ''}
               </p>
             )}
-            <ValleyCard coopId={state.id} valley={data.features?.valley} />
+            <ValleyCard coopId={state.id} valley={data.features?.valley} offer={data.features?.valleyOffer} />
             <details className="workspace-about">
             <summary>Refresh, export and how saving works</summary>
             <div className="button-row">

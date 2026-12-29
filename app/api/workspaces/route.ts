@@ -17,10 +17,13 @@ import { woodlandEnabled } from '@/lib/woodland-config.mjs';
 import { WOODLAND_OPS } from '@/lib/woodland.mjs';
 import { isPostPhoto } from '@/lib/post-photo.mjs';
 import { joinedStatus } from '@/lib/join-policy.mjs';
-import { valleyCard } from '@/server/valley';
+import { valleyCard, valleyOffer } from '@/server/valley';
 import { submitCheckContext } from '@/server/woodland-analysis.mjs';
 export const dynamic = 'force-dynamic';
-const features = async (state: Parameters<typeof valleyCard>[0] = {}, userId = '') => ({ woodland: woodlandEnabled(), fieldDesign: !!fieldDesignConfig(), ...((await valleyCard(state, userId)) ? { valley: await valleyCard(state, userId) } : {}) });
+const features = async (state: Parameters<typeof valleyCard>[0] = {}, userId = '') => {
+  const valley = await valleyCard(state, userId), offer = valley ? null : valleyOffer(state, userId);
+  return { woodland: woodlandEnabled(), fieldDesign: !!fieldDesignConfig(), ...(valley ? { valley } : {}), ...(offer ? { valleyOffer: offer } : {}) };
+};
 export async function GET(request: Request) {
   try {
     const user = await authenticated();

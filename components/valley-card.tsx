@@ -2,7 +2,16 @@
 import Link from 'next/link';
 
 export type ValleyInvite = { place: string; mine: boolean } | null | undefined;
-export function ValleyCard({ coopId, coopName, valley }: { coopId: string; coopName?: string; valley: ValleyInvite }) {
+export function ValleyCard({ coopId, coopName, valley, offer }: { coopId: string; coopName?: string; valley: ValleyInvite; offer?: 'start' | 'drawing' | null }) {
+  if (!valley && offer)
+    return (
+      <section className="panel home-step mt-4" data-valley={offer}>
+        <p className="eyebrow">Your valley in 3D</p>
+        <h2>{offer === 'start' ? 'See the whole valley your woods are in' : 'Your valley is being drawn'}</h2>
+        <p>{offer === 'start' ? 'Name your town and get a first map of a path of old woods through your valley. Your neighbors find their land in it and build it with you. It is free.' : 'A first drawing usually takes a few minutes. You do not have to wait here.'}</p>
+        <Link className="button primary" href={`/valley/?coop=${coopId}`}>{offer === 'start' ? 'Draw our valley' : 'See how far it is'}</Link>
+      </section>
+    );
   if (!valley) return null;
   return (
     <section className="panel home-step mt-4" data-valley={valley.mine ? 'added' : 'open'}>

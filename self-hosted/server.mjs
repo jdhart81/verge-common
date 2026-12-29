@@ -8,6 +8,8 @@ import { billingConfig, createBilling, planRequest } from './billing.mjs';
 // so those two Stripe origins are allowed there while billing is on, and only then.
 export const STRIPE_FORM_ORIGINS = ['https://checkout.stripe.com', 'https://billing.stripe.com'];
 import { createGuide, guideConfig } from './guide.mjs';
+import { createValleyDrawing, registerValleyDrawing } from './valley-drawing.mjs';
+import { plansRoot } from './valley-plans.mjs';
 import { createValleyGuide, PATH as VALLEY_GUIDE_PATH } from './valley-guide.mjs';
 import { DOCUMENT_POLICY, findPlan, planDocument, proNeededPage } from './plan-document.mjs';
 import { applyPagePolicy } from './page-policy.mjs';
@@ -1143,6 +1145,8 @@ export async function start() {
         }),
       )
     : null;
+  // VD1 (valley-drawing.mjs): living valleys are drawn in a worker of their own.
+  registerValleyDrawing(createValleyDrawing({ root: plansRoot(dataDir) }));
   const { startProdServer } = await import('vinext/server/prod-server');
   const internal = await startProdServer({
     port: 0,

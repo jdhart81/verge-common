@@ -1,7 +1,7 @@
 import { failure, DomainError } from '@/server/workspaces';
 import { planOf } from '@/server/valley';
 export const dynamic = 'force-dynamic';
-/** A reviewed valley plan (VP3, VP4): shapes, heights and ground, the same for everyone. */
+/** A valley plan, reviewed or living (VP3, VP4): shapes, heights and ground, the same for everyone. */
 export async function GET(request: Request) {
   try {
     const plan = await planOf(new URL(request.url).searchParams.get('slug') ?? '');

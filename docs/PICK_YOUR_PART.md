@@ -34,13 +34,13 @@ What the page keeps to:
 
 3. A steward sets the co-op's corridor design to that published design. The valley then shows on the co-op's page, on Home and in both apps.
 
-A plan never goes into this repository (VP1). `node tests/helpers/example-valley.mjs plan.json` makes a made-up valley for trying it on your own machine. A co-op without a plan sees a way to ask for one.
+A plan never goes into this repository (VP1). `node tests/helpers/example-valley.mjs plan.json` makes a made-up valley for trying it on your own machine. A co-op without a reviewed plan can have a first one drawn: see [LIVING_VALLEY.md](LIVING_VALLEY.md).
 
 A new version of a plan puts every added part on hold until its owner picks again (OP6), because the pieces may have moved.
 
 ## The plan file
 
-`schema` 1, `slug`, `version`, `reviewed` (a day), `title`, `place`, `credit`, `acres`, `box` (west, south, east, north), `corridor` and `shed` (rings packed by `packRing`), `heights` (a PNG with metres times 50 in its red and green bytes) and `ground` (a JPEG or PNG). At most 6 MB. Any other field is dropped, so no owner or property line can come along (VP4).
+`schema` 1, `slug`, `version`, `reviewed` (a day; a living plan has `living` and `of` instead), `title`, `place`, `credit`, `acres`, `box` (west, south, east, north), `corridor` and `shed` (rings packed by `packRing`), `heights` (a PNG with metres times 50 in its red and green bytes) and `ground` (a JPEG or PNG). At most 6 MB. Any other field is dropped, so no owner or property line can come along (VP4).
 
 ## Limits
 
