@@ -118,7 +118,17 @@ final class JourneyTests: XCTestCase {
         for _ in 0..<3 { app.swipeDown(velocity: .fast) }
         press("Sign out"); see("Join your conservation community")
     }
-    func testSupport() { press("Support"); see("Your community"); picture("7-support") }
+    /// FD1, FD3: the app opens on the valley, with no sign-in, and its one button asks for a town.
+    func testTheFrontDoor() throws {
+        _ = try sample(); see("One valley, one living path", timeout: 60); Thread.sleep(forTimeInterval: 9); picture("200-front-door")
+        press("Find my woods"); see("Where are your woods?"); Thread.sleep(forTimeInterval: 1); picture("201-find"); XCTAssertTrue(app.textFields["Your town"].firstMatch.isHittable)
+        press("Back"); see("One valley, one living path")
+        bottom("Neighbors"); see("Look at the co-ops"); picture("203-neighbors"); bottom("Me"); see("Map of my land"); picture("202-me"); bottom("Valley"); see("Find my woods")
+        relay("down"); defer { relay("normal") }
+        app.terminate(); app.launch(); see("could not be loaded", timeout: 60); picture("204-no-signal"); tab("Journal"); see("Add observation")
+        relay("normal"); bottom("Valley"); press("Try again"); see("One valley, one living path", timeout: 60)
+    }
+    func testSupport() { tab("My co-ops"); press("Support"); see("Your community"); picture("7-support") }
 
     // --- Awkward cases. These need scripts/mobile-fault-proxy.mjs and the sample details file. ---
 
@@ -298,7 +308,7 @@ final class JourneyTests: XCTestCase {
         XCTAssertEqual((state["evidence"] as? [[String: Any]] ?? []).filter { $0["title"] as? String == "Crossing photo" }.count, 1)
     }
     func testFindHideAndShowACoop() throws {
-        let search = app.searchFields.firstMatch
+        tab("Discover"); let search = app.searchFields.firstMatch
         search.tap(); search.typeText("Mill Pond"); see("Mill Pond Stewards"); gone("North Ridge Commons"); picture("60-search")
         search.buttons.firstMatch.tap(); search.typeText("zzzz"); see("No matching public co-ops"); picture("61-no-match")
         search.buttons.firstMatch.tap(); search.typeText("Mill Pond"); gone("North Ridge Commons"); reveal(text("Mill Pond Stewards")).tap(); see("A small group looking after the pond")
@@ -429,7 +439,7 @@ final class JourneyTests: XCTestCase {
     }
     /// A newcomer with no account, no co-op and no signal still has something real to do.
     func testThingsToDoAlone() throws {
-        _ = try sample(); see("on your land"); relay("down"); defer { relay("normal") }
+        _ = try sample(); tab("Discover"); see("on your land"); relay("down"); defer { relay("normal") }
         press("More things to do"); picture("100-things-to-do"); choose("Season where you are", "Spring")
         reveal(text("Listen for ten minutes at dawn")).tap(); see("What to do"); picture("101-activity")
         press("Start a note"); type("Place name (up to 200 characters)", "Back step")
@@ -439,6 +449,7 @@ final class JourneyTests: XCTestCase {
     }
     /// A co-op that has just started says so, and helps with the first post.
     func testAQuietCoop() throws {
+        tab("Discover")
         reveal(text("New Meadow Neighbors")); XCTAssertTrue(text("just getting started").exists); reveal(text("New Meadow Neighbors")).tap()
         reveal(text("1 neighbor so far")); XCTAssertTrue(text("Just getting started").exists); XCTAssertFalse(text("No public projects").exists); picture("110-quiet-coop")
         try signIn(as: "steward"); reveal(app.buttons.matching(NSPredicate(format: "label CONTAINS 'New Meadow Neighbors'")).firstMatch).tap(); see("Your role")

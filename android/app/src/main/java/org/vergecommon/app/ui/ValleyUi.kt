@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -64,7 +65,8 @@ fun clearValleyMemory() = WebStorage.getInstance().deleteAllData()
     var problem by remember { mutableStateOf<String?>(null) }
     var tries by remember { mutableIntStateOf(0) }
     val origin = stores.service.origin
-    Box(Modifier.fillMaxSize(), Alignment.Center) {
+    // The page gets shorter while the keyboard is up, so what a person types into stays in sight
+    Box(Modifier.fillMaxSize().imePadding(), Alignment.Center) {
         problem?.let { words ->
             if (shown) Column(Modifier.padding(28.dp), Arrangement.spacedBy(14.dp), Alignment.CenterHorizontally) { Text(words); Primary("Try again") { problem = null; loading = true; tries += 1 }; if (screen.coopId == null) Note("Your field journal, under Me, works without a connection.") }
             return@Box
