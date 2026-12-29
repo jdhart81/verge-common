@@ -123,7 +123,7 @@ final class JourneyTests: XCTestCase {
         _ = try sample(); see("One valley, one living path", timeout: 60); Thread.sleep(forTimeInterval: 9); picture("200-front-door")
         press("Find my woods"); see("Where are your woods?"); Thread.sleep(forTimeInterval: 1); picture("201-find"); XCTAssertTrue(app.textFields["Your town"].firstMatch.isHittable)
         press("Back"); see("One valley, one living path")
-        bottom("Neighbors"); see("Look at the co-ops"); picture("203-neighbors"); bottom("Me"); see("Map of my land"); picture("202-me"); bottom("Valley"); see("Find my woods")
+        bottom("Neighbors"); see("Look at the co-ops"); picture("203-neighbors"); bottom("Me"); picture("202-me"); reveal(text("Map of my land")); bottom("Valley"); see("Find my woods")
         relay("down"); defer { relay("normal") }
         app.terminate(); app.launch(); see("could not be loaded", timeout: 60); picture("204-no-signal"); tab("Journal"); see("Add observation")
         relay("normal"); bottom("Valley"); press("Try again"); see("One valley, one living path", timeout: 60)
