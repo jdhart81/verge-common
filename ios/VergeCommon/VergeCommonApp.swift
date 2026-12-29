@@ -397,7 +397,7 @@ struct CommunityDiscovery: View {
             }
             .navigationTitle("Find a co-op").onPaper()
             .toolbar { SupportButton(back: true) }
-            .searchable(text: $query, prompt: "Name, region or conservation interest")
+            .searchable(text: $query, placement: .navigationBarDrawer(displayMode: .always), prompt: "Name, region or conservation interest")
             .refreshable { await model.refresh() }
             .task(id: query) {
                 do { try await Task.sleep(for: .milliseconds(300)) } catch { return }
