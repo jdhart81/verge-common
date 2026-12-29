@@ -70,7 +70,7 @@ await test('GS2 a public start is for a place: named for it, open to neighbors, 
   const plan = quickStart({ landName: LAND, land: 'woods', geometry, confirmed: true, share: { place: 'Moretown' }, newId });
   assert.deepEqual(plan.steps.map((s) => s.op), ['create', 'create_project', 'record_parcel', 'save_boundary', 'update_coop', 'set_join_policy', 'set_link']);
   const [update, policy, link] = plan.steps.slice(4);
-  assert.deepEqual(update.payload, { name: 'Moretown Woods', region: 'Moretown', summary: shareSummary('Moretown'), visibility: 'public' });
+  assert.deepEqual(update.payload, { name: 'Moretown Woods', region: 'Moretown, Vermont', summary: shareSummary('Moretown'), visibility: 'public' });
   assert.deepEqual(policy.payload, { policy: 'open' });
   assert.deepEqual(link.payload, { link: 'moretown-woods' });
   assert.equal(new Set(plan.steps.map((s) => s.requestId)).size, plan.steps.length, 'each step its own request id');

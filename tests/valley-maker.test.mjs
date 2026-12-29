@@ -21,7 +21,7 @@ const pixels = new Map(maker.heightTiles(shed.box).tiles.map(({ key }) => [key, 
 
 await test('LM1, LM5 only a rounded place is asked about, and only where the widths hold', () => {
   assert.deepEqual(maker.askPlace([-72.59412, 44.51777]), [-72.59, 44.52]);
-  for (const place of [[-114.2, 48.4], [2, 48]]) assert.throws(() => maker.askPlace(place), /covers Vermont so far/);
+  for (const place of [[-112, 46.6], [2, 48]]) assert.throws(() => maker.askPlace(place), /covers Vermont and the Flathead/);
   for (const place of [null, [1], ['a', 2], [NaN, 44]]) assert.throws(() => maker.askPlace(place), /Say where/);
   const asked = [maker.shedQuery([-72.59, 44.52], 5), maker.streamsQuery(shed.box, 0), maker.lakesQuery(shed.box, 0), ...maker.heightTiles(shed.box).tiles.map((t) => t.url)];
   for (const url of asked) assert.match(url, /^https:\/\/(hydro\.nationalmap\.gov|elevation-tiles-prod\.s3\.amazonaws\.com)\//);

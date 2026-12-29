@@ -30,6 +30,7 @@ import {
   type CommunityEvent,
 } from '@/components/community-board';
 import { allocateCents } from '@/lib/allocation.mjs';
+import { TOWNS } from '@/lib/valley-towns.mjs';
 import { LINK_HELP, linkUrl, linkWords } from '@/lib/valley-link.mjs';
 import { DESIGN_HELP, PRIVATE_NOTE, designWords } from '@/lib/design-link.mjs';
 import { noticeCard } from '@/lib/print-card.mjs';
@@ -384,6 +385,7 @@ function subscribeClock(onChange: () => void) {
   const timer = window.setInterval(onChange, 60_000);
   return () => window.clearInterval(timer);
 }
+const TOWN_LABELS = TOWNS.map((t) => t.label);
 const clockSnapshot = () => Math.floor(Date.now() / 60_000) * 60_000;
 const serverClock = () => 0;
 type Field = {
@@ -395,6 +397,7 @@ type Field = {
   optional?: boolean;
   max?: number;
   step?: string;
+  suggest?: string[];
 };
 const date = (n: number) => new Date(n).toLocaleDateString();
 // UC5 (lib/site-nav.mjs): values from the records in plain words.
@@ -527,8 +530,10 @@ function ActionForm({
                   min={f.type === 'number' ? 0 : undefined}
                   step={f.step ?? '1'}
                   defaultValue={f.value}
+                  list={f.suggest ? `${formId}-${f.name}-list` : undefined}
                 />
               )}
+              {f.suggest && <datalist id={`${formId}-${f.name}-list`}>{f.suggest.map((s) => <option key={s} value={s}>{s}</option>)}</datalist>}
             </label>
           ),
         )}
@@ -3502,8 +3507,9 @@ export function NetworkApp({
                           value: state.name,
                           max: 120,
                         }),
-                        field('region', 'General region', undefined, {
+                        field('region', 'Town and state', undefined, {
                           value: state.region,
+                          suggest: TOWN_LABELS,
                           max: 120,
                         }),
                         field('summary', 'Public introduction', 'textarea', {
@@ -3680,7 +3686,7 @@ export function NetworkApp({
                 title="Start a co-op workspace"
                 fields={[
                   field('name', 'Co-op name', undefined, { max: 120 }),
-                  field('region', 'General region', undefined, { max: 120 }),
+                  field('region', 'Town and state (its valley is drawn for you where we can)', undefined, { max: 120, suggest: TOWN_LABELS }),
                   field('summary', 'Conservation purpose', 'textarea', {
                     max: 1000,
                   }),

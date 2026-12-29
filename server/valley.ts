@@ -6,6 +6,7 @@ import { drawnRing } from '@/lib/shared-land.mjs';
 import { knownTogether } from '@/lib/living-valley.mjs';
 import { isCurrent, partsTogether, shownParts } from '@/lib/open-part.mjs';
 import { planSlug, type ValleyPlan } from '@/lib/valley-plan.mjs';
+import { valleyPlaceOf } from '@/lib/valley-towns.mjs';
 import { landM2, partM2, partShape, piecesMark, valleyPieces } from '@/lib/valley-part.mjs';
 import { validateBoundary } from '@/lib/monitoring.mjs';
 import { addLandFor } from '@/server/land';
@@ -20,7 +21,7 @@ export type Valley = {
   coop: { id: string; name: string; member: 'active' | 'pending' | null; steward: boolean; open: boolean; public: boolean; archived: boolean };
   plan: { slug: string; version: string; title: string; reviewed: string | null } | null;
   /** Where the co-op's own first drawing stands (docs/LIVING_VALLEY.md); null when it has a plan. */
-  drawing: { state: 'none' | 'drawing' | 'failed'; why?: string; town?: string; can: boolean } | null;
+  drawing: { state: 'none' | 'drawing' | 'failed'; why?: string; slow?: boolean; town?: string; can: boolean } | null;
   /** OP7: the parts neighbors agreed to show, as shapes with no name. */
   shown: { neighbors: number; rings: string[] };
   /** LV5: whether the page for the town is open to people outside. */
@@ -31,17 +32,18 @@ export type Valley = {
   added: { landId: string; name: string; areaM2: number; ofM2: number; current: boolean }[];
 };
 
-type Drawing = { look(place: number[], options?: { start?: boolean }): Promise<{ state: 'ready' | 'drawing' | 'failed' | 'waiting'; slug?: string; why?: string }> };
+type Drawing = { look(place: number[], options?: { start?: boolean }): Promise<{ state: 'ready' | 'drawing' | 'failed' | 'waiting'; slug?: string; why?: string; again?: boolean }> };
 const drawing = () => (globalThis as unknown as Record<symbol, Drawing | undefined>)[Symbol.for('vergecommon.valley-drawing')];
 type Living = { place: number[]; town?: string };
-type State = { design?: { kind: string; url: string }; livingValley?: Living; openParts?: Part[]; parcels?: Parcel[] };
+type State = { region?: string; design?: { kind: string; url: string }; livingValley?: Living; openParts?: Part[]; parcels?: Parcel[] };
 /** VP2, VP3: the co-op's plan: its reviewed one, else its own living one. */
-async function planFor(state: State, { start = false } = {}): Promise<{ plan: ValleyPlan | null; living?: { state: 'drawing' | 'failed'; why?: string } }> {
+async function planFor(state: State, { start = false } = {}): Promise<{ plan: ValleyPlan | null; living?: { state: 'drawing' | 'failed'; why?: string; slow?: boolean } }> {
   const reviewed = await planOf(planSlug(state.design));
-  if (reviewed || !state.livingValley) return { plan: reviewed };
-  const found = await drawing()?.look(state.livingValley.place, { start });
+  const at = reviewed ? null : valleyPlaceOf(state);
+  if (!at || !drawing()) return { plan: reviewed };
+  const found = await drawing()!.look(at.place, { start });
   if (found?.state === 'ready') { const plan = await planOf(found.slug!); if (plan) return { plan }; }
-  return { plan: null, living: found?.state === 'failed' ? { state: 'failed', why: found.why } : { state: 'drawing' } };
+  return { plan: null, living: found?.state === 'failed' && !found.again ? { state: 'failed', why: found.why } : { state: 'drawing', slow: found?.state === 'failed' } };
 }
 const shapes = new Map<string, string[]>();
 /** OP7: the shapes of the parts neighbors agreed to show, in no order that says whose is whose. */
@@ -61,6 +63,11 @@ function shownOf(state: State, plan: ValleyPlan) {
   return { neighbors, rings: rings.sort() };
 }
 
+/** LV1: what of a co-op's valley a visitor may be shown: its published design, else its own valley. */
+function outsideView(state: State & { operatorRestriction?: unknown }): State {
+  const seen = publicWorkspace(state) as { design?: string; region?: string };
+  return { design: seen.design ? { kind: 'public', url: seen.design } : undefined, ...(state.operatorRestriction ? {} : { livingValley: state.livingValley, region: seen.region }) };
+}
 export const planOf = async (slug: string | null): Promise<ValleyPlan | null> => (slug && env.VALLEY_PLANS ? await env.VALLEY_PLANS.get(slug) : null);
 
 /** VP2, OP4: the valley of one co-op, as this person may see it. */
@@ -72,11 +79,11 @@ export async function valleyFor(userId: string | null, coopId: string): Promise<
   const seen = publicWorkspace(state) as { name: string; design?: string; joinPolicy?: string };
   const active = member?.status === 'active';
   // LV1: a visitor to a public co-op sees its living valley as they would its published design.
-  const { plan, living } = await planFor(active ? state : { design: seen.design ? { kind: 'public', url: seen.design } : undefined, livingValley: state.operatorRestriction ? undefined : state.livingValley }, { start: true });
+  const { plan, living } = await planFor(active ? state : outsideView(state), { start: true });
   const out: Valley = {
     coop: { id: coopId, name: member ? state.name : seen.name, member: active ? 'active' : member ? 'pending' : null, steward: false, open: seen.joinPolicy === 'open', public: row.visibility === 'public', archived: row.visibility === 'archived' },
     plan: plan && { slug: plan.slug, version: plan.version, title: plan.title, reviewed: plan.reviewed ?? null },
-    drawing: plan ? null : { state: living?.state ?? 'none', why: living?.why, town: active ? state.livingValley?.town : undefined, can: false },
+    drawing: plan ? null : { state: living?.state ?? 'none', why: living?.why, slow: living?.slow || undefined, town: active ? valleyPlaceOf(state)?.town : undefined, can: false },
     shown: plan ? shownOf(state, plan) : { neighbors: 0, rings: [] }, town: !!state.townPage,
     mine: [], together: plan ? partsTogether(state, plan) : null, added: [],
   };
@@ -177,21 +184,18 @@ export async function valleyCard(state: State, userId: string | null): Promise<V
   return plan && { place: plan.place, mine: !!userId && (state.openParts ?? []).some((x) => state.parcels?.some((p) => p.id === x.parcelId && p.createdBy === userId)) };
 }
 /** The card on a public page or in the directory, from the whole record. Only the watershed's name leaves. */
-export const publicValleyCard = (state: State & { operatorRestriction?: unknown }) => {
-  const design = (publicWorkspace(state) as { design?: string }).design;
-  return valleyCard({ design: design ? { kind: 'public', url: design } : undefined, livingValley: state.operatorRestriction ? undefined : state.livingValley }, null);
-};
+export const publicValleyCard = (state: State & { operatorRestriction?: unknown }) => valleyCard(outsideView(state), null);
 /** For a steward of a co-op with no plan: that a first drawing can be started, or that it is under way. */
 export function valleyOffer(state: State & { members?: { userId: string; role: string; status: string }[] }, userId: string): 'start' | 'drawing' | null {
   if (!drawing() || !state.members?.some((m) => m.userId === userId && m.role === 'steward' && m.status === 'active')) return null;
-  return state.livingValley ? 'drawing' : 'start';
+  return valleyPlaceOf(state) ? 'drawing' : 'start';
 }
 /** The same for each co-op on Home. Reads only the parts of a record it needs. */
 export async function valleyCards(userId: string, ids: string[]): Promise<Map<string, ValleyInvite>> {
   if (!env.VALLEY_PLANS || !ids.length) return new Map();
   const { results } = await getD1()
-    .prepare("SELECT id, json_extract(state_json,'$.design') AS design, json_extract(state_json,'$.livingValley') AS living, json_extract(state_json,'$.openParts') AS parts, CASE WHEN json_extract(state_json,'$.openParts') IS NULL THEN NULL ELSE json_extract(state_json,'$.parcels') END AS parcels FROM workspaces WHERE id IN (SELECT value FROM json_each(?)) AND (json_extract(state_json,'$.design') IS NOT NULL OR json_extract(state_json,'$.livingValley') IS NOT NULL)")
+    .prepare("SELECT id, region, json_extract(state_json,'$.design') AS design, json_extract(state_json,'$.livingValley') AS living, json_extract(state_json,'$.openParts') AS parts, CASE WHEN json_extract(state_json,'$.openParts') IS NULL THEN NULL ELSE json_extract(state_json,'$.parcels') END AS parcels FROM workspaces WHERE id IN (SELECT value FROM json_each(?))")
     .bind(JSON.stringify(ids))
-    .all<{ id: string; design: string | null; living: string | null; parts: string | null; parcels: string | null }>();
-  return new Map(await Promise.all(results.map(async (r) => [r.id, await valleyCard({ design: JSON.parse(r.design ?? 'null') ?? undefined, livingValley: JSON.parse(r.living ?? 'null') ?? undefined, openParts: JSON.parse(r.parts ?? '[]'), parcels: JSON.parse(r.parcels ?? '[]') }, userId)] as const)));
+    .all<{ id: string; region: string; design: string | null; living: string | null; parts: string | null; parcels: string | null }>();
+  return new Map(await Promise.all(results.map(async (r) => [r.id, await valleyCard({ region: r.region, design: JSON.parse(r.design ?? 'null') ?? undefined, livingValley: JSON.parse(r.living ?? 'null') ?? undefined, openParts: JSON.parse(r.parts ?? '[]'), parcels: JSON.parse(r.parcels ?? '[]') }, userId)] as const)));
 }

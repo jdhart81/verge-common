@@ -5,7 +5,7 @@
 //  VD2 a place is drawn once. What came of it is kept in <valley-plans>/places.json, so a restart
 //      loses at most the drawing it interrupted, which starts again when somebody next looks;
 //  VD3 a drawing that failed says why in plain words. When the public maps were quiet it may be
-//      tried again after `rest`; a place that cannot be drawn stays so until another is chosen;
+//      tried again after `rest`, and until then the answer says `again`; a place that cannot be drawn stays so until another is chosen;
 //  VD4 a plan is put in place only after it passed the same check as any other (cleanPlan), and only
 //      under a name that starts with "living-", so it can never replace a reviewed one.
 import { mkdir, readFile, rename, writeFile } from 'node:fs/promises';
@@ -19,9 +19,9 @@ export const BUSY = 'Many valleys are being drawn right now. Try again in a few 
 const TROUBLE = 'The drawing stopped before it was done. Try again in a few minutes.';
 
 /** One drawing in a worker of its own. */
-export function drawInWorker(place, { deadline = 12 * 60_000, workerUrl = new URL('./valley-drawing-worker.mjs', import.meta.url) } = {}) {
+export function drawInWorker(place, { answers, deadline = 25 * 60_000, workerUrl = new URL('./valley-drawing-worker.mjs', import.meta.url) } = {}) {
   return new Promise((ok, no) => {
-    const w = new Worker(workerUrl, { workerData: { place }, resourceLimits: { maxOldGenerationSizeMb: 420 } });
+    const w = new Worker(workerUrl, { workerData: { place, answers }, resourceLimits: { maxOldGenerationSizeMb: 420 } });
     const end = (f, v) => { clearTimeout(timer); w.removeAllListeners(); w.on('error', () => {}); void w.terminate(); f(v); };
     const timer = setTimeout(() => end(no, Object.assign(new Error(TROUBLE), { status: 503 })), deadline);
     w.once('message', (m) => (m.plan ? end(ok, m.plan) : end(no, Object.assign(new Error(m.error), { status: m.status }))));
@@ -30,7 +30,7 @@ export function drawInWorker(place, { deadline = 12 * 60_000, workerUrl = new UR
   });
 }
 
-export function createValleyDrawing({ root, draw = drawInWorker, waiting = 6, rest = 5 * 60_000, now = Date.now }) {
+export function createValleyDrawing({ root, draw = (place) => drawInWorker(place, { answers: resolve(root, 'answers') }), waiting = 6, rest = 3 * 60_000, now = Date.now }) {
   const file = resolve(root, 'places.json'), queue = [];
   let places = null, current = null, saving = Promise.resolve(), closed = false;
   const keyOf = (place) => place.join(',');
@@ -60,9 +60,9 @@ export function createValleyDrawing({ root, draw = drawInWorker, waiting = 6, re
       const key = keyOf(place), had = (await read())[key];
       if (current?.key === key || queue.some((q) => q.key === key)) return { state: 'drawing' };
       if (had?.slug) return { state: 'ready', slug: had.slug };
-      if (had?.failed && !(had.again && now() - had.at >= rest)) return { state: 'failed', why: had.failed };
+      if (had?.failed && !(had.again && now() - had.at >= rest)) return { state: 'failed', why: had.failed, again: !!had.again };
       if (!start) return { state: 'waiting' };
-      if (queue.length >= waiting) return { state: 'failed', why: BUSY };
+      if (queue.length >= waiting) return { state: 'failed', why: BUSY, again: true };
       queue.push({ key, place });
       void next();
       return { state: 'drawing' };

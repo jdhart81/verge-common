@@ -28,7 +28,7 @@ const middle = [0, 1].map((k) => exampleLand.reduce((t, p) => t + p[k], 0) / exa
 await test('LV1 a steward starts it, and the place never leaves the record', () => {
   let { s } = owner(coop(), 'ben');
   assert.throws(() => run(s, { id: 'ben' }, 'start_living_valley', { place: [-72.6, 44.5] }), /steward/i);
-  assert.throws(() => run(s, ana, 'start_living_valley', { place: [-114, 48] }), /Vermont/);
+  assert.throws(() => run(s, ana, 'start_living_valley', { place: [-112, 46] }), /Vermont/);
   s = run(s, ana, 'start_living_valley', { place: [-72.59412, 44.51777], town: 'Elmore' });
   assert.deepEqual(s.livingValley, { place: [-72.59, 44.52], at: NOW, town: 'Elmore' });
   for (const view of [memberView(s, 'ben').state, memberView(s, 'ana').state, publicWorkspace(s)]) assert.doesNotMatch(JSON.stringify(view), /44\.52|Elmore/);

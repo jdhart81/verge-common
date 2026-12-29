@@ -29,7 +29,7 @@ await test('VD3 a failure says why; quiet maps may be asked again, an impossible
   const at = await root(); let now = 1000, fail = Object.assign(new Error('The public maps did not answer.'), { status: 503 });
   const d = createValleyDrawing({ root: at, draw: async () => { throw fail; }, now: () => now, rest: 50 });
   await d.look([1, 2], { start: true });
-  assert.deepEqual(await settle(d, [1, 2]), { state: 'failed', why: fail.message });
+  assert.deepEqual(await settle(d, [1, 2]), { state: 'failed', why: fail.message, again: true });
   assert.equal((await d.look([1, 2], { start: true })).state, 'failed');
   now += 60; fail = Object.assign(new Error('That valley is too large to draw.'), { status: 409 });
   assert.equal((await d.look([1, 2], { start: true })).state, 'drawing');
@@ -40,7 +40,7 @@ await test('VD1, VD4 a full line and a plan that is not living are refused', asy
   const at = await root();
   const slow = createValleyDrawing({ root: at, draw: () => new Promise(() => {}), waiting: 1 });
   await slow.look([1, 1], { start: true }); await slow.look([2, 2], { start: true });
-  assert.deepEqual(await slow.look([3, 3], { start: true }), { state: 'failed', why: BUSY });
+  assert.deepEqual(await slow.look([3, 3], { start: true }), { state: 'failed', why: BUSY, again: true });
   const bad = createValleyDrawing({ root: at, draw: async () => exampleValley() }), log = console.error; console.error = () => {};
   await bad.look([5, 5], { start: true });
   assert.equal((await settle(bad, [5, 5])).state, 'failed'); console.error = log;
