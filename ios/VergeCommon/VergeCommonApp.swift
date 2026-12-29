@@ -70,6 +70,7 @@ struct DraftDocument: FileDocument {
     }
 }
 struct JournalHome: View {
+    @EnvironmentObject private var account: DeviceAccount
     @EnvironmentObject var store: JournalStore
     @State private var editor: FieldDraft?
     @State private var removing: FieldDraft?
@@ -84,7 +85,8 @@ struct JournalHome: View {
         // Tapping the tab a person is on leads back to its first page
         TabView(selection: Binding(get: { place.tab }, set: { next in if next == place.tab { withAnimation(.easeOut(duration: 0.22)) { place.page = nil } } else { place.tab = next } })) {
             ValleyDoor().tabItem { Label("Valley", systemImage: "tree") }.tag(AppPlace.Tab.valley)
-            inside(.home) { HomeView() } page: { if place.page == .discover { CommunityDiscovery() } }
+            // Made anew for each sign-in: nothing of the last member's posts stays behind the page
+            inside(.home) { HomeView().id(account.sessionID) } page: { if place.page == .discover { CommunityDiscovery() } }
                 .tabItem { Label("Neighbors", systemImage: "person.3") }.tag(AppPlace.Tab.home)
             inside(.coops) { MyCoops() } page: { if place.page == .map { LandMapTab(model: landMap) } else if place.page == .journal { journal } }
                 .tabItem { Label("Me", systemImage: "person.crop.circle") }.tag(AppPlace.Tab.coops)
