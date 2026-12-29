@@ -23,4 +23,12 @@ cat > "$out/ExportOptions.plist" <<PLIST
 PLIST
 xcodebuild -exportArchive -archivePath "$out/VergeCommon.xcarchive" -exportPath "$out/export" \
   -exportOptionsPlist "$out/ExportOptions.plist" ${VERGE_PROVISIONING:-}
+# A library the app cannot find at launch closes it on every real phone, while the simulator and Xcode
+# still run it. So the package is refused unless each one it asks for is inside and on its search path.
+check=$(mktemp -d); trap 'rm -rf "$check"' EXIT
+unzip -q "$out"/export/*.ipa -d "$check"; app=$check/Payload/VergeCommon.app
+otool -l "$app/VergeCommon" | grep -A2 LC_RPATH | grep -q 'path @executable_path/Frameworks ' || { echo "REFUSED: the app does not look for libraries in its own Frameworks folder" >&2; exit 1; }
+otool -L "$app/VergeCommon" | sed -n 's|^[[:space:]]*@rpath/\(.*\) (compat.*|\1|p' | while read -r library; do
+  [ -e "$app/Frameworks/$library" ] || { echo "REFUSED: $library is not in the package" >&2; exit 1; }
+done
 shasum -a 256 "$out"/export/*.ipa
