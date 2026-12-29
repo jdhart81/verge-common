@@ -47,6 +47,7 @@ export const hi: HomeStrings = {
     'सहकारी समूह दो लोगों से शुरू होता है। ज़मीन का एक और टुकड़ा ही गलियारे की शुरुआत है। निमंत्रण आप ख़ुद भेजते हैं।',
 
   // Plan my land and the four landscapes
+  findMyWoods: 'मेरा जंगल खोजें',
   planMyLand:
     'मेरी ज़मीन की योजना',
   planEyebrow:

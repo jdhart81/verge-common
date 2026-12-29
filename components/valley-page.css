@@ -89,3 +89,18 @@ body:has(.valley-app) { padding-bottom: 0; overflow: hidden; }
   body:has(.valley-town) :is(header, footer, .mobile-app-nav, .valley-town-tools, .install-note) { display: none; }
   .valley-town { margin: 0; max-width: none; } .valley-town svg { max-height: 150mm; } .valley-town figure { break-inside: avoid; } .valley-town h2 { break-after: avoid; } .valley-town figure + h2 { break-before: page; }
 }
+/* The front door (docs/FRONT_DOOR.md) */
+.valley-scene { background: radial-gradient(120% 70% at 72% 8%, #fff3d6 0, #fff3d600 55%); }
+.valley-name { position: absolute; left: 0; top: 0; pointer-events: none; white-space: nowrap; font-size: 13px; font-weight: 700; color: #17342b; background: #fffefbe6; border-radius: 10px; padding: 3px 9px; box-shadow: 0 1px 5px #17342b33; transition: opacity 0.25s; }
+.valley-name.mine { background: #ffc62e; font-size: 14px; }
+.valley-name::after { content: ''; position: absolute; left: 50%; top: 100%; width: 2px; height: 9px; background: #17342b99; }
+.valley-find input { display: block; width: 100%; height: 54px; border: 2px solid #17513b; border-radius: 18px; padding: 0 18px; background: #fff; font-size: 18px; }
+.valley-towns { display: grid; gap: 6px; margin: 10px 0; }
+.valley-towns button { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; min-height: 48px; padding: 8px 16px; border: 0; border-radius: 14px; background: #eef3ea; color: #17342b; text-align: left; cursor: pointer; }
+.valley-towns span { font-size: 14px; color: #4c5d54; }
+@media (prefers-reduced-motion: reduce) { .valley-name { transition: none; } }
+@media (max-width: 760px), (max-width: 900px) and (orientation: portrait) {
+  .valley-stage[data-step='valley'] .valley-card { padding-top: 16px; }
+  .valley-stage[data-step='valley'] .valley-card p { margin-bottom: 10px; }
+  .valley-stage[data-step='valley'] .valley-side { max-height: 44%; }
+}

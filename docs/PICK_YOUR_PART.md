@@ -1,6 +1,6 @@
 # Pick your part
 
-A person sees the whole valley in 3D with the co-op's reviewed corridor on it, finds their own land, and taps the pieces they are open to adding. It is at `/valley/?coop=<id>` on the website. Both phone apps show the same page, so all three stay the same.
+A person sees the whole valley in 3D with the co-op's reviewed corridor on it, finds their own land, and taps the pieces they are open to adding. It is at `/valley/?coop=<id>` on the website, and `/valley/` alone is the [front door](FRONT_DOOR.md). Both phone apps show the same page, so all three stay the same.
 
 | Part | What it does | Rules |
 | --- | --- | --- |

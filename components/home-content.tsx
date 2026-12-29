@@ -36,7 +36,7 @@ export function HomeContent({
   const t = getHomeStrings(locale);
   const startLink = publicPreview
     ? '/demo/'
-    : '/account?mode=register&returnTo=%2Fworkspace%2F';
+    : '/valley/'; // the front door (docs/FRONT_DOOR.md)
   const landscapeLabels: Record<string, string> = {
     woodland: t.landscapeWoodland,
     grassland: t.landscapeGrassland,
@@ -81,7 +81,7 @@ export function HomeContent({
             </h1>
             <div className="actions home-hero-first">
               <a className="button primary" href={startLink}>
-                {publicPreview ? t.planFirstProject : t.planMyLand}
+                {publicPreview ? t.planFirstProject : t.findMyWoods}
                 <ArrowRight size={18} aria-hidden="true" />
               </a>
             </div>
@@ -95,7 +95,7 @@ export function HomeContent({
             </p>
             <div className="actions">
               <a className="button primary" href={startLink}>
-                {publicPreview ? t.planFirstProject : t.planMyLand}
+                {publicPreview ? t.planFirstProject : t.findMyWoods}
                 <ArrowRight size={18} aria-hidden="true" />
               </a>
               <Link
@@ -229,7 +229,7 @@ export function HomeContent({
               <p className="fine">{t.planCaveat}</p>
             </div>
             <a className="button primary" href={startLink}>
-              {publicPreview ? t.planFirstProject : t.planMyLand}
+              {publicPreview ? t.planFirstProject : t.findMyWoods}
               <ArrowRight size={18} aria-hidden="true" />
             </a>
           </div>

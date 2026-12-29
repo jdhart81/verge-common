@@ -72,7 +72,7 @@ void test('hosted and static entry points keep existing URLs and English-first h
   const route = await read('app/page.tsx');
   const staticClient = await read('public-site/main.tsx');
   const staticRenderer = await read('public-site/render.tsx');
-  assert.match(home, /returnTo=%2Fworkspace%2F/);
+  assert.match(home, /'\/valley\/'/);
   assert.match(home, /href=\{startLink\}/);
   assert.match(home, /<UpdatesLink label=\{t\.getUpdates\}/);
   assert.match(
