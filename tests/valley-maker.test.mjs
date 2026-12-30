@@ -73,5 +73,8 @@ await test('LM8 the ecoregion says whether a path is woods; anything else, or no
   for (const code of ['9', '10', '11', '12', '15', undefined]) assert.equal(at(code).cover, 'open', code);
   assert.deepEqual(maker.regionFrom({ features: [] }), { cover: 'open' });
   assert.equal(at('9', 'Western Corn Belt Plains').region, 'Western Corn Belt Plains');
+  const w = { cover: 'woods', region: 'Hills' }, o = { cover: 'open', region: 'Plains' };
+  assert.deepEqual(maker.mostly([o, w, w]), w, 'a town at the foot of the hills does not decide'); assert.deepEqual(maker.mostly([w, o]), o); assert.deepEqual(maker.mostly([]), { cover: 'open' });
+  const places = maker.samplePlaces(shed); assert.ok(places.length >= 1 && places.length <= 15);
   assert.equal(maker.coverAt([-72.59, 44.52]), 'woods'); assert.equal(maker.coverAt([-93.6, 42]), null, 'asked for');
 });

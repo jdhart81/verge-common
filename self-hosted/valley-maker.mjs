@@ -7,7 +7,7 @@ import { pathToFileURL } from 'node:url';
 import { deriveSpine } from '@viridis/dfm-core';
 import { pngPixels } from '../lib/png-pixels.mjs';
 import { planFrame } from '../lib/valley-plan.mjs';
-import { CREDIT, LIMITS, askPlace, corridorsOf, coverAt, groundPalette, groundPicture, heightGrid, heightPicture, heightTiles, lakesFrom, lakesQuery, planShapes, regionFrom, regionQuery, roomAt, shedFrom, shedQuery, squares, streamLines, streamsQuery } from '../lib/valley-maker.mjs';
+import { CREDIT, LIMITS, askPlace, corridorsOf, coverAt, groundPalette, groundPicture, heightGrid, heightPicture, heightTiles, lakesFrom, lakesQuery, mostly, planShapes, regionFrom, regionQuery, roomAt, samplePlaces, shedFrom, shedQuery, squares, streamLines, streamsQuery } from '../lib/valley-maker.mjs';
 import { pngData } from './valley-png.mjs';
 
 const QUIET = 'The public maps did not answer. Try again in a few minutes.';
@@ -43,7 +43,7 @@ export async function askMaps(place, { fetchImpl = fetch, kept } = {}) {
   const at = askPlace(place), room = roomAt(at), get = (url, bytes, read = asJson) => ask(fetchImpl, url, bytes, read, kept);
   const shed = shedFrom(await get(shedQuery(at, 5), 12_000_000), 5, room) ?? shedFrom(await get(shedQuery(at, 6), 12_000_000), 6, room);
   if (!shed) throw Object.assign(new Error('That place drains straight to a very large lake or river, which is too large to draw as one landscape. A town on the nearest smaller river can be drawn.'), { status: 409 });
-  const country = coverAt(at) ? { cover: coverAt(at) } : regionFrom(await get(regionQuery(at), 400_000)); // LM8
+  const country = coverAt(at) ? { cover: coverAt(at) } : mostly(await each(samplePlaces(shed).length ? samplePlaces(shed) : [at], 4, async (one) => regionFrom(await get(regionQuery(one), 400_000)))); // LM8
   const pages = (await each(squares(shed.box), 3, async (box) => {
     const out = [];
     for (;;) {
