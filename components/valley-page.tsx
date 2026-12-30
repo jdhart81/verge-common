@@ -335,8 +335,9 @@ export function ValleyPage({ valley: first, signedIn, name, contact, way, aim: a
                 : wait ? <p>See the map, find your land, and {pull} {valley.founding ? 'the co-op for your town' : 'the co-op'}.</p>
                   : <p>{anywhere ? 'Move the map to your place, then tap your land. It works anywhere in the world.' : valley.mine.length ? 'Your land is on the map.' : `Tap your land on the map, then ${pull} the co-op.`}</p>)}
               {!plan && !wait && status && <output className="valley-note" data-status={valley.drawing?.state}>{status}</output>}
-              {meter}
+              {!guest && meter}
               {guest && !waiting && <button type="button" className="valley-go" onClick={seek}>Add my land</button>}
+              {guest && meter}
               {guest && !app && valley.coop.public && <Link className="valley-quiet valley-link" href={`/network/?coop=${coopId}`}>About this co-op</Link>}
               {wait && !guest && <button type="button" className="valley-go" onClick={() => setAgreed(true)}>Show the map</button>}
               {valley.coop.member === 'pending' && <p className="valley-note">A steward of {valley.coop.name} is looking at your request to join. Your choice is kept on this device until then.</p>}
