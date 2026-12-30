@@ -423,7 +423,8 @@ class JourneyTest {
         val device = androidx.test.uiautomator.UiDevice.getInstance(InstrumentationRegistry.getInstrumentation())
         // SN1: the landscape first, with the co-op's page one step back
         open("/v/cedar-brook"); app.waitUntil(60_000) { device.hasObject(By.textContains("You are invited to Cedar Brook")) }; picture("180-link")   // waitUntil keeps the app's own screens moving
-        checkNotNull(device.wait(Until.findObject(By.text("Add my land")), 30_000)) { "the button" }.click(); checkNotNull(device.wait(Until.findObject(By.text("Tap your land")), 30_000)) { "the next step" }; Thread.sleep(5000); picture("180-tap")
+        Thread.sleep(4000)
+        app.waitUntil(30_000) { if (!device.hasObject(By.textContains("Tap your land"))) { device.findObject(By.text("Add my land"))?.click(); Thread.sleep(3000) }; device.hasObject(By.textContains("Tap your land")) }; Thread.sleep(5000); picture("180-tap")
         app.onNodeWithContentDescription("Back").performClick(); app.waitForIdle(); reveal("Brookside corridor"); app.onNodeWithContentDescription("Back").performClick(); app.waitForIdle()
         open("/network/?coop=${argument("coopId")}"); see("Cedar Brook valley (sample)", 30_000); app.onNodeWithContentDescription("Back").performClick(); app.waitForIdle()
         open("/v/no-such-place"); see("public page is not available", 30_000); picture("181-gone")
