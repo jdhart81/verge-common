@@ -22,7 +22,7 @@ export type Way = {
 const LAST = 'vergecommon-valley-last', MAP = 'map';
 const ANYWHERE: Valley = {
   founding: '', coop: { id: '', name: 'a co-op for your place', member: null, steward: false, open: true, public: true, archived: false },
-  plan: null, at: null, drawing: null, shown: { neighbors: 0, rings: [] }, town: false, mine: [], together: null, added: [],
+  plan: null, at: null, drawing: null, shown: { neighbors: 0, rings: [] }, town: false, members: 0, mine: [], together: null, added: [],
 };
 const places = async (query: string): Promise<Places | null> => { const r = await fetch(`/api/valley/places?${query}`).catch(() => null); return r?.ok ? ((await r.json().catch(() => null)) as Places | null) : null; };
 /** AN1: the nearest town to a place. Only the place rounded to about ten kilometres leaves the device. */
@@ -115,5 +115,5 @@ export function ValleyDoor({ door, signedIn, name, contact, app = false }: { doo
     map,
   };
   if (!now.valley) return <section className="panel valley-none"><FindWoods way={way} app={app} /></section>;
-  return <ValleyPage key={`${now.valley.coop.id || now.valley.founding}/${now.turn}`} valley={now.valley} signedIn={now.known} name={name} contact={contact} way={way} aim={now.aim} found={now.found} />;
+  return <ValleyPage key={`${now.valley.coop.id || now.valley.founding}/${now.turn}`} valley={now.valley} signedIn={now.known} name={name} contact={contact} way={way} aim={now.aim} found={now.found} invited={!!door.invited && now.turn === 0} />;
 }

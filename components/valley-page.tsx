@@ -18,6 +18,7 @@ import { acresWords, awayFrom, joinsUp, landM2, onSide, partM2, pieceAt, piecesM
 import { planHolds, type ValleyPlan } from '@/lib/valley-plan.mjs';
 import { aerialPhoto, PHOTO_CREDIT } from '@/lib/valley-photo.mjs';
 import { TOPICS, understand } from '@/lib/valley-words.mjs';
+import { progress } from '@/lib/second-neighbor.mjs';
 import type { createValleyScene } from '@/lib/valley-scene.mjs';
 import type { Valley, ValleyLand } from '@/server/valley';
 import { FindWoods, nearestTown, TownSearch, type Town, type Way } from '@/components/valley-door';
@@ -28,7 +29,7 @@ type Place = [number, number];
 type Draft = { ring: number[][]; picks: number[]; landId?: string; version: string };
 type Stage = Awaited<ReturnType<typeof createValleyScene>> | Awaited<ReturnType<typeof createLandscapeMap>>;
 type Outline = { ring: number[][]; holes: number; pieces: number };
-type Step = 'valley' | 'find' | 'place' | 'draw' | 'pick' | 'about' | 'done' | 'know';
+type Step = 'valley' | 'seek' | 'find' | 'place' | 'draw' | 'pick' | 'about' | 'done' | 'know';
 type Kind = keyof typeof KINDS;
 type Action = { do: string; side?: string; topic?: string };
 type SceneTap = { place: Place; x: number; y: number; close: boolean };
@@ -50,7 +51,7 @@ function keep(spot: string, draft: Draft | null) {
 }
 
 /** `way` leads to other landscapes (docs/FRONT_DOOR.md); `aim` is the place a person asked for; `found`, that they came by looking for it, past the words on who sends the map. */
-export function ValleyPage({ valley: first, signedIn, name, contact, way, aim: aimed, found }: { valley: Valley; signedIn: boolean; name: string; contact: string | null; way: Way; aim: { place: readonly number[]; close?: boolean } | null; found: boolean }) {
+export function ValleyPage({ valley: first, signedIn, name, contact, way, aim: aimed, found, invited }: { valley: Valley; signedIn: boolean; name: string; contact: string | null; way: Way; aim: { place: readonly number[]; close?: boolean } | null; found: boolean; invited?: boolean }) {
   const aim = aimed?.place ?? null;
   const [valley, setValley] = useState(first), [known, setKnown] = useState(signedIn);
   const [plan, setPlan] = useState<ValleyPlan | null>(null), [trouble, setTrouble] = useState(''), [ready, setReady] = useState(false);
@@ -178,7 +179,7 @@ export function ValleyPage({ valley: first, signedIn, name, contact, way, aim: a
   };
 
   const tapped = (t: SceneTap) => {
-    if (step === 'valley' && !t.close) return goTo(t.place);
+    if ((step === 'valley' || step === 'seek') && !t.close) return goTo(t.place);
     if (step === 'place') {
       if (lines) { const i = outlineAt(lines, t.place); if (i >= 0) return takeOutline(lines[i]); }
       const again = !!lines;
@@ -276,6 +277,12 @@ export function ValleyPage({ valley: first, signedIn, name, contact, way, aim: a
   };
 
   const words = coverWords(plan), status = plan ? '' : drawingWords(valley.drawing), town = valley.founding?.split(',')[0].replace(/ in .*(County|Region)$/, '');
+  const ahead = valley.coop.id ? progress({ members: valley.members, together: valley.together, plain: !plan }) : null, guest = !!invited && !valley.coop.member;
+  const meter = ahead && (
+    <div className="valley-ahead" data-ahead={ahead.here}><span aria-hidden="true">{Array.from({ length: ahead.of }, (_, i) => <i key={i} data-on={i < ahead.here} />)}</span><p>{ahead.words}</p></div>
+  );
+  // SN1: streets and names make it easier to find a home than hills do
+  const seek = () => { setStep('seek'); setError(''); setSaid(''); look(true); };
   const pull = valley.founding !== undefined ? 'start' : 'join';
 
   const j = land ? joinsUp(land.pieces, picks) : null;
@@ -308,7 +315,7 @@ export function ValleyPage({ valley: first, signedIn, name, contact, way, aim: a
           <button type="button" aria-label="Closer" onClick={() => scene.current?.zoom(0.75)}>+</button>
           <button type="button" aria-label="Farther" onClick={() => scene.current?.zoom(1.33)}>−</button>
           <div className="valley-north" ref={north} aria-hidden="true"><i />N</div>
-          {step !== 'valley' && (plan || valley.at) && <button type="button" className="wide" onClick={home}>Whole landscape</button>}
+          {step !== 'valley' && step !== 'seek' && (plan || valley.at) && <button type="button" className={flat ? 'wide low' : 'wide'} onClick={home}>Whole landscape</button>}
         </div>
       )}
       {(ready || trouble) && (
@@ -321,20 +328,23 @@ export function ValleyPage({ valley: first, signedIn, name, contact, way, aim: a
         <section className="valley-card" ref={card} aria-live="polite">
           {step === 'valley' && (
             <>
-              <h1>{parts.length ? 'Your part is on the map' : anywhere ? 'Find your land on the map' : town ? `Be the first in ${town}` : plan ? words.title : valley.coop.name}</h1>
+              <h1>{guest ? `You are invited to ${valley.coop.name}` : parts.length ? 'Your part is on the map' : anywhere ? 'Find your land on the map' : town ? `Be the first in ${town}` : plan ? words.title : valley.coop.name}</h1>
               {plan && flat && !first.plan && <button type="button" className="valley-go" data-arrived onClick={() => look(false)}>The drawing is ready. See it in 3D</button>}
-              {!parts.length && (plan
+              {guest ? <p>Neighbors here are joining their land into one living path. Your land stays yours, and joining commits you to nothing.</p> : !parts.length && (plan
                 ? <p>{valley.founding ? words.first : words.about} {aim || !valley.plan ? 'Tap the place where yours is.' : 'Live here? Tap your land.'}</p>
                 : wait ? <p>See the map, find your land, and {pull} {valley.founding ? 'the co-op for your town' : 'the co-op'}.</p>
                   : <p>{anywhere ? 'Move the map to your place, then tap your land. It works anywhere in the world.' : valley.mine.length ? 'Your land is on the map.' : `Tap your land on the map, then ${pull} the co-op.`}</p>)}
               {!plan && !wait && status && <output className="valley-note" data-status={valley.drawing?.state}>{status}</output>}
-              {wait && <button type="button" className="valley-go" onClick={() => setAgreed(true)}>Show the map</button>}
+              {meter}
+              {guest && !waiting && <button type="button" className="valley-go" onClick={seek}>Add my land</button>}
+              {guest && !app && valley.coop.public && <Link className="valley-quiet valley-link" href={`/network/?coop=${coopId}`}>About this co-op</Link>}
+              {wait && !guest && <button type="button" className="valley-go" onClick={() => setAgreed(true)}>Show the map</button>}
               {valley.coop.member === 'pending' && <p className="valley-note">A steward of {valley.coop.name} is looking at your request to join. Your choice is kept on this device until then.</p>}
               {!wait && valley.mine.map((l) => <button key={l.landId} type="button" className="valley-go" disabled={!ready} onClick={() => openMine(l)}>{l.part?.current ? `See my part of ${l.name}` : l.part && plan ? `Pick again on ${l.name}` : `Open ${l.name}`}</button>)}
               {plan && valley.mine.some((l) => l.part && !l.part.current) && <p className="valley-note">Your outline or the plan changed since you picked, so your part is on hold until you pick again.</p>}
               {waiting && ready && (!plan || waiting.version === plan.version || waiting.version === 'plain') && !valley.mine.some((l) => l.landId === waiting.landId && l.part?.current) && <button type="button" className="valley-go" onClick={() => openLand(waiting.ring, waiting)}>Go on where I left off</button>}
               {parts.length > 0 && <p className="valley-hint">Or tap the map to look at another place.</p>}
-              <button type="button" className={valley.mine.length || waiting || aim || wait || !valley.plan ? 'valley-quiet' : 'valley-go'} onClick={() => setStep('find')}>{valley.mine.length ? 'Find another place' : aim || !valley.plan ? 'Another town' : 'Find my land'}</button>
+              <button type="button" className={guest || valley.mine.length || waiting || aim || wait || !valley.plan ? 'valley-quiet' : 'valley-go'} onClick={() => setStep('find')}>{guest ? 'I live somewhere else' : valley.mine.length ? 'Find another place' : aim || !valley.plan ? 'Another town' : 'Find my land'}</button>
               {!app && ready && typeof navigator !== 'undefined' && 'geolocation' in navigator && (
                 <button type="button" className="valley-quiet" onClick={() => navigator.geolocation.getCurrentPosition(
                   ({ coords }) => { const { longitude: x, latitude: y } = coords, b = plan?.box; if (flat || (b && x > b[0] && x < b[2] && y > b[1] && y < b[3])) goTo([x, y]); else setError('You are outside this landscape right now. Tap the map where your land is, or press “Find my land”.'); },
@@ -357,6 +367,7 @@ export function ValleyPage({ valley: first, signedIn, name, contact, way, aim: a
                   <><b>Added by neighbors ({valley.added.length})</b>
                     <ul>{valley.added.map((x) => <li key={x.landId}>{x.name}: {x.current ? `about ${acresWords(x.areaM2)} of ${acresWords(x.ofM2)} acres` : 'on hold until they pick again'}</li>)}</ul><small>You see this because you are a steward.</small></>
                 )}
+                {!app && known && <Link className="valley-quiet valley-link" href="/map/">Map of my own land</Link>}
                 <button type="button" className="valley-quiet" onClick={() => void shareValley()}>Share this landscape</button>
                 {!app && (valley.coop.member === 'active' || valley.town) && plan && <Link className="valley-quiet valley-link" href={`/landscape/town/?coop=${coopId}`}>The page for our town</Link>}
                 {contact && !plan && !asking && <p><a className="valley-quiet valley-link" href={`mailto:${contact}?subject=${encodeURIComponent(`A landscape plan for ${valley.coop.name}`)}`}>Ask us for a plan of this landscape</a></p>}
@@ -364,6 +375,15 @@ export function ValleyPage({ valley: first, signedIn, name, contact, way, aim: a
               </details>}
               {valley.together && <p className="valley-note" data-together>{valley.together.neighbors} neighbors have added about {acresWords(valley.together.areaM2)} acres so far.</p>}
               {valley.shown.neighbors > 0 && <p className="valley-note" data-shown>The parts in gold are what {valley.shown.neighbors} of them agreed to show.</p>}
+            </>
+          )}
+          {step === 'seek' && (
+            <>
+              <h1>Tap your land</h1>
+              <p>Move the map and zoom in until you see your place, then tap it.</p>
+              <button type="button" className="valley-quiet" onClick={home}>Back</button>
+              {patchy && <p className="valley-note">Some of the map did not load. Check your connection.</p>}
+              <small className="valley-photo-note">{MAP_NOTICE}</small>
             </>
           )}
           {step === 'find' && <FindWoods way={way} close={() => setStep('valley')} app={app} />}
@@ -457,6 +477,7 @@ export function ValleyPage({ valley: first, signedIn, name, contact, way, aim: a
               <h1>{first.founding !== undefined ? `You started ${valley.coop.name}` : !land.pieces.pieces.length ? `You are in ${valley.coop.name}` : j!.ok ? 'You joined the path' : 'You started the path here'}</h1>
               {sum}
               <p>{land.plain ? `Your land is on the map. ${valley.drawing?.state === 'drawing' ? 'The 3D drawing will be here when you come back.' : 'Every neighbor you bring makes it a landscape.'}` : !land.pieces.pieces.length ? `The path runs past you to the ${land.pieces.toward}. The neighbor on that side is the one to ask.` : j!.missing.length ? `The next piece is next door, to the ${sidesWords(j!.missing)}.` : j!.all.length ? `The path goes on next door, to the ${sidesWords(j!.all)}.` : 'Every part your neighbors add makes the path longer.'}</p>
+              {meter}
               {app ? <button type="button" className="valley-go" onClick={() => tellApp('invite', { coop: coopId })}>{land.plain ? 'Invite a neighbor' : 'Ask that neighbor'}</button> : <Link className="valley-go" href="/home/#invite">{land.plain ? 'Invite a neighbor' : 'Ask that neighbor'}</Link>}
               {own?.part && (own.part.shown ? (
                 <p className="valley-note" data-show="yes">Your part is on the model for your neighbors and your town, with no name. <button type="button" className="valley-quiet" disabled={busy} onClick={() => void change({ do: 'show', landId: own.landId, show: false }, 'It is private again.')}>Make it private</button></p>

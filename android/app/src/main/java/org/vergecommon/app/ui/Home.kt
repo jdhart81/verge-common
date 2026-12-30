@@ -95,9 +95,9 @@ private fun refused(error: VergeException) = error !is WorkspaceException || err
                     items(feed.coming, { "event-${it.id}" }) { EventCard(it, feed) }
                     item { Text("What’s new", Modifier.padding(top = 8.dp), style = MaterialTheme.typography.titleLarge) }
                     if (feed.items.isEmpty()) section { Note("Nothing yet. Say hello, or share a photo of something you saw today.") }
-                    items(feed.items.filter { it.kind == "post" || it.kind == "joined" }, { "${it.kind}-${it.id}" }) { item ->
+                    items(feed.items.filter { it.kind in listOf("post", "joined", "part", "grew") }, { "${it.kind}-${it.id}" }) { item ->
                         if (item.kind == "post") PostCard(item, feed.coops.firstOrNull { it.id == item.coopId })
-                        else Joined(item)
+                        else if (item.kind == "joined") Joined(item) else Grown(item)
                     }
                     feed.open.filter { it.valley?.mine == true }.forEach { coop -> item("valley-${coop.id}") { ValleyInvitation(coop.id, coop.name, coop.valley!!) } }
                     if (feed.next != null) item { Action(if (home.loading) "Loading…" else "Show older", !home.loading) { stores.launch { home.older() } } }
@@ -131,6 +131,12 @@ private fun greeting(name: String?): String {
         Face(item.author); Column(Modifier.weight(1f)) { Name("${item.author} joined ${item.coopName}"); Text(day(item.at), style = MaterialTheme.typography.bodyMedium) }
         Icon(Glyph.Tree, null, Modifier.size(28.dp), MaterialTheme.colorScheme.secondary)
     }
+}
+/** SN3: who added a part is told only to a steward; the server decides. */
+@Composable private fun Grown(item: HomeItem) = MossBlock {
+    val stores = LocalStores.current
+    Name(item.words); Text("${item.coopName} · ${day(item.at)}", style = MaterialTheme.typography.bodyMedium)
+    Quiet("See the landscape") { stores.navigator.open(ValleyScreen(item.coopId, item.coopName)) }
 }
 @Composable private fun NextStep(step: HomeStep, feed: HomeFeed) {
     val stores = LocalStores.current

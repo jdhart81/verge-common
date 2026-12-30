@@ -40,7 +40,7 @@ import org.vergecommon.app.core.ValleyPlace
 import org.vergecommon.app.core.VergeException
 
 /** One visit to a co-op's valley (docs/PICK_YOUR_PART.md). */
-class ValleyScreen(val coopId: String?, val name: String) : Screen(name)
+class ValleyScreen(val coopId: String?, val name: String, val invited: Boolean = false) : Screen(name)
 
 /** The way in, the same on Home and on a co-op's page. */
 @Composable fun ValleyInvitation(coopId: String, name: String, valley: ValleyPlace) {
@@ -112,7 +112,7 @@ fun clearValleyMemory() = WebStorage.getInstance().deleteAllData()
                         }
                         override fun onRenderProcessGone(view: WebView, detail: android.webkit.RenderProcessGoneDetail): Boolean { problem = "The landscape closed to save memory. Your choice is kept on this phone."; return true }
                     }
-                    loadUrl(stores.service.page("landscape/", listOfNotNull(screen.coopId?.let { "coop" to it }, "app" to "1")))
+                    loadUrl(stores.service.page("landscape/", listOfNotNull(screen.coopId?.let { "coop" to it }, "app" to "1", if (screen.invited) "invited" to "1" else null)))
                 }
             }, Modifier.fillMaxSize(), update = { it.visibility = if (shown) android.view.View.VISIBLE else android.view.View.INVISIBLE; if (shown) it.onResume() else { if (it.hasFocus()) { it.context.getSystemService(android.view.inputmethod.InputMethodManager::class.java)?.hideSoftInputFromWindow(it.windowToken, 0); it.clearFocus() }; it.onPause() } }, onRelease = { it.removeJavascriptInterface("VergeApp"); it.destroy() })
         }

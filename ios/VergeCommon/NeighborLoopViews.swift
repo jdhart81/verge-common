@@ -76,7 +76,7 @@ struct NewsSwitch: View {
         Section {
             Toggle("Tell me what’s new", isOn: Binding(get: { news.on }, set: { on in if on { Task { await news.turnOn(account) } } else { news.turnOff() } }))
             if let message = news.message { Text(message).font(.footnote).foregroundStyle(.red) }
-        } footer: { Text("Replies to you, new posts, neighbors who join, and events you are going to. Your phone checks a few times a day and shows who and which co-op, never the words of a post.") }
+        } footer: { Text("Replies to you, new posts, neighbors who join, your landscape growing, and events you are going to. Your phone checks a few times a day and shows who and which co-op, never the words of a post.") }
     }
 }
 
@@ -88,7 +88,9 @@ struct LinkedCoop: View {
     @State private var problem: String?
     var body: some View {
         Group {
-            if let coop { CommunityDetail(coop: coop) }
+            if let coop, case .short = link { ValleyPane(visit: ValleyVisit(coopID: coop.id, name: coop.name, invited: true), close: { place.opening = nil }).navigationTitle(coop.name).navigationBarTitleDisplayMode(.inline) // SN1
+                    .toolbar { ToolbarItem(placement: .cancellationAction) { NavigationLink("About") { CommunityDetail(coop: coop) } } }
+            } else if let coop { CommunityDetail(coop: coop) }
             else if let problem { List { Text(problem); Button("Try again") { Task { await load() } } } }
             else { ProgressView("Opening the co-op…") }
         }.task { await load() }

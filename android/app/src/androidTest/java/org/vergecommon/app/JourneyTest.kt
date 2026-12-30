@@ -420,7 +420,11 @@ class JourneyTest {
     /** AL1: a co-op's short link and its page open that co-op here, and a link that no longer works says so. */
     @Test fun x_aLinkOpensTheCoop() {
         argument("steward"); tab("Discover"); see("Find my land")
-        open("/v/cedar-brook"); see("Cedar Brook valley (sample)", 30_000); reveal("Brookside corridor"); picture("180-link"); app.onNodeWithContentDescription("Back").performClick(); app.waitForIdle()
+        val device = androidx.test.uiautomator.UiDevice.getInstance(InstrumentationRegistry.getInstrumentation())
+        // SN1: the landscape first, with the co-op's page one step back
+        open("/v/cedar-brook"); checkNotNull(device.wait(Until.findObject(By.textContains("You are invited to Cedar Brook")), 60_000)) { "the invitation" }; picture("180-link")
+        checkNotNull(device.wait(Until.findObject(By.text("Add my land")), 30_000)) { "the button" }.click(); checkNotNull(device.wait(Until.findObject(By.text("Tap your land")), 30_000)) { "the next step" }; Thread.sleep(5000); picture("180-tap")
+        app.onNodeWithContentDescription("Back").performClick(); app.waitForIdle(); reveal("Brookside corridor"); app.onNodeWithContentDescription("Back").performClick(); app.waitForIdle()
         open("/network/?coop=${argument("coopId")}"); see("Cedar Brook valley (sample)", 30_000); app.onNodeWithContentDescription("Back").performClick(); app.waitForIdle()
         open("/v/no-such-place"); see("public page is not available", 30_000); picture("181-gone")
     }
