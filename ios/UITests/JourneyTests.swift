@@ -121,10 +121,12 @@ final class JourneyTests: XCTestCase {
         press("Sign out"); see("Join your conservation community")
     }
     /// FD1, FD3: the app opens on the valley, with no sign-in, and its one button asks for a town.
+    /// A button of the page that is on or off is a switch to the phone.
+    private func view(_ name: String) -> XCUIElement { app.webViews.descendants(matching: .any).matching(NSPredicate(format: "label == %@ AND elementType IN %@", name, [XCUIElement.ElementType.button.rawValue, XCUIElement.ElementType.switch.rawValue, XCUIElement.ElementType.toggle.rawValue])).firstMatch }
     func testTheFrontDoor() throws {
         _ = try sample(); app.terminate(); app.launch(); see("One landscape, one living path", timeout: 60); Thread.sleep(forTimeInterval: 9); picture("200-front-door")
         // AN4: the same place on the flat map, and back
-        app.webViews.buttons["Map"].firstMatch.tap(); XCTAssertTrue(app.webViews.buttons["Streets"].firstMatch.waitForExistence(timeout: 30)); Thread.sleep(forTimeInterval: 5); picture("205-map"); app.webViews.buttons["Photo"].firstMatch.tap(); Thread.sleep(forTimeInterval: 4); picture("206-photo"); app.webViews.buttons["3D"].firstMatch.tap(); Thread.sleep(forTimeInterval: 6)
+        view("Map").tap(); XCTAssertTrue(view("Streets").waitForExistence(timeout: 30)); Thread.sleep(forTimeInterval: 5); picture("205-map"); view("Photo").tap(); Thread.sleep(forTimeInterval: 4); picture("206-photo"); view("3D").tap(); Thread.sleep(forTimeInterval: 6)
         app.webViews.buttons.matching(NSPredicate(format: "label IN %@", ["Find my land", "Find another place"])).firstMatch.tap(); see("Where is your land?"); Thread.sleep(forTimeInterval: 1); picture("201-find"); XCTAssertTrue(app.textFields["Your town"].firstMatch.isHittable)
         // AN2: a town that cannot be drawn is no dead end. The map alone is there
         app.textFields["Your town"].firstMatch.tap(); app.typeText("honolulu"); app.webViews.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "Honolulu")).firstMatch.tap(); see("Be the first in Honolulu", timeout: 60); Thread.sleep(forTimeInterval: 5); picture("207-no-drawing")
