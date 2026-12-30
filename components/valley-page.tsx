@@ -14,10 +14,12 @@ import { LAND_KINDS, LAND_QUESTION, QUICK_CONFIRM } from '@/lib/quick-start.mjs'
 import { createLandscapeMap, googleMaps, MAP_NOTICE } from '@/lib/landscape-map.mjs';
 import { coverWords, drawingWords } from '@/lib/landscape-words.mjs';
 import { PLACES } from '@/lib/valley-maker.mjs';
-import { acresWords, awayFrom, joinsUp, landM2, onSide, partM2, pieceAt, piecesMark, sidesWords, smallestThatJoins, startSmall, valleyPieces } from '@/lib/valley-part.mjs';
+import { acresWords, awayFrom, joinsUp, landM2, onSide, partM2, partShape, pieceAt, piecesMark, sidesWords, smallestThatJoins, startSmall, valleyPieces } from '@/lib/valley-part.mjs';
 import { planHolds, type ValleyPlan } from '@/lib/valley-plan.mjs';
 import { aerialPhoto, PHOTO_CREDIT } from '@/lib/valley-photo.mjs';
 import { TOPICS, understand } from '@/lib/valley-words.mjs';
+import { layerWords, type Around } from '@/lib/layer-words.mjs';
+import { linkWords, pathPieces } from '@/lib/path-pieces.mjs';
 import { progress } from '@/lib/second-neighbor.mjs';
 import type { createValleyScene } from '@/lib/valley-scene.mjs';
 import type { Valley, ValleyLand } from '@/server/valley';
@@ -29,7 +31,7 @@ type Place = [number, number];
 type Draft = { ring: number[][]; picks: number[]; landId?: string; version: string };
 type Stage = Awaited<ReturnType<typeof createValleyScene>> | Awaited<ReturnType<typeof createLandscapeMap>>;
 type Outline = { ring: number[][]; holes: number; pieces: number };
-type Step = 'valley' | 'seek' | 'find' | 'place' | 'draw' | 'pick' | 'about' | 'done' | 'know';
+type Step = 'valley' | 'here' | 'seek' | 'find' | 'place' | 'draw' | 'pick' | 'about' | 'done' | 'know';
 type Kind = keyof typeof KINDS;
 type Action = { do: string; side?: string; topic?: string };
 type SceneTap = { place: Place; x: number; y: number; close: boolean };
@@ -56,6 +58,7 @@ export function ValleyPage({ valley: first, signedIn, name, contact, way, aim: a
   const [valley, setValley] = useState(first), [known, setKnown] = useState(signedIn);
   const [plan, setPlan] = useState<ValleyPlan | null>(null), [trouble, setTrouble] = useState(''), [ready, setReady] = useState(false);
   const [tries, tryAgain] = useReducer((n: number) => n + 1, 0);
+  const [around, setAround] = useState<Around | null>(null), [layer, setLayer] = useState<1 | 2 | 3>(1), [joined, setJoined] = useState<ReturnType<typeof pathPieces> | null>(null);
   const [flat, setFlat] = useState(!first.plan), [agreed, setAgreed] = useState(found), [photo, setPhoto] = useState(false), [patchy, setPatchy] = useState(false);
   const [nearer, setNearer] = useState<{ town: Town | null } | null>(null);
   const [step, setStep] = useState<Step>('valley');
@@ -90,6 +93,10 @@ export function ValleyPage({ valley: first, signedIn, name, contact, way, aim: a
     return () => clearInterval(timer);
   }, [asking, valley]);
 
+  const parts = useMemo(() => valley.mine.filter((l) => l.part?.current), [valley]);
+  // The first look ends on what is growing where something is, else on the plan
+  const rest = useRef<1 | 2 | 3>(2);
+  useEffect(() => { rest.current = parts.length || valley.shown.neighbors ? 3 : 2; }, [parts, valley.shown]);
   const slug = valley.plan?.slug, version = valley.plan?.version, startAt = valley.at?.join(',') ?? '';
   const wait = flat && !agreed;
   useEffect(() => {
@@ -109,9 +116,11 @@ export function ValleyPage({ valley: first, signedIn, name, contact, way, aim: a
         else {
           const { createValleyScene } = await import('@/lib/valley-scene.mjs');
           if (gone || !host.current) return;
-          made = await createValleyScene(host.current, value!, { calm, label: `A 3D model of ${value!.place} with the planned path in green. Every step is also in the panel beside it.`, names: value!.names ?? [], photo: aerialPhoto, onTap, onTurn });
+          made = await createValleyScene(host.current, value!, { calm, label: `A 3D model of ${value!.place} with the planned path in green. Every step is also in the panel beside it.`, names: value!.names ?? [], photo: aerialPhoto, onTap, onTurn, layer: rest.current, onLayer: (n: 1 | 2 | 3) => { if (!gone) setLayer(n); }, onPieces: (p: ReturnType<typeof pathPieces> | null) => { if (!gone) setJoined(p); } });
+          if (calm) setLayer(rest.current);
         }
         if (gone) { made.destroy(); return; }
+        if (flat) { made.setLayer(rest.current); setLayer(rest.current); }
         scene.current = made;
         (window as unknown as { vergeValley?: unknown }).vergeValley = made;
         setPlan(value); setTrouble(''); setReady(true);
@@ -125,9 +134,23 @@ export function ValleyPage({ valley: first, signedIn, name, contact, way, aim: a
   }, [slug, version, flat, wait, startAt, tries]);
   const look = (next: boolean) => { setFlat(next); setAgreed(true); setTrouble(''); };
 
-  const parts = useMemo(() => valley.mine.filter((l) => l.part?.current), [valley]);
+  // What is around comes by itself, and the page never waits for it (VS6 in lib/valley-scene.mjs)
+  useEffect(() => {
+    if (!slug) return;
+    let gone = false, turns = 0, timer: ReturnType<typeof setTimeout> | undefined;
+    const look = async () => {
+      const r = await fetch(`/api/valley/around?slug=${slug}&v=${encodeURIComponent(version ?? '')}`).catch(() => null);
+      if (gone || !r) return;
+      if (r.status === 200) { const file = (await r.json()) as Around; if (!gone) setAround(file); } else if (r.status === 202 && turns++ < 20) timer = setTimeout(() => void look(), 15_000);
+    };
+    void look();
+    return () => { gone = true; clearTimeout(timer); setAround(null); };
+  }, [slug, version]);
+  useEffect(() => { if (around && ready) void scene.current?.setAround(around); }, [around, ready]);
+  useEffect(() => { if (plan && ready) scene.current?.setOwn(parts.flatMap((l) => { const cut = valleyPieces(l.ring, plan) as Pieces | null; return cut ? [partShape(cut, l.part!.picks, plan)] : []; })); }, [parts, plan, ready]);
+  const seeLayer = (n: 1 | 2 | 3) => { setLayer(n); scene.current?.setLayer(n); };
   useEffect(() => { scene.current?.setPlaces((plan ? parts : valley.mine).map((l) => middle(l.ring))); }, [parts, valley.mine, plan, ready]);
-  useEffect(() => { scene.current?.setShown(valley.shown.rings); }, [valley.shown, plan, ready]);
+  useEffect(() => { scene.current?.setShown(valley.shown.rings, valley.shown.neighbors ? `${valley.shown.neighbors} neighbors` : ''); }, [valley.shown, plan, ready]);
   useEffect(() => { card.current?.scrollTo?.(0, 0); }, [step, said]);
 
   const openLand = useCallback((ring: number[][], from: { landId?: string; name?: string; picks?: number[]; done?: boolean } = {}) => {
@@ -326,14 +349,22 @@ export function ValleyPage({ valley: first, signedIn, name, contact, way, aim: a
       )}
       <div className="valley-side">
         <section className="valley-card" ref={card} aria-live="polite">
+          {step === 'here' && around && <Here around={around} open={plan?.cover === 'open'} close={() => setStep('valley')} />}
           {step === 'valley' && (
             <>
+              {plan && ready && (
+                <fieldset className="valley-layers" aria-label="Layers of the landscape">
+                  {(['The land', 'The plan', 'Growing'] as const).map((t, i) => <button key={t} type="button" aria-pressed={layer === i + 1} onClick={() => seeLayer((i + 1) as 1 | 2 | 3)}>{t}</button>)}
+                </fieldset>
+              )}
               <h1>{guest ? `You are invited to ${valley.coop.name}` : parts.length ? 'Your part is on the map' : anywhere ? 'Find your land on the map' : town ? `Be the first in ${town}` : plan ? words.title : valley.coop.name}</h1>
               {plan && flat && !first.plan && <button type="button" className="valley-go" data-arrived onClick={() => look(false)}>The drawing is ready. See it in 3D</button>}
               {guest ? <p>Neighbors here are joining their land into one living path. Your land stays yours, and joining commits you to nothing.</p> : !parts.length && (plan
-                ? <p>{valley.founding ? words.first : words.about} {aim || !valley.plan ? 'Tap the place where yours is.' : 'Live here? Tap your land.'}</p>
+                ? !ready && <p>{valley.founding ? words.first : words.about}</p>
                 : wait ? <p>See the map, find your land, and {pull} {valley.founding ? 'the co-op for your town' : 'the co-op'}.</p>
                   : <p>{anywhere ? 'Move the map to your place, then tap your land. It works anywhere in the world.' : valley.mine.length ? 'Your land is on the map.' : `Tap your land on the map, then ${pull} the co-op.`}</p>)}
+              {plan && ready && <p className="valley-layer" data-layer={layer}>{!guest && layerWords(layer, { around, open: plan.cover === 'open', own: parts.length, neighbors: valley.shown.neighbors, acres: plan.acres, joined })}{!guest && !parts.length && (aim || !valley.plan ? ' Tap the place where yours is.' : ' Live here? Tap your land.')}{layer === 3 && joined?.link && <b className="valley-next" data-next>{linkWords(joined)}</b>}</p>}
+              {around && layer === 1 && <button type="button" className="valley-quiet valley-lives" onClick={() => setStep('here')}>What lives here</button>}
               {!plan && !wait && status && <output className="valley-note" data-status={valley.drawing?.state}>{status}</output>}
               {!guest && meter}
               {guest && !waiting && <button type="button" className="valley-go" onClick={seek}>Add my land</button>}
@@ -372,10 +403,10 @@ export function ValleyPage({ valley: first, signedIn, name, contact, way, aim: a
                 <button type="button" className="valley-quiet" onClick={() => void shareValley()}>Share this landscape</button>
                 {!app && (valley.coop.member === 'active' || valley.town) && plan && <Link className="valley-quiet valley-link" href={`/landscape/town/?coop=${coopId}`}>The page for our town</Link>}
                 {contact && !plan && !asking && <p><a className="valley-quiet valley-link" href={`mailto:${contact}?subject=${encodeURIComponent(`A landscape plan for ${valley.coop.name}`)}`}>Ask us for a plan of this landscape</a></p>}
-                {plan && <small>{valley.founding ? '' : `${valley.coop.name}. `}{plan.title}, {plan.living ? 'first drawing, not reviewed' : `reviewed ${plan.reviewed}`}. {plan.cover === 'open' ? '' : 'The trees are drawn far larger than life. '}{words.small} {plan.credit}</small>}
+                {plan && <small>{valley.founding ? '' : `${valley.coop.name}. `}{plan.title}, {plan.living ? 'first drawing, not reviewed' : `reviewed ${plan.reviewed}`}. {plan.cover === 'open' ? '' : 'The trees are drawn far larger than life. '}{around ? `${around.credits.join('. ')}. ` : ''}{words.small} {plan.credit}</small>}
               </details>}
               {valley.together && <p className="valley-note" data-together>{valley.together.neighbors} neighbors have added about {acresWords(valley.together.areaM2)} acres so far.</p>}
-              {valley.shown.neighbors > 0 && <p className="valley-note" data-shown>The parts in gold are what {valley.shown.neighbors} of them agreed to show.</p>}
+              {valley.shown.neighbors > 0 && <p className="valley-note" data-shown>The map shows the parts {valley.shown.neighbors} of them agreed to show.</p>}
             </>
           )}
           {step === 'seek' && (
@@ -513,6 +544,27 @@ export function ValleyPage({ valley: first, signedIn, name, contact, way, aim: a
           {error && <p role="alert" className="valley-error">{error}</p>}
         </section>
       </div>
+    </div>
+  );
+}
+
+/** AR3 to AR6 (lib/landscape-around.mjs): what the public maps and people's sightings say of the whole landscape. */
+function Here({ around, open, close }: { around: Around; open: boolean; close: () => void }) {
+  const { cover, path, life, kept, roads } = around;
+  const list = (items: { name: string; share: number }[]) => <ul>{items.map((x) => <li key={x.name}>{x.name}, about {Math.round(x.share)}%</li>)}</ul>;
+  return (
+    <div className="valley-here">
+      <button type="button" className="valley-quiet" onClick={close}>Back</button>
+      <h1>What lives here</h1>
+      {life && <p>Plants and animals people have seen and recorded in and around this landscape. The ones seen most come first.</p>}
+      {life?.map((g) => (
+        <details key={g.id} className="valley-more" open={g.id === 'trees' || g.id === 'mammals' ? true : undefined}><summary>{g.title} ({g.kinds})</summary><ul>{g.most.map((x) => <li key={x.latin + x.name}>{x.name} <i>{x.latin}</i></li>)}</ul></details>
+      ))}
+      {cover && cover.natural.length > 0 && <details className="valley-more" open><summary>What would grow here by itself</summary><p>The vegetation the national map expects where nothing was cleared or built.</p>{list(cover.natural)}</details>}
+      {cover && cover.now.length > 0 && <details className="valley-more"><summary>What grows here now</summary><p>About {cover.land.trees}% of the land is under trees, {cover.land.farmed}% is farmed and {cover.land.built}% is built on or paved.</p>{list(cover.now)}</details>}
+      {(path || roads) && <details className="valley-more"><summary>What the path runs into</summary><ul>{path && !open && <li>About {path.woods}% of it is under trees already.</li>}{path && <li>About {path.farmed}% of it is farmed and {path.built}% is built on or paved.</li>}{path?.conserved !== undefined && <li>About {path.conserved}% of it is land managed for nature.</li>}{roads && <li>Main roads come onto it in about {roads.crossings} {roads.crossings === 1 ? 'place' : 'places'}. Each needs a look on the ground.</li>}</ul></details>}
+      {kept && kept.signs.length > 0 && <details className="valley-more"><summary>Land managed for nature</summary><ul>{kept.signs.map((s) => <li key={s.text}>{s.text}</li>)}</ul></details>}
+      <small>A list like this is not a survey. Some of these were brought here by people, and much that lives here has not been recorded. We never show where a plant or animal was seen. Gathered {around.at}. {around.credits.join('. ')}.</small>
     </div>
   );
 }
