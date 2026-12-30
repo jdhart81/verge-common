@@ -106,3 +106,4 @@ New deployment receipts should be added here with a dated filename, and STATUS.m
 | 2026-12-29 | [The valley on tall screens](RELEASE_TALL_SCREENS_2026-12-29.md) | Release receipt: #361, commit `1bafff6`. |
 | 2026-12-28 | [Pick your part of the valley](RELEASE_PICK_YOUR_PART_2026-12-28.md) | Release receipt: #357, commit `da2241f`. |
 | 2026-12-28 | [A warmer look](RELEASE_LOOK_2026-12-28.md) | Release receipt: #354, commit `7c975db`. |
+| 2026-12-30 | [Landscape anywhere](RELEASE_LANDSCAPE_ANYWHERE_2026-12-30.md) | Release receipt: #370, commit `bc9f986`: a map beside the 3D, every US town, no dead ends. |

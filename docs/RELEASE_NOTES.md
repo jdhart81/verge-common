@@ -1,3 +1,11 @@
+## Your landscape, wherever you are (deployed 30 December 2026, 01:25 UTC, commit `bc9f986`)
+
+- **3D or Map**: see your landscape in 3D or on an ordinary map with streets or aerial photos, and change between them at any time. A link opens the place in Google Maps.
+- Type any town in the United States. In the lower 48 states its landscape is drawn in 3D, usually within a few minutes.
+- You do not have to wait for the drawing. Find your land on the map and start or join the co-op now.
+- Outside those states, and in any other country, the map works without the 3D.
+- Grassland, desert and scrub are drawn without trees.
+
 ## Find your woods (deployed 29 December 2026, 20:36 UTC, commit `fac3726`)
 
 - VergeCommon opens on a living valley in 3D. Type your town, tap, and see your own ground in a real aerial photo. No account is needed to look.
