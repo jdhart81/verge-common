@@ -120,9 +120,9 @@ final class JourneyTests: XCTestCase {
         for _ in 0..<3 { app.swipeDown(velocity: .fast) }
         press("Sign out"); see("Join your conservation community")
     }
-    /// FD1, FD3: the app opens on the valley, with no sign-in, and its one button asks for a town.
     /// A button of the page that is on or off is a switch to the phone.
     private func view(_ name: String) -> XCUIElement { app.webViews.descendants(matching: .any).matching(NSPredicate(format: "label == %@ AND elementType IN %@", name, [XCUIElement.ElementType.button.rawValue, XCUIElement.ElementType.switch.rawValue, XCUIElement.ElementType.toggle.rawValue])).firstMatch }
+    /// FD1, FD3: the app opens on a landscape, with no sign-in, and its one button asks for a town.
     func testTheFrontDoor() throws {
         _ = try sample(); app.terminate(); app.launch(); see("One landscape, one living path", timeout: 60); Thread.sleep(forTimeInterval: 9); picture("200-front-door")
         // AN4: the same place on the flat map, and back
