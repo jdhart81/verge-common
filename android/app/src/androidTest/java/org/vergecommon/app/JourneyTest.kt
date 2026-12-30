@@ -422,7 +422,7 @@ class JourneyTest {
         argument("steward"); tab("Discover"); see("Find my land")
         val device = androidx.test.uiautomator.UiDevice.getInstance(InstrumentationRegistry.getInstrumentation())
         // SN1: the landscape first, with the co-op's page one step back
-        open("/v/cedar-brook"); checkNotNull(device.wait(Until.findObject(By.textContains("You are invited to Cedar Brook")), 60_000)) { "the invitation" }; picture("180-link")
+        open("/v/cedar-brook"); app.waitUntil(60_000) { device.hasObject(By.textContains("You are invited to Cedar Brook")) }; picture("180-link")   // waitUntil keeps the app's own screens moving
         checkNotNull(device.wait(Until.findObject(By.text("Add my land")), 30_000)) { "the button" }.click(); checkNotNull(device.wait(Until.findObject(By.text("Tap your land")), 30_000)) { "the next step" }; Thread.sleep(5000); picture("180-tap")
         app.onNodeWithContentDescription("Back").performClick(); app.waitForIdle(); reveal("Brookside corridor"); app.onNodeWithContentDescription("Back").performClick(); app.waitForIdle()
         open("/network/?coop=${argument("coopId")}"); see("Cedar Brook valley (sample)", 30_000); app.onNodeWithContentDescription("Back").performClick(); app.waitForIdle()
