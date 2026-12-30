@@ -473,7 +473,7 @@ class JourneyTest {
     /** SN3: a steward hears who added a part. Run with a steward's sign-in and `grown` set, after a member has added one. */
     @Test fun zd_grown() {
         argument("grown")
-        signIn(); tab("Home"); reveal("added a part"); picture("199-grew"); press("See the landscape"); Thread.sleep(6000); picture("199-landscape")
+        signIn(); tab("Home"); arrives("added a part"); picture("199-grew"); press("See the landscape"); Thread.sleep(6000); picture("199-landscape")
     }
     /** Pick your part (docs/PICK_YOUR_PART.md): added from the app, seen on the server, taken back, and looked at signed out. */
     @Test fun za_pickYourPart() {
