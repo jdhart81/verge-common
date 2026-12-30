@@ -519,7 +519,10 @@ final class JourneyTests: XCTestCase {
         years.coordinate(withNormalizedOffset: CGVector(dx: 0.02, dy: 0.5)).press(forDuration: 0.2, thenDragTo: years.coordinate(withNormalizedOffset: CGVector(dx: 0.6, dy: 0.5))); Thread.sleep(forTimeInterval: 2); picture("189-years-on")
         tap("Add my part"); see("You joined the path", timeout: 30); Thread.sleep(forTimeInterval: 5); picture("195-added")
         XCTAssertNotNil(try part()); tap("Ask that neighbor"); see("Bring in a neighbor"); picture("196-ask"); press("Done")
-        press("Close"); reveal(text("Your part is on the map")); picture("197-home"); press("See my part")
+        press("Close"); reveal(text("Your part is on the map")); picture("197-home")
+        // SN3: a steward hears who added a part
+        try signIn(as: "steward"); tab("Home"); news(); reveal(app.staticTexts.matching(NSPredicate(format: "label CONTAINS 'added a part'")).firstMatch); picture("199-grew")
+        try signIn(); tab("Home"); reveal(text("Your part is on the map")); press("See my part")
         tap("See my part of Lower woodlot"); tap("Take it back"); see("Your part is taken back", timeout: 30); XCTAssertNil(try part()); press("Close")
         // Signed out: look first, sign in when there is something to add
         tab("My co-ops"); press("Sign out"); see("Join your conservation community"); tab("Discover"); reveal(text("Cedar Brook valley (sample)")); app.buttons.matching(NSPredicate(format: "label CONTAINS 'Cedar Brook valley (sample)'")).firstMatch.tap()
