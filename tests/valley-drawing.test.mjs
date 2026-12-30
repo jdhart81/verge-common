@@ -47,3 +47,14 @@ await test('VD1, VD4 a full line and a plan that is not living are refused', asy
   assert.equal((await readdir(at)).some((n) => n === `${exampleValley().slug}.json`), false);
   assert.doesNotMatch(await readFile(join(at, 'places.json'), 'utf8'), /not a living/);
 });
+await test('VD5 only so many places a day are drawn because people asked, and none on a short disk', async () => {
+  const at = await root(); let now = 1000, free = true;
+  const d = createValleyDrawing({ root: at, draw: async () => living, now: () => now, daily: 2, room: async () => free });
+  for (const place of [[1, 1], [2, 2]]) { await d.look(place, { start: true }); await settle(d, place); }
+  assert.deepEqual(await d.look([3, 3], { start: true }), { state: 'failed', why: BUSY, again: true });
+  assert.deepEqual(await d.look([4, 4], { start: true, ahead: true }), { state: 'drawing' }, 'a co-op or the host is not held up');
+  now += 86_400_001; free = false;
+  assert.equal((await d.look([3, 3], { start: true })).state, 'failed');
+  free = true;
+  assert.equal((await d.look([3, 3], { start: true })).state, 'drawing'); await settle(d, [3, 3]);
+});

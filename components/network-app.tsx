@@ -3686,7 +3686,7 @@ export function NetworkApp({
                 title="Start a co-op workspace"
                 fields={[
                   field('name', 'Co-op name', undefined, { max: 120 }),
-                  field('region', 'Town and state (its valley is drawn for you where we can)', undefined, { max: 120, suggest: TOWN_LABELS }),
+                  field('region', 'Town and state (its landscape is drawn for you where we can)', undefined, { max: 120, suggest: TOWN_LABELS }),
                   field('summary', 'Conservation purpose', 'textarea', {
                     max: 1000,
                   }),

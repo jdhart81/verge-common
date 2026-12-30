@@ -1,83 +1,119 @@
 'use client';
-// The front door (docs/FRONT_DOOR.md): the app and the website open on a living valley, and a person
-// gets from there to their own woods in one step, whether or not anyone has started a co-op there.
-import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
+// The front door (docs/FRONT_DOOR.md): the app and the website open on a living landscape, and a person
+// gets from there to their own land in one step, whether or not anyone has started a co-op there and
+// whether or not the place can be drawn (AN1 to AN4).
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { ask } from '@/lib/app-bridge.mjs';
-import { TOWNS, townNear, townsLike } from '@/lib/valley-towns.mjs';
-import { addressOf, ValleyPage } from '@/components/valley-page';
-import type { Door, Valley } from '@/server/valley';
+import { MAP_NOTICE } from '@/lib/landscape-map.mjs';
+import { townNear } from '@/lib/valley-towns.mjs';
+import { ValleyPage } from '@/components/valley-page';
+import type { Door, Places, Valley } from '@/server/valley';
 
-type Town = (typeof TOWNS)[number];
+export type Town = Places['towns'][number];
+type Aim = { place: readonly number[]; close?: boolean } | null;
 export type Way = {
   open: Door['open'];
-  town: (town: Town) => Promise<string>;
+  /** `place` is where the person tapped, when that is how the town was found. */
+  town: (town: Town, place?: readonly number[]) => Promise<string>;
   coop: (id: string) => Promise<string>;
-  waiting: (valley: Valley, update: (value: Valley) => void) => ReactNode;
+  /** AN3: the map alone, for a place that is in no list. */
+  map: (place?: readonly number[]) => void;
 };
-const LAST = 'vergecommon-valley-last';
+const LAST = 'vergecommon-valley-last', MAP = 'map';
+const ANYWHERE: Valley = {
+  founding: '', coop: { id: '', name: 'a co-op for your place', member: null, steward: false, open: true, public: true, archived: false },
+  plan: null, at: null, drawing: null, shown: { neighbors: 0, rings: [] }, town: false, mine: [], together: null, added: [],
+};
+const places = async (query: string): Promise<Places | null> => { const r = await fetch(`/api/valley/places?${query}`).catch(() => null); return r?.ok ? ((await r.json().catch(() => null)) as Places | null) : null; };
+/** AN1: the nearest town to a place. Only the place rounded to about ten kilometres leaves the device. */
+export async function nearestTown([lon, lat]: readonly number[]): Promise<Town | null | undefined> {
+  const found = await places(`near=${lon.toFixed(1)},${lat.toFixed(1)}`);
+  return found ? townNear([lon, lat], found.towns) : undefined;
+}
+
+/** AN1: towns and co-ops as a person types. */
+export function TownSearch({ pick, coop, busy, focus, label = 'Your town' }: { pick: (town: Town) => void; coop?: (id: string) => void; busy: boolean; focus?: boolean; label?: string }) {
+  const [typed, setTyped] = useState(''), [found, setFound] = useState<(Places & { of: string }) | null>(null), [quiet, setQuiet] = useState(false), box = useRef<HTMLInputElement>(null);
+  const text = typed.trim();
+  useEffect(() => { if (focus) box.current?.focus(); }, [focus]);
+  useEffect(() => {
+    if (!text) return;
+    let old = false;
+    const timer = setTimeout(() => void places(`q=${encodeURIComponent(text)}`).then((value) => { if (!old) { setQuiet(!value); if (value) setFound({ ...value, of: text }); } }), 180);
+    return () => { old = true; clearTimeout(timer); };
+  }, [text]);
+  const here = text && found ? found : null, fresh = here?.of === text;
+  return (
+    <>
+      <input ref={box} aria-label={label} placeholder="Type your town" value={typed} onChange={(e) => setTyped(e.target.value)} autoComplete="off" autoCapitalize="words" enterKeyHint="go" maxLength={60}
+        onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); if (fresh && here!.towns[0] && !busy) pick(here!.towns[0]); } }} />
+      {here && (
+        <div className="valley-towns">
+          {coop && here.coops.map((c) => <button key={c.id} type="button" disabled={busy} onClick={() => coop(c.id)}><b>{c.name}</b><span>{c.place}</span></button>)}
+          {here.towns.map((t) => <button key={t.label} type="button" disabled={busy} onClick={() => pick(t)}><b>{t.name}</b><span>{t.state}</span></button>)}
+        </div>
+      )}
+      {fresh && !here!.towns.length && !here!.coops.length && <p className="valley-note" data-none>We do not have a town by that name. Find your land on the map instead.</p>}
+      {text && quiet && <p role="alert" className="valley-error">No answer came back. Check your connection and try again.</p>}
+    </>
+  );
+}
 
 export function FindWoods({ way, close, app }: { way: Way; close?: () => void; app: boolean }) {
-  const [typed, setTyped] = useState(''), [busy, setBusy] = useState(false), [error, setError] = useState('');
-  const like = townsLike(typed) as Town[], box = useRef<HTMLInputElement>(null);
-  useEffect(() => { if (close) box.current?.focus(); }, [close]);
+  const [busy, setBusy] = useState(false), [error, setError] = useState('');
   const go = async (what: () => Promise<string>) => { if (busy) return; setBusy(true); setError(''); const wrong = await what(); if (wrong) { setError(wrong); setBusy(false); } };
-  const here = () => navigator.geolocation.getCurrentPosition(
-    ({ coords }) => { const town = townNear([coords.longitude, coords.latitude]) as Town | null; if (town) void go(() => way.town(town)); else setError('You are outside the places we can draw so far. Type a town in Vermont or the Flathead in Montana.'); },
-    () => setError('Your position is not available. Type your town instead.'), { timeout: 15000 });
+  const here = () => { setError(''); navigator.geolocation.getCurrentPosition(
+    ({ coords }) => void go(async () => {
+      const at = [coords.longitude, coords.latitude], town = await nearestTown(at);
+      if (town === undefined) return 'No answer came back. Check your connection and try again.';
+      if (town) return way.town(town, at);
+      way.map(at);
+      return '';
+    }),
+    () => setError('Your position is not available. Type your town, or find your land on the map.'), { timeout: 15000 }); };
   return (
-    <form className="valley-find" onSubmit={(e) => { e.preventDefault(); if (like[0]) void go(() => way.town(like[0])); }}>
-      <h1>Where are your woods?</h1>
-      <input ref={box} aria-label="Your town" placeholder="Type your town" value={typed} onChange={(e) => { setTyped(e.target.value); setError(''); }} autoComplete="off" autoCapitalize="words" enterKeyHint="go" maxLength={60} />
-      <div className="valley-towns">
-        {like.map((t) => <button key={t.label} type="button" disabled={busy} onClick={() => void go(() => way.town(t))}><b>{t.name}</b><span>{t.state}</span></button>)}
-        {!typed.trim() && way.open.slice(0, 4).map((c) => <button key={c.id} type="button" disabled={busy} onClick={() => void go(() => way.coop(c.id))}><b>{c.name}</b><span>{c.place}</span></button>)}
-      </div>
-      {typed.trim() && !like.length && <p className="valley-note">We can draw Vermont and the Flathead in Montana so far. More places are coming.</p>}
-      {busy && <output className="valley-note">Flying there…</output>}
-      {error && <p role="alert" className="valley-error">{error}</p>}
+    <div className="valley-find">
+      <h1>Where is your land?</h1>
+      <TownSearch busy={busy} focus={!!close} pick={(t) => void go(() => way.town(t))} coop={(id) => void go(() => way.coop(id))} />
       <div className="valley-row">
+        <button type="button" className="valley-quiet" disabled={busy} onClick={() => way.map()}>Find it on the map</button>
         {!app && <button type="button" className="valley-quiet" disabled={busy} onClick={here}>Use where I am now</button>}
         {close && <button type="button" className="valley-quiet" onClick={close}>Back</button>}
       </div>
-      {!app && <small>Where you are is matched to a town on this device and is not sent to us.</small>}
-    </form>
+      {busy && <output className="valley-note">Flying there…</output>}
+      {error && <p role="alert" className="valley-error">{error}</p>}
+      {way.open.length > 0 && <details className="valley-more"><summary>Landscapes neighbors have started</summary><div className="valley-towns">{way.open.slice(0, 6).map((c) => <button key={c.id} type="button" disabled={busy} onClick={() => void go(() => way.coop(c.id))}><b>{c.name}</b><span>{c.place}</span></button>)}</div></details>}
+      <small>{MAP_NOTICE}{app ? '' : ' If you use where you are now, we get it rounded to about 10 km, to look up your town.'}</small>
+    </div>
   );
 }
 
-/** FD3: a town whose valley is being drawn for the first time. */
-function Drawing({ valley, update, back }: { valley: Valley; update: (value: Valley) => void; back: () => void }) {
-  const failed = valley.drawing?.state === 'failed' || valley.drawing?.state === 'none', town = valley.founding!.split(',')[0];
-  useEffect(() => {
-    if (failed) return;
-    const timer = setInterval(() => void ask(addressOf(valley)).then(({ status, value }) => { if (status === 200) update(value as Valley); }).catch(() => {}), 5000);
-    return () => clearInterval(timer);
-  }, [failed, valley, update]);
-  return (
-    <section className="panel valley-none" data-drawing={failed ? 'no' : 'yes'}>
-      <h1>{failed ? `We cannot draw ${town} yet` : `Drawing the valley around ${town}`}</h1>
-      <output>{failed ? (valley.drawing?.why ?? 'This site does not draw valleys.') : `You are the first person to ask for ${town}. We are reading its streams, lakes and hills from public maps. It usually takes a minute or two, and longer when those maps are slow.`}</output>
-      <button type="button" className="valley-quiet" onClick={back}>Pick another town</button>
-    </section>
-  );
-}
-
-export function ValleyDoor({ door, signedIn, name, contact }: { door: Door; signedIn: boolean; name: string; contact: string | null }) {
-  const [now, setNow] = useState<{ valley: Valley | null; aim: readonly number[] | null; known: boolean }>({ valley: door.valley, aim: null, known: signedIn });
-  const load = useCallback(async (path: string, aim: readonly number[] | null) => {
+export function ValleyDoor({ door, signedIn, name, contact, app = false }: { door: Door; signedIn: boolean; name: string; contact: string | null; app?: boolean }) {
+  const [now, setNow] = useState<{ valley: Valley | null; aim: Aim; known: boolean; found: boolean; turn: number }>({ valley: door.map ? ANYWHERE : door.valley, aim: null, known: signedIn, found: !!door.map, turn: 0 });
+  const remember = (path: string) => { try { localStorage.setItem(LAST, path); } catch { /* a private window opens on the first landscape again */ } };
+  const load = useCallback(async (path: string, aim: Aim, found = true) => {
     const { status, value } = (await ask(path).catch(() => ({ status: 0, value: {} }))) as { status: number; value: Valley & { signedIn?: boolean; error?: string } };
     if (status !== 200) return value.error ?? 'No answer came back. Check your connection and try again.';
-    setNow({ valley: value, aim, known: value.signedIn === true });
-    try { localStorage.setItem(LAST, path); } catch { /* a private window opens on the first valley again */ }
+    setNow((n) => ({ valley: value, aim, known: value.signedIn === true, found, turn: n.turn + 1 }));
+    remember(path);
     return '';
   }, []);
-  // FD2: someone who found their valley before comes back to it
-  useEffect(() => { let last: string | null = null; try { last = localStorage.getItem(LAST); } catch { /* none kept */ } if (last?.startsWith('/api/valley?')) { const back = last; void Promise.resolve().then(() => load(back, null)); } }, [load]);
+  const map = useCallback((place?: readonly number[]) => { setNow((n) => ({ ...n, valley: ANYWHERE, aim: place ? { place, close: true } : null, found: true, turn: n.turn + 1 })); remember(MAP); }, []);
+  // FD2: someone who found their landscape before comes back to it. An address that names one goes first.
+  useEffect(() => {
+    if (door.asked) return;
+    let last: string | null = null;
+    try { last = localStorage.getItem(LAST); } catch { /* none kept */ }
+    const back = last;
+    if (back === MAP) void Promise.resolve().then(() => map());
+    else if (back?.startsWith('/api/valley?')) void Promise.resolve().then(() => load(back, null));
+  }, [load, map, door.asked]);
   const way: Way = {
     open: door.open,
-    town: (t) => load(`/api/valley?town=${encodeURIComponent(t.label)}`, t.place),
+    town: (t, place) => load(`/api/valley?town=${encodeURIComponent(t.label)}`, place ? { place, close: true } : { place: t.place }),
     coop: (id) => load(`/api/valley?coop=${id}`, null),
-    waiting: (valley, update) => <Drawing valley={valley} update={update} back={() => setNow({ valley: null, aim: null, known: now.known })} />,
+    map,
   };
-  if (!now.valley) return <section className="panel valley-none"><FindWoods way={way} app={false} /></section>;
-  return <ValleyPage key={now.valley.coop.id || now.valley.founding} valley={now.valley} signedIn={now.known} name={name} contact={contact} way={way} aim={now.aim} />;
+  if (!now.valley) return <section className="panel valley-none"><FindWoods way={way} app={app} /></section>;
+  return <ValleyPage key={`${now.valley.coop.id || now.valley.founding}/${now.turn}`} valley={now.valley} signedIn={now.known} name={name} contact={contact} way={way} aim={now.aim} found={now.found} />;
 }

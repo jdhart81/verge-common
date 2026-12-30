@@ -24,7 +24,7 @@ A co-op with no reviewed valley plan gets a first one, free, as soon as it names
 
 ## Limits
 
-- Vermont and the Flathead in Montana so far, because the widths were set for temperate forest (LM5). The Flathead's open valley floor is drawn too, though the widths were not set for farmland. Property lines are read in Vermont only.
+- The lower 48 states (LM5). The widths were set for temperate forest. In country that is not forest, by the EPA's ecoregion map, the drawing is marked open country and says that they are only a place to begin (LM8). The Flathead's open valley floor is drawn as forest too, though the widths were not set for farmland. The draft town plan is made for forest country only. Property lines are read in the places listed in `lib/public-parcels.mjs`.
 - A watershed over 60,000 hectares (85,000 in the Flathead) gives way to the smaller one inside it. Three of the 256 Vermont towns, all beside a very large lake, are still too large, and the page says to pick another.
 - The public maps can take from half a minute to several minutes to answer, and some evenings they hardly answer at all. They are asked in small squares, every square that came is kept for three days (`self-hosted/kept-answers.mjs`, KA1 to KA3), and the server tries again by itself, so a valley may take hours on a bad day but is never given up.
 - A steward opens the town page. There is no vote on it.

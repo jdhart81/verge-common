@@ -84,7 +84,7 @@ struct JournalHome: View {
     var body: some View {
         // Tapping the tab a person is on leads back to its first page
         TabView(selection: Binding(get: { place.tab }, set: { next in if next == place.tab { withAnimation(.easeOut(duration: 0.22)) { place.page = nil } } else { place.tab = next } })) {
-            ValleyDoor().tabItem { Label("Valley", systemImage: "tree") }.tag(AppPlace.Tab.valley)
+            ValleyDoor().tabItem { Label("Landscape", systemImage: "mountain.2") }.tag(AppPlace.Tab.valley)
             // Made anew for each sign-in: nothing of the last member's posts stays behind the page
             inside(.home) { HomeView().id(account.sessionID) } page: { if place.page == .discover { CommunityDiscovery() } }
                 .tabItem { Label("Neighbors", systemImage: "person.3") }.tag(AppPlace.Tab.home)
@@ -354,10 +354,10 @@ struct CommunityDiscovery: View {
                 }
                 // While searching, the results come first.
                 if query.isEmpty {
-                    Section { ValleyHeader(title: "Your woods, joined to your neighbors’", line: "One piece of land at a time.", grows: true) }
+                    Section { ValleyHeader(title: "Your land, joined to your neighbors’", line: "One piece of land at a time.", grows: true) }
                     Section {
-                        Text("The quickest way in is your own woods: find your town in the valley and tap your land.")
-                        Button { place.tab = .valley } label: { Text("Find my woods").frame(maxWidth: .infinity, minHeight: 32) }.buttonStyle(.borderedProminent).foregroundStyle(Color.onVerge)
+                        Text("The quickest way in is your own land: find your town in the landscape and tap your land.")
+                        Button { place.tab = .valley } label: { Text("Find my land").frame(maxWidth: .infinity, minHeight: 32) }.buttonStyle(.borderedProminent).foregroundStyle(Color.onVerge)
                     }
                     SeasonSection()
                     Section("Find a co-op") {
@@ -420,7 +420,7 @@ struct CommunityDetail: View {
                 Link("See its page on the website", destination: CommunityService.coopPage("network/", id: coop.id)) }
             if let valley = coop.valley { Section { ValleyInvitation(coopID: coop.id, name: coop.name, valley: valley) }.listRowBackground(Color.moss) }
             JoinCoopSection(coop: coop)
-            if coop.valley == nil { Section("Your woods and this co-op") { LandMapLink(coopID: coop.id) } }
+            if coop.valley == nil { Section("Your land and this co-op") { LandMapLink(coopID: coop.id) } }
             if coop.isQuiet {
                 Section("Just getting started") {
                     Text("\(coop.memberCount) \(coop.memberCount == 1 ? "neighbor" : "neighbors") so far, and nothing shared publicly yet. The people who join now shape what it does first.")

@@ -7,7 +7,7 @@ import { pathToFileURL } from 'node:url';
 import { deriveSpine } from '@viridis/dfm-core';
 import { pngPixels } from '../lib/png-pixels.mjs';
 import { planFrame } from '../lib/valley-plan.mjs';
-import { CREDIT, LIMITS, askPlace, corridorsOf, groundPalette, groundPicture, heightGrid, heightPicture, heightTiles, lakesFrom, lakesQuery, planShapes, roomAt, shedFrom, shedQuery, squares, streamLines, streamsQuery } from '../lib/valley-maker.mjs';
+import { CREDIT, LIMITS, askPlace, corridorsOf, coverAt, groundPalette, groundPicture, heightGrid, heightPicture, heightTiles, lakesFrom, lakesQuery, mostly, planShapes, regionFrom, regionQuery, roomAt, samplePlaces, shedFrom, shedQuery, squares, streamLines, streamsQuery } from '../lib/valley-maker.mjs';
 import { pngData } from './valley-png.mjs';
 
 const QUIET = 'The public maps did not answer. Try again in a few minutes.';
@@ -42,31 +42,32 @@ async function each(list, few, work) {
 export async function askMaps(place, { fetchImpl = fetch, kept } = {}) {
   const at = askPlace(place), room = roomAt(at), get = (url, bytes, read = asJson) => ask(fetchImpl, url, bytes, read, kept);
   const shed = shedFrom(await get(shedQuery(at, 5), 12_000_000), 5, room) ?? shedFrom(await get(shedQuery(at, 6), 12_000_000), 6, room);
-  if (!shed) throw Object.assign(new Error('That place drains straight to a very large lake or river, which is too large to draw as one valley. Pick a town up the nearest smaller river.'), { status: 409 });
+  if (!shed) throw Object.assign(new Error('That place drains straight to a very large lake or river, which is too large to draw as one landscape. A town on the nearest smaller river can be drawn.'), { status: 409 });
+  const country = coverAt(at) ? { cover: coverAt(at) } : mostly(await each(samplePlaces(shed).length ? samplePlaces(shed) : [at], 4, async (one) => regionFrom(await get(regionQuery(one), 400_000)))); // LM8
   const pages = (await each(squares(shed.box), 3, async (box) => {
     const out = [];
     for (;;) {
       const page = await get(streamsQuery(box, out.length), 30_000_000);
       out.push(page);
       if ((page.features?.length ?? 0) < LIMITS.page) return out;
-      if (out.length >= LIMITS.pages) throw Object.assign(new Error('That valley has more streams than can be drawn at once.'), { status: 409 });
+      if (out.length >= LIMITS.pages) throw Object.assign(new Error('That landscape has more streams than can be drawn at once.'), { status: 409 });
     }
   })).flat();
   const lakes = [];
   do lakes.push(await get(lakesQuery(shed.box, lakes.length), 30_000_000)); while (lakes.at(-1).features?.length === 500 && lakes.length < 4);
   const tiles = heightTiles(shed.box), pixels = new Map();
   await each(tiles.tiles, 6, async ({ key, url }) => { pixels.set(key, (await get(url, 400_000, (b) => pngPixels(b, 256))).data); });
-  return { shed, pages, lakes, pixels };
+  return { shed, pages, lakes, pixels, country };
 }
 
-/** LM2 to LM4, LM7: the drawing. Takes some seconds of work, so the server runs it in a worker. */
-export function drawValley({ shed, pages, lakes = [], pixels }) {
+/** LM2 to LM4, LM7, LM8: the drawing. Takes some seconds of work, so the server runs it in a worker. */
+export function drawValley({ shed, pages, lakes = [], pixels, country = { cover: 'woods' } }) {
   const lines = streamLines(pages, shed), shapes = planShapes(shed, corridorsOf(lines, deriveSpine), lakesFrom(lakes)), frame = planFrame(shed.box);
   const size = (wide) => [wide, Math.max(2, Math.min(wide * 2, Math.round((wide * frame.height) / frame.width)))];
   const tiles = heightTiles(shed.box), [hx, hy] = size(400), [gx, gy] = size(1000);
   return {
-    schema: 1, slug: `living-${shed.code}`, version: createHash('sha256').update(JSON.stringify([shed.box, shapes.corridor])).digest('hex').slice(0, 16), living: true,
-    title: `${shed.name} watershed`, place: `the ${shed.name} watershed`, credit: CREDIT, acres: Math.round(shapes.m2 / 4046.8564224), box: shed.box, corridor: shapes.corridor, shed: shapes.shed,
+    schema: 1, slug: `living-${shed.code}`, version: createHash('sha256').update(JSON.stringify([shed.box, shapes.corridor])).digest('hex').slice(0, 16), living: true, ...country,
+    title: `${shed.name} watershed`, place: `the ${shed.name} watershed`, credit: country.region ? `${CREDIT} Ecoregion from the US Environmental Protection Agency.` : CREDIT, acres: Math.round(shapes.m2 / 4046.8564224), box: shed.box, corridor: shapes.corridor, shed: shapes.shed,
     heights: pngData(hx, hy, heightPicture(heightGrid(shed.box, tiles, pixels, hx, hy))),
     ground: pngData(gx, gy, groundPicture(heightGrid(shed.box, tiles, pixels, gx, gy), gx, gy, shed.box, lines), groundPalette()),
     of: { hectares: Math.round(shed.hectares), lines: lines.length },

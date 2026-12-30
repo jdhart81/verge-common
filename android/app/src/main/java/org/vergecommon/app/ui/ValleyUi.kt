@@ -46,10 +46,10 @@ class ValleyScreen(val coopId: String?, val name: String) : Screen(name)
 @Composable fun ValleyInvitation(coopId: String, name: String, valley: ValleyPlace) {
     val stores = LocalStores.current
     MossBlock {
-        Text("See the whole valley · $name", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary)
+        Text("See the whole landscape · $name", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary)
         Name(if (valley.mine) "Your part is on the map" else "Find your part of the path")
-        Text(if (valley.mine) "See your woods in the path, watch them grow, or change what you added." else "A path of old woods is planned through ${valley.place}. See it in 3D, tap your land, and pick the pieces you are open to adding.", style = MaterialTheme.typography.bodyMedium)
-        Primary(if (valley.mine) "See my part" else "See the valley") { stores.navigator.open(ValleyScreen(coopId, name)) }
+        Text(if (valley.mine) "See your land in the path, or change what you added." else "A living path is planned through ${valley.place}. See it in 3D, tap your land, and pick the pieces you are open to adding.", style = MaterialTheme.typography.bodyMedium)
+        Primary(if (valley.mine) "See my part" else "See the landscape") { stores.navigator.open(ValleyScreen(coopId, name)) }
     }
 }
 
@@ -90,7 +90,7 @@ fun clearValleyMemory() = WebStorage.getInstance().deleteAllData()
                                 if (screen.coopId == null || stores.home.feed == null) stores.home.refresh()
                                 val coops = stores.home.feed?.inviting?.filter { it.id == coopId }.orEmpty()
                                 if (coops.isNotEmpty()) stores.navigator.open(InviteScreen(coops))
-                                else shareText(context, "See the path through our valley, and where your woods fit in it.\n${if (coopId == null) stores.service.page("valley/") else stores.service.coopPage("valley/", coopId)}")
+                                else shareText(context, "See the living path through our landscape, and where your land fits in it.\n${if (coopId == null) stores.service.page("landscape/") else stores.service.coopPage("landscape/", coopId)}")
                             }
                             is ValleyMessage.Share -> shareText(context, said.words)
                             is ValleyMessage.Ask -> Unit
@@ -106,17 +106,17 @@ fun clearValleyMemory() = WebStorage.getInstance().deleteAllData()
                         // The page has its own words for a valley that is still coming
                         override fun onPageCommitVisible(view: WebView, url: String?) { loading = false }
                         override fun onPageFinished(view: WebView, url: String?) { loading = false }
-                        override fun onReceivedError(view: WebView, request: WebResourceRequest, error: WebResourceError) { if (request.isForMainFrame) { loading = false; problem = "The valley could not be loaded. Check your connection and try again." } }
+                        override fun onReceivedError(view: WebView, request: WebResourceRequest, error: WebResourceError) { if (request.isForMainFrame) { loading = false; problem = "The landscape could not be loaded. Check your connection and try again." } }
                         override fun onReceivedHttpError(view: WebView, request: WebResourceRequest, response: WebResourceResponse) {
-                            if (request.isForMainFrame) { loading = false; problem = if (response.statusCode == 404) "This co-op’s valley is not open to you. Ask its steward." else "The valley could not be loaded. Try again in a moment." }
+                            if (request.isForMainFrame) { loading = false; problem = if (response.statusCode == 404) "This co-op’s landscape is not open to you. Ask its steward." else "The landscape could not be loaded. Try again in a moment." }
                         }
-                        override fun onRenderProcessGone(view: WebView, detail: android.webkit.RenderProcessGoneDetail): Boolean { problem = "The valley closed to save memory. Your choice is kept on this phone."; return true }
+                        override fun onRenderProcessGone(view: WebView, detail: android.webkit.RenderProcessGoneDetail): Boolean { problem = "The landscape closed to save memory. Your choice is kept on this phone."; return true }
                     }
-                    loadUrl(stores.service.page("valley/", listOfNotNull(screen.coopId?.let { "coop" to it }, "app" to "1")))
+                    loadUrl(stores.service.page("landscape/", listOfNotNull(screen.coopId?.let { "coop" to it }, "app" to "1")))
                 }
             }, Modifier.fillMaxSize(), update = { it.visibility = if (shown) android.view.View.VISIBLE else android.view.View.INVISIBLE; if (shown) it.onResume() else { if (it.hasFocus()) { it.context.getSystemService(android.view.inputmethod.InputMethodManager::class.java)?.hideSoftInputFromWindow(it.windowToken, 0); it.clearFocus() }; it.onPause() } }, onRelease = { it.removeJavascriptInterface("VergeApp"); it.destroy() })
         }
-        if (loading && shown) Working("Opening the valley…")
+        if (loading && shown) Working("Opening the landscape…")
     }
 }
 

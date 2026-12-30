@@ -82,7 +82,7 @@ class JourneyTest {
     @Before fun onlyTheSampleServer() { check(BuildConfig.ORIGIN.startsWith("http://127.0.0.1:")) { "Build with -PvergeOrigin" } }
 
     @Test fun a_discoverAndReport() {
-        tab("Discover"); see("Find my woods"); reveal("Co-ops near you"); app.waitUntil(15_000) { runCatching { reveal("Open Cedar Brook Woods") }.isSuccess }
+        tab("Discover"); see("Find my land"); reveal("Co-ops near you"); app.waitUntil(15_000) { runCatching { reveal("Open Cedar Brook Woods") }.isSuccess }
         picture("1-discover")
         press("Open Cedar Brook Woods")
         picture("2-coop"); reveal("Brookside corridor")
@@ -419,7 +419,7 @@ class JourneyTest {
     private fun open(path: String) = app.runOnUiThread { InstrumentationRegistry.getInstrumentation().targetContext.startActivity(android.content.Intent(android.content.Intent.ACTION_VIEW, android.net.Uri.parse(BuildConfig.ORIGIN + path)).setClass(app.activity, MainActivity::class.java).addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK)) }
     /** AL1: a co-op's short link and its page open that co-op here, and a link that no longer works says so. */
     @Test fun x_aLinkOpensTheCoop() {
-        argument("steward"); tab("Discover"); see("Find my woods")
+        argument("steward"); tab("Discover"); see("Find my land")
         open("/v/cedar-brook"); see("Cedar Brook valley (sample)", 30_000); reveal("Brookside corridor"); picture("180-link"); app.onNodeWithContentDescription("Back").performClick(); app.waitForIdle()
         open("/network/?coop=${argument("coopId")}"); see("Cedar Brook valley (sample)", 30_000); app.onNodeWithContentDescription("Back").performClick(); app.waitForIdle()
         open("/v/no-such-place"); see("public page is not available", 30_000); picture("181-gone")
@@ -455,11 +455,16 @@ class JourneyTest {
     @Test fun zb_theFrontDoor() {
         argument("steward"); val device = androidx.test.uiautomator.UiDevice.getInstance(InstrumentationRegistry.getInstrumentation())
         fun wait(words: String) = checkNotNull(device.wait(Until.findObject(By.textContains(words)), 60_000)) { picture("209-stopped"); "Missing at the front door: $words" }
-        wait("One valley, one living path"); Thread.sleep(9000); picture("200-front-door")
-        wait("Find my woods").click(); wait("Where are your woods?"); Thread.sleep(1500); picture("201-find")
-        bottom("Neighbors"); see("Look at the co-ops"); bottom("Me"); picture("202-me"); reveal("Map of my land"); bottom("Valley"); wait("Where are your woods?")
+        wait("One landscape, one living path"); Thread.sleep(9000); picture("200-front-door")
+        // AN4: the same place on the flat map, and back
+        checkNotNull(device.findObject(By.text("Map"))) { "the map button" }.click(); wait("Streets"); Thread.sleep(5000); picture("205-map"); device.findObject(By.text("Photo")).click(); Thread.sleep(4000); picture("206-photo"); device.findObject(By.text("3D")).click(); Thread.sleep(6000)
+        wait("Find my land").click(); wait("Where is your land?"); Thread.sleep(1500); picture("201-find")
+        bottom("Neighbors"); see("Look at the co-ops"); bottom("Me"); picture("202-me"); reveal("Map of my land"); bottom("Landscape"); wait("Where is your land?")
         relay("down"); try { app.activityRule.scenario.recreate(); wait("could not be loaded"); picture("203-no-signal"); bottom("Me"); press("Field journal"); see("Add observation") } finally { relay("normal") }
-        bottom("Valley"); wait("Try again").click(); Thread.sleep(500); app.waitForIdle(); wait("One valley, one living path")
+        bottom("Landscape"); wait("Try again").click(); Thread.sleep(500); app.waitForIdle(); wait("One landscape, one living path")
+        // AN2: a town that cannot be drawn is no dead end. The map alone is there
+        wait("Find my land").click(); wait("Where is your land?"); checkNotNull(device.findObject(By.clazz("android.widget.EditText"))) { "the town box" }.text = "honolulu"
+        wait("Hawaii").click(); wait("Be the first in Honolulu"); Thread.sleep(6000); picture("207-no-drawing"); wait("the map works without the drawing")
     }
     /** Pick your part (docs/PICK_YOUR_PART.md): added from the app, seen on the server, taken back, and looked at signed out. */
     @Test fun za_pickYourPart() {
@@ -470,7 +475,7 @@ class JourneyTest {
                 device.findObject(by)?.let { return it }
                 Thread.sleep(400); if (System.currentTimeMillis() > until - wait * 2 / 3) device.swipe(device.displayWidth / 2, device.displayHeight * 8 / 10, device.displayWidth / 2, device.displayHeight * 65 / 100, 20)
             }
-            picture("199-stopped"); error("Missing on the valley page: $words")
+            picture("199-stopped"); error("Missing on the landscape page: $words")
         }
         fun tap(words: String) {
             // the page's own button can lie over the end of the panel, so bring the words up first
@@ -479,8 +484,8 @@ class JourneyTest {
         }
         val member = http("${BuildConfig.ORIGIN}/auth/native/login", body = JSONObject().put("username", argument("username")).put("password", argument("password")).toString()).getString("token")
         fun part(): JSONObject? { val mine = http("${BuildConfig.ORIGIN}/api/valley?coop=${argument("coopId")}", member).getJSONArray("mine"); return (0 until mine.length()).map(mine::getJSONObject).first { it.getString("name") == "Lower woodlot" }.optJSONObject("part") }
-        signIn(); tab("Home"); reveal("Find your part of the path"); picture("190-valley-card"); press("See the valley")
-        find("One valley, one living path", 60_000); Thread.sleep(12_000); picture("191-valley")
+        signIn(); tab("Home"); reveal("Find your part of the path"); picture("190-valley-card"); press("See the landscape")
+        find("One landscape, one living path", 60_000); Thread.sleep(12_000); picture("191-valley")
         tap("Open Lower woodlot"); find("The path runs through your land"); Thread.sleep(6000); picture("192-your-land")
         tap("Smallest part that joins up"); find("still carries the path across your land"); Thread.sleep(1500); picture("193-smallest")
         tap("All of it"); find("every piece of the path"); Thread.sleep(1500); picture("194-all")
@@ -491,7 +496,7 @@ class JourneyTest {
         tap("Ask that neighbor"); see("What you send", 20_000); picture("196-ask"); app.onNodeWithContentDescription("Back").performClick(); app.waitForIdle()
         find("See my part of Lower woodlot", 60_000).click(); tap("Take it back"); find("Your part is taken back"); check(part() == null) { "taken back" }
         app.onNodeWithContentDescription("Back").performClick(); app.waitForIdle(); signOut()
-        tab("Discover"); app.waitUntil(20_000) { runCatching { reveal("Open Cedar Brook Woods") }.isSuccess }; press("Open Cedar Brook Woods"); press("See the valley"); find("Tap the valley where yours are", 60_000)
+        tab("Discover"); app.waitUntil(20_000) { runCatching { reveal("Open Cedar Brook Woods") }.isSuccess }; press("Open Cedar Brook Woods"); press("See the landscape"); find("Live here? Tap your land", 60_000)
         check(device.findObject(androidx.test.uiautomator.By.textContains("Lower woodlot")) == null) { "nobody's land shows signed out" }; picture("198-signed-out")
         app.onNodeWithContentDescription("Back").performClick(); app.waitForIdle()
     }

@@ -46,7 +46,7 @@ import org.vergecommon.app.Tab
                 // The valley needs the whole screen; Back is in the bar above it.
                 if (screen !is ValleyScreen) NavigationBar {
                     Tab.entries.forEach { tab ->
-                        val icon = when (tab) { Tab.Valley -> Glyph.Tree; Tab.Home -> Icons.Default.Home; Tab.Coops -> Icons.Default.Person }
+                        val icon = when (tab) { Tab.Valley -> Glyph.Hills; Tab.Home -> Icons.Default.Home; Tab.Coops -> Icons.Default.Person }
                         NavigationBarItem(navigator.tab == tab, { navigator.select(tab) }, { Icon(icon, null) }, label = { Text(tab.label, maxLines = 1) })
                     }
                 }
@@ -69,7 +69,7 @@ import org.vergecommon.app.Tab
     }
 }
 
-private val DOOR = ValleyScreen(null, "Valley")
+private val DOOR = ValleyScreen(null, "Landscape")
 @Composable private fun Show(screen: Screen) = when (screen) {
     is ComposeScreen -> ComposeForm(screen)
     is ValleyScreen -> ValleyWeb(screen)

@@ -71,7 +71,7 @@ private fun refused(error: VergeException) = error !is WorkspaceException || err
                 item { ValleyHeader("See what your neighbors are doing", "Two woods can grow into one.", true) }
                 section {
                     Body("When you are in a co-op, its posts, walks and new neighbors show here.")
-                    Primary("Find my woods") { stores.navigator.go(Tab.Valley) }
+                    Primary("Find my land") { stores.navigator.go(Tab.Valley) }
                     Action("Look at the co-ops") { stores.navigator.open(DiscoverScreen()) }
                     Quiet("I have an account") { stores.navigator.go(Tab.Coops) }
                 }
@@ -82,7 +82,7 @@ private fun refused(error: VergeException) = error !is WorkspaceException || err
                 if (feed.active.isEmpty()) {
                     item { ValleyHeader("Start with your own land, or with your neighbors", grows = true) }
                     section {
-                        Primary("Find my woods") { stores.navigator.go(Tab.Valley) }
+                        Primary("Find my land") { stores.navigator.go(Tab.Valley) }
                         Action("Look at the co-ops") { stores.navigator.open(DiscoverScreen()) }
                         WebLink("Start a co-op", stores.service.page("workspace/"))
                     }

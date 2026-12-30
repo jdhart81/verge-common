@@ -21,7 +21,7 @@ export function ValleyTown({ page, contact }: { page: TownPage; contact: string 
     setBusy(false);
     if (r?.ok) setOpen(!open); else setError(((await r?.json().catch(() => null)) as { error?: string } | null)?.error ?? 'No answer came back. Check your connection and try again.');
   };
-  const address = `${useSyncExternalStore(never, () => location.origin, () => '')}/valley/town/?coop=${coop.id}`;
+  const address = `${useSyncExternalStore(never, () => location.origin, () => '')}/landscape/town/?coop=${coop.id}`;
   return (
     <article className="valley-town">
       {page.steward && (
@@ -31,14 +31,14 @@ export function ValleyTown({ page, contact }: { page: TownPage; contact: string 
           <div className="valley-row">
             <button type="button" className={open ? 'button outline' : 'button primary'} disabled={busy} onClick={() => void change()}>{busy ? 'Saving…' : open ? 'Close it' : 'Open it to our town'}</button>
             <button type="button" className="button outline" onClick={() => window.print()}>Print it</button>
-            {living && contact && <a className="button outline" href={`mailto:${contact}?subject=${encodeURIComponent(`The full valley plan: ${plan.title}`)}&body=${encodeURIComponent(`We are ${coop.name}. We have started a living model of ${plan.place} and would like to talk about the full, reviewed plan for our town.\n\nOur page: ${address}\nOur town or towns:\nWho we have talked to there:\n`)}`}>Ask for the full plan</a>}
+            {living && contact && <a className="button outline" href={`mailto:${contact}?subject=${encodeURIComponent(`The full landscape plan: ${plan.title}`)}&body=${encodeURIComponent(`We are ${coop.name}. We have started a living model of ${plan.place} and would like to talk about the full, reviewed plan for our town.\n\nOur page: ${address}\nOur town or towns:\nWho we have talked to there:\n`)}`}>Ask for the full plan</a>}
           </div>
-          {living && <p className="small">“Ask for the full plan” opens an email to Viridis Conservation, which reviews and completes valley plans as paid work. Nothing is sent until you send it.</p>}
+          {living && <p className="small">“Ask for the full plan” opens an email to Viridis Conservation, which reviews and completes landscape plans as paid work. Nothing is sent until you send it.</p>}
           {error && <p role="alert" className="valley-error">{error}</p>}
         </aside>
       )}
       <p className="eyebrow">{coop.name}</p>
-      <h1>{living ? 'A valley plan, started by the people who own the land' : 'The plan for our valley'}</h1>
+      <h1>{living ? 'A landscape plan, started by the people who own the land' : 'The plan for our landscape'}</h1>
       <p className="lede">This is {plan.place}. The green is a path where woods could grow old and stay joined, from the ridges to the river.{page.together ? ` So far ${page.together.neighbors} landowners have said they are open to adding about ${acresWords(page.together.areaM2)} acres of it.` : ' Landowners are finding their own land in it now.'}</p>
       <figure>
         <svg viewBox={`0 0 ${Math.round(frame.width)} ${Math.round(frame.height)}`} aria-labelledby="valley-map">
@@ -55,8 +55,8 @@ export function ValleyTown({ page, contact }: { page: TownPage; contact: string 
       </figure>
       <h2>What it shows today</h2>
       <dl className="valley-facts">
-        {page.hectares && <div><dt>The valley</dt><dd>{acresWords(page.hectares * 10_000)} acres</dd></div>}
-        <div><dt>The path</dt><dd>about {plan.acres.toLocaleString('en-US')} acres{page.share ? `, ${Math.round(page.share * 100)}% of the valley` : ''}</dd></div>
+        {page.hectares && <div><dt>The landscape</dt><dd>{acresWords(page.hectares * 10_000)} acres</dd></div>}
+        <div><dt>The path</dt><dd>about {plan.acres.toLocaleString('en-US')} acres{page.share ? `, ${Math.round(page.share * 100)}% of the landscape` : ''}</dd></div>
         {plan.of && <div><dt>Streams it follows</dt><dd>{plan.of.lines.toLocaleString('en-US')} mapped stream lines</dd></div>}
         <div><dt>Landowners open to adding a part</dt><dd>{page.together ? `${page.together.neighbors}, about ${acresWords(page.together.areaM2)} acres` : 'Told here from three on'}</dd></div>
         {page.known.length > 0 && <div><dt>What they know about their land</dt><dd>{page.known.map(({ kind, count }) => `${count} ${KINDS[kind as keyof typeof KINDS][count === 1 ? 'single' : 'many']}`).join(', ')}</dd></div>}
@@ -65,7 +65,7 @@ export function ValleyTown({ page, contact }: { page: TownPage; contact: string 
         <>
           <h2>What the full plan adds</h2>
           <ul>
-            <li>A person checks every line and sets the widths for this valley.</li>
+            <li>A person checks every line and sets the widths for this landscape.</li>
             <li>Every place where a road breaks the path, and which of them matter most.</li>
             <li>Second ways round, so one break does not cut off a branch.</li>
             <li>How the path ties into the forest and protected land already there.</li>
@@ -73,7 +73,7 @@ export function ValleyTown({ page, contact }: { page: TownPage; contact: string 
           </ul>
         </>
       )}
-      {coop.public && <p className="valley-town-tools"><Link className="button primary" href={`/valley/?coop=${coop.id}`}>See it in 3D and find your land</Link></p>}
+      {coop.public && <p className="valley-town-tools"><Link className="button primary" href={`/landscape/?coop=${coop.id}`}>See it in 3D and find your land</Link></p>}
       <p className="small">Being open to adding a part is not a contract or an easement. It binds nobody and protects nothing by itself. The map shows how woods lie on the land and whether they touch. It does not show that any animal uses them, and it is not a survey. {plan.credit}</p>
     </article>
   );

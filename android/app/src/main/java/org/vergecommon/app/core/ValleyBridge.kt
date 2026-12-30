@@ -65,7 +65,7 @@ sealed interface ValleyMessage {
         }
         /** The page itself. Any other address opens in the browser, never in this view. */
         fun stays(url: String?, origin: String): Boolean = try {
-            url != null && URI(url).let { "${it.scheme}://${it.rawAuthority}" == origin && (it.path == "/valley" || it.path == "/valley/") }
+            url != null && URI(url).let { "${it.scheme}://${it.rawAuthority}" == origin && it.path in setOf("/landscape", "/landscape/", "/valley", "/valley/") }
         } catch (_: java.net.URISyntaxException) { false }
     }
 }

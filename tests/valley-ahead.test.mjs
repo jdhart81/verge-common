@@ -39,3 +39,13 @@ await test('AV4 quiet maps are asked again later, and a drawing under way is wat
   s.wait(5 * 60_000); await s.ahead.tick();
   assert.equal(s.asked.length, 2, 'twice as long the second time');
 });
+await test('AV5 a town the public maps were quiet about comes round again; one that cannot be drawn does not', async () => {
+  const db = new DatabaseSync(':memory:'), asked = []; let time = 1e6, quiet = true;
+  db.exec('CREATE TABLE workspaces (id TEXT, region TEXT, visibility TEXT, state_json TEXT, updated_at INTEGER)');
+  const drawings = { look: async ([x]) => { asked.push(x); return x === 1 ? { state: 'failed', again: quiet } : x === 2 ? { state: 'failed', again: false } : { state: 'ready' }; } };
+  const ahead = createValleyAhead({ db, drawings, plans: { get: async () => null }, now: () => time, towns: [[1, 1], [2, 2], [3, 3]] });
+  await ahead.tick(); assert.deepEqual(asked, [1, 2, 3]);
+  await ahead.tick(); assert.equal(asked.length, 3, 'not at once');
+  time += 5 * 60_000; quiet = false; await ahead.tick(); assert.deepEqual(asked, [1, 2, 3, 1]);
+  time += 1e9; await ahead.tick(); assert.equal(asked.length, 4);
+});

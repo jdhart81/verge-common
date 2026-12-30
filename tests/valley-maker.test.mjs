@@ -19,12 +19,13 @@ const shed = maker.shedFrom(shedAnswer(), 5);
 const flat = () => { const data = new Uint8Array(256 * 256 * 4); for (let i = 0; i < data.length; i += 4) { data[i] = 129; data[i + 1] = i % 1024 < 512 ? 10 : 60; data[i + 3] = 255; } return data; };
 const pixels = new Map(maker.heightTiles(shed.box).tiles.map(({ key }) => [key, flat()]));
 
-await test('LM1, LM5 only a rounded place is asked about, and only where the widths hold', () => {
+await test('LM1, LM5 only a rounded place is asked about, and only in the lower 48 states', () => {
   assert.deepEqual(maker.askPlace([-72.59412, 44.51777]), [-72.59, 44.52]);
-  for (const place of [[-112, 46.6], [2, 48]]) assert.throws(() => maker.askPlace(place), /covers Vermont and the Flathead/);
+  for (const place of [[-157.85, 21.3], [2, 48]]) assert.throws(() => maker.askPlace(place), /lower 48/);
   for (const place of [null, [1], ['a', 2], [NaN, 44]]) assert.throws(() => maker.askPlace(place), /Say where/);
-  const asked = [maker.shedQuery([-72.59, 44.52], 5), maker.streamsQuery(shed.box, 0), maker.lakesQuery(shed.box, 0), ...maker.heightTiles(shed.box).tiles.map((t) => t.url)];
-  for (const url of asked) assert.match(url, /^https:\/\/(hydro\.nationalmap\.gov|elevation-tiles-prod\.s3\.amazonaws\.com)\//);
+  assert.deepEqual(maker.askPlace([-110.97, 32.22]), [-110.97, 32.22]);
+  const asked = [maker.regionQuery([-72.59, 44.52]), maker.shedQuery([-72.59, 44.52], 5), maker.streamsQuery(shed.box, 0), maker.lakesQuery(shed.box, 0), ...maker.heightTiles(shed.box).tiles.map((t) => t.url)];
+  for (const url of asked) assert.match(url, /^https:\/\/(geodata\.epa\.gov|hydro\.nationalmap\.gov|elevation-tiles-prod\.s3\.amazonaws\.com)\//);
 });
 await test('LM2 lines outside the watershed or with no order are left out, and pieces of one stream are joined', () => {
   const lines = maker.streamLines(pages, shed);
@@ -54,7 +55,7 @@ await test('LM4, LM7 it says it is living, passes the plan check, and comes out 
 });
 await test('LM6 a watershed too large gives way to the smaller one, or is refused', async () => {
   assert.equal(maker.shedFrom(shedAnswer('0499999999', [-73.4, 43.6, -72.4, 44.6]), 5), null);
-  assert.throws(() => maker.shedFrom({ features: [] }, 5), /no valley/);
+  assert.throws(() => maker.shedFrom({ features: [] }, 5), /nothing at that place/);
   const seen = [], big = shedAnswer('0499999999', [-73.4, 43.6, -72.4, 44.6]);
   const answer = (value) => ({ ok: true, arrayBuffer: async () => new TextEncoder().encode(JSON.stringify(value)).buffer });
   await assert.rejects(askMaps([-72.59, 44.52], { fetchImpl: async (url) => { seen.push(url); return answer(big); } }), /too large/);
@@ -65,4 +66,15 @@ await test('cell rings close, keep corners apart and hold their holes', () => {
   assert.equal(rings.reduce((t, r) => t + twice(r), 0) / 2, grid.reduce((a, b) => a + b));
   const square = [[0, 0], [1, 0], [2, 0], [2, 1], [2, 2], [1, 2], [0, 2], [0, 1]];
   assert.equal(Math.abs(twice(lighter(square, 0.1))) / 2, 4);
+});
+await test('LM8 the ecoregion says whether a path is woods; anything else, or no answer, is open country', () => {
+  const at = (code, name = 'Somewhere') => maker.regionFrom({ features: [{ attributes: { NA_L1CODE: code, US_L3NAME: name } }] });
+  for (const code of ['5', '6', '7', '8', '13']) assert.equal(at(code).cover, 'woods', code);
+  for (const code of ['9', '10', '11', '12', '15', undefined]) assert.equal(at(code).cover, 'open', code);
+  assert.deepEqual(maker.regionFrom({ features: [] }), { cover: 'open' });
+  assert.equal(at('9', 'Western Corn Belt Plains').region, 'Western Corn Belt Plains');
+  const w = { cover: 'woods', region: 'Hills' }, o = { cover: 'open', region: 'Plains' };
+  assert.deepEqual(maker.mostly([o, w, w]), w, 'a town at the foot of the hills does not decide'); assert.deepEqual(maker.mostly([w, o]), o); assert.deepEqual(maker.mostly([]), { cover: 'open' });
+  const places = maker.samplePlaces(shed); assert.ok(places.length >= 1 && places.length <= 15);
+  assert.equal(maker.coverAt([-72.59, 44.52]), 'woods'); assert.equal(maker.coverAt([-93.6, 42]), null, 'asked for');
 });

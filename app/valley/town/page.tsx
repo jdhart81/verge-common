@@ -7,7 +7,7 @@ import { projectSupport } from '@/lib/project-support';
 import { DomainError } from '@/server/workspaces';
 import { townFor } from '@/server/valley';
 export const dynamic = 'force-dynamic';
-export const metadata: Metadata = { title: 'A valley plan started by its own landowners · VergeCommon', robots: { index: false } };
+export const metadata: Metadata = { title: 'A landscape plan started by its own landowners · VergeCommon', robots: { index: false } };
 /** LV5 (lib/living-valley.mjs): the page a co-op takes to its town. */
 export default async function Page({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
   const query = await searchParams, user = await getChatGPTUser(), coop = typeof query.coop === 'string' ? query.coop : '';
@@ -15,7 +15,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<Rec
   if (!page) notFound();
   return (
     <>
-      <SiteHeader signedIn={!!user} signInHref={`/signin-with-chatgpt?return_to=${encodeURIComponent(`/valley/town/?coop=${coop}`)}`} />
+      <SiteHeader signedIn={!!user} signInHref={`/signin-with-chatgpt?return_to=${encodeURIComponent(`/landscape/town/?coop=${coop}`)}`} />
       <main id="main"><ValleyTown page={page} contact={projectSupport.contactEmail} /></main>
     </>
   );
