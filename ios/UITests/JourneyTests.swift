@@ -468,7 +468,7 @@ final class JourneyTests: XCTestCase {
     /// AL1: a co-op's short link and its page open that co-op here, and a link that no longer works says so.
     func testZALinkOpensTheCoop() throws {
         let coopID = try XCTUnwrap(sample()["coopId"] as? String)
-        follow("/v/cedar-brook"); see("You are invited to Cedar Brook valley (sample)", timeout: 60); picture("180-link"); press("Add my land"); see("Tap your land", timeout: 30); Thread.sleep(forTimeInterval: 5); picture("180-tap") // SN1
+        follow("/v/cedar-brook"); see("You are invited to Cedar Brook Woods", timeout: 60); picture("180-link"); press("Add my land"); see("Tap your land", timeout: 30); Thread.sleep(forTimeInterval: 5); picture("180-tap") // SN1
         press("About"); see("See its page on the website", timeout: 30); press("Sign in or create an account"); see("Join your conservation community")
         follow("/network/?coop=\(coopID)"); see("Cedar Brook valley (sample)", timeout: 30); press("Done")
         follow("/v/no-such-place"); see("public page is not available", timeout: 30); picture("181-gone"); press("Done")
