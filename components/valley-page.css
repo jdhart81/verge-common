@@ -134,3 +134,5 @@ body:has(.valley-app) { padding-bottom: 0; overflow: hidden; }
   .valley-stage[data-view='map'] .maplibregl-ctrl-bottom-right { right: auto; left: 0; bottom: auto; top: 200px; }
 }
 .valley-stage .maplibregl-ctrl-attrib { font-size: 11px; line-height: 1.35; max-width: 250px; }
+.valley-trouble { align-content: start; gap: 4px; padding-top: 150px; }
+.valley-trouble button { pointer-events: auto; background: #fff; border-radius: 22px; padding: 0 18px; }

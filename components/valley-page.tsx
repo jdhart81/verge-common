@@ -54,6 +54,7 @@ export function ValleyPage({ valley: first, signedIn, name, contact, way, aim: a
   const aim = aimed?.place ?? null;
   const [valley, setValley] = useState(first), [known, setKnown] = useState(signedIn);
   const [plan, setPlan] = useState<ValleyPlan | null>(null), [trouble, setTrouble] = useState(''), [ready, setReady] = useState(false);
+  const [tries, tryAgain] = useReducer((n: number) => n + 1, 0);
   const [flat, setFlat] = useState(!first.plan), [agreed, setAgreed] = useState(found), [photo, setPhoto] = useState(false), [patchy, setPatchy] = useState(false);
   const [nearer, setNearer] = useState<{ town: Town | null } | null>(null);
   const [step, setStep] = useState<Step>('valley');
@@ -116,11 +117,11 @@ export function ValleyPage({ valley: first, signedIn, name, contact, way, aim: a
         resume.current(made, value);
       } catch (e) {
         if (gone) return;
-        setTrouble((e as Error).message === 'plan' ? 'The landscape could not be loaded. Check your connection and reload the page.' : flat ? 'The map could not be loaded. Check your connection and reload the page.' : 'This browser cannot draw the landscape in 3D. The map works without it.');
+        setTrouble((e as Error).message === 'plan' ? 'The landscape could not be loaded. Check your connection.' : flat ? 'The map could not be loaded. Check your connection.' : 'This browser cannot draw the landscape in 3D. The map works without it.');
       }
     })();
     return () => { gone = true; made?.destroy(); scene.current = null; setReady(false); setPatchy(false); };
-  }, [slug, version, flat, wait, startAt]);
+  }, [slug, version, flat, wait, startAt, tries]);
   const look = (next: boolean) => { setFlat(next); setAgreed(true); setTrouble(''); };
 
   const parts = useMemo(() => valley.mine.filter((l) => l.part?.current), [valley]);
@@ -299,9 +300,9 @@ export function ValleyPage({ valley: first, signedIn, name, contact, way, aim: a
 
   return (
     <div className={`valley-stage${app ? ' valley-app' : ''}`} data-step={step} data-ready={ready} data-view={flat ? 'map' : '3d'} data-drawing={plan || slug ? 'here' : valley.drawing?.state ?? 'none'}>
-      <div className="valley-scene" key={`${flat}/${slug ?? ''}`} ref={host} />
+      <div className="valley-scene" key={`${flat}/${slug ?? ''}/${tries}`} ref={host} />
       {!ready && !trouble && !wait && <output className="valley-wait">{flat ? 'Opening the map…' : 'Drawing the landscape…'}</output>}
-      {trouble && <p role="alert" className="valley-wait">{trouble}</p>}
+      {trouble && <div role="alert" className="valley-wait valley-trouble"><p>{trouble}</p><button type="button" className="valley-quiet" onClick={() => { setTrouble(''); tryAgain(); }}>Try again</button></div>}
       {ready && (
         <div className="valley-tools">
           <button type="button" aria-label="Closer" onClick={() => scene.current?.zoom(0.75)}>+</button>
@@ -339,7 +340,7 @@ export function ValleyPage({ valley: first, signedIn, name, contact, way, aim: a
                   ({ coords }) => { const { longitude: x, latitude: y } = coords, b = plan?.box; if (flat || (b && x > b[0] && x < b[2] && y > b[1] && y < b[3])) goTo([x, y]); else setError('You are outside this landscape right now. Tap the map where your land is, or press “Find my land”.'); },
                   () => setError('Your position is not available. Tap the map where your land is.'), { enableHighAccuracy: true, timeout: 15000 })}>I am on my land now</button>
               )}
-              {patchy && <p className="valley-note">Some of the map did not load. Check your connection.</p>}
+              {patchy && !trouble && <p className="valley-note">Some of the map did not load. Check your connection.</p>}
               <small className="valley-photo-note">{MAP_NOTICE}</small>
               {said && <output className="valley-note">{said}</output>}
               {!anywhere && <details className="valley-more" open={!plan && valley.drawing?.can && !asking ? true : undefined}><summary>About this landscape</summary>

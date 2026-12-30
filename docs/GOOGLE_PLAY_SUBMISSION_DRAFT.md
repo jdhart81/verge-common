@@ -23,7 +23,7 @@ Full description:
 > Open the map and draw your land by tapping its corners or walking its edge. See the land neighbors chose to show, and the corridor your co-op has agreed on. Your outline is private to you and your co-op's stewards unless you choose to show it to members.
 >
 > PICK YOUR PART
-> Where a co-op has a planned path of woods, see the valley in 3D. Tap your land, pick the pieces you are open to adding, and see whether the path still joins up. It binds you to nothing, and you can change it or take it back.
+> Where a co-op has a planned path of woods, see the landscape in 3D. Tap your land, pick the pieces you are open to adding, and see whether the path still joins up. It binds you to nothing, and you can change it or take it back.
 >
 > TAKE THE MAP OUTSIDE
 > Mark trees, places, lines and areas. Only you can see them. Save a part of the map for places with no signal. In the United States, add an aerial photo. Read the slope of your land and see where water would gather.
@@ -58,7 +58,7 @@ Google counts data sent off the phone, even when the person sends it on purpose.
 | App activity: in-app search history | Search text is sent to answer the search. Confirm the server's log retention before answering |
 | Location | Precise location: collected, optional, for app functionality, not shared. The position is used on the device; an outline or a mark made with it and saved by the member is stored and shows a precise place |
 | Personal info: email address | Collected only from people who choose Google or Apple sign-in, by our sign-in processor (Supabase), for account management. Optional. Not used for contact or advertising |
-| App activity: other user-generated content, valley guide | Only if a signed-in person types a sentence and agrees first, that one sentence goes to Anthropic, which runs the AI model for us. It is not stored. Optional, not shared |
+| App activity: other user-generated content, landscape guide | Only if a signed-in person types a sentence and agrees first, that one sentence goes to Anthropic, which runs the AI model for us. It is not stored. Optional, not shared |
 | Phone, contacts, financial, health, device IDs, advertising | Not collected |
 
 ## App content
@@ -73,6 +73,6 @@ Google counts data sent off the phone, even when the person sends it on purpose.
 
 ## Reviewer notes
 
-> The app opens on a valley in 3D. Press Find my woods and type a town, for example Elmore, Vermont or Columbia Falls, Montana, then tap the ground to look closely. This, the list of co-ops (Neighbors, Look at the co-ops) and the field journal (Me) work without an account. Sign in from Me with the review account, using the username and password boxes. Continue with Google and Continue with Apple open the website's sign-in in the browser and return to the app. Open the review co-op to post an update, open a discussion and reply, submit a journal draft to the sample parcel, or prepare a photo. Under Me, open Map of my land and press Show the map, then pick the sample land, draw land by tapping, or mark a tree. Location is asked for only by a button and tapping works without it. In the valley, tap a property and choose pieces; nothing is saved until Add my part. "Tell me what's new" on Neighbors is optional; the phone then checks a few times a day. Nothing is sent until you choose Send or Save. Reports are in every post and in Support; blocking is under Member safety. Account deletion is at the bottom of My co-ops; please make a new account to try it, so the review account stays. The app sells nothing.
+> The app opens on a landscape in 3D. Press Find my land and type a town, for example Elmore, Vermont or Columbia Falls, Montana, then tap the ground to look closely. This, the list of co-ops (Neighbors, Look at the co-ops) and the field journal (Me) work without an account. Sign in from Me with the review account, using the username and password boxes. Continue with Google and Continue with Apple open the website's sign-in in the browser and return to the app. Open the review co-op to post an update, open a discussion and reply, submit a journal draft to the sample parcel, or prepare a photo. Under Me, open Map of my land and press Show the map, then pick the sample land, draw land by tapping, or mark a tree. Location is asked for only by a button and tapping works without it. In the valley, tap a property and choose pieces; nothing is saved until Add my part. "Tell me what's new" on Neighbors is optional; the phone then checks a few times a day. Nothing is sent until you choose Send or Save. Reports are in every post and in Support; blocking is under Member safety. Account deletion is at the bottom of My co-ops; please make a new account to try it, so the review account stays. The app sells nothing.
 
 Do not put review credentials in this repository.

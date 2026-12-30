@@ -33,7 +33,7 @@ Description:
 > Open the map and draw your land by tapping its corners or walking its edge. See the land neighbors chose to show, and the corridor your co-op has agreed on. Your outline is private to you and your co-op's stewards unless you choose to show it to members.
 >
 > PICK YOUR PART
-> Where a co-op has a planned path of woods, see the valley in 3D. Tap your land, pick the pieces you are open to adding, and see whether the path still joins up. It binds you to nothing, and you can change it or take it back.
+> Where a co-op has a planned path of woods, see the landscape in 3D. Tap your land, pick the pieces you are open to adding, and see whether the path still joins up. It binds you to nothing, and you can change it or take it back.
 >
 > TAKE THE MAP OUTSIDE
 > Mark trees, places, lines and areas. Only you can see them. Save a part of the map for places with no signal. In the United States, add an aerial photo. Read the slope of your land and see where water would gather.
@@ -102,7 +102,7 @@ Complete Apple's current questionnaire from these facts; no numeric age rating i
 
 ## Draft reviewer notes
 
-> VergeCommon is a native SwiftUI conservation companion using the live HTTPS service at vergecommon.com. It opens on a valley in 3D: press Find my woods and type a town, for example Elmore, Vermont or Columbia Falls, Montana, then tap the ground to look closely. The valley, the list of co-ops (Neighbors, Look at the co-ops) and the local field journal (Me) can be used without an account. Me offers Continue with Apple, Continue with Google, and a username and password. Apple and Google sign-in open the website's sign-in in the system sheet and return to the app. A new account shows a recovery code once, which must be acknowledged as saved. An account made with a username needs no email address.
+> VergeCommon is a native SwiftUI conservation companion using the live HTTPS service at vergecommon.com. It opens on a landscape in 3D: press Find my land and type a town, for example Elmore, Vermont or Columbia Falls, Montana, then tap the ground to look closely. The valley, the list of co-ops (Neighbors, Look at the co-ops) and the local field journal (Me) can be used without an account. Me offers Continue with Apple, Continue with Google, and a username and password. Apple and Google sign-in open the website's sign-in in the system sheet and return to the app. A new account shows a recovery code once, which must be acknowledged as saved. An account made with a username needs no email address.
 >
 > A dedicated synthetic review account and a populated co-op must be provided privately in App Store Connect before review. Its login, role and sample parcel must be confirmed with the submitted build. No real personal information or sensitive habitat coordinates should be used.
 >
@@ -112,7 +112,7 @@ Complete Apple's current questionnaire from these facts; no numeric age rating i
 >
 > Under Me, Map of my land shows the reviewer's sample land. Press Show the map, pick the land, draw land by tapping four corners, or choose Mark to mark a tree. Location is asked for only when you press Walk the edge or Use my position, only while the app is in use, and tapping works without it.
 >
-> In the valley, tap a property, choose the pieces, and move the slider to see the years ahead. Nothing is saved until Add my part. If you type a wish in your own words, the app first asks before sending that one sentence to Anthropic, which runs the AI model; your name, land and place are not sent, and tapping does everything without it.
+> In the landscape, tap a property, choose the pieces, and move the slider to see the years ahead. Nothing is saved until Add my part. If you type a wish in your own words, the app first asks before sending that one sentence to Anthropic, which runs the AI model; your name, land and place are not sent, and tapping does everything without it.
 >
 > "Tell me what's new" on Neighbors is optional and off. When it is on, the app uses background app refresh to ask our service for news a few times a day and shows a local notification. There is no push service. Co-op links (vergecommon.com/v/...) open in the app.
 >
