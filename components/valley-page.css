@@ -117,3 +117,20 @@ body:has(.valley-app) { padding-bottom: 0; overflow: hidden; }
   .valley-tools { right: 16px; }
   .valley-tools .wide { position: absolute; right: 0; top: 0; }
 }
+
+/* 3D or the flat map (AN2, AN4) */
+.valley-views { position: absolute; left: 72px; top: 16px; display: flex; flex-wrap: wrap; gap: 8px; z-index: 2; }
+.valley-views fieldset { display: flex; border: 0; margin: 0; padding: 3px; border-radius: 16px; background: #fff; box-shadow: 0 1px 6px #17342b30; }
+.valley-views button { min-height: 38px; min-width: 52px; border: 0; border-radius: 13px; background: none; padding: 0 12px; font-size: 15px; font-weight: 600; color: #17342b; cursor: pointer; }
+.valley-views button[aria-pressed='true'] { background: #17513b; color: #fff; }
+.valley-tools { z-index: 1; }
+.valley-side { z-index: 2; }
+.valley-stage[data-view='map'] .valley-scene { background: #e9eee4; }
+.valley-stage[data-view='map'] .maplibregl-ctrl-bottom-right { right: 410px; }
+.valley-stage .valley-scene.maplibregl-map { position: absolute; font: inherit; }
+.valley-name.flat { position: static; opacity: 1; }
+.valley-field select { display: block; width: 100%; height: 46px; margin-top: 4px; border: 1px solid #17342b80; border-radius: 12px; padding: 0 12px; background: #fff; font: inherit; font-weight: 400; }
+@media (max-width: 760px), (max-width: 900px) and (orientation: portrait) {
+  .valley-stage[data-view='map'] .maplibregl-ctrl-bottom-right { right: auto; left: 0; bottom: auto; top: 200px; }
+}
+.valley-stage .maplibregl-ctrl-attrib { font-size: 11px; line-height: 1.35; max-width: 250px; }

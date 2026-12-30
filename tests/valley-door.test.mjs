@@ -37,8 +37,8 @@ await test('FD3 a town is found from the first letters, and from a place on the 
   assert.deepEqual(townsLike('  '), []);
   assert.deepEqual(townsLike('Paris'), []);
   for (const t of TOWNS) assert.ok(townsLike(t.label).some((x) => x.label === t.label), t.label);
-  assert.equal(townNear([-114.18, 48.37]).label, 'Columbia Falls, Montana');
-  assert.equal(townNear([-100, 40]), null);
+  assert.equal(townNear([-114.18, 48.37], TOWNS).label, 'Columbia Falls, Montana');
+  assert.equal(townNear([-100, 40], TOWNS), null);
 });
 await test('PH1, PH2 whole tiles from the one address, never too many', () => {
   const tiles = photoTiles([-114.21, 48.31, -114.175, 48.334], 1664);

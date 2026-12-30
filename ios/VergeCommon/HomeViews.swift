@@ -134,7 +134,7 @@ struct HomeView: View {
         Section { ValleyHeader(title: "See what your neighbors are doing", line: "Two woods can grow into one.", grows: true) }
         Section {
             Text("When you are in a co-op, its posts, walks and new neighbors show here.")
-            Button { place.tab = .valley } label: { Text("Find my woods").frame(maxWidth: .infinity, minHeight: 32) }.buttonStyle(.borderedProminent).foregroundStyle(Color.onVerge).listRowSeparator(.hidden)
+            Button { place.tab = .valley } label: { Text("Find my land").frame(maxWidth: .infinity, minHeight: 32) }.buttonStyle(.borderedProminent).foregroundStyle(Color.onVerge).listRowSeparator(.hidden)
             Button { place.open(.discover) } label: { Text("Look at the co-ops").frame(maxWidth: .infinity, minHeight: 32) }.buttonStyle(.bordered).listRowSeparator(.hidden)
             Button("I have an account") { place.tab = .coops }
         }
@@ -145,7 +145,7 @@ struct HomeView: View {
         if feed.active.isEmpty {
             Section { ValleyHeader(title: "Start with your own land, or with your neighbors", grows: true) }
             Section {
-                Button("Find my woods") { place.tab = .valley }
+                Button("Find my land") { place.tab = .valley }
                 Button("Look at the co-ops") { place.open(.discover) }
                 Link("Start a co-op", destination: CommunityService.page("workspace/"))
             }

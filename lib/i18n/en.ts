@@ -53,7 +53,7 @@ export const en = {
     'A co-op starts with two. One more piece of land is where a corridor begins. You send the invitation yourself.',
 
   // Plan my land and the four landscapes
-  findMyWoods: 'Find my woods',
+  findMyWoods: 'Find my land',
   planMyLand:
     'Plan my land',
   planEyebrow:

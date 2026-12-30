@@ -84,7 +84,7 @@ final class JourneyTests: XCTestCase {
     }
 
     func testDiscoverAndReport() {
-        tab("Discover"); see("Find my woods"); picture("1-discover")
+        tab("Discover"); see("Find my land"); picture("1-discover")
         reveal(app.collectionViews.buttons.matching(NSPredicate(format: "label CONTAINS %@", "Cedar Brook valley (sample)")).firstMatch).tap(); see("Neighbors along the brook"); picture("2-coop")
         press("Report this co-op"); see("Send a concern directly")
         type("Describe what happened and where", "Synthetic concern from the device journey test.")
@@ -122,13 +122,17 @@ final class JourneyTests: XCTestCase {
     }
     /// FD1, FD3: the app opens on the valley, with no sign-in, and its one button asks for a town.
     func testTheFrontDoor() throws {
-        _ = try sample(); app.terminate(); app.launch(); see("One valley, one living path", timeout: 60); Thread.sleep(forTimeInterval: 9); picture("200-front-door")
-        app.webViews.buttons.matching(NSPredicate(format: "label IN %@", ["Find my woods", "Find another place"])).firstMatch.tap(); see("Where are your woods?"); Thread.sleep(forTimeInterval: 1); picture("201-find"); XCTAssertTrue(app.textFields["Your town"].firstMatch.isHittable)
-        press("Back"); see("One valley, one living path")
-        bottom("Neighbors"); XCTAssertTrue(app.navigationBars["Neighbors"].waitForExistence(timeout: 10)); picture("203-neighbors"); bottom("Me"); picture("202-me"); reveal(text("Map of my land")); bottom("Valley"); see("One valley, one living path")
+        _ = try sample(); app.terminate(); app.launch(); see("One landscape, one living path", timeout: 60); Thread.sleep(forTimeInterval: 9); picture("200-front-door")
+        // AN4: the same place on the flat map, and back
+        app.webViews.buttons["Map"].firstMatch.tap(); XCTAssertTrue(app.webViews.buttons["Streets"].firstMatch.waitForExistence(timeout: 30)); Thread.sleep(forTimeInterval: 5); picture("205-map"); app.webViews.buttons["Photo"].firstMatch.tap(); Thread.sleep(forTimeInterval: 4); picture("206-photo"); app.webViews.buttons["3D"].firstMatch.tap(); Thread.sleep(forTimeInterval: 6)
+        app.webViews.buttons.matching(NSPredicate(format: "label IN %@", ["Find my land", "Find another place"])).firstMatch.tap(); see("Where is your land?"); Thread.sleep(forTimeInterval: 1); picture("201-find"); XCTAssertTrue(app.textFields["Your town"].firstMatch.isHittable)
+        // AN2: a town that cannot be drawn is no dead end. The map alone is there
+        app.textFields["Your town"].firstMatch.tap(); app.typeText("honolulu"); app.webViews.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "Honolulu")).firstMatch.tap(); see("Be the first in Honolulu", timeout: 60); Thread.sleep(forTimeInterval: 5); picture("207-no-drawing")
+        app.webViews.buttons["Another town"].firstMatch.tap(); see("Where is your land?"); press("Back"); see("Be the first in Honolulu")
+        bottom("Neighbors"); XCTAssertTrue(app.navigationBars["Neighbors"].waitForExistence(timeout: 10)); picture("203-neighbors"); bottom("Me"); picture("202-me"); reveal(text("Map of my land")); bottom("Landscape"); see("Be the first in Honolulu")
         relay("down"); defer { relay("normal") }
-        app.terminate(); app.launch(); bottom("Valley"); see("could not be loaded", timeout: 60); picture("204-no-signal"); tab("Journal"); see("Add observation")
-        relay("normal"); bottom("Valley"); press("Try again"); see("One valley, one living path", timeout: 60)
+        app.terminate(); app.launch(); bottom("Landscape"); see("could not be loaded", timeout: 60); picture("204-no-signal"); tab("Journal"); see("Add observation")
+        relay("normal"); bottom("Landscape"); press("Try again"); see("Be the first in Honolulu", timeout: 60)
     }
     func testSupport() { tab("My co-ops"); press("Support"); see("Your community"); picture("7-support") }
 
@@ -502,8 +506,8 @@ final class JourneyTests: XCTestCase {
             return ((answer["mine"] as? [[String: Any]])?.first { $0["name"] as? String == "Lower woodlot" })?["part"] as? [String: Any]
         }
         func tap(_ label: String) { let it = app.webViews.descendants(matching: .any).matching(NSPredicate(format: "label == %@", label)).firstMatch; XCTAssertTrue(it.waitForExistence(timeout: 40), label); for _ in 0..<6 where !it.isHittable { app.webViews.firstMatch.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.9)).press(forDuration: 0.05, thenDragTo: app.webViews.firstMatch.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.62))) }; it.tap() }
-        try signIn(); tab("Home"); news(); reveal(text("Find your part of the path")); picture("190-valley-card"); press("See the valley")
-        see("One valley, one living path", timeout: 60); Thread.sleep(forTimeInterval: 9); picture("191-valley")
+        try signIn(); tab("Home"); news(); reveal(text("Find your part of the path")); picture("190-valley-card"); press("See the landscape")
+        see("One landscape, one living path", timeout: 60); Thread.sleep(forTimeInterval: 9); picture("191-valley")
         tap("Open Lower woodlot"); see("The path runs through your land", timeout: 30); Thread.sleep(forTimeInterval: 5); picture("192-your-land")
         tap("Smallest part that joins up"); see("still carries the path across your land"); Thread.sleep(forTimeInterval: 1); picture("193-smallest")
         tap("All of it"); see("every piece of the path"); Thread.sleep(forTimeInterval: 1); picture("194-all")
@@ -516,7 +520,7 @@ final class JourneyTests: XCTestCase {
         tap("See my part of Lower woodlot"); tap("Take it back"); see("Your part is taken back", timeout: 30); XCTAssertNil(try part()); press("Close")
         // Signed out: look first, sign in when there is something to add
         tab("My co-ops"); press("Sign out"); see("Join your conservation community"); tab("Discover"); reveal(text("Cedar Brook valley (sample)")); app.buttons.matching(NSPredicate(format: "label CONTAINS 'Cedar Brook valley (sample)'")).firstMatch.tap()
-        see("See the valley"); press("See the valley"); see("Tap the valley where yours are", timeout: 60); XCTAssertFalse(text("Lower woodlot").exists)
+        see("See the landscape"); press("See the landscape"); see("Live here? Tap your land", timeout: 60); XCTAssertFalse(text("Lower woodlot").exists)
         Thread.sleep(forTimeInterval: 8); app.webViews.firstMatch.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.28)).tap(); see("Is your land here?"); Thread.sleep(forTimeInterval: 4); picture("198-place"); press("Close")
     }
 }

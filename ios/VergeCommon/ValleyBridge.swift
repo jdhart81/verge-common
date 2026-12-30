@@ -60,11 +60,11 @@ struct ValleyAsk: Equatable {
         return "window.vergeReply && window.vergeReply('\(id)',\(object == nil && status == 200 ? 0 : status),\(json.replacingOccurrences(of: "\u{2028}", with: " ").replacingOccurrences(of: "\u{2029}", with: " ")))"
     }
     static func page(_ coopID: String?) -> URL {
-        var parts = URLComponents(url: coopID.map { CommunityService.coopPage("valley/", id: $0) } ?? CommunityService.page("valley/"), resolvingAgainstBaseURL: false)!
+        var parts = URLComponents(url: coopID.map { CommunityService.coopPage("landscape/", id: $0) } ?? CommunityService.page("landscape/"), resolvingAgainstBaseURL: false)!
         parts.queryItems = (parts.queryItems ?? []) + [.init(name: "app", value: "1")]
         return parts.url!
     }
     static func isOurs(_ url: URL) -> Bool { url.scheme == CommunityService.origin.scheme && url.host == CommunityService.origin.host && url.port == CommunityService.origin.port }
     /// The page itself. Any other address opens in the browser, never in this view.
-    static func stays(_ url: URL) -> Bool { isOurs(url) && (url.path == "/valley" || url.path == "/valley/") }
+    static func stays(_ url: URL) -> Bool { isOurs(url) && ["/landscape", "/landscape/", "/valley", "/valley/"].contains(url.path) }
 }

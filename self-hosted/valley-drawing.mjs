@@ -6,6 +6,9 @@
 //      loses at most the drawing it interrupted, which starts again when somebody next looks;
 //  VD3 a drawing that failed says why in plain words. When the public maps were quiet it may be
 //      tried again after `rest`, and until then the answer says `again`; a place that cannot be drawn stays so until another is chosen;
+//  VD5 the whole country can be asked for, so a server draws at most `daily` places a day that
+//      people asked for, and none while `room` says the disk is short. Nobody is stuck by that: the
+//      page's map works without a drawing (AN2 in docs/FRONT_DOOR.md);
 //  VD4 a plan is put in place only after it passed the same check as any other (cleanPlan), and only
 //      under a name that starts with "living-", so it can never replace a reviewed one.
 import { mkdir, readFile, rename, writeFile } from 'node:fs/promises';
@@ -15,7 +18,7 @@ import { Worker } from 'node:worker_threads';
 import { cleanPlan } from '../lib/valley-plan.mjs';
 
 export const VALLEY_DRAWING = Symbol.for('vergecommon.valley-drawing');
-export const BUSY = 'Many valleys are being drawn right now. Try again in a few minutes.';
+export const BUSY = 'Many landscapes are being drawn right now. Yours will get its turn.';
 const TROUBLE = 'The drawing stopped before it was done. Try again in a few minutes.';
 
 /** One drawing in a worker of its own. */
@@ -30,9 +33,9 @@ export function drawInWorker(place, { answers, deadline = 25 * 60_000, workerUrl
   });
 }
 
-export function createValleyDrawing({ root, draw = (place) => drawInWorker(place, { answers: resolve(root, 'answers') }), waiting = 6, rest = 3 * 60_000, now = Date.now }) {
+export function createValleyDrawing({ root, draw = (place) => drawInWorker(place, { answers: resolve(root, 'answers') }), waiting = 6, rest = 3 * 60_000, now = Date.now, daily = 200, room = async () => true }) {
   const file = resolve(root, 'places.json'), queue = [];
-  let places = null, current = null, saving = Promise.resolve(), closed = false;
+  let places = null, current = null, saving = Promise.resolve(), closed = false, started = [];
   const keyOf = (place) => place.join(',');
   const put = async (path, text) => { await mkdir(root, { recursive: true, mode: 0o700 }); const temp = resolve(root, `.${randomUUID()}.tmp`); await writeFile(temp, text, { mode: 0o600, flag: 'wx' }); await rename(temp, path); };
   const read = async () => (places ??= await readFile(file, 'utf8').then(JSON.parse, () => ({})));
@@ -56,13 +59,19 @@ export function createValleyDrawing({ root, draw = (place) => drawInWorker(place
   }
   return {
     /** What there is for a place. With `start`, a place not drawn yet is put in line. */
-    async look(place, { start = false } = {}) {
+    async look(place, { start = false, ahead = false } = {}) {
       const key = keyOf(place), had = (await read())[key];
       if (current?.key === key || queue.some((q) => q.key === key)) return { state: 'drawing' };
       if (had?.slug) return { state: 'ready', slug: had.slug };
       if (had?.failed && !(had.again && now() - had.at >= rest)) return { state: 'failed', why: had.failed, again: !!had.again };
       if (!start) return { state: 'waiting' };
       if (queue.length >= waiting) return { state: 'failed', why: BUSY, again: true };
+      if (!ahead) {
+        started = started.filter((t) => now() - t < 86_400_000);                   // VD5
+        if (started.length >= daily || !(await room())) return { state: 'failed', why: BUSY, again: true };
+        if (current?.key === key || queue.some((q) => q.key === key)) return { state: 'drawing' };
+        started.push(now());
+      }
       queue.push({ key, place });
       void next();
       return { state: 'drawing' };

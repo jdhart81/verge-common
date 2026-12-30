@@ -226,9 +226,15 @@ export default function PrivacyPage() {
           your internet address and the land’s outline are not sent.
         </p>
         <p>
-          “See the valley” lets you look at a co-op’s planned path of woods and
-          pick the part you are open to adding. Looking, drawing and picking
-          stay on your device. If you press “Show property lines”, the state’s
+          The landscape page shows a planned path, and you can pick the part you
+          are open to adding. Looking, drawing and picking stay on your device.
+          Its map comes from OpenFreeMap and its aerial photos from the US
+          Geological Survey, which receive your IP address and the area you look
+          at. “Look at this place in Google Maps” opens Google’s own site at
+          that place, where Google’s terms apply. When you search for a town,
+          VergeCommon’s server gets what you type. When you use where you are,
+          or tap the map outside the landscape you are in, it gets the place
+          rounded to about 10 km, to find the nearest town. Neither is kept. If you press “Show property lines”, the state’s
           public parcel map, hosted by Esri, receives your IP address and a box
           about 2 km across. When you add your part, the land’s outline and the
           pieces you chose are saved. Only you and the co-op’s stewards see
@@ -241,9 +247,9 @@ export default function PrivacyPage() {
         </p>
         <p>
           When a co-op’s region names a town we can map, or a steward picks
-          one, a first map of its valley is drawn by itself. VergeCommon’s
-          server asks the US Geological Survey and Amazon’s
-          public elevation map for the valley around one place, rounded to
+          one, a first map of its landscape is drawn by itself. VergeCommon’s
+          server asks the US Geological Survey, the US Environmental Protection
+          Agency and Amazon’s public elevation map for the landscape around one place, rounded to
           about a kilometer. No name, co-op or outline is sent. From the same kind of public maps,
           Viridis Conservation also prepares a draft plan for that town. It
           holds nothing from the co-op or its members. If you say yes

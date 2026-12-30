@@ -20,7 +20,8 @@ import { pathToFileURL } from 'node:url';
 import * as engine from '@viridis/dfm-core';
 import { ROAD_LAYERS, landQuery, planFiles, roadsFrom, roadsQuery, townPlan } from '../lib/town-plan.mjs';
 import { planSlug } from '../lib/valley-plan.mjs';
-import { TOWNS, valleyPlaceOf } from '../lib/valley-towns.mjs';
+import '../lib/us-towns.mjs';
+import { townOf, valleyPlaceOf } from '../lib/valley-towns.mjs';
 import { keptAnswers } from './kept-answers.mjs';
 import { askMaps, askPublic, drawValley } from './valley-maker.mjs';
 import { planStore, plansRoot } from './valley-plans.mjs';
@@ -29,10 +30,12 @@ export const townPlansRoot = (dataDir) => resolve(dataDir, 'town-plans');
 async function pages(query, size, fetchImpl, most, kept) {
   const out = [];
   for (let n = 0; n < most; n++) { const got = (await askPublic(query(n), { fetchImpl, bytes: 60_000_000, kept })).features ?? []; out.push(...got); if (got.length < size) return out; }
-  throw Object.assign(new Error('That valley has more roads or public land than can be read at once.'), { status: 409 });
+  throw Object.assign(new Error('That landscape has more roads or public land than can be read at once.'), { status: 409 });
 }
 export async function makeTownPlan(place, { fetchImpl = fetch, today = new Date().toISOString().slice(0, 10), town = '', kept } = {}) {
   const maps = await askMaps(place, { fetchImpl, kept }), plan = drawValley(maps), box = maps.shed.box, layers = [];
+  // LM8: the method behind this plan, and its words, are for forest
+  if (plan.cover === 'open') throw Object.assign(new Error('This is not forest country, and the town plan is made for forest.'), { status: 409 });
   for (const [layer] of ROAD_LAYERS) layers.push({ layer, features: await pages((n) => roadsQuery(layer, box, n), 1000, fetchImpl, 40, kept) });
   const units = await pages((n) => landQuery(box, n), 200, fetchImpl, 40, kept);
   const t = townPlan({ maps, plan, roads: roadsFrom(layers), units, engine, made: today });
@@ -63,7 +66,7 @@ export async function makeDue({ db, dataDir, make = makeTownPlan, say = console.
   let failed = 0;
   for (const { place, town } of await valleysOf(db, plans)) {
     const slug = places[place.join()]?.slug, drawn = slug && (await plans.get(slug));
-    if (!drawn) { say(`${town || place}: its valley is not drawn yet.`); continue; }
+    if (!drawn) { say(`${town || place}: its landscape is not drawn yet.`); continue; }
     if (had.includes(`${slug}-${drawn.version}`)) continue;
     try { const { t, files } = await make(place, { town, kept: keptAnswers(resolve(plansRoot(dataDir), 'answers')) }), name = `${t.slug}-${t.version}`; await keep(root, name, files); had.push(name); say(`${town || place}: made ${name}.`); }
     catch (e) { failed++; say(`${town || place}: not made. ${Number.isInteger(e?.status) ? e.message : `It stopped (${e?.message}).`}`); }
@@ -75,7 +78,7 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
   if (what === 'due') process.exitCode = (await makeDue({ db: new DatabaseSync(resolve(dataDir, 'vergecommon.sqlite'), { readOnly: true }), dataDir })) ? 1 : 0;
   else if (what === 'list') console.log((await kept(townPlansRoot(dataDir))).join('\n') || 'No town plan yet.');
   else if (what === 'make' && folder) {
-    const town = TOWNS.find((t) => t.label === which);
+    const town = townOf(which);
     if (!town) throw new Error('Name a town as "Town, State", as in lib/valley-towns.mjs.');
     const { t, files } = await makeTownPlan([...town.place], { town: town.label, kept: keptAnswers(resolve(folder, '.answers')) });
     console.log(await keep(resolve(folder), `${t.slug}-${t.version}`, files));

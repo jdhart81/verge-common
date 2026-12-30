@@ -41,7 +41,7 @@ class ReceiptsScreen : Screen("Report receipts")
                 }
             }
             // While searching, the results come first.
-            if (query.isEmpty()) { item { ValleyHeader("Your woods, joined to your neighbors’", "One piece of land at a time.", true) }; section { Body("The quickest way in is your own woods: find your town in the valley and tap your land."); Primary("Find my woods") { stores.navigator.go(Tab.Valley) } }; seasonSection(stores) }
+            if (query.isEmpty()) { item { ValleyHeader("Your land, joined to your neighbors’", "One piece of land at a time.", true) }; section { Body("The quickest way in is your own land: find your town in the landscape and tap your land."); Primary("Find my land") { stores.navigator.go(Tab.Valley) } }; seasonSection(stores) }
             section("Co-ops near you") {
                 Note("People caring for a place near you. Only information a co-op has made public appears here.")
                 Field(query, { query = it }, "Name, region or conservation interest", capitals = KeyboardCapitalization.None)
@@ -86,7 +86,7 @@ fun count(number: Int, noun: String) = "$number $noun${if (number == 1) "" else 
         }
         coop.valley?.let { valley -> item { ValleyInvitation(coop.id, coop.name, valley) } }
         item { JoinCoop(coop) }
-        if (coop.valley == null) section("Your woods and this co-op") { MapYourLand(coop.id) }
+        if (coop.valley == null) section("Your land and this co-op") { MapYourLand(coop.id) }
         if (coop.isQuiet) {
             section("Just getting started") {
                 Body("${count(coop.memberCount, "neighbor")} so far, and nothing shared publicly yet. The people who join now shape what it does first.")

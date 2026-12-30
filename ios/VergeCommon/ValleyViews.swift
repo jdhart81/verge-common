@@ -13,10 +13,10 @@ struct ValleyInvitation: View {
     let valley: ValleyPlace
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
-            Label("See the whole valley · \(name)", systemImage: "mountain.2.fill").font(.caption.weight(.semibold)).foregroundStyle(Color.verge)
+            Label("See the whole landscape · \(name)", systemImage: "mountain.2.fill").font(.caption.weight(.semibold)).foregroundStyle(Color.verge)
             Text(valley.mine ? "Your part is on the map" : "Find your part of the path").font(.headline)
-            Text(valley.mine ? "See your woods in the path, watch them grow, or change what you added." : "A path of old woods is planned through \(valley.place). See it in 3D, tap your land, and pick the pieces you are open to adding.").font(.subheadline)
-            Button { place.valley = ValleyVisit(coopID: coopID, name: name) } label: { Text(valley.mine ? "See my part" : "See the valley").frame(minHeight: 28) }
+            Text(valley.mine ? "See your land in the path, or change what you added." : "A living path is planned through \(valley.place). See it in 3D, tap your land, and pick the pieces you are open to adding.").font(.subheadline)
+            Button { place.valley = ValleyVisit(coopID: coopID, name: name) } label: { Text(valley.mine ? "See my part" : "See the landscape").frame(minHeight: 28) }
                 .buttonStyle(.borderedProminent).foregroundStyle(Color.onVerge).padding(.top, 2)
         }.padding(.vertical, 6)
     }
@@ -50,7 +50,7 @@ private struct ValleyPane: View {
                     VStack(spacing: 14) { Text(problem).multilineTextAlignment(.center); if visit.coopID == nil { Text("Your field journal, under Me, works without a connection.").font(.subheadline).foregroundStyle(.secondary).multilineTextAlignment(.center) }; Button("Try again") { self.problem = nil; loading = true; tries += 1 }.buttonStyle(.borderedProminent).foregroundStyle(Color.onVerge) }.padding(28)
                 } else {
                     ValleyWeb(visit: visit, client: account.socialClient(), heard: heard, state: { loading = $0; problem = $1 }).id(tries).ignoresSafeArea(edges: .bottom)
-                    if loading { ProgressView("Opening the valley…") }
+                    if loading { ProgressView("Opening the landscape…") }
                 }
             }
             .sheet(isPresented: Binding(get: { inviting != nil }, set: { if !$0 { inviting = nil } })) { if let inviting { InviteNeighbor(coops: inviting) } }
@@ -63,7 +63,7 @@ private struct ValleyPane: View {
         case .invite(let said): Task {
             let coopID = said ?? visit.coopID
             let coops = (try? await account.socialClient().feed())?.open.filter { $0.id == coopID && ($0.invite.message != nil || $0.invite.invitation) } ?? []
-            if coops.isEmpty { sharing = SharedWords(text: "See the path through our valley, and where your woods fit in it.\n\((coopID.map { CommunityService.coopPage("valley/", id: $0) } ?? CommunityService.page("valley/")).absoluteString)") } else { inviting = coops }
+            if coops.isEmpty { sharing = SharedWords(text: "See the living path through our landscape, and where your land fits in it.\n\((coopID.map { CommunityService.coopPage("landscape/", id: $0) } ?? CommunityService.page("landscape/")).absoluteString)") } else { inviting = coops }
         }
         case .ask: break
         }
@@ -72,7 +72,7 @@ private struct ValleyPane: View {
 /// The first tab: a living valley, with nothing above it (FD1). Signing in or out opens it anew.
 struct ValleyDoor: View {
     @EnvironmentObject private var account: DeviceAccount
-    var body: some View { ValleyPane(visit: ValleyVisit(coopID: nil, name: "Valley"), close: { }).id(account.sessionID).background(VStack(spacing: 0) { Color(red: 0.73, green: 0.83, blue: 0.86); Color(red: 1, green: 0.996, blue: 0.984) }.ignoresSafeArea()) }
+    var body: some View { ValleyPane(visit: ValleyVisit(coopID: nil, name: "Landscape"), close: { }).id(account.sessionID).background(VStack(spacing: 0) { Color(red: 0.73, green: 0.83, blue: 0.86); Color(red: 1, green: 0.996, blue: 0.984) }.ignoresSafeArea()) }
 }
 private struct ShareWords: UIViewControllerRepresentable {
     let text: String
@@ -126,18 +126,18 @@ private struct ValleyWeb: UIViewRepresentable {
             return .cancel
         }
         func webView(_ web: WKWebView, decidePolicyFor response: WKNavigationResponse) async -> WKNavigationResponsePolicy {
-            if let http = response.response as? HTTPURLResponse, http.statusCode >= 400 { view.state(false, http.statusCode == 404 ? "This co-op’s valley is not open to you. Ask its steward." : "The valley could not be loaded. Try again in a moment."); return .cancel }
+            if let http = response.response as? HTTPURLResponse, http.statusCode >= 400 { view.state(false, http.statusCode == 404 ? "This co-op’s landscape is not open to you. Ask its steward." : "The landscape could not be loaded. Try again in a moment."); return .cancel }
             return .allow
         }
         func webView(_ web: WKWebView, didCommit navigation: WKNavigation!) { view.state(false, nil) }   // the page has its own words from here
         func webView(_ web: WKWebView, didFinish navigation: WKNavigation!) { view.state(false, nil) }
         func webView(_ web: WKWebView, didFailProvisionalNavigation navigation: WKNavigation!, withError error: Error) { failed(error) }
         func webView(_ web: WKWebView, didFail navigation: WKNavigation!, withError error: Error) { failed(error) }
-        func webViewWebContentProcessDidTerminate(_ web: WKWebView) { view.state(false, "The valley closed to save memory. Your choice is kept on this phone.") }
+        func webViewWebContentProcessDidTerminate(_ web: WKWebView) { view.state(false, "The landscape closed to save memory. Your choice is kept on this phone.") }
         private func failed(_ error: Error) {
             let code = (error as NSError).code
             if code == NSURLErrorCancelled || code == 102 { return }                       // our own cancel above
-            view.state(false, "The valley could not be loaded. Check your connection and try again.")
+            view.state(false, "The landscape could not be loaded. Check your connection and try again.")
         }
     }
 }

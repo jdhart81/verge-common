@@ -36,7 +36,7 @@ export function HomeContent({
   const t = getHomeStrings(locale);
   const startLink = publicPreview
     ? '/demo/'
-    : '/valley/'; // the front door (docs/FRONT_DOOR.md)
+    : '/landscape/'; // the front door (docs/FRONT_DOOR.md)
   const landscapeLabels: Record<string, string> = {
     woodland: t.landscapeWoodland,
     grassland: t.landscapeGrassland,

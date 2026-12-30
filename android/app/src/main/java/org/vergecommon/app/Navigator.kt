@@ -18,7 +18,7 @@ abstract class Screen(val title: String) {
     open val isPrivate get() = false
 }
 /** Three places (docs/FRONT_DOOR.md): the valley, the people in it, and what is yours. */
-enum class Tab(val label: String) { Valley("Valley"), Home("Neighbors"), Coops("Me") }
+enum class Tab(val label: String) { Valley("Landscape"), Home("Neighbors"), Coops("Me") }
 
 class Navigator {
     var tab by mutableStateOf(Tab.Valley); private set

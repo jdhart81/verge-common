@@ -74,7 +74,7 @@ await test('GS2 a public start is for a place: named for it, open to neighbors, 
   assert.deepEqual(policy.payload, { policy: 'open' });
   assert.deepEqual(link.payload, { link: 'moretown-woods' });
   assert.equal(new Set(plan.steps.map((s) => s.requestId)).size, plan.steps.length, 'each step its own request id');
-  assert.deepEqual(quickStart({ landName: LAND, land: 'woods', geometry, confirmed: true, share: { place: '  ' }, newId }), { ok: false, error: 'Name your town or valley, so neighbors can find the co-op.' });
+  assert.deepEqual(quickStart({ landName: LAND, land: 'woods', geometry, confirmed: true, share: { place: '  ' }, newId }), { ok: false, error: 'Name your town, so neighbors can find the co-op.' });
   const s = server();
   const result = await runQuickStart(plan.steps, s.send);
   assert.equal(result.ok, true);

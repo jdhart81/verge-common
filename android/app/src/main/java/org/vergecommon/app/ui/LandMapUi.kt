@@ -377,7 +377,7 @@ class LandFormScreen(val outline: LandOutline, val coops: List<LandMapAnswer.Coo
             screen.message = if (screen.attempt == null) error.message else "No answer, so your land may already be saved. Try again to check; it is never added twice."
         } finally { screen.working = false }
     }
-    val kinds = listOf("woods" to "Mostly woods", "open" to "A field or a yard")
+    val kinds = listOf("woods" to "Mostly woods", "open" to "Open ground, a field or a yard")
     val places = screen.coops.map { it.id to it.name } + ("" to "Start a private one")
     Page {
         section {

@@ -569,7 +569,8 @@ class CoreTest {
         assertNull(ValleyMessage.read("{\"action\":\"share\",\"text\":\"See\",\"url\":\"https://vergecommon.com.evil.example/\"}", home.origin))
         assertEquals("window.vergeReply && window.vergeReply('$id',200,{\"a\":\"')\"})", read.reply(200, "{\"a\":\"')\"}".encodeToByteArray()))
         assertTrue(read.reply(200, "<html>".encodeToByteArray()).endsWith("',0,{})")); assertTrue(read.reply(502, "<html>".encodeToByteArray()).endsWith("',502,{})"))
-        assertTrue(ValleyMessage.stays("https://vergecommon.com/valley/?coop=$id&app=1", home.origin))
+        for (page in listOf("valley", "landscape")) assertTrue(ValleyMessage.stays("https://vergecommon.com/$page/?coop=$id&app=1", home.origin))
+        assertNotNull(ask("/api/valley?town=Washington%20in%20Erie%20County,%20Pennsylvania"))
         for (url in listOf(null, "https://vergecommon.com/account", "http://vergecommon.com/valley/", "https://vergecommon.com.evil.example/valley/", "https://vergecommon.com@evil.example/valley/", "about:blank")) assertFalse("$url", ValleyMessage.stays(url, home.origin))
     }
 

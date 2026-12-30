@@ -136,9 +136,9 @@ await test('OP1 to OP6 a part is the owner’s own word, seen by the owner and s
   const start = landOf(joinCoop(coop(), { id: 'ben' }), { id: 'ben' }), id = start.id;
   let s = start.s;
   const ben = { id: 'ben' }, before = structuredClone(s);
-  assert.throws(() => run(s, ben, 'set_open_part', { parcelId: id, picks: [0] }), /valley page/, 'OP3 not without the server');
+  assert.throws(() => run(s, ben, 'set_open_part', { parcelId: id, picks: [0] }), /landscape page/, 'OP3 not without the server');
   assert.throws(() => run(s, ana, 'set_open_part', { parcelId: id }, made(s, id)), /Only the member/, 'OP2 not by a steward');
-  assert.throws(() => run(s, ben, 'set_open_part', { parcelId: id }, made(s, id, { outline: 'old' })), /valley page/);
+  assert.throws(() => run(s, ben, 'set_open_part', { parcelId: id }, made(s, id, { outline: 'old' })), /landscape page/);
   s = run(s, ben, 'set_open_part', { parcelId: id }, made(s, id));
   for (const key of Object.keys(before)) if (!['openParts', 'audit', 'updatedAt'].includes(key)) assert.deepEqual(s[key], before[key], `OP1 ${key} is unchanged`);
   assert.equal(isCurrent(s, s.openParts[0], plan), true);

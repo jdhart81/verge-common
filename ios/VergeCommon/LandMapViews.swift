@@ -451,7 +451,7 @@ private struct LandForm: View {
                 if let problem { Section { Text(problem).foregroundStyle(.red) } }
                 Group {
                     Section { TextField("What do you call it?", text: $name) }
-                    Section("What is it today?") { Picker("What is it today?", selection: $land) { Text("Mostly woods").tag("woods"); Text("A field or a yard").tag("open") }.pickerStyle(.inline).labelsHidden() }
+                    Section("What is it today?") { Picker("What is it today?", selection: $land) { Text("Mostly woods").tag("woods"); Text("Open ground, a field or a yard").tag("open") }.pickerStyle(.inline).labelsHidden() }
                     if !coops.isEmpty {
                         Section { Picker("Which co-op?", selection: $coop) {
                             if coop == "" { Text("Choose").tag(String?.some("")) }

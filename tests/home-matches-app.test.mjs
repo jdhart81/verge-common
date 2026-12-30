@@ -27,11 +27,11 @@ const hi = strings(await read('lib/i18n/hi.ts'));
 const css = await read('app/home.css');
 const planKeys = Object.keys(en).filter((key) => key !== 'planFirstProject' && /^(plan[A-Z]|landscapes|landscape(Woodland|Grassland|Wetland|Dryland))/.test(key));
 
-await test('WS1 the first action on the home page is Find my woods, at the front door the apps open on (FD1)', () => {
-  assert.equal(en.findMyWoods, 'Find my woods');
+await test('WS1 the first action on the home page is Find my land, at the front door the apps open on (FD1)', () => {
+  assert.equal(en.findMyWoods, 'Find my land');
   const hero = home.slice(home.indexOf('className="actions"'), home.indexOf('className="home-try"'));
   assert.match(hero, /href=\{startLink\}>\s*\{publicPreview \? t\.planFirstProject : t\.findMyWoods\}/);
-  assert.match(home, /: '\/valley\/';/);
+  assert.match(home, /: '\/landscape\/';/);
 });
 
 await test('WS2 the three steps are the app’s next steps, in its order and with its titles', () => {

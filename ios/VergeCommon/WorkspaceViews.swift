@@ -171,7 +171,7 @@ struct MyCoops: View {
                 } else if account.connected {
                     Section("Your co-ops") {
                         if account.workspaces.isEmpty && account.listed && !account.loading {
-                            Text("No co-ops to show. Find your woods in the Valley tab to join or start one.").foregroundStyle(.secondary)
+                            Text("No co-ops to show. Find your land in the Landscape tab to join or start one.").foregroundStyle(.secondary)
                         }
                         ForEach(account.workspaces) { workspace in
                             NavigationLink { PrivateWorkspace(id: workspace.id) } label: {
