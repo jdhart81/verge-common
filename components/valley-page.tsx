@@ -4,7 +4,7 @@
 // views, 3D and a flat map, and the map works by itself where there is no drawing (AN2, docs/FRONT_DOOR.md).
 import Link from 'next/link';
 import { useCallback, useEffect, useMemo, useReducer, useRef, useState, useSyncExternalStore } from 'react';
-import { ask, insideApp, tellApp } from '@/lib/app-bridge.mjs';
+import { appCan, ask, canPlace, insideApp, tellApp, whereNow } from '@/lib/app-bridge.mjs';
 import { draftText } from '@/lib/boundary-editor.mjs';
 import { drawWords } from '@/lib/draw-land.mjs';
 import { KINDS } from '@/lib/living-valley.mjs';
@@ -31,7 +31,7 @@ type Place = [number, number];
 type Draft = { ring: number[][]; picks: number[]; landId?: string; version: string };
 type Stage = Awaited<ReturnType<typeof createValleyScene>> | Awaited<ReturnType<typeof createLandscapeMap>>;
 type Outline = { ring: number[][]; holes: number; pieces: number };
-type Step = 'valley' | 'here' | 'seek' | 'find' | 'place' | 'draw' | 'pick' | 'about' | 'done' | 'know';
+type Step = 'valley' | 'here' | 'seek' | 'find' | 'place' | 'draw' | 'pick' | 'about' | 'done' | 'know' | 'member' | 'welcome';
 type Kind = keyof typeof KINDS;
 type Action = { do: string; side?: string; topic?: string };
 type SceneTap = { place: Place; x: number; y: number; close: boolean };
@@ -53,7 +53,7 @@ function keep(spot: string, draft: Draft | null) {
 }
 
 /** `way` leads to other landscapes (docs/FRONT_DOOR.md); `aim` is the place a person asked for; `found`, that they came by looking for it, past the words on who sends the map. */
-export function ValleyPage({ valley: first, signedIn, name, contact, way, aim: aimed, found, invited }: { valley: Valley; signedIn: boolean; name: string; contact: string | null; way: Way; aim: { place: readonly number[]; close?: boolean } | null; found: boolean; invited?: boolean }) {
+export function ValleyPage({ valley: first, signedIn, name, contact, way, aim: aimed, found, invited, named = false }: { valley: Valley; signedIn: boolean; name: string; contact: string | null; way: Way; aim: { place: readonly number[]; close?: boolean } | null; found: boolean; invited?: boolean; named?: boolean }) {
   const aim = aimed?.place ?? null;
   const [valley, setValley] = useState(first), [known, setKnown] = useState(signedIn);
   const [plan, setPlan] = useState<ValleyPlan | null>(null), [trouble, setTrouble] = useState(''), [ready, setReady] = useState(false);
@@ -99,6 +99,7 @@ export function ValleyPage({ valley: first, signedIn, name, contact, way, aim: a
   useEffect(() => { rest.current = parts.length || valley.shown.neighbors ? 3 : 2; }, [parts, valley.shown]);
   const slug = valley.plan?.slug, version = valley.plan?.version, startAt = valley.at?.join(',') ?? '';
   const wait = flat && !agreed;
+  const located = useSyncExternalStore(never, canPlace, () => false);
   useEffect(() => {
     if (!host.current || wait || (!slug && !flat)) return;
     let gone = false, made: Stage | null = null;
@@ -248,7 +249,7 @@ export function ValleyPage({ valley: first, signedIn, name, contact, way, aim: a
     keep(spot, null); setWaiting(null); setValley(value); setKnown(true);
     const mine = value.mine.find((l) => (landId ? l.landId === landId : l.part?.current && JSON.stringify(l.part.picks) === JSON.stringify(picks))) ?? value.mine.at(-1);
     if (mine) setLand((l) => l && { ...l, landId: mine.landId, name: mine.name });
-    setStep('done'); setPointing(false); scene.current?.show({ picks, done: true, spot: null }); scene.current?.settle();
+    setStep('done'); setPointing(false); scene.current?.show({ picks, done: true, spot: null }); scene.current?.settle(); tellApp('cheer');
   };
   const request = useRef({ key: '', id: '' });
   const save = async (extra: { name?: string; confirmed?: boolean; memberName?: string; land?: string; elsewhere?: string } = {}) => {
@@ -263,6 +264,25 @@ export function ValleyPage({ valley: first, signedIn, name, contact, way, aim: a
     if (status !== 200) { setError(value.error ?? 'No answer came back. Check your connection and try again.'); return; }
     if (value.coop.member === 'pending') { const d = { ring: land.ring, picks, version: land.plain ? 'plain' : plan!.version }; keep(value.coop.id, d); if (!coopId) keep(spot, null); setWaiting(d); setValley(value); return; }
     added(value, land.landId);
+  };
+  // OD2: joining with no land. What a person was about to do is kept over a sign-in, as an outline is
+  const toJoin = `vergecommon-join-${coopId}`;
+  useEffect(() => {
+    if (!known || !coopId || valley.coop.member) return;
+    let meant = false;
+    try { meant = Date.now() - Number(localStorage.getItem(toJoin) ?? 0) < 1_800_000; localStorage.removeItem(toJoin); } catch { /* a private window: they press it again */ }
+    if (meant) void Promise.resolve().then(() => setStep('member'));
+  }, [known, coopId, valley.coop.member, toJoin]);
+  const joinOnly = async (memberName: string) => {
+    if (busy) return;
+    setBusy(true); setError('');
+    const body = { do: 'join', coopId, memberName }, key = JSON.stringify(body);
+    if (request.current.key !== key) request.current = { key, id: crypto.randomUUID() };
+    const { status, value } = (await ask('/api/valley/part', { method: 'POST', body: { ...body, requestId: request.current.id } }).catch(() => ({ status: 0, value: {} }))) as { status: number; value: Valley & { error?: string } };
+    setBusy(false);
+    if (status === 401) { setKnown(false); setError('Sign in again to join.'); return; }
+    if (status !== 200) { setError(value.error ?? 'No answer came back. Check your connection and try again.'); return; }
+    setValley(value); setStep('welcome'); tellApp('cheer');
   };
   const own = land?.landId ? valley.mine.find((l) => l.landId === land.landId) : undefined;
   // Changing between 3D and the map, or a drawing that arrives, keeps the step a person is at
@@ -377,12 +397,14 @@ export function ValleyPage({ valley: first, signedIn, name, contact, way, aim: a
               <button type="button" className={guest || valley.mine.length || waiting || aim || wait || !valley.plan ? 'valley-quiet' : 'valley-go'} onClick={() => setStep('find')}>{guest ? 'I live somewhere else' : valley.mine.length ? 'Find another place' : aim || !valley.plan ? 'Another town' : 'Find my land'}</button>
               {plan && ready && !flat && layer === 3 && joined?.link && <p className="valley-layer"><b className="valley-next" data-next>{linkWords(joined)}</b></p>}
               {around && layer === 1 && <button type="button" className="valley-quiet valley-lives" onClick={() => setStep('here')}>What lives here</button>}
-              {!guest && meter}
-              {!app && ready && typeof navigator !== 'undefined' && 'geolocation' in navigator && (
-                <button type="button" className="valley-quiet" onClick={() => navigator.geolocation.getCurrentPosition(
-                  ({ coords }) => { const { longitude: x, latitude: y } = coords, b = plan?.box; if (flat || (b && x > b[0] && x < b[2] && y > b[1] && y < b[3])) goTo([x, y]); else setError('You are outside this landscape right now. Tap the map where your land is, or press “Find my land”.'); },
-                  () => setError('Your position is not available. Tap the map where your land is.'), { enableHighAccuracy: true, timeout: 15000 })}>I am on my land now</button>
+              {named && coopId && !valley.coop.member && valley.coop.public && <button type="button" className="valley-quiet" data-no-land onClick={() => { setError(''); setStep('member'); }}>No land here? Join in anyway</button>}
+              {ready && located && (
+                <button type="button" className="valley-quiet" onClick={() => void whereNow().then((at) => {
+                  if (!at) { setError('Your position is not available. Tap the map where your land is.'); return; }
+                  const [x, y] = at, b = plan?.box; if (flat || (b && x > b[0] && x < b[2] && y > b[1] && y < b[3])) goTo([x, y]); else setError('You are outside this landscape right now. Tap the map where your land is, or press “Find my land”.');
+                })}>I am on my land now</button>
               )}
+              {!guest && meter}
               {patchy && !trouble && <p className="valley-note">Some of the map did not load. Check your connection.</p>}
               <small className="valley-photo-note">{MAP_NOTICE}</small>
               {said && <output className="valley-note">{said}</output>}
@@ -410,6 +432,33 @@ export function ValleyPage({ valley: first, signedIn, name, contact, way, aim: a
               {valley.shown.neighbors > 0 && <p className="valley-note" data-shown>The map shows the parts {valley.shown.neighbors} of them agreed to show.</p>}
             </>
           )}
+          {step === 'member' && (
+            <>
+              <h1>You do not need land to help</h1>
+              <p>Come to a walk, plant a tree, share what you see, or bring in someone who does have land.</p>
+              {!known ? (
+                <>
+                  {app ? <button type="button" className="valley-go" onClick={() => { try { localStorage.setItem(toJoin, String(Date.now())); } catch { /* they press it again */ } tellApp('signin'); }}>Sign in or create an account</button>
+                    : <a className="valley-go" target="_top" href={signInPath} onClick={() => { try { localStorage.setItem(toJoin, String(Date.now())); } catch { /* they press it again */ } }}>Sign in or create an account</a>}
+                </>
+              ) : (
+                <form onSubmit={(e) => { e.preventDefault(); const said = new FormData(e.currentTarget).get('member'); void joinOnly(typeof said === 'string' ? said.trim() : ''); }}>
+                  <label className="valley-field">Your name in {valley.coop.name}<input name="member" required maxLength={80} defaultValue={name} autoComplete="name" /></label>
+                  <button type="submit" className="valley-go" disabled={busy}>{busy ? 'Joining…' : valley.coop.open ? `Join ${valley.coop.name}` : 'Ask to join'}</button>
+                </form>
+              )}
+              <button type="button" className="valley-quiet" onClick={home}>Back</button>
+              <small>{valley.coop.open ? '' : 'A steward lets new members in. '}Joining commits you to nothing, and you can leave at any time.</small>
+            </>
+          )}
+          {step === 'welcome' && (
+            <>
+              <h1>{valley.coop.member === 'active' ? `Welcome to ${valley.coop.name}` : 'Your request is with a steward'}</h1>
+              <p>{valley.coop.member === 'active' ? 'Say hello, see what is coming up, and bring in someone who has land here.' : `Once ${valley.coop.name} lets you in, its posts and walks show under Neighbors.`}</p>
+              {valley.coop.member === 'active' && (app ? (appCan('neighbors') ? <button type="button" className="valley-go" onClick={() => tellApp('neighbors')}>Say hello</button> : <button type="button" className="valley-go" onClick={() => tellApp('invite', { coop: coopId })}>Bring in a neighbor</button>) : <Link className="valley-go" href="/home/">Say hello</Link>)}
+              <button type="button" className="valley-quiet" onClick={home}>Back to the landscape</button>
+            </>
+          )}
           {step === 'seek' && (
             <>
               <h1>Tap your land</h1>
@@ -419,7 +468,7 @@ export function ValleyPage({ valley: first, signedIn, name, contact, way, aim: a
               <small className="valley-photo-note">{MAP_NOTICE}</small>
             </>
           )}
-          {step === 'find' && <FindWoods way={way} close={() => setStep('valley')} app={app} />}
+          {step === 'find' && <FindWoods way={way} close={() => setStep('valley')} />}
           {step === 'place' && place && (
             <>
               <h1>{lines ? 'Tap inside your land' : 'Is your land here?'}</h1>

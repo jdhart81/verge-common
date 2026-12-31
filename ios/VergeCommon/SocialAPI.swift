@@ -130,6 +130,19 @@ struct PostAttempt {
     }
 }
 
+/// What anyone can see before joining, from `GET /api/commons` (lib/commons-feed.mjs). It names nobody.
+struct CommonsFeed: Decodable {
+    struct Photo: Decodable { let alt: String }
+    struct Item: Decodable, Identifiable {
+        let kind, id, coopId, coopName, region, text: String
+        let at: Double
+        var photo: Photo?
+        var date: Date { Date(timeIntervalSince1970: at / 1000) }
+    }
+    struct Coming: Decodable, Identifiable { let id, coopId, coopName, region, title, summary, timeZone: String; let startsAt: Double }
+    let items: [Item]
+    let coming: [Coming]
+}
 struct SocialClient {
     /// Nil only for a photo on a public page.
     let token: String?
@@ -157,6 +170,10 @@ struct SocialClient {
     }
     func feedRequest(_ page: HomePage? = nil) throws -> URLRequest {
         try request("api/feed", query: page.map { [.init(name: "before", value: String($0.before)), .init(name: "beforeId", value: $0.beforeId)] } ?? [])
+    }
+    /// Asked with no sign-in, signed in or not.
+    static func commons(configuration: URLSessionConfiguration = .ephemeral) async throws -> CommonsFeed {
+        try await WorkspaceClient(token: "").send(CommonsFeed.self, request: SocialClient(token: nil).request("api/commons"), configuration: configuration)
     }
     func feed(_ page: HomePage? = nil, configuration: URLSessionConfiguration = .ephemeral) async throws -> HomeFeed {
         try await workspace().send(HomeFeed.self, request: feedRequest(page), configuration: configuration)

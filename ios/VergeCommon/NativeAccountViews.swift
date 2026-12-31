@@ -55,7 +55,7 @@ struct NativeSignInForm: View {
     var body: some View {
         Section("Join your conservation community") {
             BrandLogo()
-            Text("Sign in to see your co-ops and share field observations. The landscape and your field journal work without an account.")
+            Text("Sign in or make an account to join your neighbors. Looking around needs no account.")
             if mode != .recover {
                 ForEach(SocialSignIn.Provider.allCases) { provider in
                     SocialButton(provider: provider, title: "Continue with \(provider.name)") {
@@ -65,9 +65,13 @@ struct NativeSignInForm: View {
                 Text("Opens the VergeCommon website’s sign-in. Use the same choice you use there, or make a new account. The app never sees your Google or Apple password.").font(.caption).foregroundStyle(.secondary)
                 Text("Or use a username and password").font(.subheadline.weight(.semibold))
             }
-            Picker("Account action", selection: $mode) {
-                ForEach(AccountFormMode.allCases) { Text($0.rawValue).tag($0) }
-            }.disabled(account.loading)
+            // Two choices side by side; the third is for somebody who is stuck, so it stands lower down
+            if mode == .recover { Button("Back to sign in") { mode = .login }.disabled(account.loading) }
+            else {
+                Picker("Account action", selection: $mode) {
+                    Text("I’m new here").tag(AccountFormMode.register); Text("I have an account").tag(AccountFormMode.login)
+                }.pickerStyle(.segmented).disabled(account.loading)
+            }
             TextField("Username", text: $username)
                 .textContentType(.username).textInputAutocapitalization(.never).autocorrectionDisabled()
                 .disabled(account.loading)
@@ -100,6 +104,7 @@ struct NativeSignInForm: View {
             Button(mode == .register ? "Agree and create account" : mode.rawValue) {
                 submit()
             }.disabled(!ready)
+            if mode == .login { Button("I forgot my password") { mode = .recover }.disabled(account.loading) }
             Text("Your password is sent securely to VergeCommon for this request and is not saved by this app. Device access is kept in this device’s protected Keychain.").font(.caption).foregroundStyle(.secondary)
         }
         Section {

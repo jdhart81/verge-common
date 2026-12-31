@@ -70,7 +70,7 @@ fun LazyListScope.seasonSection(stores: AppStores) {
     Block("No co-op near you?") {
         Note("Most places do not have one yet. You and one neighbor are enough to start, and it is free.")
         WebLink("Start a co-op", stores.service.page("workspace/"))
-        Quiet("Ask a neighbor") { shareText(context, "I’m looking at starting a conservation co-op with our neighbors: we each keep our own land and plan the woods between us together. Draw your woods and see how they could join a corridor, free: https://vergecommon.com/try/") }
+        Quiet("Ask a neighbor") { shareText(context, "I’m looking at starting a conservation co-op with our neighbors: we each keep our own land and plan the woods between us together. Find your land on the map and see how it could join its neighbors, free: https://vergecommon.com/landscape/") }
     }
 }
 fun shareText(context: Context, text: String) {

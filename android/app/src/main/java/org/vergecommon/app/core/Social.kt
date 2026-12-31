@@ -79,6 +79,12 @@ class PostAttempt(val coop: HomeCoop, text: String, everyone: Boolean = false, v
 }
 
 /** `token` is null only for a photo on a public page. */
+/** What anyone can see before joining, from `GET /api/commons` (lib/commons-feed.mjs). It names nobody. */
+@Serializable data class CommonsFeed(val items: List<Item> = emptyList(), val coming: List<Coming> = emptyList()) {
+    @Serializable data class Photo(val alt: String = "")
+    @Serializable data class Item(val kind: String, val id: String, val at: Double, val coopId: String, val coopName: String, val region: String, val text: String, val photo: Photo? = null)
+    @Serializable data class Coming(val id: String, val coopId: String, val coopName: String, val region: String, val title: String, val summary: String, val startsAt: Double, val timeZone: String)
+}
 class SocialClient(private val service: Service, private val token: String?) {
     fun headers() = linkedMapOf("Origin" to service.origin).apply { token?.let { put("Authorization", "Bearer ${DeviceCredential.validate(it)}") } }
     private fun json(path: String, vararg fields: Pair<String, JsonPrimitive>) = HttpRequest(
@@ -92,6 +98,9 @@ class SocialClient(private val service: Service, private val token: String?) {
     )
     suspend fun feed(page: HomePage? = null): HomeFeed { signedIn(); return WorkspaceClient.send(feedRequest(page), WorkspaceClient.MAXIMUM_BYTES) }
 
+    /** Asked with no sign-in, signed in or not. */
+    fun commonsRequest() = HttpRequest(service.page("api/commons"), headers = linkedMapOf("Accept" to "application/json"))
+    suspend fun commons(): CommonsFeed = WorkspaceClient.send(commonsRequest(), 1_000_000)
     fun newsRequest(since: Double) = HttpRequest(service.page("api/news", listOf("after" to since.toLong().toString())), headers = headers())
     suspend fun news(since: Double): NewsAnswer { signedIn(); return WorkspaceClient.send(newsRequest(since), 65_536) }
     suspend fun progress(coopId: String): ProgressWords {

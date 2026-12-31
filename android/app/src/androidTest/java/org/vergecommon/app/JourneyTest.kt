@@ -125,7 +125,7 @@ class JourneyTest {
     @Test fun c_makeAndDeleteAnAccount() {
         val name = "device_${UUID.randomUUID().toString().take(8)}"
         val secret = UUID.randomUUID().toString()
-        tab("My co-ops"); choose("Account action", "Create account")
+        tab("My co-ops"); press("I’m new here")
         type("Username", name); type("Display name", "Device test"); type("Password", secret)
         press("Agree and create account"); see("Save your recovery code")
         press("I have saved my recovery code"); press("Continue to my co-ops"); see("No co-ops to show")
@@ -287,7 +287,7 @@ class JourneyTest {
         val name = "device_${UUID.randomUUID().toString().take(8)}"
         val first = UUID.randomUUID().toString()
         val second = UUID.randomUUID().toString()
-        tab("My co-ops"); choose("Account action", "Create account"); type("Username", name); type("Display name", "Device test"); type("Password", "short")
+        tab("My co-ops"); press("I’m new here"); type("Username", name); type("Display name", "Device test"); type("Password", "short")
         press("Agree and create account"); see("Use a password of 12 to 128 characters")
         type("Password", first); press("Agree and create account"); see("Save your recovery code")
         val pattern = Regex("^([A-Za-z0-9_-]{4} ){10}[A-Za-z0-9_-]{3}$")
@@ -295,7 +295,7 @@ class JourneyTest {
         val saved = code(); press("Copy code"); see("Code copied")
         press("I have saved my recovery code"); press("Continue to my co-ops"); see("No co-ops to show"); press("Sign out"); see("Join your conservation community")
         type("Username", name); type("Password", "not-the-password-1"); press("Sign in"); reveal("Username or password is incorrect")
-        choose("Account action", "Recover account"); type("Saved recovery code", saved); type("New password", second); press("Recover account"); see("Save your recovery code")
+        press("I forgot my password"); type("Saved recovery code", saved); type("New password", second); press("Recover account"); see("Save your recovery code")
         check(code() != saved) { "Recovery must replace the code" }
         press("I have saved my recovery code"); press("Continue to my co-ops"); see("No co-ops to show")
         press("Delete account"); type("Current password", first); type("Type DELETE", "DELETE"); press("Permanently delete account"); reveal("incorrect")

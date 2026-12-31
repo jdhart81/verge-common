@@ -131,9 +131,10 @@ struct HomeView: View {
     }
     private func reload() { Task { await model.refresh(account) } }
     @ViewBuilder private var signedOut: some View {
-        Section { ValleyHeader(title: "See what your neighbors are doing", line: "Two woods can grow into one.", grows: true) }
+        Section { ValleyHeader(title: "See what neighbors are doing", line: "Two woods can grow into one.", grows: true) }
+        HappeningNow()
         Section {
-            Text("When you are in a co-op, its posts, walks and new neighbors show here.")
+            Text("Join in with your land, or without any. Your own co-op’s posts and walks show here too.")
             Button { place.tab = .valley } label: { Text("Find my land").frame(maxWidth: .infinity, minHeight: 32) }.buttonStyle(.borderedProminent).foregroundStyle(Color.onVerge).listRowSeparator(.hidden)
             Button { place.open(.discover) } label: { Text("Look at the co-ops").frame(maxWidth: .infinity, minHeight: 32) }.buttonStyle(.bordered).listRowSeparator(.hidden)
             Button("I have an account") { place.tab = .coops }
@@ -149,6 +150,7 @@ struct HomeView: View {
                 Button("Look at the co-ops") { place.open(.discover) }
                 Link("Start a co-op", destination: CommunityService.page("workspace/"))
             }
+            HappeningNow()
             SeasonSection()
         } else {
             Section { ValleyHeader(title: greeting, line: feed.active.count == 1 ? feed.active[0].name : "\(feed.active.count) co-ops", grows: true) }
@@ -228,6 +230,46 @@ struct HomeView: View {
     }
     private func canInvite(_ feed: HomeFeed) -> Bool { feed.open.contains { $0.invite.message != nil || $0.invite.invitation } }
     private func version(_ feed: HomeFeed, _ id: String) -> Int { feed.coops.first { $0.id == id }?.version ?? 0 }
+}
+
+/// "Happening now" (docs/OPEN_DOOR.md): what co-ops have chosen to show everyone. Shows nothing when there is nothing.
+struct HappeningNow: View {
+    @EnvironmentObject private var place: AppPlace
+    @EnvironmentObject private var safety: PublicSafetyStore
+    @State private var feed: CommonsFeed?
+    var body: some View {
+        let hidden = Set(safety.hidden.map(\.id))
+        let coming = feed?.coming.filter { !hidden.contains($0.coopId) } ?? [], items = feed?.items.filter { !hidden.contains($0.coopId) } ?? []
+        Group {
+            if !coming.isEmpty || !items.isEmpty {
+                Section("Happening now") {
+                    ForEach(coming) { event in
+                        Button { open(event.coopId) } label: {
+                            HStack(spacing: 12) {
+                                DateTile(date: Date(timeIntervalSince1970: event.startsAt / 1000), zone: TimeZone(identifier: event.timeZone) ?? .current)
+                                VStack(alignment: .leading, spacing: 3) { Text(event.title).font(.headline); Text(event.summary).font(.subheadline).lineLimit(2); Text("\(event.coopName) · \(event.region)").font(.caption).foregroundStyle(.secondary) }
+                                Spacer(minLength: 0)
+                            }.contentShape(Rectangle())
+                        }.buttonStyle(.plain)
+                    }
+                    ForEach(items.prefix(8)) { item in
+                        Button { open(item.coopId) } label: {
+                            VStack(alignment: .leading, spacing: 8) {
+                                HStack(spacing: 10) {
+                                    CoopTile(name: item.coopName)
+                                    VStack(alignment: .leading, spacing: 2) { Text(item.coopName).font(.headline); Text("\(item.region) · \(item.kind == "coop" ? "started " : "")\(item.date, format: .dateTime.month().day())").font(.caption).foregroundStyle(.secondary) }
+                                }
+                                Text(item.text).font(.subheadline).lineLimit(5)
+                                if let photo = item.photo { PostPhotoView(coopID: item.coopId, postID: item.id, alt: photo.alt).allowsHitTesting(false) }
+                            }.padding(.vertical, 4).frame(maxWidth: .infinity, alignment: .leading).contentShape(Rectangle())
+                        }.buttonStyle(.plain)
+                    }
+                }
+            } else { Color.clear.frame(height: 0).listRowBackground(Color.clear).listRowInsets(EdgeInsets()).accessibilityHidden(true) }
+        }.task { if feed == nil { feed = try? await SocialClient.commons() } }
+    }
+    /// The co-op's own page, where a person can join, report it or hide it.
+    private func open(_ id: String) { place.opening = .link(.coop(id)) }
 }
 
 struct HomePost: View {

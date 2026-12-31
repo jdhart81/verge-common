@@ -25,3 +25,10 @@
 .home-joined h3 { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
 .home-joined svg { flex: none; }
 .home-replies form label { margin-top: 12px; }
+/* "Happening now" (components/commons-feed.tsx): a row that moves sideways by itself, never the page. */
+.commons { margin: 0 0 28px; }
+.commons h2 { margin: 0; font-size: 23px; }
+.commons-row { display: flex; gap: 14px; overflow-x: auto; scroll-snap-type: x proximity; padding: 12px 2px 14px; }
+.commons-row .network-card { flex: 0 0 min(300px, 82%); scroll-snap-align: start; border-radius: 14px; margin: 0; }
+.commons-row p { overflow-wrap: anywhere; }
+.commons-row .post-photo { max-height: 200px; object-fit: cover; }

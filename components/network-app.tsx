@@ -97,6 +97,7 @@ import {
   Copy,
   CheckCircle2,
 } from 'lucide-react';
+import { CommonsFeed } from '@/components/commons-feed';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
@@ -121,6 +122,7 @@ import { SharePicture } from '@/components/share-picture';
 import { NextStepCard } from '@/components/next-step-card';
 import { inviteOpened, localStore, nextStep } from '@/lib/next-step.mjs';
 import { joinButton } from '@/lib/join-policy.mjs';
+import { invitedPath } from '@/lib/second-neighbor.mjs';
 import { joinWithLandPath, tryPath } from '@/lib/viral-loop.mjs';
 import {
   inviteLine,
@@ -2864,19 +2866,25 @@ export function NetworkApp({
                   <aside className="panel">
                     {/* VG4 (lib/viral-loop.mjs): every public co-op page starts the two-minute try */}
                     <section className="mb-6" data-try-from-coop>
-                      <h2>Try it on your woods</h2>
+                      <h2>See your land on the map</h2>
                       <p>
-                        Draw the edges of your woods and see where old woods
-                        could grow back. No account needed, and nothing about
-                        your land is sent.
+                        Find your land in this co-op’s landscape, and see how it
+                        could join your neighbors’. No account needed.
                       </p>
                       <a
                         className="button outline-button"
-                        href={tryPath({ coopId: selected }) as string}
+                        href={invitedPath(selected)}
                         target="_top"
                       >
-                        Try it on your woods
+                        See my land
                       </a>
+                      <p className="small mt-3">
+                        Or{' '}
+                        <a className="text-link" href={tryPath({ coopId: selected }) as string} target="_top">
+                          Try it on your woods
+                        </a>
+                        , a sketch of one piece by itself.
+                      </p>
                     </section>
                     {signedIn ? (
                       <ActionForm
@@ -2942,6 +2950,7 @@ export function NetworkApp({
               </>
             ) : (
               <>
+                <CommonsFeed />
                 <form
                   onSubmit={(event) => {
                     event.preventDefault();

@@ -21,7 +21,7 @@ import kotlinx.serialization.Serializable
     /** A journal note with only the method filled in. What was found is never suggested. */
     fun note() = FieldDraft.blank().copy(method = method)
     /** For a person outside the co-op. The sender sees and can change it before it goes anywhere. */
-    fun invitation(season: Season) = "I’m going to $together this ${season.word}. It takes about $minutes minutes. Want to come along, or do the same on your land? You can also draw your woods and see how they could join a corridor, free: https://vergecommon.com/try/"
+    fun invitation(season: Season) = "I’m going to $together this ${season.word}. It takes about $minutes minutes. Want to come along, or do the same on your land? You can also find your land on the map and see how it could join its neighbors, free: https://vergecommon.com/landscape/"
     /** A first post in a co-op where nobody has written yet. */
     fun opening(season: Season) = "Hello neighbors. This ${season.word} I’d like to $together. It takes about $minutes minutes. Does anyone want to come along, or do the same on their own land and compare notes?"
 }

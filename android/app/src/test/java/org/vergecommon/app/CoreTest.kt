@@ -565,6 +565,11 @@ class CoreTest {
         assertEquals(ValleyMessage.Invite(null), ValleyMessage.read("{\"action\":\"invite\",\"coop\":\"x\"}", home.origin)); assertEquals(ValleyMessage.Invite(id), ValleyMessage.read("{\"action\":\"invite\",\"coop\":\"$id\"}", home.origin))
         assertNull(ask("/api/valley", "DELETE")); assertNull(ask("/api/valley/part", "POST")); assertNull(ValleyMessage.read("[]", home.origin)); assertNull(ValleyMessage.read("{\"action\":\"delete\"}", home.origin))
         assertEquals(ValleyMessage.SignIn, ValleyMessage.read("{\"action\":\"signin\"}", home.origin))
+        // AB3, AB4: every word this app says it can do is one it reads, and a position is two numbers or nothing
+        assertEquals(listOf(ValleyMessage.WhereNow, ValleyMessage.Cheer, ValleyMessage.Neighbors), ValleyMessage.CAN.split(',').map { ValleyMessage.read("{\"action\":\"$it\"}", home.origin) })
+        assertEquals("window.vergeWhere && window.vergeWhere([-114.200000,48.315269])", ValleyMessage.place(-114.2 to 48.3152689)); assertEquals("window.vergeWhere && window.vergeWhere(null)", ValleyMessage.place(null))
+        val commons = vergeJson.decodeFromString<CommonsFeed>("""{"items":[{"kind":"post","id":"a","at":1,"coopId":"b","coopName":"C","region":"D","text":"E","photo":{"alt":""}},{"kind":"coop","id":"b","at":1,"coopId":"b","coopName":"C","region":"D","text":"E"}],"coming":[]}""")
+        assertEquals(listOf("post", "coop"), commons.items.map { it.kind }); assertNull(SocialClient(home, TOKEN).commonsRequest().headers["Authorization"])
         assertEquals("See\nhttps://vergecommon.com/valley/?coop=1", (ValleyMessage.read("{\"action\":\"share\",\"text\":\"See\",\"url\":\"https://vergecommon.com/valley/?coop=1\"}", home.origin) as ValleyMessage.Share).words)
         assertNull(ValleyMessage.read("{\"action\":\"share\",\"text\":\"See\",\"url\":\"https://vergecommon.com.evil.example/\"}", home.origin))
         assertEquals("window.vergeReply && window.vergeReply('$id',200,{\"a\":\"')\"})", read.reply(200, "{\"a\":\"')\"}".encodeToByteArray()))

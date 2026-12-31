@@ -188,7 +188,7 @@ final class JourneyTests: XCTestCase {
         let name = "phone_\(UUID().uuidString.prefix(8).lowercased())", first = UUID().uuidString, second = UUID().uuidString
         tab("My co-ops")
         if app.buttons["Sign out"].waitForExistence(timeout: 3) { press("Sign out"); see("Join your conservation community") }
-        choose("Account action", "Create account")
+        press("I’m new here")
         type("Username", name); type("Display name", "Phone test"); type("Password", "short", secure: true)
         press("Agree and create account"); see("Use a password of 12 to 128 characters"); picture("20-short-password")
         type("Password", first, secure: true); press("Agree and create account"); see("Save your recovery code"); picture("21-recovery-code")
@@ -202,7 +202,7 @@ final class JourneyTests: XCTestCase {
         press("Sign out"); see("Join your conservation community")
         type("Username", name); type("Password", "not-the-password-1", secure: true); app.typeText("\n"); see("Username or password is incorrect"); picture("23-wrong-password")
         for _ in 0..<3 { app.swipeDown(velocity: .fast) }
-        choose("Account action", "Recover account")
+        press("I forgot my password")
         type("Saved recovery code", code); picture("26-recover")
         XCTAssertEqual(app.textFields["Saved recovery code"].value as? String, code, "The code box dropped what was typed")
         // iOS covers a new password box with its own "Use Strong Password?" card; a person closes it to choose their own.

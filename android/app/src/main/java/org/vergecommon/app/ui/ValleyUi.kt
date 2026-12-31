@@ -1,6 +1,8 @@
 package org.vergecommon.app.ui
 
+import android.Manifest
 import android.annotation.SuppressLint
+import android.content.pm.PackageManager
 import android.graphics.Color as Paint
 import android.webkit.JavascriptInterface
 import android.webkit.WebResourceError
@@ -9,6 +11,8 @@ import android.webkit.WebResourceResponse
 import android.webkit.WebStorage
 import android.webkit.WebView
 import android.webkit.WebViewClient
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -18,6 +22,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableIntStateOf
@@ -26,11 +31,16 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
+import androidx.core.content.ContextCompat
 import java.io.IOException
+import kotlinx.coroutines.delay
 import org.vergecommon.app.AppStores
+import org.vergecommon.app.PhonePosition
 import org.vergecommon.app.Screen
 import org.vergecommon.app.Tab
 import org.vergecommon.app.core.Http
@@ -65,6 +75,24 @@ fun clearValleyMemory() = WebStorage.getInstance().deleteAllData()
     var problem by remember { mutableStateOf<String?>(null) }
     var tries by remember { mutableIntStateOf(0) }
     val origin = stores.service.origin
+    val touch = LocalHapticFeedback.current
+    // AB4: on only after the person pressed for it, until one good answer. Nothing is kept or sent.
+    val position = remember { PhonePosition(context.applicationContext) }
+    var asking by remember { mutableStateOf<WebView?>(null) }
+    DisposableEffect(Unit) { onDispose { position.stop() } }
+    fun find(web: WebView) {
+        if (!position.start()) { web.evaluateJavascript(ValleyMessage.place(null), null); return }
+        stores.launch {
+            var at: android.location.Location? = null
+            for (step in 0 until 100) { delay(250); at = position.last ?: at; if (at != null && (at.accuracy <= 40 || step > 40)) break }
+            position.stop()
+            if (web.isAttachedToWindow) web.evaluateJavascript(ValleyMessage.place(at?.let { it.longitude to it.latitude }), null)
+        }
+    }
+    val allow = rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { answers ->
+        val web = asking; asking = null
+        if (web != null) { if (answers.values.any { it }) find(web) else web.evaluateJavascript(ValleyMessage.place(null), null) }
+    }
     // The page gets shorter while the keyboard is up, so what a person types into stays in sight
     Box(Modifier.fillMaxSize().imePadding(), Alignment.Center) {
         problem?.let { words ->
@@ -93,6 +121,12 @@ fun clearValleyMemory() = WebStorage.getInstance().deleteAllData()
                                 else shareText(context, "See the living path through our landscape, and where your land fits in it.\n${if (coopId == null) stores.service.page("landscape/") else stores.service.coopPage("landscape/", coopId)}")
                             }
                             is ValleyMessage.Share -> shareText(context, said.words)
+                            ValleyMessage.WhereNow -> {
+                                val may = listOf(Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION)
+                                if (may.any { ContextCompat.checkSelfPermission(context, it) == PackageManager.PERMISSION_GRANTED }) find(this@apply) else { asking = this@apply; allow.launch(may.toTypedArray()) }
+                            }
+                            ValleyMessage.Cheer -> touch.performHapticFeedback(HapticFeedbackType.LongPress)
+                            ValleyMessage.Neighbors -> { if (screen.coopId != null) stores.navigator.close(screen); stores.navigator.go(Tab.Home); stores.launch { stores.home.refresh() } }
                             is ValleyMessage.Ask -> Unit
                         }
                     }, "VergeApp")
@@ -122,6 +156,7 @@ fun clearValleyMemory() = WebStorage.getInstance().deleteAllData()
 
 /** AB1: hears only VergeCommon's own page, and only what [ValleyMessage] can read. */
 private class ValleyEar(private val web: WebView, private val stores: AppStores, private val origin: String, private val heard: (ValleyMessage) -> Unit) {
+    @JavascriptInterface fun can() = ValleyMessage.CAN
     @JavascriptInterface fun ask(text: String) {
         val said = ValleyMessage.read(text, origin) ?: return
         web.post {

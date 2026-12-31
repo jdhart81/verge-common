@@ -40,7 +40,7 @@ void test('SN1 the short link itself: a browser gets the landscape, the apps get
 void test('SN2 progress counts members, and never how many added a part', () => {
   assert.match(progress({ members: 1, together: null }).words, /^1 of 3 neighbors\. 2 more to go\./);
   assert.match(progress({ members: 2, together: null }).words, /^2 of 3 neighbors\. One more to go\./);
-  assert.match(progress({ members: 7, together: null }).words, /^7 neighbors are here\. Your parts show together once three/);
+  assert.match(progress({ members: 7, together: null }).words, /^7 neighbors are here\. Once three have added a part, the parts show together\.$/);
   assert.equal(progress({ members: 7, together: { neighbors: 3 } }), null);
   assert.equal(progress({ members: 0, together: null }), null);
   assert.equal(progress({ members: 5, together: null, plain: true }), null);

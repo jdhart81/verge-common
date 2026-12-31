@@ -84,7 +84,7 @@ struct StartNearYou: View {
         Section("No co-op near you?") {
             Text("Most places do not have one yet. You and one neighbor are enough to start, and it is free.").foregroundStyle(.secondary)
             Link("Start a co-op", destination: CommunityService.page("workspace/"))
-            ShareLink(item: "I’m looking at starting a conservation co-op with our neighbors: we each keep our own land and plan the woods between us together. Draw your woods and see how they could join a corridor, free: https://vergecommon.com/try/") { Text("Ask a neighbor") }
+            ShareLink(item: "I’m looking at starting a conservation co-op with our neighbors: we each keep our own land and plan the woods between us together. Find your land on the map and see how it could join its neighbors, free: https://vergecommon.com/landscape/") { Text("Ask a neighbor") }
         }
     }
 }

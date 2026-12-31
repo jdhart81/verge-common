@@ -29,7 +29,7 @@ await test('IV3 the message holds the name and the link and says what the link d
   assert.match(inviteMessage({ coopName: 'X', link: 'https://vergecommon.com/join/', kind: 'invitation' }).text, /works once, for seven days\./);
   const open = inviteMessage({ coopName: 'Mill Brook Co-op', link: 'https://vergecommon.com/network/?coop=1', kind: 'public' });
   assert.doesNotMatch(open.text, /works once|for you/);
-  assert.match(open.text, /ask to join/);
+  assert.match(open.text, /approves each request to join/);
   assert.equal(inviteText(open), `${open.text}\nhttps://vergecommon.com/network/?coop=1`);
   assert.equal(inviteMessage({ coopName: '', link: 'http://127.0.0.1:3100/join/', kind: 'public' }).title, 'Our co-op');
   // only the name and the link go in: anything else handed over is ignored
@@ -67,10 +67,10 @@ await test('WJ3 the words are truthful for the join policy and still name only t
   const link = 'https://vergecommon.com/v/test-valley';
   const open = inviteMessage({ coopName: 'Test Valley Woods', link, kind: 'public', policy: 'open' });
   const asks = inviteMessage({ coopName: 'Test Valley Woods', link, kind: 'public', policy: 'approval' });
-  assert.equal(open.text, `Test Valley Woods is a group of neighbors looking after our land together on VergeCommon. ${JOIN_WORDS.open} Your land stays yours, and joining commits you to nothing.`);
-  assert.match(open.text, /you can join straight away/);
+  assert.equal(open.text, `Come and see our landscape in 3D, and find your land in it. Test Valley Woods is neighbors caring for our land together. ${JOIN_WORDS.open} Your land stays yours, and joining commits you to nothing.`);
+  assert.match(open.text, /You can join straight away/);
   assert.doesNotMatch(open.text, /steward approves/);
-  assert.match(asks.text, /a steward approves each request/);
+  assert.match(asks.text, /A steward approves each request/);
   assert.doesNotMatch(asks.text, /straight away/);
   assert.equal(inviteMessage({ coopName: 'X', link, kind: 'public' }).text, inviteMessage({ coopName: 'X', link, kind: 'public', policy: 'approval' }).text, 'absent means approval');
   const single = inviteMessage({ coopName: 'X', link: 'https://vergecommon.com/join/', kind: 'invitation', policy: 'open' });

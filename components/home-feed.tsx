@@ -382,7 +382,7 @@ export function HomeFeed() {
           <p>When you are in a co-op, its posts, walks and new neighbors show here.</p>
           <div className="home-actions">
             <Link className="button primary" href="/network/">Find a co-op near you</Link>
-            <Link className="text-link" href="/try/">Try it on your woods</Link>
+            <Link className="text-link" href="/landscape/">See your land on the map</Link>
             <Link className="text-link" href="/workspace/?all=1">Start a co-op</Link>
           </div>
         </section>

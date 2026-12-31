@@ -6,10 +6,15 @@ import android.os.PersistableBundle
 import android.view.WindowManager
 import androidx.activity.compose.LocalActivity
 import androidx.compose.foundation.text.selection.SelectionContainer
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.SegmentedButton
+import androidx.compose.material3.SegmentedButtonDefaults
+import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.material3.Text
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.*
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.input.KeyboardCapitalization
@@ -100,7 +105,7 @@ private const val NO_BROWSER = "This phone has no browser to sign in with. Use a
     val free = !account.loading
     val context = LocalContext.current
     Block("Join your conservation community") {
-        Body("Sign in to see your co-ops and share field observations. The landscape and your field journal work without an account.")
+        Body("Sign in or make an account to join your neighbors. Looking around needs no account.")
         if (mode != AccountAction.Recover) {
             SocialProvider.entries.forEach { provider -> SocialButton(provider, free) {
                 if (!openWeb(context, account.startSocial(provider))) account.message = NO_BROWSER
@@ -108,7 +113,14 @@ private const val NO_BROWSER = "This phone has no browser to sign in with. Use a
             Note("Opens the VergeCommon website’s sign-in. Use the same choice you use there, or make a new account. The app never sees your Google or Apple password.")
             Name("Or use a username and password")
         }
-        Choice("Account action", modes, modes.first { it.first == mode }, { it.second }, free) { mode = it.first; password = ""; recoveryCode = ""; account.message = null }
+        // Two choices side by side; the third is for somebody who is stuck, so it stands lower down
+        fun change(next: AccountAction) { mode = next; password = ""; recoveryCode = ""; account.message = null }
+        if (mode == AccountAction.Recover) Quiet("Back to sign in", free) { change(AccountAction.Login) }
+        else SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {
+            listOf(AccountAction.Register to "I’m new here", AccountAction.Login to "I have an account").forEachIndexed { i, (action, words) ->
+                SegmentedButton(mode == action, { change(action) }, SegmentedButtonDefaults.itemShape(i, 2), enabled = free) { Text(words) }
+            }
+        }
         Field(username, { username = it }, "Username", free, capitals = KeyboardCapitalization.None)
         if (mode == AccountAction.Register) {
             Note("Choose 3–40 letters, numbers, underscores or hyphens. Start with a letter or number.")
@@ -137,6 +149,7 @@ private const val NO_BROWSER = "This phone has no browser to sign in with. Use a
             password = ""; recoveryCode = ""
             stores.launch { account.authenticate(action, username, displayName, secret, code) }
         }
+        if (mode == AccountAction.Login) Quiet("I forgot my password", free) { change(AccountAction.Recover) }
         Note("Your password is sent securely to VergeCommon for this request and is not saved by this app.")
         Fold("Advanced: use a device token") {
             Note("If you already created an app token in your website account, you can connect it here.")
