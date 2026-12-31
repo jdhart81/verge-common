@@ -1,3 +1,10 @@
+## Three layers of a landscape (deployed 31 December 2026, 02:20 UTC, commit `4694428`)
+
+- The landscape has three layers: **The land** as it is today, **The plan** laid over it, and **Growing**, where trees stand only where a neighbor added a part or land is already conserved.
+- Roads, streams, lakes, woods, towns, high places and conserved land are on the map, with the plants and animals people have recorded nearby. These arrive one landscape at a time after the release.
+- An invitation to a co-op opens on its landscape, where a neighbor can find and add their own land.
+- The try page shows an example before you draw anything.
+
 ## Your landscape, wherever you are (deployed 30 December 2026, 01:25 UTC, commit `bc9f986`)
 
 - **3D or Map**: see your landscape in 3D or on an ordinary map with streets or aerial photos, and change between them at any time. A link opens the place in Google Maps.
