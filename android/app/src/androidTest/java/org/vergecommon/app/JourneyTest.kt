@@ -460,9 +460,13 @@ class JourneyTest {
     @Test fun zb_theFrontDoor() {
         argument("steward"); val device = androidx.test.uiautomator.UiDevice.getInstance(InstrumentationRegistry.getInstrumentation())
         fun wait(words: String) = checkNotNull(device.wait(Until.findObject(By.textContains(words)), 60_000)) { picture("209-stopped"); "Missing at the front door: $words" }
+        // the page can draw a button again between finding it and pressing it
+        fun tap(words: String) { for (i in 0..4) try { checkNotNull(device.wait(Until.findObject(By.text(words)), 20_000)) { picture("209-stopped"); "Missing at the front door: $words" }.click(); return } catch (_: androidx.test.uiautomator.StaleObjectException) { Thread.sleep(500) }; error("$words never held still") }
         wait("One landscape, one living path"); Thread.sleep(9000); picture("200-front-door")
+        wait("Find my land") // TL: the main button shows without scrolling, on every layer
+        for (layer in listOf("The land", "Growing", "The plan")) { tap(layer); Thread.sleep(2500); wait("Find my land") }
         // AN4: the same place on the flat map, and back
-        checkNotNull(device.findObject(By.text("Map"))) { "the map button" }.click(); wait("Streets"); Thread.sleep(5000); picture("205-map"); device.findObject(By.text("Photo")).click(); Thread.sleep(4000); picture("206-photo"); device.findObject(By.text("3D")).click(); Thread.sleep(6000)
+        tap("Map"); wait("Streets"); Thread.sleep(5000); picture("205-map"); tap("Photo"); Thread.sleep(4000); picture("206-photo"); tap("3D"); Thread.sleep(6000)
         wait("Find my land").click(); wait("Where is your land?"); Thread.sleep(1500); picture("201-find")
         bottom("Neighbors"); see("Look at the co-ops"); bottom("Me"); picture("202-me"); reveal("Map of my land"); bottom("Landscape"); wait("Where is your land?")
         relay("down"); try { app.activityRule.scenario.recreate(); wait("could not be loaded"); picture("203-no-signal"); bottom("Me"); press("Field journal"); see("Add observation") } finally { relay("normal") }

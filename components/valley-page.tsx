@@ -363,10 +363,8 @@ export function ValleyPage({ valley: first, signedIn, name, contact, way, aim: a
                 ? !ready && <p>{valley.founding ? words.first : words.about}</p>
                 : wait ? <p>See the map, find your land, and {pull} {valley.founding ? 'the co-op for your town' : 'the co-op'}.</p>
                   : <p>{anywhere ? 'Move the map to your place, then tap your land. It works anywhere in the world.' : valley.mine.length ? 'Your land is on the map.' : `Tap your land on the map, then ${pull} the co-op.`}</p>)}
-              {plan && ready && <p className="valley-layer" data-layer={layer}>{!guest && layerWords(layer, { around, open: plan.cover === 'open', own: parts.length, neighbors: valley.shown.neighbors, acres: plan.acres, joined })}{!guest && !parts.length && (aim || !valley.plan ? ' Tap the place where yours is.' : ' Live here? Tap your land.')}{layer === 3 && joined?.link && <b className="valley-next" data-next>{linkWords(joined)}</b>}</p>}
-              {around && layer === 1 && <button type="button" className="valley-quiet valley-lives" onClick={() => setStep('here')}>What lives here</button>}
+              {plan && ready && <p className="valley-layer" data-layer={layer}>{!guest && layerWords(layer, { around, open: plan.cover === 'open', own: parts.length, neighbors: valley.shown.neighbors, acres: plan.acres, joined })}{!guest && !parts.length && (aim || !valley.plan ? ' Tap the place where yours is.' : ' Live here? Tap your land.')}</p>}
               {!plan && !wait && status && <output className="valley-note" data-status={valley.drawing?.state}>{status}</output>}
-              {!guest && meter}
               {guest && !waiting && <button type="button" className="valley-go" onClick={seek}>Add my land</button>}
               {guest && meter}
               {guest && !app && valley.coop.public && <Link className="valley-quiet valley-link" href={`/network/?coop=${coopId}`}>About this co-op</Link>}
@@ -377,6 +375,9 @@ export function ValleyPage({ valley: first, signedIn, name, contact, way, aim: a
               {waiting && ready && (!plan || waiting.version === plan.version || waiting.version === 'plain') && !valley.mine.some((l) => l.landId === waiting.landId && l.part?.current) && <button type="button" className="valley-go" onClick={() => openLand(waiting.ring, waiting)}>Go on where I left off</button>}
               {parts.length > 0 && <p className="valley-hint">Or tap the map to look at another place.</p>}
               <button type="button" className={guest || valley.mine.length || waiting || aim || wait || !valley.plan ? 'valley-quiet' : 'valley-go'} onClick={() => setStep('find')}>{guest ? 'I live somewhere else' : valley.mine.length ? 'Find another place' : aim || !valley.plan ? 'Another town' : 'Find my land'}</button>
+              {plan && ready && layer === 3 && joined?.link && <p className="valley-layer"><b className="valley-next" data-next>{linkWords(joined)}</b></p>}
+              {around && layer === 1 && <button type="button" className="valley-quiet valley-lives" onClick={() => setStep('here')}>What lives here</button>}
+              {!guest && meter}
               {!app && ready && typeof navigator !== 'undefined' && 'geolocation' in navigator && (
                 <button type="button" className="valley-quiet" onClick={() => navigator.geolocation.getCurrentPosition(
                   ({ coords }) => { const { longitude: x, latitude: y } = coords, b = plan?.box; if (flat || (b && x > b[0] && x < b[2] && y > b[1] && y < b[3])) goTo([x, y]); else setError('You are outside this landscape right now. Tap the map where your land is, or press “Find my land”.'); },

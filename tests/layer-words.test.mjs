@@ -9,7 +9,7 @@ void test('AR2 each layer says what is known and leaves out the rest', () => {
   assert.equal(layerWords(1, seen), 'The land as it is today.');
   assert.match(layerWords(1, { ...seen, around }), /53% under trees, 22% farmed/);
   assert.equal(layerWords(2, seen), 'One branching path, about 30,500 acres.');
-  assert.match(layerWords(2, { ...seen, around }), /The 65% in dark green is under trees already/);
+  assert.match(layerWords(2, { ...seen, around }), /The dark 65% is wooded/);
   assert.doesNotMatch(layerWords(2, { ...seen, around, open: true }), /trees/, 'open country is not measured in trees');
 });
 void test('the growing layer promises nothing that is not there', () => {
