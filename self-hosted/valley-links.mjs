@@ -2,6 +2,7 @@
 // page of the one public co-op that holds the link, and each visit adds one to a daily count.
 // VL3: anything else under /v/ is the same plain 404. VL5: no cookie is set or read, and no
 // address, browser or person is stored; the count is a number per link per day.
+import { invitedPath, opensLandscape } from '../lib/second-neighbor.mjs';
 import { LINK_PREFIX, linkFromPath, publicPagePath } from '../lib/valley-link.mjs';
 import { FUNNEL_KEYS } from '../lib/viral-loop.mjs';
 import { STEP_DAILY_CAP, STEP_MAX_BYTES, isStepKey } from '../lib/step-counts.mjs';
@@ -51,7 +52,7 @@ export function createValleyLinks(db, { now = Date.now } = {}) {
         db.prepare(
           'INSERT INTO link_visits (link, day, visits) VALUES (?, ?, 1) ON CONFLICT(link, day) DO UPDATE SET visits = visits + 1',
         ).run(link, day());
-      res.writeHead(302, { ...LINK_HEADERS, location: publicPagePath(coopId) });
+      res.writeHead(302, { ...LINK_HEADERS, location: opensLandscape(req.headers) ? invitedPath(coopId) : publicPagePath(coopId) });
       return res.end();
     },
     /** GS7 (lib/findable.mjs): the sitemap of findable public co-ops. Read-only. */

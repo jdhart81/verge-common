@@ -20,8 +20,9 @@ type Message = { title: string; text: string; url: string };
 type Coop = { id: string; name: string; region: string; visibility: string; status: 'active' | 'pending'; steward: boolean; version: number; memberCount: number; waiting: number; invite: { invitation: boolean; publicPage: boolean; askSteward: boolean; message?: Message }; valley?: ValleyInvite };
 type Reply = { id: string; author: string; text: string; createdAt: number; isYou: boolean };
 type Post = { kind: 'post'; id: string; at: number; coopId: string; coopName: string; author: string; authorMemberId: string | null; isYou: boolean; text: string; visibility: string; project: string; replies: number; latest: Reply[]; thanks: number; thanked: boolean; photo?: { alt: string } };
+type Grown = { kind: 'part' | 'grew'; id: string; at: number; coopId: string; coopName: string; author: string; words: string };
 type Joined = { kind: 'joined'; id: string; at: number; coopId: string; coopName: string; author: string };
-type Item = Post | Joined;
+type Item = Post | Joined | Grown;
 type Coming = { id: string; coopId: string; coopName: string; title: string; summary: string; startsAt: number; endsAt: number; timeZone: string; meetingDetails: string; capacity: number; goingCount: number; yourResponse: string };
 type Step = { id: string; tab: string; title: string; detail: string; button: string; coopId: string; coopName: string };
 type Feed = { items: Item[]; coming: Coming[]; coops: Coop[]; step: Step | null; next: { before: number; beforeId: string } | null };
@@ -406,6 +407,16 @@ export function HomeFeed() {
             {feed.items.map((item) =>
               item.kind === 'post' ? (
                 <PostCard key={item.id} post={item} coop={active.find((c) => c.id === item.coopId)} save={save} reload={load} />
+              ) : item.kind !== 'joined' ? (
+                <article className="network-card home-joined" key={item.id} data-grew={item.kind}>
+                  <div className="with-face">
+                    {item.author && <Face name={item.author} />}
+                    <div>
+                      <h3>{item.words}</h3>
+                      <p className="small">{when(item.at)}, in {item.coopName}. <Link href={`/landscape/?coop=${item.coopId}`}>See the landscape</Link></p>
+                    </div>
+                  </div>
+                </article>
               ) : (
                 <article className="network-card home-joined" key={item.id}>
                   <div className="with-face">
@@ -424,6 +435,7 @@ export function HomeFeed() {
             {feed.coming.length > 0 && <h2 className="home-heading">Coming up</h2>}
             {feed.coming.map((event) => <EventCard key={event.id} event={event} save={save} reload={load} />)}
             {feed.coops.filter((c) => c.valley?.mine).map((c) => <ValleyCard key={c.id} coopId={c.id} coopName={c.name} valley={c.valley} />)}
+            <section className="panel"><h2>Map of my land</h2><p>Your woods and fields, your marks and photos, on one map.</p><Link className="button outline" href="/map/">Open my map</Link></section>
             <Invite coops={open} />
             <ShareProgress coops={open} />
           </aside>

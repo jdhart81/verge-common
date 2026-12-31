@@ -31,6 +31,8 @@ export type Valley = {
   drawing: { state: 'none' | 'drawing' | 'failed'; why?: string; slow?: boolean; town?: string; can: boolean } | null;
   /** OP7: the parts neighbors agreed to show, as shapes with no name. */
   shown: { neighbors: number; rings: string[] };
+  /** SN2: how many members the co-op has, as its public page says. */
+  members: number;
   /** LV5: whether the page for the town is open to people outside. */
   town: boolean;
   mine: ValleyLand[];
@@ -93,7 +95,7 @@ export async function valleyFor(userId: string | null, coopId: string): Promise<
     plan: plan && { slug: plan.slug, version: plan.version, title: plan.title, reviewed: plan.reviewed ?? null },
     at: placeToOpen(active ? state : { region: seen.region, mapArea: state.operatorRestriction ? undefined : state.mapArea }),
     drawing: plan ? null : { state: living?.state ?? 'none', why: living?.why, slow: living?.slow || undefined, town: active ? valleyPlaceOf(state)?.town : undefined, can: false },
-    shown: plan ? shownOf(state, plan) : { neighbors: 0, rings: [] }, town: !!state.townPage,
+    shown: plan ? shownOf(state, plan) : { neighbors: 0, rings: [] }, town: !!state.townPage, members: (state.members as { status: string }[]).filter((m) => m.status === 'active').length,
     mine: [], together: plan ? partsTogether(state, plan) : null, added: [],
   };
   if (!active || !userId) return out;
@@ -129,7 +131,7 @@ export async function valleyOfTown(userId: string | null, label: string): Promis
     coop: { id: '', name: plan ? shareName(town.name, plan.cover !== 'open') : `a co-op for ${town.name}`, member: null, steward: false, open: true, public: true, archived: false },
     plan: plan && { slug: plan.slug, version: plan.version, title: plan.title, reviewed: plan.reviewed ?? null },
     drawing: plan ? null : found ? { state: found.state === 'failed' && !found.again ? 'failed' : 'drawing', why: found.why, slow: found.state === 'failed' || undefined, town: town.label, can: false } : { state: 'none', why: drawing() ? OUTSIDE : undefined, can: false },
-    at, shown: { neighbors: 0, rings: [] }, town: false, mine: [], together: null, added: [],
+    at, shown: { neighbors: 0, rings: [] }, town: false, members: 0, mine: [], together: null, added: [],
   };
 }
 type Standing = { id: string; name: string; region: string; reviewed: boolean; slug: string | null; members: number; created: number; mine: boolean; holds: boolean };
@@ -152,7 +154,7 @@ async function standingCoops(userId: string | null, town?: number[]): Promise<St
 }
 const coopOfTown = async (userId: string | null, label: string, slug: string | null, at: number[]) => (bestValleyCoop(await standingCoops(userId, at), { label, slug }) as Standing | null)?.id ?? null;
 
-export type Door = { valley: Valley | null; open: { id: string; name: string; place: string }[]; /** The address named this one. */ asked?: boolean; /** AN3: the map alone was asked for. */ map?: boolean };
+export type Door = { valley: Valley | null; open: { id: string; name: string; place: string }[]; /** The address named this one. */ asked?: boolean; /** AN3: the map alone was asked for. */ map?: boolean; /** SN1: a neighbor sent this person here. */ invited?: boolean };
 /** FD1, FD2: what the front door opens on, and the valleys that already have neighbors in them. */
 export async function frontDoor(userId: string | null): Promise<Door> {
   const all = (await standingCoops(userId)).filter((x) => x.slug), best = bestValleyCoop(all, {}) as Standing | null;

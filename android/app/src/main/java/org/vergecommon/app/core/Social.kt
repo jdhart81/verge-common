@@ -39,7 +39,7 @@ import kotlinx.serialization.json.JsonPrimitive
 @Serializable data class HomeReply(val id: String, val author: String, val text: String, val isYou: Boolean)
 @Serializable data class HomeItem(
     val kind: String, val id: String, val at: Double, val coopId: String, val coopName: String, val author: String,
-    val authorMemberId: String? = null, val isYou: Boolean = false, val text: String = "", val visibility: String = "",
+    val authorMemberId: String? = null, val isYou: Boolean = false, val words: String = "", val text: String = "", val visibility: String = "",
     val replies: Int = 0, val latest: List<HomeReply> = emptyList(), val thanks: Int = 0, val thanked: Boolean = false, val photo: PostPhotoNote? = null,
 )
 @Serializable data class HomeEvent(

@@ -420,7 +420,12 @@ class JourneyTest {
     /** AL1: a co-op's short link and its page open that co-op here, and a link that no longer works says so. */
     @Test fun x_aLinkOpensTheCoop() {
         argument("steward"); tab("Discover"); see("Find my land")
-        open("/v/cedar-brook"); see("Cedar Brook valley (sample)", 30_000); reveal("Brookside corridor"); picture("180-link"); app.onNodeWithContentDescription("Back").performClick(); app.waitForIdle()
+        val device = androidx.test.uiautomator.UiDevice.getInstance(InstrumentationRegistry.getInstrumentation())
+        // SN1: the landscape first, with the co-op's page one step back
+        open("/v/cedar-brook"); app.waitUntil(60_000) { device.hasObject(By.textContains("You are invited to Cedar Brook")) }; picture("180-link")   // waitUntil keeps the app's own screens moving
+        Thread.sleep(4000)
+        app.waitUntil(30_000) { if (!device.hasObject(By.textContains("Tap your land"))) { fresh(); try { device.findObject(By.text("Add my land"))?.click() } catch (_: androidx.test.uiautomator.StaleObjectException) { }; Thread.sleep(3000) }; device.hasObject(By.textContains("Tap your land")) }; Thread.sleep(5000); picture("180-tap")
+        app.onNodeWithContentDescription("Back").performClick(); app.waitForIdle(); reveal("Brookside corridor"); app.onNodeWithContentDescription("Back").performClick(); app.waitForIdle()
         open("/network/?coop=${argument("coopId")}"); see("Cedar Brook valley (sample)", 30_000); app.onNodeWithContentDescription("Back").performClick(); app.waitForIdle()
         open("/v/no-such-place"); see("public page is not available", 30_000); picture("181-gone")
     }
@@ -451,20 +456,35 @@ class JourneyTest {
         app.onNodeWithContentDescription("On the map").performClick(); app.waitForIdle(); press("Show Lower woodlot on the map"); see("past the north, east and west sides of your land"); Thread.sleep(2500); picture("187-sides")
         tapText("Invite that neighbor"); see("What you send", 20_000); check(!shows("north")) { "the invitation does not say whose land is next" }; picture("188-ask")
     }
+    /** The test's own reader keeps a copy of a web page that can go stale; setting its service info again drops the copy. */
+    private fun fresh() { val reader = InstrumentationRegistry.getInstrumentation().uiAutomation; reader.serviceInfo = reader.serviceInfo; Thread.sleep(300) }
     /** FD1, FD3: the app opens on the valley, with no sign-in, and its one button asks for a town. */
     @Test fun zb_theFrontDoor() {
         argument("steward"); val device = androidx.test.uiautomator.UiDevice.getInstance(InstrumentationRegistry.getInstrumentation())
-        fun wait(words: String) = checkNotNull(device.wait(Until.findObject(By.textContains(words)), 60_000)) { picture("209-stopped"); "Missing at the front door: $words" }
+        // the words on a web page are only read again while the app is kept moving, so waitUntil rather than device.wait
+        fun wait(words: String): androidx.test.uiautomator.UiObject2 {
+            try { app.waitUntil(60_000) { fresh(); device.hasObject(By.textContains(words)) } } catch (_: androidx.compose.ui.test.ComposeTimeoutException) { picture("209-stopped"); error("Missing at the front door: $words") }
+            return checkNotNull(device.findObject(By.textContains(words))) { "$words went away" }
+        }
+        // the page can draw a button again between finding it and pressing it
+        fun tap(words: String) { for (i in 0..4) try { app.waitUntil(20_000) { fresh(); device.hasObject(By.text(words)) }; checkNotNull(device.findObject(By.text(words))) { "$words went away" }.click(); return } catch (_: androidx.test.uiautomator.StaleObjectException) { Thread.sleep(500) }; error("$words never held still") }
         wait("One landscape, one living path"); Thread.sleep(9000); picture("200-front-door")
+        wait("Find my land") // TL: the main button shows without scrolling, on every layer
+        for (layer in listOf("The land", "Growing", "The plan")) { tap(layer); Thread.sleep(2500); wait("Find my land") }
         // AN4: the same place on the flat map, and back
-        checkNotNull(device.findObject(By.text("Map"))) { "the map button" }.click(); wait("Streets"); Thread.sleep(5000); picture("205-map"); device.findObject(By.text("Photo")).click(); Thread.sleep(4000); picture("206-photo"); device.findObject(By.text("3D")).click(); Thread.sleep(6000)
-        wait("Find my land").click(); wait("Where is your land?"); Thread.sleep(1500); picture("201-find")
+        tap("Map"); wait("Streets"); Thread.sleep(5000); picture("205-map"); tap("Photo"); Thread.sleep(4000); picture("206-photo"); tap("3D"); Thread.sleep(6000)
+        tap("Find my land"); wait("Where is your land?"); Thread.sleep(1500); picture("201-find")
         bottom("Neighbors"); see("Look at the co-ops"); bottom("Me"); picture("202-me"); reveal("Map of my land"); bottom("Landscape"); wait("Where is your land?")
         relay("down"); try { app.activityRule.scenario.recreate(); wait("could not be loaded"); picture("203-no-signal"); bottom("Me"); press("Field journal"); see("Add observation") } finally { relay("normal") }
-        bottom("Landscape"); wait("Try again").click(); Thread.sleep(500); app.waitForIdle(); wait("One landscape, one living path")
+        bottom("Landscape"); tap("Try again"); Thread.sleep(500); app.waitForIdle(); wait("One landscape, one living path")
         // AN2: a town that cannot be drawn is no dead end. The map alone is there
-        wait("Find my land").click(); wait("Where is your land?"); checkNotNull(device.findObject(By.clazz("android.widget.EditText"))) { "the town box" }.text = "honolulu"
+        tap("Find my land"); wait("Where is your land?"); checkNotNull(device.findObject(By.clazz("android.widget.EditText"))) { "the town box" }.text = "honolulu"
         wait("Hawaii").click(); wait("Be the first in Honolulu"); Thread.sleep(6000); picture("207-no-drawing"); wait("the map works without the drawing")
+    }
+    /** SN3: a steward hears who added a part. Run with a steward's sign-in and `grown` set, after a member has added one. */
+    @Test fun zd_grown() {
+        argument("grown")
+        signIn(); tab("Home"); arrives("added a part"); picture("199-grew"); press("See the landscape"); Thread.sleep(6000); picture("199-landscape")
     }
     /** Pick your part (docs/PICK_YOUR_PART.md): added from the app, seen on the server, taken back, and looked at signed out. */
     @Test fun za_pickYourPart() {

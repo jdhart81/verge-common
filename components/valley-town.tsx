@@ -3,6 +3,7 @@
 import Link from 'next/link';
 import { useState, useSyncExternalStore } from 'react';
 import { KINDS } from '@/lib/living-valley.mjs';
+import { askForPlan } from '@/lib/second-neighbor.mjs';
 import { acresWords } from '@/lib/valley-part.mjs';
 import { planFrame, planRings } from '@/lib/valley-plan.mjs';
 import type { TownPage } from '@/server/valley';
@@ -72,6 +73,14 @@ export function ValleyTown({ page, contact }: { page: TownPage; contact: string 
             <li>A ranked list of places to start, with the map files and a 3D model for the town.</li>
           </ul>
         </>
+      )}
+      {living && contact && !page.steward && (
+        <section className="panel" data-ask>
+          <h2>For a town, a land trust or a district</h2>
+          <p>Viridis Conservation reviews and completes plans like this one as paid work. Tell us what you need and we will answer.</p>
+          <a className="button outline" href={askForPlan(contact, plan, coop.name)}>Ask about the full plan</a>
+          <p className="small">It opens an email. Nothing is sent until you send it.</p>
+        </section>
       )}
       {coop.public && <p className="valley-town-tools"><Link className="button primary" href={`/landscape/?coop=${coop.id}`}>See it in 3D and find your land</Link></p>}
       <p className="small">Being open to adding a part is not a contract or an easement. It binds nobody and protects nothing by itself. The map shows how woods lie on the land and whether they touch. It does not show that any animal uses them, and it is not a survey. {plan.credit}</p>

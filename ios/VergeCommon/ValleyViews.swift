@@ -3,7 +3,7 @@ import WebKit
 
 /// One visit to a co-op's valley.
 /// With no co-op it is the front door (docs/FRONT_DOOR.md).
-struct ValleyVisit: Identifiable, Equatable { let coopID: String?; let name: String; var id: String { coopID ?? "door" } }
+struct ValleyVisit: Identifiable, Equatable { let coopID: String?; let name: String; var invited = false; var id: String { coopID ?? "door" } }
 
 /// The way in, the same on Home and on a co-op's page.
 struct ValleyInvitation: View {
@@ -33,7 +33,7 @@ struct ValleyScreen: View {
     }
 }
 /// The page alone: under a bar for one co-op, or bare as the first tab.
-private struct ValleyPane: View {
+struct ValleyPane: View {
     @EnvironmentObject private var account: DeviceAccount
     @EnvironmentObject private var place: AppPlace
     let visit: ValleyVisit
@@ -92,7 +92,7 @@ private struct ValleyWeb: UIViewRepresentable {
         web.navigationDelegate = context.coordinator
         web.isOpaque = false; web.backgroundColor = .clear; web.scrollView.bounces = false
         web.allowsLinkPreview = false
-        web.load(URLRequest(url: ValleyAsk.page(visit.coopID)))
+        web.load(URLRequest(url: ValleyAsk.page(visit.coopID, invited: visit.invited)))
         return web
     }
     func updateUIView(_ web: WKWebView, context: Context) { context.coordinator.view = self }
