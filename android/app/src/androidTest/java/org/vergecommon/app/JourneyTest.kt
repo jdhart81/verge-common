@@ -424,7 +424,7 @@ class JourneyTest {
         // SN1: the landscape first, with the co-op's page one step back
         open("/v/cedar-brook"); app.waitUntil(60_000) { device.hasObject(By.textContains("You are invited to Cedar Brook")) }; picture("180-link")   // waitUntil keeps the app's own screens moving
         Thread.sleep(4000)
-        app.waitUntil(30_000) { if (!device.hasObject(By.textContains("Tap your land"))) { device.findObject(By.text("Add my land"))?.click(); Thread.sleep(3000) }; device.hasObject(By.textContains("Tap your land")) }; Thread.sleep(5000); picture("180-tap")
+        app.waitUntil(30_000) { if (!device.hasObject(By.textContains("Tap your land"))) { fresh(); try { device.findObject(By.text("Add my land"))?.click() } catch (_: androidx.test.uiautomator.StaleObjectException) { }; Thread.sleep(3000) }; device.hasObject(By.textContains("Tap your land")) }; Thread.sleep(5000); picture("180-tap")
         app.onNodeWithContentDescription("Back").performClick(); app.waitForIdle(); reveal("Brookside corridor"); app.onNodeWithContentDescription("Back").performClick(); app.waitForIdle()
         open("/network/?coop=${argument("coopId")}"); see("Cedar Brook valley (sample)", 30_000); app.onNodeWithContentDescription("Back").performClick(); app.waitForIdle()
         open("/v/no-such-place"); see("public page is not available", 30_000); picture("181-gone")
@@ -456,16 +456,18 @@ class JourneyTest {
         app.onNodeWithContentDescription("On the map").performClick(); app.waitForIdle(); press("Show Lower woodlot on the map"); see("past the north, east and west sides of your land"); Thread.sleep(2500); picture("187-sides")
         tapText("Invite that neighbor"); see("What you send", 20_000); check(!shows("north")) { "the invitation does not say whose land is next" }; picture("188-ask")
     }
+    /** The test's own reader keeps a copy of a web page that can go stale; setting its service info again drops the copy. */
+    private fun fresh() { val reader = InstrumentationRegistry.getInstrumentation().uiAutomation; reader.serviceInfo = reader.serviceInfo; Thread.sleep(300) }
     /** FD1, FD3: the app opens on the valley, with no sign-in, and its one button asks for a town. */
     @Test fun zb_theFrontDoor() {
         argument("steward"); val device = androidx.test.uiautomator.UiDevice.getInstance(InstrumentationRegistry.getInstrumentation())
         // the words on a web page are only read again while the app is kept moving, so waitUntil rather than device.wait
         fun wait(words: String): androidx.test.uiautomator.UiObject2 {
-            try { app.waitUntil(60_000) { device.hasObject(By.textContains(words)) } } catch (_: androidx.compose.ui.test.ComposeTimeoutException) { picture("209-stopped"); error("Missing at the front door: $words") }
+            try { app.waitUntil(60_000) { fresh(); device.hasObject(By.textContains(words)) } } catch (_: androidx.compose.ui.test.ComposeTimeoutException) { picture("209-stopped"); error("Missing at the front door: $words") }
             return checkNotNull(device.findObject(By.textContains(words))) { "$words went away" }
         }
         // the page can draw a button again between finding it and pressing it
-        fun tap(words: String) { for (i in 0..4) try { app.waitUntil(20_000) { device.hasObject(By.text(words)) }; checkNotNull(device.findObject(By.text(words))) { "$words went away" }.click(); return } catch (_: androidx.test.uiautomator.StaleObjectException) { Thread.sleep(500) }; error("$words never held still") }
+        fun tap(words: String) { for (i in 0..4) try { app.waitUntil(20_000) { fresh(); device.hasObject(By.text(words)) }; checkNotNull(device.findObject(By.text(words))) { "$words went away" }.click(); return } catch (_: androidx.test.uiautomator.StaleObjectException) { Thread.sleep(500) }; error("$words never held still") }
         wait("One landscape, one living path"); Thread.sleep(9000); picture("200-front-door")
         wait("Find my land") // TL: the main button shows without scrolling, on every layer
         for (layer in listOf("The land", "Growing", "The plan")) { tap(layer); Thread.sleep(2500); wait("Find my land") }
