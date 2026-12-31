@@ -395,7 +395,7 @@ export function ValleyPage({ valley: first, signedIn, name, contact, way, aim: a
               {plan && valley.mine.some((l) => l.part && !l.part.current) && <p className="valley-note">Your outline or the plan changed since you picked, so your part is on hold until you pick again.</p>}
               {waiting && ready && (!plan || waiting.version === plan.version || waiting.version === 'plain') && !valley.mine.some((l) => l.landId === waiting.landId && l.part?.current) && <button type="button" className="valley-go" onClick={() => openLand(waiting.ring, waiting)}>Go on where I left off</button>}
               {parts.length > 0 && <p className="valley-hint">Or tap the map to look at another place.</p>}
-              <button type="button" className={guest || valley.mine.length || waiting || aim || wait || !valley.plan ? 'valley-quiet' : 'valley-go'} onClick={() => setStep('find')}>{guest ? 'I live somewhere else' : valley.mine.length ? 'Find another place' : aim || !valley.plan ? 'Another town' : 'Find my land'}</button>
+              {!guest && <button type="button" className={valley.mine.length || waiting || aim || wait || !valley.plan ? 'valley-quiet' : 'valley-go'} onClick={() => setStep('find')}>{valley.mine.length ? 'Find another place' : aim || !valley.plan ? 'Another town' : 'Find my land'}</button>}
               {plan && ready && !flat && layer === 3 && joined?.link && <p className="valley-layer"><b className="valley-next" data-next>{linkWords(joined)}</b></p>}
               {around && layer === 1 && <button type="button" className="valley-quiet valley-lives" onClick={() => setStep('here')}>What lives here</button>}
               {named && coopId && !valley.coop.member && valley.coop.public && <button type="button" className="valley-quiet" data-no-land onClick={() => { setError(''); setStep('member'); }}>No land here? Join in anyway</button>}
@@ -410,6 +410,7 @@ export function ValleyPage({ valley: first, signedIn, name, contact, way, aim: a
                   void nearestTown(at).then(async (t) => { if (t === undefined) return 'No answer came back. Check your connection and try again.'; if (t) return way.town(t, at); way.map(at); return ''; }).then((wrong) => { if (wrong) { setBusy(false); setSaid(''); setError(wrong); } });
                 })}>I am on my land now</button>
               )}
+              {guest && <button type="button" className="valley-quiet" onClick={() => setStep('find')}>I live somewhere else</button>}
               {meter}
               {patchy && !trouble && <p className="valley-note">Some of the map did not load. Check your connection.</p>}
               <small className="valley-photo-note">{MAP_NOTICE}</small>

@@ -241,7 +241,8 @@ struct HappeningNow: View {
         let hidden = Set(safety.hidden.map(\.id))
         let coming = feed?.coming.filter { !hidden.contains($0.coopId) } ?? [], items = feed?.items.filter { !hidden.contains($0.coopId) } ?? []
         Group {
-            if !coming.isEmpty || !items.isEmpty {
+            // Under the list of co-ops this page is still alive: nothing of it may be read out there
+            if place.page == nil, !coming.isEmpty || !items.isEmpty {
                 Section("Happening now") {
                     ForEach(coming) { event in
                         Button { open(event.coopId) } label: {

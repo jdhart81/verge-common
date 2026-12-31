@@ -473,6 +473,13 @@ final class JourneyTests: XCTestCase {
         follow("/network/?coop=\(coopID)"); see("Cedar Brook valley (sample)", timeout: 30); press("Done")
         follow("/v/no-such-place"); see("public page is not available", timeout: 30); picture("181-gone"); press("Done")
     }
+    /// A button in the landscape page's own panel, which moves by itself and not with the page.
+    private func inPanel(_ label: String, file: StaticString = #filePath, line: UInt = #line) {
+        let button = app.webViews.buttons.matching(NSPredicate(format: "label == %@", label)).firstMatch
+        XCTAssertTrue(button.waitForExistence(timeout: 30), "Missing in the panel: \(label)", file: file, line: line)
+        for _ in 0..<8 where button.frame.midY > app.frame.height * 0.9 || !button.isHittable { app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.84)).press(forDuration: 0.05, thenDragTo: app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.7))) }
+        button.tap()
+    }
     /// OD1 to OD4 (docs/OPEN_DOOR.md): a stranger looks around, stands on their land, and joins with no land at all.
     func testZNewPerson() throws {
         if app.navigationBars.buttons["Back"].exists { app.navigationBars.buttons["Back"].tap() }
@@ -480,8 +487,8 @@ final class JourneyTests: XCTestCase {
         tab("Home"); see("Happening now", timeout: 30); reveal(text("Bank planting morning")); picture("210-happening")
         app.buttons.matching(NSPredicate(format: "label CONTAINS 'Bank planting morning'")).firstMatch.tap(); see("Cedar Brook valley (sample)", timeout: 30); picture("211-from-the-feed"); press("Done")
         follow("/v/cedar-brook"); see("You are invited to Cedar Brook Woods", timeout: 60)
-        Thread.sleep(forTimeInterval: 8); press("I am on my land now"); allowPosition(); see("Is your land here?", timeout: 45); Thread.sleep(forTimeInterval: 4); picture("212-where-i-am")
-        press("Whole landscape"); press("No land here? Join in anyway"); see("You do not need land to help"); picture("213-no-land"); press("Sign in or create an account")
+        Thread.sleep(forTimeInterval: 8); inPanel("I am on my land now"); allowPosition(); see("Is your land here?", timeout: 45); Thread.sleep(forTimeInterval: 4); picture("212-where-i-am")
+        inPanel("Whole landscape"); inPanel("No land here? Join in anyway"); see("You do not need land to help"); picture("213-no-land"); inPanel("Sign in or create an account")
         see("Join your conservation community"); press("I’m new here"); picture("214-new-here")
         type("Username", "phone_\(UUID().uuidString.prefix(8).lowercased())"); type("Display name", "Kay"); type("Password", UUID().uuidString, secure: true)
         press("Agree and create account"); see("Save your recovery code", timeout: 30)
