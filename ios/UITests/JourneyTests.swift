@@ -473,6 +473,23 @@ final class JourneyTests: XCTestCase {
         follow("/network/?coop=\(coopID)"); see("Cedar Brook valley (sample)", timeout: 30); press("Done")
         follow("/v/no-such-place"); see("public page is not available", timeout: 30); picture("181-gone"); press("Done")
     }
+    /// OD1 to OD4 (docs/OPEN_DOOR.md): a stranger looks around, stands on their land, and joins with no land at all.
+    func testZNewPerson() throws {
+        if app.navigationBars.buttons["Back"].exists { app.navigationBars.buttons["Back"].tap() }
+        tab("My co-ops"); if app.buttons["Sign out"].waitForExistence(timeout: 3) { press("Sign out"); see("Join your conservation community") }
+        tab("Home"); see("Happening now", timeout: 30); reveal(text("Bank planting morning")); picture("210-happening")
+        app.buttons.matching(NSPredicate(format: "label CONTAINS 'Bank planting morning'")).firstMatch.tap(); see("Cedar Brook valley (sample)", timeout: 30); picture("211-from-the-feed"); press("Done")
+        follow("/v/cedar-brook"); see("You are invited to Cedar Brook Woods", timeout: 60)
+        Thread.sleep(forTimeInterval: 8); press("I am on my land now"); allowPosition(); see("Is your land here?", timeout: 45); Thread.sleep(forTimeInterval: 4); picture("212-where-i-am")
+        press("Whole landscape"); press("No land here? Join in anyway"); see("You do not need land to help"); picture("213-no-land"); press("Sign in or create an account")
+        see("Join your conservation community"); press("I’m new here"); picture("214-new-here")
+        type("Username", "phone_\(UUID().uuidString.prefix(8).lowercased())"); type("Display name", "Kay"); type("Password", UUID().uuidString, secure: true)
+        press("Agree and create account"); see("Save your recovery code", timeout: 30)
+        let saved = app.switches["I have saved my recovery code"]; reveal(saved); (saved.switches.firstMatch.exists ? saved.switches.firstMatch : saved).tap(); press("Continue to my co-ops")
+        // straight back to what they were about to do
+        see("You do not need land to help", timeout: 60); let name = app.webViews.textFields.firstMatch; XCTAssertTrue(name.waitForExistence(timeout: 20)); name.tap(); name.typeText("Kay\n")
+        see("Your request is with a steward", timeout: 30); picture("215-asked"); press("Close"); tab("Home"); see("You asked to join Cedar Brook Woods", timeout: 30); see("Happening now"); picture("216-waiting")
+    }
     /// NT1 to NT5: off at first; tells one new post once, never its words; opens it; and goes with the sign-in.
     func testZToldWhatIsNew() throws {
         app.terminate(); app.launchEnvironment["VERGE_NEWS_ON_LEAVE"] = "1"; app.launch()
