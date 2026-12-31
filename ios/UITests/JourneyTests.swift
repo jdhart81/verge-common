@@ -475,8 +475,10 @@ final class JourneyTests: XCTestCase {
     }
     /// A button in the landscape page's own panel, which moves by itself and not with the page.
     private func inPanel(_ label: String, file: StaticString = #filePath, line: UInt = #line) {
-        let button = app.webViews.buttons.matching(NSPredicate(format: "label == %@", label)).firstMatch
-        XCTAssertTrue(button.waitForExistence(timeout: 30), "Missing in the panel: \(label)", file: file, line: line)
+        // The Landscape tab keeps its own map behind a sheet, with the same buttons: the last one is in front
+        let all = app.webViews.buttons.matching(NSPredicate(format: "label == %@", label))
+        XCTAssertTrue(all.firstMatch.waitForExistence(timeout: 30), "Missing in the panel: \(label)", file: file, line: line)
+        let button = all.element(boundBy: all.count - 1)
         for _ in 0..<8 where button.frame.midY > app.frame.height * 0.9 || !button.isHittable { app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.84)).press(forDuration: 0.05, thenDragTo: app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.7))) }
         button.tap()
     }
@@ -549,7 +551,8 @@ final class JourneyTests: XCTestCase {
         try signIn(); tab("Home"); reveal(text("Your part is on the map")); press("See my part")
         tap("See my part of Lower woodlot"); tap("Take it back"); see("Your part is taken back", timeout: 30); XCTAssertNil(try part()); press("Close")
         // Signed out: look first, sign in when there is something to add
-        tab("My co-ops"); press("Sign out"); see("Join your conservation community"); tab("Discover"); reveal(text("Cedar Brook valley (sample)")); app.buttons.matching(NSPredicate(format: "label CONTAINS 'Cedar Brook valley (sample)'")).firstMatch.tap()
+        tab("My co-ops"); press("Sign out"); see("Join your conservation community"); tab("Discover"); see("Find my land"); Thread.sleep(forTimeInterval: 5) // the list has arrived, so it is not scrolled past
+        reveal(app.collectionViews.buttons.matching(NSPredicate(format: "label CONTAINS 'Cedar Brook valley (sample)'")).firstMatch).tap()
         see("See the landscape"); press("See the landscape"); see("Live here? Tap your land", timeout: 60); XCTAssertFalse(text("Lower woodlot").exists)
         Thread.sleep(forTimeInterval: 8); app.webViews.firstMatch.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.28)).tap(); see("Is your land here?"); Thread.sleep(forTimeInterval: 4); picture("198-place"); press("Close")
     }
