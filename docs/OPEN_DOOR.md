@@ -8,6 +8,7 @@ A person should see life here before they are asked for anything, and should not
 | OD2 | **No land needed.** A public co-op's landscape has "No land here? Join in anyway". It is the same request to join as anywhere else, by the co-op's own join policy | `do: 'join'` in `server/valley.ts` |
 | OD3 | **"I am on my land now"** works in the apps too. The position is asked for only by a press, given once to our own page, and neither kept nor sent. Looking up the nearest town sends it rounded to about 10 km, as on the website | `lib/app-bridge.mjs` (AB3, AB4) |
 | OD4 | An app says what it can do. One that does not say so gets the page without that button, so the versions already out keep working | `appCan` in `lib/app-bridge.mjs` |
+| OD6 | **First words for a post.** An empty box offers four openers. A press only fills the box, never over something written, and nothing is posted until the person posts it | `lib/post-starters.mjs` |
 | OD5 | Joining and adding land are felt: the phone gives one short tap | `cheer` |
 
 ## The try page leads to the real map

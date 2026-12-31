@@ -294,6 +294,7 @@ private fun LazyListScope.happeningNow(stores: AppStores) {
     }
 }
 
+private val POST_STARTERS = listOf("Hello, I’m new here. ", "Today I saw ", "On my land I ", "Could anyone help with ")
 class ComposeScreen(val coops: List<HomeCoop>) : Screen("New post") {
     override val isPrivate get() = true
     var coop by mutableStateOf(coops.first())
@@ -346,6 +347,10 @@ class ComposeScreen(val coops: List<HomeCoop>) : Screen("New post") {
             screen.message?.let { Problem(it) }
             if (screen.sending) Working("Posting…")
             Field(screen.text, { screen.text = it }, "What did you see or do on your land?", editable, lines = 4, maximum = 2000)
+            // OD6: first words for an empty box. A press only fills it.
+            if (screen.text.isBlank() || screen.text in POST_STARTERS) FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                POST_STARTERS.forEach { words -> FilterChip(screen.text == words, { screen.text = words }, { Text(words.trim() + "…") }, Modifier.heightIn(min = 48.dp), enabled = editable) }
+            }
             if (screen.coops.size > 1) Choice("Post to", screen.coops, screen.coop, { it.name }, editable) { screen.coop = it; screen.everyone = false }
             if (screen.mayBePublic) Check("Show it to everyone, on the public page", screen.everyone) { if (editable) screen.everyone = it }
             Note(if (screen.everyone && screen.mayBePublic) "Anyone can see this post. Replies stay with members." else "Only members of ${screen.coop.name} see this.")

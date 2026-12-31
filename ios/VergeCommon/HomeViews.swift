@@ -431,6 +431,7 @@ struct PostPhotoField: View {
 }
 
 struct HomeComposer: View {
+    static let starters = ["Hello, I’m new here. ", "Today I saw ", "On my land I ", "Could anyone help with "]
     @EnvironmentObject var account: DeviceAccount
     @Environment(\.dismiss) private var dismiss
     let coops: [HomeCoop]
@@ -451,6 +452,14 @@ struct HomeComposer: View {
                 if let message { Section { Text(message).foregroundStyle(.red) } }
                 Section {
                     TextField("What did you see or do on your land?", text: $text, axis: .vertical).accessibilityLabel("Your post").lineLimit(4...10)
+                    // OD6: first words for an empty box. A press only fills it.
+                    if text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty || Self.starters.contains(text) {
+                        ScrollView(.horizontal, showsIndicators: false) {
+                            HStack(spacing: 8) { ForEach(Self.starters, id: \.self) { words in
+                                Button { text = words } label: { Text(words.trimmingCharacters(in: .whitespaces) + "…").font(.subheadline).foregroundStyle(text == words ? Color.onVerge : .verge).padding(.horizontal, 14).frame(minHeight: 44).background(text == words ? Color.verge : .moss, in: Capsule()) }.buttonStyle(.plain)
+                            } }
+                        }.listRowSeparator(.hidden, edges: .top)
+                    }
                     if coops.count > 1 {
                         Picker("Post to", selection: $coopID) { ForEach(coops) { Text($0.name).tag($0.id) } }
                     }

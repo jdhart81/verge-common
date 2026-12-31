@@ -32,3 +32,7 @@
 .commons-row .network-card { flex: 0 0 min(300px, 82%); scroll-snap-align: start; border-radius: 14px; margin: 0; }
 .commons-row p { overflow-wrap: anywhere; }
 .commons-row .post-photo { max-height: 200px; object-fit: cover; }
+/* First words for a post (lib/post-starters.mjs). */
+.post-starters { display: flex; flex-wrap: wrap; gap: 8px; margin: 10px 0 0; padding: 0; border: 0; }
+.home-composer .post-starters button { min-height: 44px; padding: 0 14px; border: 0; border-radius: 22px; background: #ddebd9; color: #17342b; font: inherit; font-size: 15px; cursor: pointer; }
+.home-composer .post-starters button[aria-pressed='true'] { background: #17513b; color: #fff; }

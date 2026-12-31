@@ -2,6 +2,7 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
+import { mayStart, POST_STARTERS } from '../lib/post-starters.mjs';
 import { commonsFeed, PER_COOP } from '../lib/commons-feed.mjs';
 
 const read = (p) => readFileSync(new URL(p, import.meta.url), 'utf8');
@@ -71,4 +72,11 @@ await test('OD3 a position is asked for only by a press, and an app that cannot 
     assert.doesNotMatch(source, /geolocation/, file);
     for (const line of source.split('\n').filter((l) => l.includes('whereNow()'))) assert.match(line, /onClick|const at = await whereNow\(\)/);
   }
+});
+
+await test('OD6 first words are the same everywhere, and never replace what somebody wrote', () => {
+  assert.ok(mayStart('') && mayStart('  ') && mayStart(POST_STARTERS[1]));
+  assert.ok(!mayStart(`${POST_STARTERS[1]}an otter`));
+  for (const file of ['../ios/VergeCommon/HomeViews.swift', '../android/app/src/main/java/org/vergecommon/app/ui/Home.kt'])
+    assert.ok(read(file).includes(POST_STARTERS.map((s) => `"${s}"`).join(', ')), file);
 });
