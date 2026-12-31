@@ -77,6 +77,16 @@ A corridor exists only when the land next door joins, so every landowner has a r
 
 **The number to watch is new members per member.** It is the people who joined after a shared try or an invitation, divided by the members who were there to share. Above one, a valley grows without the founder; below one, it needs more posts and notices. The weekly counts give the parts: `tries.fromShare`, `tries.fromCoopPage`, accounts and invitations accepted.
 
+## The second neighbor
+
+A co-op with one person in it has to become a co-op with two, then three. These rules are in `lib/second-neighbor.mjs`.
+
+- **SN1** A co-op's short link opens its landscape for a person in a browser, with one thing to do: **Add my land**. The co-op's public page is one link away. The phone apps already out read where the link leads, so they, and anything that is not a person's browser, are still sent to the public page. A new app opens the landscape itself.
+- **SN2** Progress is told from the first neighbor ("1 of 3 neighbors. 2 more to go."). Below three it counts only members, which the public page already says. It never says or hints how many have added a part.
+- **SN3** A steward hears who added a part, because a steward sees the part anyway (OP4). Everyone else hears only that the landscape grew, at 3, 5, 10, 25, 50 and 100 neighbors, with no name or size, and not before the day after. Nobody is told of their own part.
+- **SN4** The page made for a town has a way for its reader to ask about the full plan. It is an email the person sends themselves, and it names no price.
+- **SN5** The website's main links are Home, Landscape, Find a co-op, My co-ops and Get the app. A person's own map stays on Home and on the landscape page.
+
 ## Every landowner can start their town's co-op
 
 A landowner who comes alone used to end in a private co-op that nobody else could find or join. The short start now asks one question, with neither answer picked for them: **start a public co-op for my town or valley**, or **keep it to myself for now**. Choosing public makes "<Town> Woods", public, open to neighbors straight away, with a short link `/v/<town>-woods` when that name is free; their land and name stay private exactly as for any member. Their next step is to invite the neighbors next to their land, so the loop above starts from the first visitor instead of from a founder Viridis has to find.

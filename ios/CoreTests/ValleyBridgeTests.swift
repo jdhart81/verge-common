@@ -33,6 +33,7 @@ final class ValleyBridgeTests: XCTestCase {
         XCTAssertEqual(read.reply(status: 200, data: Data("{\"a\":\"')\"}".utf8)), "window.vergeReply && window.vergeReply('\(id)',200,{\"a\":\"')\"})")
         XCTAssertTrue(read.reply(status: 200, data: Data("<html>".utf8)).hasSuffix("',0,{})")); XCTAssertTrue(read.reply(status: 502, data: Data("<html>".utf8)).hasSuffix("',502,{})"))
         XCTAssertTrue(ValleyAsk.stays(ValleyAsk.page(id))); XCTAssertTrue(ValleyAsk.stays(ValleyAsk.page(nil))); XCTAssertEqual(ValleyAsk.page(nil).query, "app=1")
+        XCTAssertTrue(ValleyAsk.page(id, invited: true).query!.hasSuffix("&app=1&invited=1")); XCTAssertFalse(ValleyAsk.page(nil, invited: true).query!.contains("invited"))   // SN1
         XCTAssertTrue(ValleyAsk.stays(URL(string: "https://vergecommon.com/valley/?app=1")!)); XCTAssertNotNil(ask("/api/valley?town=Washington%20in%20Erie%20County,%20Pennsylvania"))
         for other in ["https://vergecommon.com/account", "http://vergecommon.com/valley/", "https://vergecommon.com.evil.example/valley/", "https://vergecommon.com@evil.example/valley/", "about:blank"] { XCTAssertFalse(ValleyAsk.stays(URL(string: other)!), other) }
     }

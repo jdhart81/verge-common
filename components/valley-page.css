@@ -136,3 +136,12 @@ body:has(.valley-app) { padding-bottom: 0; overflow: hidden; }
 .valley-stage .maplibregl-ctrl-attrib { font-size: 11px; line-height: 1.35; max-width: 250px; }
 .valley-trouble { align-content: start; gap: 4px; padding-top: 150px; }
 .valley-trouble button { pointer-events: auto; background: #fff; border-radius: 22px; padding: 0 18px; }
+.valley-card .valley-ahead { display: flex; align-items: center; gap: 12px; background: #f4f1ea; border-radius: 14px; padding: 10px 14px; margin: 0 0 12px; }
+.valley-ahead span { flex: none; display: flex; gap: 5px; }
+.valley-ahead i { width: 16px; height: 16px; border-radius: 50%; border: 2px solid #17513b; }
+.valley-ahead i[data-on='true'] { background: #17513b; }
+.valley-card .valley-ahead p { margin: 0; font-size: 15px; line-height: 1.35; }
+@media (max-width: 760px) { .valley-tools .wide.low { top: 52px; } }
+.valley-town [data-ask] { margin: 34px 0 26px; padding: 22px; }
+.valley-town [data-ask] h2 { margin-top: 0; }
+.valley-town [data-ask] .button { margin: 14px 0 8px; }

@@ -146,15 +146,16 @@ export function JoinCoop({
           <>
             <output>
               {joinedActive
-                ? 'You’re in. Open the co-op to see what it is working on.'
+                ? 'You’re in. Now find your place and add your part of the landscape.'
                 : 'Your request is saved. A steward can now approve it.'}
             </output>
             <Link
               className="button primary"
-              href={`/workspace/?coop=${joinedId}`}
+              href={joinedActive ? `/landscape/?coop=${joinedId}` : `/workspace/?coop=${joinedId}`}
             >
-              Open this co-op
+              {joinedActive ? 'Add my land' : 'Open this co-op'}
             </Link>
+            {joinedActive && <p className="small"><Link href={`/workspace/?coop=${joinedId}`}>See what the co-op is working on</Link></p>}
             {!joinedActive && <BrowserReminders />}
           </>
         ) : (

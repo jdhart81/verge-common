@@ -68,6 +68,7 @@ struct HomeItem: Decodable, Identifiable {
     let author: String
     let authorMemberId: String?
     let isYou: Bool?
+    var words: String? = nil
     let text: String?
     let visibility: String?
     let replies: Int?

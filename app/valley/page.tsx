@@ -14,7 +14,7 @@ async function read(props: Props) {
   const app = query.app === '1', id = user?.userId ?? null;
   try {
     // A landscape somebody named: one co-op's, or a town's. Else FD1: the page opens on a living one (docs/FRONT_DOOR.md)
-    if (query.coop !== undefined) return { user, app, door: { valley: await valleyFor(id, typeof query.coop === 'string' ? query.coop : ''), open: [], asked: true } as Door };
+    if (query.coop !== undefined) return { user, app, door: { valley: await valleyFor(id, typeof query.coop === 'string' ? query.coop : ''), open: [], asked: true, invited: query.invited === '1' } as Door };
     if (query.find === 'map') return { user, app, door: { valley: null, open: [], asked: true, map: true } as Door };
     if (typeof query.town === 'string') return { user, app, door: { valley: await valleyOfTown(id, query.town), open: [], asked: true } as Door };
     return { user, app, door: await frontDoor(id) };

@@ -185,6 +185,14 @@ struct HomeView: View {
                 if feed.items.isEmpty { Text("Nothing yet. Say hello, or share a photo of something you saw today.").foregroundStyle(.secondary) }
                 ForEach(feed.items) { item in
                     if item.kind == "post" { HomePost(item: item, coop: feed.coops.first { $0.id == item.coopId }, safety: $safety, opened: $opened, saved: reload) }
+                    else if let words = item.words, ["part", "grew"].contains(item.kind) {
+                        // SN3: who added a part is told only to a steward; the server decides
+                        VStack(alignment: .leading, spacing: 6) {
+                            Label(words, systemImage: "mountain.2.fill").font(.headline)
+                            Text("\(item.coopName) · \(item.date, format: .dateTime.month().day())").font(.caption)
+                            Button("See the landscape") { place.valley = ValleyVisit(coopID: item.coopId, name: item.coopName) }.buttonStyle(.borderless).frame(minHeight: 28)
+                        }.padding(.vertical, 6).listRowBackground(Color.moss)
+                    }
                     else if item.kind == "joined" {
                         HStack(spacing: 12) {
                             Face(name: item.author).overlay(alignment: .bottomTrailing) { Image(systemName: "leaf.circle.fill").font(.footnote).symbolRenderingMode(.palette).foregroundStyle(.white, Color(hex: "#2F7D55")).offset(x: 4, y: 3).accessibilityHidden(true) }

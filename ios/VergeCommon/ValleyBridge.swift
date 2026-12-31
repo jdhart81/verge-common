@@ -59,9 +59,9 @@ struct ValleyAsk: Equatable {
         let json = object.flatMap { try? JSONSerialization.data(withJSONObject: $0) }.map { String(decoding: $0, as: UTF8.self) } ?? "{}"
         return "window.vergeReply && window.vergeReply('\(id)',\(object == nil && status == 200 ? 0 : status),\(json.replacingOccurrences(of: "\u{2028}", with: " ").replacingOccurrences(of: "\u{2029}", with: " ")))"
     }
-    static func page(_ coopID: String?) -> URL {
+    static func page(_ coopID: String?, invited: Bool = false) -> URL {
         var parts = URLComponents(url: coopID.map { CommunityService.coopPage("landscape/", id: $0) } ?? CommunityService.page("landscape/"), resolvingAgainstBaseURL: false)!
-        parts.queryItems = (parts.queryItems ?? []) + [.init(name: "app", value: "1")]
+        parts.queryItems = (parts.queryItems ?? []) + [.init(name: "app", value: "1")] + (invited && coopID != nil ? [.init(name: "invited", value: "1")] : [])
         return parts.url!
     }
     static func isOurs(_ url: URL) -> Bool { url.scheme == CommunityService.origin.scheme && url.host == CommunityService.origin.host && url.port == CommunityService.origin.port }

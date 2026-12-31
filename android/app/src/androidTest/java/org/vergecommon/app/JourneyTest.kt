@@ -420,7 +420,12 @@ class JourneyTest {
     /** AL1: a co-op's short link and its page open that co-op here, and a link that no longer works says so. */
     @Test fun x_aLinkOpensTheCoop() {
         argument("steward"); tab("Discover"); see("Find my land")
-        open("/v/cedar-brook"); see("Cedar Brook valley (sample)", 30_000); reveal("Brookside corridor"); picture("180-link"); app.onNodeWithContentDescription("Back").performClick(); app.waitForIdle()
+        val device = androidx.test.uiautomator.UiDevice.getInstance(InstrumentationRegistry.getInstrumentation())
+        // SN1: the landscape first, with the co-op's page one step back
+        open("/v/cedar-brook"); app.waitUntil(60_000) { device.hasObject(By.textContains("You are invited to Cedar Brook")) }; picture("180-link")   // waitUntil keeps the app's own screens moving
+        Thread.sleep(4000)
+        app.waitUntil(30_000) { if (!device.hasObject(By.textContains("Tap your land"))) { device.findObject(By.text("Add my land"))?.click(); Thread.sleep(3000) }; device.hasObject(By.textContains("Tap your land")) }; Thread.sleep(5000); picture("180-tap")
+        app.onNodeWithContentDescription("Back").performClick(); app.waitForIdle(); reveal("Brookside corridor"); app.onNodeWithContentDescription("Back").performClick(); app.waitForIdle()
         open("/network/?coop=${argument("coopId")}"); see("Cedar Brook valley (sample)", 30_000); app.onNodeWithContentDescription("Back").performClick(); app.waitForIdle()
         open("/v/no-such-place"); see("public page is not available", 30_000); picture("181-gone")
     }
@@ -465,6 +470,11 @@ class JourneyTest {
         // AN2: a town that cannot be drawn is no dead end. The map alone is there
         wait("Find my land").click(); wait("Where is your land?"); checkNotNull(device.findObject(By.clazz("android.widget.EditText"))) { "the town box" }.text = "honolulu"
         wait("Hawaii").click(); wait("Be the first in Honolulu"); Thread.sleep(6000); picture("207-no-drawing"); wait("the map works without the drawing")
+    }
+    /** SN3: a steward hears who added a part. Run with a steward's sign-in and `grown` set, after a member has added one. */
+    @Test fun zd_grown() {
+        argument("grown")
+        signIn(); tab("Home"); arrives("added a part"); picture("199-grew"); press("See the landscape"); Thread.sleep(6000); picture("199-landscape")
     }
     /** Pick your part (docs/PICK_YOUR_PART.md): added from the app, seen on the server, taken back, and looked at signed out. */
     @Test fun za_pickYourPart() {

@@ -37,7 +37,7 @@ import org.vergecommon.app.core.*
         Text("Tell me what’s new", Modifier.weight(1f), style = MaterialTheme.typography.titleMedium); Switch(news.on, null)
     }
     news.message?.let { Problem(it) }
-    Note("Replies to you, new posts, neighbors who join, and events you are going to. Your phone checks a few times a day and shows who and which co-op, never the words of a post.")
+    Note("Replies to you, new posts, neighbors who join, your landscape growing, and events you are going to. Your phone checks a few times a day and shows who and which co-op, never the words of a post.")
 }
 
 /** A public co-op opened from a link. */
@@ -46,7 +46,7 @@ class LinkedCoopScreen(val link: AppLink) : Screen("Opening the co-op") { var me
     val stores = LocalStores.current
     LaunchedEffect(screen.tries) {
         screen.message = null
-        try { val coop = CommunityClient(stores.service).coop(screen.link, stores.service); stores.navigator.close(screen); stores.navigator.open(CoopScreen(coop)) }
+        try { val coop = CommunityClient(stores.service).coop(screen.link, stores.service); stores.navigator.close(screen); stores.navigator.open(CoopScreen(coop)); if (screen.link is AppLink.Short) stores.navigator.open(ValleyScreen(coop.id, coop.name, true)) } // SN1; the co-op's page is one step back
         catch (error: VergeException) { screen.message = error.message }
     }
     Page { section { screen.message?.let { Problem(it); Action("Try again") { screen.tries++ } } ?: Working("Opening the co-op…") } }

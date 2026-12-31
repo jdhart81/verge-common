@@ -49,10 +49,10 @@ await test('IV1 the screen shares through the device or by copying, and never se
   assert.deepEqual(calls, ['/api/invitations'], 'the only request creates the one-time invitation');
 });
 
-await test('WJ2 every member of a public co-op shares its short link when it has one, else the public page', () => {
+await test('WJ2 every member of a public co-op shares its short link when it has one, else its landscape (SN1)', () => {
   assert.equal(shareLink('https://vergecommon.com', { id: 'c1', link: 'test-valley' }), 'https://vergecommon.com/v/test-valley');
-  assert.equal(shareLink('https://vergecommon.com/anything', { id: 'c1' }), 'https://vergecommon.com/network/?coop=c1');
-  assert.equal(shareLink('https://vergecommon.com', { id: 'c1', link: 'Bad Link' }), 'https://vergecommon.com/network/?coop=c1');
+  assert.equal(shareLink('https://vergecommon.com/anything', { id: 'c1' }), 'https://vergecommon.com/landscape/?coop=c1&invited=1');
+  assert.equal(shareLink('https://vergecommon.com', { id: 'c1', link: 'Bad Link' }), 'https://vergecommon.com/landscape/?coop=c1&invited=1');
   assert.throws(() => shareLink('https://vergecommon.com', {}), /public co-op/);
   for (const steward of [true, false]) assert.equal(inviteWays({ visibility: 'public' }, { steward }).publicPage, true);
   const card = readFileSync(new URL('../components/invite-neighbor.tsx', import.meta.url), 'utf8');
@@ -67,7 +67,7 @@ await test('WJ3 the words are truthful for the join policy and still name only t
   const link = 'https://vergecommon.com/v/test-valley';
   const open = inviteMessage({ coopName: 'Test Valley Woods', link, kind: 'public', policy: 'open' });
   const asks = inviteMessage({ coopName: 'Test Valley Woods', link, kind: 'public', policy: 'approval' });
-  assert.equal(open.text, `Test Valley Woods is a group of neighbors looking after our woods together on VergeCommon. ${JOIN_WORDS.open} Your land stays yours, and joining commits you to nothing.`);
+  assert.equal(open.text, `Test Valley Woods is a group of neighbors looking after our land together on VergeCommon. ${JOIN_WORDS.open} Your land stays yours, and joining commits you to nothing.`);
   assert.match(open.text, /you can join straight away/);
   assert.doesNotMatch(open.text, /steward approves/);
   assert.match(asks.text, /a steward approves each request/);
