@@ -5,7 +5,7 @@ import { newsFor, newsSince } from '@/lib/news.mjs';
 import { memberView, membership } from '@/lib/network.mjs';
 import { shareWords } from '@/lib/share-picture.mjs';
 import { FEED_KEYS, homeFeed, withThanks } from '@/lib/social-feed.mjs';
-import { valleyCards } from '@/server/valley';
+import { planNow, valleyCards } from '@/server/valley';
 import { DomainError, load } from '@/server/workspaces';
 
 const ROWS = 100;
@@ -33,13 +33,22 @@ async function coopParts(userId: string, keys: readonly string[]) {
     .all<{ version: number; part: string }>();
   return results.map((r) => ({ version: r.version, state: JSON.parse(r.part) }));
 }
+/**
+ * What Home and the news are made from. A co-op with parts comes with its plan as it is now, so that a
+ * part out of date is not counted (SN6). What names the plan is read for that alone and goes no further:
+ * neither FEED_KEYS nor an answer holds it (SF4).
+ */
+async function feedRows(userId: string) {
+  const rows = await coopParts(userId, [...FEED_KEYS, 'design', 'livingValley']);
+  return Promise.all(rows.map(async (r) => ({ ...r, plan: r.state.openParts?.length ? await planNow(r.state) : null })));
+}
 
 export const mapFor = async (userId: string) => landMap(await coopParts(userId, MAP_KEYS), { userId });
 
 /** NW1: read with the same query as Home, and shown by the same rules. */
 export async function newsSoFar(userId: string, after: string | null) {
   const now = Date.now(), since = newsSince(after, now);
-  return newsFor(await coopParts(userId, FEED_KEYS), { userId, since, now });
+  return newsFor(await feedRows(userId), { userId, since, now });
 }
 
 /** SP2 to SP5: made from the co-op's records as this member sees them. */
@@ -58,7 +67,7 @@ export async function feedFor(
   origin: string,
   page: { before: number | null; beforeId: string | null },
 ) {
-  const rows = await coopParts(userId, FEED_KEYS);
+  const rows = await feedRows(userId);
   const feed = homeFeed(rows, { userId, origin, ...page });
   const posts = feed.items.filter((i) => i.kind === 'post').map((i) => i.id);
   const valleys = await valleyCards(userId, feed.coops.filter((c) => c.visibility !== 'archived').map((c) => c.id));

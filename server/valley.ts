@@ -55,6 +55,11 @@ async function planFor(state: State, { start = false } = {}): Promise<{ plan: Va
   if (found?.state === 'ready') { const plan = await planOf(found.slug!); if (plan) return { plan }; }
   return { plan: null, living: found?.state === 'failed' && !found.again ? { state: 'failed', why: found.why } : { state: 'drawing', slow: found?.state === 'failed' } };
 }
+/** OP6: which plan a co-op's parts are measured against now, or null. It never starts a drawing. */
+export async function planNow(state: State) {
+  const { plan } = await planFor(state);
+  return plan && { slug: plan.slug, version: plan.version };
+}
 const shapes = new Map<string, string[]>();
 /** OP7: the shapes of the parts neighbors agreed to show, in no order that says whose is whose. */
 function shownOf(state: State, plan: ValleyPlan) {
