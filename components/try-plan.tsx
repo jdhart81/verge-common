@@ -3,12 +3,14 @@
 // Try it without an account (lib/try-plan.mjs, TP1 to TP5), and the neighbor-to-neighbor loop
 // around it (lib/viral-loop.mjs, VG1 to VG3). Each step reached is counted once by name only
 // (lib/step-counts.mjs, SC1 to SC3).
-import { useEffect, useState } from 'react';
-import { CountDrawSteps, DrawLand } from '@/components/draw-land';
+import { useEffect, useMemo, useState } from 'react';
+import { CountDrawSteps, DrawLand, VisitorDrawing } from '@/components/draw-land';
 import { WoodsPlan } from '@/components/field-design-panel';
+import { TryExample, TryExampleNote } from '@/components/try-example';
 import { Button } from '@/components/ui/button';
 import { STEP_KEYS, countStep } from '@/lib/step-counts.mjs';
 import {
+  TRY_EDITOR_WORDS,
   TRY_KEEP_NOTE,
   TRY_SCOPE,
   TRY_SIGNUP,
@@ -36,6 +38,13 @@ export function TryPlan({
   // the corridor being shown is drawn on the map above as well
   const [corridor, setCorridor] = useState<unknown>(null);
   const ring = tryRing(outline);
+  // EX4: gone once the map opens, so it never moves the map under a finger, and never beside a usable outline
+  const [mapOpen, setMapOpen] = useState(false);
+  const example = !mapOpen && !ring;
+  const visitor = useMemo(
+    () => ({ words: TRY_EDITOR_WORDS, onMap: () => setMapOpen(true) }),
+    [],
+  );
   // SC1: the page ran in a real browser (link previews and crawlers run no script)
   useEffect(() => {
     countStep(STEP_KEYS.seen);
@@ -72,9 +81,12 @@ export function TryPlan({
           ? `Draw the edges of your woods and see where a corridor that grows old could run, together with ${coop.name}.`
           : 'Draw the edges of your woods and see where a corridor that grows old could run.'}
       </p>
+      {example && <TryExample />}
+      <VisitorDrawing.Provider value={visitor}>
       <CountDrawSteps.Provider value>
         <DrawLand value={outline} onChange={setOutline} disabled={false} corridor={ring ? corridor : null} />
       </CountDrawSteps.Provider>
+      </VisitorDrawing.Provider>
       {ring && (
         <WoodsPlan
           ring={ring}
@@ -118,6 +130,7 @@ export function TryPlan({
           {said && <output className="small block">{said}</output>}
         </section>
       )}
+      {example && <TryExampleNote />}
       <p className="small">{TRY_SCOPE}</p>
     </section>
   );
