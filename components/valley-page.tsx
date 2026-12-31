@@ -375,7 +375,7 @@ export function ValleyPage({ valley: first, signedIn, name, contact, way, aim: a
               {waiting && ready && (!plan || waiting.version === plan.version || waiting.version === 'plain') && !valley.mine.some((l) => l.landId === waiting.landId && l.part?.current) && <button type="button" className="valley-go" onClick={() => openLand(waiting.ring, waiting)}>Go on where I left off</button>}
               {parts.length > 0 && <p className="valley-hint">Or tap the map to look at another place.</p>}
               <button type="button" className={guest || valley.mine.length || waiting || aim || wait || !valley.plan ? 'valley-quiet' : 'valley-go'} onClick={() => setStep('find')}>{guest ? 'I live somewhere else' : valley.mine.length ? 'Find another place' : aim || !valley.plan ? 'Another town' : 'Find my land'}</button>
-              {plan && ready && layer === 3 && joined?.link && <p className="valley-layer"><b className="valley-next" data-next>{linkWords(joined)}</b></p>}
+              {plan && ready && !flat && layer === 3 && joined?.link && <p className="valley-layer"><b className="valley-next" data-next>{linkWords(joined)}</b></p>}
               {around && layer === 1 && <button type="button" className="valley-quiet valley-lives" onClick={() => setStep('here')}>What lives here</button>}
               {!guest && meter}
               {!app && ready && typeof navigator !== 'undefined' && 'geolocation' in navigator && (
