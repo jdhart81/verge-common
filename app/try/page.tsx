@@ -1,7 +1,9 @@
 import type { Metadata } from 'next';
+import { ExampleSketch } from '@/components/try-example';
 import { TryPlan } from '@/components/try-plan';
 import { SiteFooter, SiteHeader } from '@/components/site-chrome';
 import { getChatGPTUser } from '@/app/chatgpt-auth';
+import { exampleSketch } from '@/lib/try-example.mjs';
 import { publicCoopForTry } from '@/server/public-coop';
 
 // VG2: a signed-in visitor joins straight from the co-op page, so the page reads the session.
@@ -24,7 +26,9 @@ export default async function TryPage({
     <>
       <SiteHeader signedIn={!!user} />
       <main className="wrap network" id="main">
-        <TryPlan signedIn={!!user} coop={coop} />
+        <ExampleSketch sketch={exampleSketch()}>
+          <TryPlan signedIn={!!user} coop={coop} />
+        </ExampleSketch>
       </main>
       <SiteFooter updates />
     </>

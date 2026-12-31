@@ -5,7 +5,7 @@
 // each step reached is counted once (lib/step-counts.mjs, SC1 to SC3): only the step's name is
 // sent, never the outline.
 import { createContext, useContext, useEffect, useMemo, useState } from 'react';
-import { BoundaryEditor } from '@/components/boundary-editor';
+import { BoundaryEditor, type EditorWords } from '@/components/boundary-editor';
 import { BoundaryMap } from '@/components/boundary-map';
 import { Button } from '@/components/ui/button';
 import {
@@ -25,6 +25,13 @@ import { STEP_KEYS, countStep } from '@/lib/step-counts.mjs';
 // SC1: the try page wraps its drawing in this to count the drawing steps; elsewhere nothing is.
 export const CountDrawSteps = createContext(false);
 
+// EX4, EX5 (lib/try-plan.mjs): a visitor with no account has nobody reviewing their outline, so the
+// try page gives the coordinate editor its own words, and hears when the map opens.
+export const VisitorDrawing = createContext<{
+  words: EditorWords;
+  onMap: () => void;
+} | null>(null);
+
 export function DrawLand({
   value,
   onChange,
@@ -41,6 +48,7 @@ export function DrawLand({
   corridor?: unknown;
 }) {
   const steps = useContext(CountDrawSteps);
+  const visitor = useContext(VisitorDrawing);
   const focus = useMemo(
     () => (start ? { point: start, request: 1, zoom: 13 } : null),
     [start],
@@ -77,7 +85,14 @@ export function DrawLand({
             address and the area you look at. Your outline is drawn in this
             browser and is not sent to the map.
           </p>
-          <Button type="button" disabled={disabled} onClick={() => setMap(true)}>
+          <Button
+            type="button"
+            disabled={disabled}
+            onClick={() => {
+              setMap(true);
+              visitor?.onMap();
+            }}
+          >
             Show the map
           </Button>
         </div>
@@ -142,7 +157,7 @@ export function DrawLand({
       )}
       <details className="draw-land-other">
         <summary>Type coordinates or import a file instead</summary>
-        <BoundaryEditor value={value} onChange={onChange} disabled={disabled} />
+        <BoundaryEditor value={value} onChange={onChange} disabled={disabled} words={visitor?.words} />
       </details>
     </div>
   );

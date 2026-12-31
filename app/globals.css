@@ -2135,6 +2135,21 @@ fieldset.crew-chips legend {
 .quick-start .quick-start-check { display: grid; grid-template-columns: 1.4rem 1fr; gap: 0.6rem; align-items: start; min-height: 0; }
 .quick-start .quick-start-check input { margin: 0.15rem 0 0; }
 .woods-picture-figure { margin: 0; }
+/* The example on the no-account page (EX4, EX7 in lib/try-plan.mjs): short on a phone, so "Show the map" stays on the first screen. */
+.try-example { display: grid; grid-template: 'label label' 'picture steps' 'words words' / min(9rem, 40%) 1fr; gap: 0.4rem 0.9rem; align-items: center; }
+.try-example h2 { grid-area: label; margin: 0; font-size: 1rem; }
+.try-example figure { grid-area: picture; }
+.try-example p { grid-area: words; margin: 0; }
+.try-example ol { grid-area: steps; margin: 0; padding-left: 1.2rem; list-style: decimal; line-height: 1.35; }
+.try-example .woods-picture { margin: 0; }
+@media (max-width: 720px) {
+  .quick-start[data-try-plan] h1 { margin: 0; }
+}
+@media (min-width: 721px) {
+  .try-example { grid-template: 'label label' auto 'picture words' 1fr 'picture steps' 1fr / 20rem 1fr; gap: 0.75rem 1.5rem; }
+  .try-example p { align-self: end; }
+  .try-example ol { align-self: start; }
+}
 
 /* The guided corridor drawing (components/corridor-guide.tsx) */
 .crew-ask legend { padding: 0; margin-bottom: 0.5rem; font-weight: 600; }

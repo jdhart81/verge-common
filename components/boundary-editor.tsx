@@ -20,6 +20,17 @@ import {
 } from '@/lib/boundary-editor.mjs';
 import { validateBoundary } from '@/lib/monitoring.mjs';
 
+// What a member is told. Their outline goes to the co-op for review.
+const MEMBER_WORDS = {
+  intro:
+    'Draw corners on a map, enter coordinates, or import a boundary file. Save for review or download your draft before switching parcels or leaving this page.',
+  imported: 'Boundary imported. Check its shape before saving for review.',
+  ready: 'Boundary shape is ready to submit for review.',
+  limits:
+    'One WGS84 polygon, no holes. A drawn boundary is an estimate and requires independent review; it is not a boundary survey.',
+};
+export type EditorWords = typeof MEMBER_WORDS;
+
 type Props = {
   value: string;
   onChange: (value: string) => void;
@@ -28,6 +39,8 @@ type Props = {
   reference?: number[][];
   // Where to open the map when this parcel has no boundary yet.
   near?: number[];
+  // Words for a page where nobody reviews the outline (EX5 in lib/try-plan.mjs).
+  words?: EditorWords;
 };
 
 export function BoundaryEditor({
@@ -36,6 +49,7 @@ export function BoundaryEditor({
   disabled,
   reference,
   near,
+  words = MEMBER_WORDS,
 }: Props) {
   const inputId = useId();
   const [externalMap, setExternalMap] = useState(false);
@@ -127,11 +141,7 @@ export function BoundaryEditor({
 
   return (
     <div className="mt-4">
-      <p className="small">
-        Draw corners on a map, enter coordinates, or import a boundary file.
-        Save for review or download your draft before switching parcels or
-        leaving this page.
-      </p>
+      <p className="small">{words.intro}</p>
       <div className="panel mt-3">
         <p className="small">
           Loading the background map contacts OpenFreeMap. Map requests reveal
@@ -350,9 +360,7 @@ export function BoundaryEditor({
                   );
                 change(imported);
                 setSelected(-1);
-                setMessage(
-                  'Boundary imported. Check its shape before saving for review.',
-                );
+                setMessage(words.imported);
               } catch (e) {
                 setError((e as Error).message);
               }
@@ -379,12 +387,9 @@ export function BoundaryEditor({
       </fieldset>
       <output className="small block mt-3">
         {draft.points.length} / {MAX_CORNERS} corners ·{' '}
-        {validation || 'Boundary shape is ready to submit for review.'}
+        {validation || words.ready}
       </output>
-      <p className="small">
-        One WGS84 polygon, no holes. A drawn boundary is an estimate and
-        requires independent review; it is not a boundary survey.
-      </p>
+      <p className="small">{words.limits}</p>
       {message && <output className="small block">{message}</output>}
       {error && (
         <p className="form-error" role="alert">
