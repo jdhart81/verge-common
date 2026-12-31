@@ -11,6 +11,7 @@ import { createGuide, guideConfig } from './guide.mjs';
 import { createValleyDrawing, registerValleyDrawing } from './valley-drawing.mjs';
 import { planStore, plansRoot } from './valley-plans.mjs';
 import { drawAhead } from './valley-ahead.mjs';
+import { createAround, gatherAhead, registerAround } from './landscape-around.mjs';
 import '../lib/us-towns.mjs';
 import { TOWNS, valleyPlaceOf } from '../lib/valley-towns.mjs';
 import { createValleyGuide, PATH as VALLEY_GUIDE_PATH } from './valley-guide.mjs';
@@ -1018,7 +1019,7 @@ export function createGateway({
           res.setHeader(key, value);
       if (principal || url.pathname.startsWith('/api/'))
         // A valley plan is the same for everyone and its address carries its version (VP4, lib/valley-plan.mjs).
-        res.setHeader('cache-control', url.pathname === '/api/valley/plan' && upstream.status === 200 ? 'private, max-age=86400' : 'private, no-store');
+        res.setHeader('cache-control', ['/api/valley/plan', '/api/valley/around'].includes(url.pathname) && upstream.status === 200 ? 'private, max-age=86400' : 'private, no-store');
       if (planLayouts && upstream.status >= 200 && upstream.status < 300)
         billing.planAccepted(principal.id, planLayouts);
       applyPagePolicy(res);
@@ -1158,6 +1159,8 @@ export async function start() {
       towns: process.env.VERGE_VALLEYS_AHEAD === 'all' ? TOWNS.map(({ label }) => valleyPlaceOf({ region: label }).place) : [],
       room: () => free(6e9),
     });
+  // AG1 (landscape-around.mjs): roads, woods, conserved land and sightings, gathered beside each plan. VERGE_AROUND=0 turns it off.
+  if (process.env.VERGE_AROUND !== '0') gatherAhead(registerAround(createAround({ root: plansRoot(dataDir), plans: planStore(plansRoot(dataDir), { most: 2 }), room: () => free(4e9) })));
   const { startProdServer } = await import('vinext/server/prod-server');
   const internal = await startProdServer({
     port: 0,

@@ -11,6 +11,7 @@ A co-op with no reviewed valley plan gets a first one, free, as soon as it names
 | Showing a part | An owner's separate yes | `lib/open-part.mjs`, OP7 |
 | The page | The same valley page as for a reviewed plan ([PICK_YOUR_PART.md](PICK_YOUR_PART.md)), marked "First drawing" | `components/valley-page.tsx`, `valley-start.tsx` |
 | The town page | `/valley/town/?coop=<id>`: the map, the counts, and what a full plan adds | `components/valley-town.tsx` |
+| What is around | Roads, woods, conserved land, plants and animals, kept beside the drawing | [THREE_LAYERS.md](THREE_LAYERS.md) |
 
 ## What it keeps to
 
