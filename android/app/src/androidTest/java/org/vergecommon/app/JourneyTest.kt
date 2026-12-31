@@ -459,20 +459,24 @@ class JourneyTest {
     /** FD1, FD3: the app opens on the valley, with no sign-in, and its one button asks for a town. */
     @Test fun zb_theFrontDoor() {
         argument("steward"); val device = androidx.test.uiautomator.UiDevice.getInstance(InstrumentationRegistry.getInstrumentation())
-        fun wait(words: String) = checkNotNull(device.wait(Until.findObject(By.textContains(words)), 60_000)) { picture("209-stopped"); "Missing at the front door: $words" }
+        // the words on a web page are only read again while the app is kept moving, so waitUntil rather than device.wait
+        fun wait(words: String): androidx.test.uiautomator.UiObject2 {
+            try { app.waitUntil(60_000) { device.hasObject(By.textContains(words)) } } catch (_: androidx.compose.ui.test.ComposeTimeoutException) { picture("209-stopped"); error("Missing at the front door: $words") }
+            return checkNotNull(device.findObject(By.textContains(words))) { "$words went away" }
+        }
         // the page can draw a button again between finding it and pressing it
-        fun tap(words: String) { for (i in 0..4) try { checkNotNull(device.wait(Until.findObject(By.text(words)), 20_000)) { picture("209-stopped"); "Missing at the front door: $words" }.click(); return } catch (_: androidx.test.uiautomator.StaleObjectException) { Thread.sleep(500) }; error("$words never held still") }
+        fun tap(words: String) { for (i in 0..4) try { app.waitUntil(20_000) { device.hasObject(By.text(words)) }; checkNotNull(device.findObject(By.text(words))) { "$words went away" }.click(); return } catch (_: androidx.test.uiautomator.StaleObjectException) { Thread.sleep(500) }; error("$words never held still") }
         wait("One landscape, one living path"); Thread.sleep(9000); picture("200-front-door")
         wait("Find my land") // TL: the main button shows without scrolling, on every layer
         for (layer in listOf("The land", "Growing", "The plan")) { tap(layer); Thread.sleep(2500); wait("Find my land") }
         // AN4: the same place on the flat map, and back
         tap("Map"); wait("Streets"); Thread.sleep(5000); picture("205-map"); tap("Photo"); Thread.sleep(4000); picture("206-photo"); tap("3D"); Thread.sleep(6000)
-        wait("Find my land").click(); wait("Where is your land?"); Thread.sleep(1500); picture("201-find")
+        tap("Find my land"); wait("Where is your land?"); Thread.sleep(1500); picture("201-find")
         bottom("Neighbors"); see("Look at the co-ops"); bottom("Me"); picture("202-me"); reveal("Map of my land"); bottom("Landscape"); wait("Where is your land?")
         relay("down"); try { app.activityRule.scenario.recreate(); wait("could not be loaded"); picture("203-no-signal"); bottom("Me"); press("Field journal"); see("Add observation") } finally { relay("normal") }
-        bottom("Landscape"); wait("Try again").click(); Thread.sleep(500); app.waitForIdle(); wait("One landscape, one living path")
+        bottom("Landscape"); tap("Try again"); Thread.sleep(500); app.waitForIdle(); wait("One landscape, one living path")
         // AN2: a town that cannot be drawn is no dead end. The map alone is there
-        wait("Find my land").click(); wait("Where is your land?"); checkNotNull(device.findObject(By.clazz("android.widget.EditText"))) { "the town box" }.text = "honolulu"
+        tap("Find my land"); wait("Where is your land?"); checkNotNull(device.findObject(By.clazz("android.widget.EditText"))) { "the town box" }.text = "honolulu"
         wait("Hawaii").click(); wait("Be the first in Honolulu"); Thread.sleep(6000); picture("207-no-drawing"); wait("the map works without the drawing")
     }
     /** SN3: a steward hears who added a part. Run with a steward's sign-in and `grown` set, after a member has added one. */
