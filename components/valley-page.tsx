@@ -153,6 +153,8 @@ export function ValleyPage({ valley: first, signedIn, name, contact, way, aim: a
   useEffect(() => { scene.current?.setPlaces((plan ? parts : valley.mine).map((l) => middle(l.ring))); }, [parts, valley.mine, plan, ready]);
   useEffect(() => { scene.current?.setShown(valley.shown.rings, valley.shown.neighbors ? `${valley.shown.neighbors} neighbors` : ''); }, [valley.shown, plan, ready]);
   useEffect(() => { card.current?.scrollTo?.(0, 0); }, [step, said]);
+  // What went wrong is brought into sight: on a phone the end of the panel is below the fold
+  useEffect(() => { if (error) card.current?.querySelector('[role=alert]')?.scrollIntoView({ block: 'nearest' }); }, [error]);
 
   const openLand = useCallback((ring: number[][], from: { landId?: string; name?: string; picks?: number[]; done?: boolean } = {}) => {
     if (!scene.current) return;
@@ -386,7 +388,6 @@ export function ValleyPage({ valley: first, signedIn, name, contact, way, aim: a
               {plan && ready && <p className="valley-layer" data-layer={layer}>{!guest && layerWords(layer, { around, open: plan.cover === 'open', own: parts.length, neighbors: valley.shown.neighbors, acres: plan.acres, joined })}{!guest && !parts.length && (aim || !valley.plan ? ' Tap the place where yours is.' : ' Live here? Tap your land.')}</p>}
               {!plan && !wait && status && <output className="valley-note" data-status={valley.drawing?.state}>{status}</output>}
               {guest && !waiting && <button type="button" className="valley-go" onClick={seek}>Add my land</button>}
-              {guest && meter}
               {guest && !app && valley.coop.public && <Link className="valley-quiet valley-link" href={`/network/?coop=${coopId}`}>About this co-op</Link>}
               {wait && !guest && <button type="button" className="valley-go" onClick={() => setAgreed(true)}>Show the map</button>}
               {valley.coop.member === 'pending' && <p className="valley-note">A steward of {valley.coop.name} is looking at your request to join. Your choice is kept on this device until then.</p>}
@@ -401,10 +402,15 @@ export function ValleyPage({ valley: first, signedIn, name, contact, way, aim: a
               {ready && located && (
                 <button type="button" className="valley-quiet" onClick={() => void whereNow().then((at) => {
                   if (!at) { setError('Your position is not available. Tap the map where your land is.'); return; }
-                  const [x, y] = at, b = plan?.box; if (flat || (b && x > b[0] && x < b[2] && y > b[1] && y < b[3])) goTo([x, y]); else setError('You are outside this landscape right now. Tap the map where your land is, or press “Find my land”.');
+                  const [x, y] = at, b = plan?.box;
+                  if (flat || (b && x > b[0] && x < b[2] && y > b[1] && y < b[3])) { goTo([x, y]); return; }
+                  // Standing somewhere else: an invited person stays with the invitation, anyone else goes to the landscape they stand in
+                  if (guest) { setError('You are outside this landscape right now. Press “Add my land” and find it on the map.'); return; }
+                  setBusy(true); setSaid('You are in another landscape. Going there…');
+                  void nearestTown(at).then(async (t) => { if (t === undefined) return 'No answer came back. Check your connection and try again.'; if (t) return way.town(t, at); way.map(at); return ''; }).then((wrong) => { if (wrong) { setBusy(false); setSaid(''); setError(wrong); } });
                 })}>I am on my land now</button>
               )}
-              {!guest && meter}
+              {meter}
               {patchy && !trouble && <p className="valley-note">Some of the map did not load. Check your connection.</p>}
               <small className="valley-photo-note">{MAP_NOTICE}</small>
               {said && <output className="valley-note">{said}</output>}

@@ -64,6 +64,13 @@ await test('OD2 a person with no land joins by the same request as anyone else',
   assert.match(page, /Joining commits you to nothing, and you can leave at any time/);
 });
 
+await test('OD3 someone standing elsewhere is taken there, an invited person is not, and a message is brought into sight', () => {
+  const page = read('../components/valley-page.tsx');
+  assert.match(page, /if \(guest\) \{ setError\('You are outside this landscape/);
+  assert.match(page, /if \(t\) return way\.town\(t, at\); way\.map\(at\)/);
+  assert.match(page, /if \(error\) card\.current\?\.querySelector\('\[role=alert\]'\)\?\.scrollIntoView/);
+});
+
 await test('OD3 a position is asked for only by a press, and an app that cannot give one shows no button', () => {
   const bridge = read('../lib/app-bridge.mjs');
   assert.match(bridge, /insideApp\(\) \? appCan\('where'\) : 'geolocation' in navigator/);
