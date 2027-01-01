@@ -72,13 +72,13 @@ private fun refused(error: VergeException) = error !is WorkspaceException || err
             val feed = home.feed
             if (!account.connected) {
                 item { ValleyHeader("See what neighbors are doing", "Two woods can grow into one.", true) }
-                happeningNow(stores)
                 section {
                     Body("Join in with your land, or without any. Your own co-op’s posts and walks show here too.")
                     Primary("Find my land") { stores.navigator.go(Tab.Valley) }
                     Action("Look at the co-ops") { stores.navigator.open(DiscoverScreen()) }
                     Quiet("I have an account") { stores.navigator.go(Tab.Coops) }
                 }
+                happeningNow(stores)
                 seasonSection(stores)
             } else if (feed == null) { if (home.loading) item { Working("Loading what’s new…") } }
             else {

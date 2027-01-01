@@ -134,13 +134,13 @@ struct HomeView: View {
     private func reload() { Task { await model.refresh(account) } }
     @ViewBuilder private var signedOut: some View {
         Section { ValleyHeader(title: "See what neighbors are doing", line: "Two woods can grow into one.", grows: true) }
-        HappeningNow()
         Section {
             Text("Join in with your land, or without any. Your own co-op’s posts and walks show here too.")
             Button { place.tab = .valley } label: { Text("Find my land").frame(maxWidth: .infinity, minHeight: 32) }.buttonStyle(.borderedProminent).foregroundStyle(Color.onVerge).listRowSeparator(.hidden)
             Button { place.open(.discover) } label: { Text("Look at the co-ops").frame(maxWidth: .infinity, minHeight: 32) }.buttonStyle(.bordered).listRowSeparator(.hidden)
             Button("I have an account") { place.tab = .coops }
         }
+        HappeningNow()
         SeasonSection()
     }
     @ViewBuilder private func content(_ feed: HomeFeed) -> some View {
