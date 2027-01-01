@@ -4,7 +4,7 @@ What a member sees first: everything happening in their co-ops, on the website a
 
 | Part | What it does | Rules |
 | --- | --- | --- |
-| Home feed | Posts, neighbors who joined, and coming events from every co-op a person belongs to, newest first. Also one next step, the co-ops, and the words for inviting a neighbor | `lib/social-feed.mjs`, SF1 to SF6 |
+| Home feed | Posts, neighbors who joined, and coming events from every co-op a person belongs to, newest first. Also one next step, the co-ops, and the words for inviting a neighbor | `lib/social-feed.mjs`, SF1 to SF7 |
 | Thanks | One per member per post. A count, never a list of names | `lib/social-feed.mjs`, TH1 to TH3 |
 | Photos on posts | One still photo on a post, with an optional description | `lib/post-photo.mjs`, PH1 to PH4 |
 

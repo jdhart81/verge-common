@@ -86,6 +86,7 @@ A co-op with one person in it has to become a co-op with two, then three. These 
 - **SN3** A steward hears who added a part, because a steward sees the part anyway (OP4). Everyone else hears only that the landscape grew, at 3, 5, 10, 25, 50 and 100 neighbors, with no name or size, and not before the day after. Nobody is told of their own part.
 - **SN4** The page made for a town has a way for its reader to ask about the full plan. It is an email the person sends themselves, and it names no price.
 - **SN5** The website's main links are Home, Landscape, Find a co-op, My co-ops and Get the app. A person's own map stays on Home and on the landscape page.
+- **SN6** The number in SN3 is never more than the landscape page itself counts. A part that is out of date, because its outline or the plan changed, is in neither until its owner picks again (OP6). Without the co-op's plan nothing is told.
 
 ## Every landowner can start their town's co-op
 
