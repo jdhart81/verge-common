@@ -39,7 +39,7 @@ export default async function Page(props: Props) {
     <>
       {/* Inside the phone apps the app's own bar is already above the page. */}
       {!app && <SiteHeader signedIn={!!user} signInHref={`/signin-with-chatgpt?return_to=${encodeURIComponent(here)}`} />}
-      <main id="main"><ValleyDoor door={door} signedIn={!!user} name={user?.displayName ?? ''} contact={projectSupport.contactEmail} app={app} /></main>
+      <main id="main"><ValleyDoor door={door} signedIn={!!user} name={user?.displayName ?? ''} contact={projectSupport.contactEmail} /></main>
     </>
   );
 }

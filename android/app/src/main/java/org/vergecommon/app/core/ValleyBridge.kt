@@ -18,6 +18,10 @@ sealed interface ValleyMessage {
     data object SignIn : ValleyMessage
     /** The co-op to bring a neighbor into, when the page knows it. */
     data class Invite(val coopId: String?) : ValleyMessage
+    /** AB3, AB4: what this app can do beyond asking. [CAN] tells the page, so an older app shows no button for these. */
+    data object WhereNow : ValleyMessage
+    data object Cheer : ValleyMessage
+    data object Neighbors : ValleyMessage
     data class Share(val words: String) : ValleyMessage
     data class Ask(val id: String, val path: String, val about: Pair<String, String>?, val body: String?) : ValleyMessage {
         fun request(service: Service, headers: Map<String, String>) = HttpRequest(
@@ -33,6 +37,9 @@ sealed interface ValleyMessage {
     }
     companion object {
         val paths = setOf("/api/valley", "/api/valley/part", "/guide/valley")
+        const val CAN = "where,cheer,neighbors"
+        /** The answer to [WhereNow]: the person's position once, or that there is none. */
+        fun place(at: Pair<Double, Double>?) = "window.vergeWhere && window.vergeWhere(${at?.let { (lon, lat) -> String.format(java.util.Locale.ROOT, "[%.6f,%.6f]", lon, lat) } ?: "null"})"
         private const val MAXIMUM = 200_000
         private val TOWN = Regex("[\\p{L}.' -]{1,60}, [A-Za-z ]{2,30}")
         fun read(text: String, origin: String): ValleyMessage? {
@@ -41,6 +48,9 @@ sealed interface ValleyMessage {
             fun word(key: String) = (value[key] as? JsonPrimitive)?.takeIf { it !is JsonNull && it.isString }?.content
             return when (word("action")) {
                 "signin" -> SignIn
+                "where" -> WhereNow
+                "cheer" -> Cheer
+                "neighbors" -> Neighbors
                 "invite" -> Invite(word("coop")?.takeIf(::isUuid))
                 "share" -> {
                     val words = word("text")?.takeIf { it.length <= 500 } ?: return null

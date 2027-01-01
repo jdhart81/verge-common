@@ -451,6 +451,9 @@ class HomeStore(private val account: DeviceAccount) {
             message = WorkspaceException.readMessage(error)
         } finally { if (turn == mine) loading = false }
     }
+    /** "Happening now": the same for everyone, so signing in or out changes nothing in it. */
+    var commons by mutableStateOf<CommonsFeed?>(null); private set
+    suspend fun lookAround() { if (commons == null) try { commons = account.socialClient().commons() } catch (_: VergeException) { } }
     suspend fun older() {
         val known = feed ?: return
         val page = known.next ?: return

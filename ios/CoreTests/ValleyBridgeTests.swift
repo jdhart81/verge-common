@@ -24,6 +24,12 @@ final class ValleyBridgeTests: XCTestCase {
         XCTAssertNil(ask("/api/valley", "DELETE")); XCTAssertNil(ask("/api/valley/part", "POST"))
         XCTAssertNil(ValleyMessage("[]")); XCTAssertNil(ValleyMessage("{\"action\":\"delete\"}"))
         XCTAssertEqual(ValleyMessage("{\"action\":\"signin\"}"), .signIn)
+        // AB3, AB4: every word this app says it can do is one it reads, and a position is two numbers or nothing
+        for (word, message) in [("where", ValleyMessage.whereNow), ("cheer", .cheer), ("neighbors", .neighbors)] {
+            XCTAssertEqual(ValleyMessage("{\"action\":\"\(word)\"}"), message); XCTAssertTrue(ValleyMessage.canDo.contains("'\(word)'"))
+        }
+        XCTAssertEqual(ValleyMessage.place((-114.2, 48.3152689)), "window.vergeWhere && window.vergeWhere([-114.200000,48.315269])")
+        XCTAssertEqual(ValleyMessage.place(nil), "window.vergeWhere && window.vergeWhere(null)")
         let home = CommunityService.origin.absoluteString
         XCTAssertEqual(ValleyMessage("{\"action\":\"share\",\"text\":\"See\",\"url\":\"\(home)/valley/\"}"), .share("See\n\(home)/valley/"))
         XCTAssertNil(ValleyMessage("{\"action\":\"share\",\"text\":\"See\",\"url\":\"https://vergecommon.com.evil.example/\"}"))

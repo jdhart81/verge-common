@@ -1,3 +1,4 @@
+import CoreLocation
 import SwiftUI
 import WebKit
 
@@ -41,6 +42,7 @@ struct ValleyPane: View {
     @State private var loading = true
     @State private var problem: String?
     @State private var tries = 0
+    @State private var cheers = 0
     @State private var inviting: [HomeCoop]?
     @State private var sharing: SharedWords?
     private struct SharedWords: Identifiable { let id = UUID(); let text: String }
@@ -54,6 +56,7 @@ struct ValleyPane: View {
                 }
             }
             .sheet(isPresented: Binding(get: { inviting != nil }, set: { if !$0 { inviting = nil } })) { if let inviting { InviteNeighbor(coops: inviting) } }
+            .sensoryFeedback(.success, trigger: cheers)
             .sheet(item: $sharing) { ShareWords(text: $0.text).presentationDetents([.medium, .large]) }
     }
     private func heard(_ message: ValleyMessage) {
@@ -65,7 +68,9 @@ struct ValleyPane: View {
             let coops = (try? await account.socialClient().feed())?.open.filter { $0.id == coopID && ($0.invite.message != nil || $0.invite.invitation) } ?? []
             if coops.isEmpty { sharing = SharedWords(text: "See the living path through our landscape, and where your land fits in it.\n\((coopID.map { CommunityService.coopPage("landscape/", id: $0) } ?? CommunityService.page("landscape/")).absoluteString)") } else { inviting = coops }
         }
-        case .ask: break
+        case .cheer: cheers += 1
+        case .neighbors: close(); place.page = nil; place.tab = .home
+        case .ask, .whereNow: break
         }
     }
 }
@@ -88,6 +93,7 @@ private struct ValleyWeb: UIViewRepresentable {
     func makeUIView(context: Context) -> WKWebView {
         let settings = WKWebViewConfiguration()
         settings.userContentController.add(context.coordinator, name: "verge")
+        settings.userContentController.addUserScript(WKUserScript(source: ValleyMessage.canDo, injectionTime: .atDocumentStart, forMainFrameOnly: true))
         let web = WKWebView(frame: .zero, configuration: settings)
         web.navigationDelegate = context.coordinator
         web.isOpaque = false; web.backgroundColor = .clear; web.scrollView.bounces = false
@@ -96,14 +102,36 @@ private struct ValleyWeb: UIViewRepresentable {
         return web
     }
     func updateUIView(_ web: WKWebView, context: Context) { context.coordinator.view = self }
-    static func dismantleUIView(_ web: WKWebView, coordinator: Guide) { web.configuration.userContentController.removeScriptMessageHandler(forName: "verge"); web.stopLoading() }
+    static func dismantleUIView(_ web: WKWebView, coordinator: Guide) { coordinator.stop(); web.configuration.userContentController.removeScriptMessageHandler(forName: "verge"); web.stopLoading() }
 
     @MainActor final class Guide: NSObject, WKScriptMessageHandler, WKNavigationDelegate {
         var view: ValleyWeb
         init(_ view: ValleyWeb) { self.view = view }
+        /// AB4: on only after the person pressed for it, until one good answer. Nothing is kept or sent.
+        private let position = PhonePosition()
+        private var finding: Task<Void, Never>?
+        private func find(_ web: WKWebView) {
+            finding?.cancel()
+            let refused = position.refusals
+            position.start()
+            finding = Task { [weak self, weak web] in
+                var at: CLLocation?
+                for step in 0..<140 {   // up to 35 seconds, with time to answer the phone's own question
+                    try? await Task.sleep(for: .milliseconds(250))
+                    guard !Task.isCancelled, let self else { return }
+                    if self.position.refusals > refused { break }
+                    if let last = self.position.last { at = last; if last.horizontalAccuracy <= 40 || step > 40 { break } }
+                }
+                guard !Task.isCancelled, let self else { return }
+                self.position.stop()
+                _ = try? await web?.evaluateJavaScript(ValleyMessage.place(at.map { ($0.coordinate.longitude, $0.coordinate.latitude) }) + ";0")
+            }
+        }
+        func stop() { finding?.cancel(); position.stop() }
         func userContentController(_ controller: WKUserContentController, didReceive message: WKScriptMessage) {
             // AB1: only VergeCommon's own page, and only what ValleyMessage can read
             guard message.frameInfo.isMainFrame, let web = message.webView, let address = web.url, ValleyAsk.stays(address), let text = message.body as? String, let said = ValleyMessage(text) else { return }
+            if said == .whereNow { find(web); return }
             guard case .ask(let ask) = said else { view.heard(said); return }
             let client = view.client
             Task { [weak web] in

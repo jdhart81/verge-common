@@ -2,8 +2,8 @@
 // The front door (docs/FRONT_DOOR.md): the app and the website open on a living landscape, and a person
 // gets from there to their own land in one step, whether or not anyone has started a co-op there and
 // whether or not the place can be drawn (AN1 to AN4).
-import { useCallback, useEffect, useRef, useState } from 'react';
-import { ask } from '@/lib/app-bridge.mjs';
+import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from 'react';
+import { canPlace, whereNow, ask } from '@/lib/app-bridge.mjs';
 import { MAP_NOTICE } from '@/lib/landscape-map.mjs';
 import { townNear } from '@/lib/valley-towns.mjs';
 import { ValleyPage } from '@/components/valley-page';
@@ -59,36 +59,38 @@ export function TownSearch({ pick, coop, busy, focus, label = 'Your town' }: { p
   );
 }
 
-export function FindWoods({ way, close, app }: { way: Way; close?: () => void; app: boolean }) {
+export function FindWoods({ way, close }: { way: Way; close?: () => void }) {
   const [busy, setBusy] = useState(false), [error, setError] = useState('');
   const go = async (what: () => Promise<string>) => { if (busy) return; setBusy(true); setError(''); const wrong = await what(); if (wrong) { setError(wrong); setBusy(false); } };
-  const here = () => { setError(''); navigator.geolocation.getCurrentPosition(
-    ({ coords }) => void go(async () => {
-      const at = [coords.longitude, coords.latitude], town = await nearestTown(at);
+  // OD3: pressed for, once. In the apps the phone itself says where it is
+  const located = useSyncExternalStore(() => () => {}, canPlace, () => false);
+  const here = () => void go(async () => {
+      const at = await whereNow();
+      if (!at) return 'Your position is not available. Type your town, or find your land on the map.';
+      const town = await nearestTown(at);
       if (town === undefined) return 'No answer came back. Check your connection and try again.';
       if (town) return way.town(town, at);
       way.map(at);
       return '';
-    }),
-    () => setError('Your position is not available. Type your town, or find your land on the map.'), { timeout: 15000 }); };
+    });
   return (
     <div className="valley-find">
       <h1>Where is your land?</h1>
       <TownSearch busy={busy} focus={!!close} pick={(t) => void go(() => way.town(t))} coop={(id) => void go(() => way.coop(id))} />
       <div className="valley-row">
         <button type="button" className="valley-quiet" disabled={busy} onClick={() => way.map()}>Find it on the map</button>
-        {!app && <button type="button" className="valley-quiet" disabled={busy} onClick={here}>Use where I am now</button>}
+        {located && <button type="button" className="valley-quiet" disabled={busy} onClick={here}>Use where I am now</button>}
         {close && <button type="button" className="valley-quiet" onClick={close}>Back</button>}
       </div>
       {busy && <output className="valley-note">Flying there…</output>}
       {error && <p role="alert" className="valley-error">{error}</p>}
       {way.open.length > 0 && <details className="valley-more"><summary>Landscapes neighbors have started</summary><div className="valley-towns">{way.open.slice(0, 6).map((c) => <button key={c.id} type="button" disabled={busy} onClick={() => void go(() => way.coop(c.id))}><b>{c.name}</b><span>{c.place}</span></button>)}</div></details>}
-      <small>{MAP_NOTICE}{app ? '' : ' If you use where you are now, we get it rounded to about 10 km, to look up your town.'}</small>
+      <small>{MAP_NOTICE}{!located ? '' : ' If you use where you are now, we get it rounded to about 10 km, to look up your town.'}</small>
     </div>
   );
 }
 
-export function ValleyDoor({ door, signedIn, name, contact, app = false }: { door: Door; signedIn: boolean; name: string; contact: string | null; app?: boolean }) {
+export function ValleyDoor({ door, signedIn, name, contact }: { door: Door; signedIn: boolean; name: string; contact: string | null }) {
   const [now, setNow] = useState<{ valley: Valley | null; aim: Aim; known: boolean; found: boolean; turn: number }>({ valley: door.map ? ANYWHERE : door.valley, aim: null, known: signedIn, found: !!door.map, turn: 0 });
   const remember = (path: string) => { try { localStorage.setItem(LAST, path); } catch { /* a private window opens on the first landscape again */ } };
   const load = useCallback(async (path: string, aim: Aim, found = true) => {
@@ -114,6 +116,6 @@ export function ValleyDoor({ door, signedIn, name, contact, app = false }: { doo
     coop: (id) => load(`/api/valley?coop=${id}`, null),
     map,
   };
-  if (!now.valley) return <section className="panel valley-none"><FindWoods way={way} app={app} /></section>;
-  return <ValleyPage key={`${now.valley.coop.id || now.valley.founding}/${now.turn}`} valley={now.valley} signedIn={now.known} name={name} contact={contact} way={way} aim={now.aim} found={now.found} invited={!!door.invited && now.turn === 0} />;
+  if (!now.valley) return <section className="panel valley-none"><FindWoods way={way} /></section>;
+  return <ValleyPage key={`${now.valley.coop.id || now.valley.founding}/${now.turn}`} valley={now.valley} signedIn={now.known} name={name} contact={contact} way={way} aim={now.aim} found={now.found} invited={!!door.invited && now.turn === 0} named={door.asked || now.turn > 0} />;
 }

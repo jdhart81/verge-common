@@ -112,7 +112,7 @@ await test('SF6 pages neither skip nor repeat, also when posts share a moment', 
 await test('the co-op card carries only the invitation words the co-op allows', () => {
   const c = coop(); c.join(ben, 'Ben');
   const invite = feed(ben, [c]).coops[0].invite;
-  assert.equal(invite.invitation, false); assert.match(invite.message.text, /a steward approves each request/); assert.ok(invite.message.url.startsWith(origin));
+  assert.equal(invite.invitation, false); assert.match(invite.message.text, /A steward approves each request/); assert.ok(invite.message.url.startsWith(origin));
   c.do(ana, 'update_coop', { name: 'Example Woods', region: 'A valley', summary: 'Neighbors', visibility: 'private' });
   assert.deepEqual(feed(ben, [c]).coops[0].invite, { invitation: false, publicPage: false, askSteward: true });
   assert.equal(feed(ana, [c]).coops[0].invite.invitation, true);

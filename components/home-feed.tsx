@@ -11,6 +11,7 @@ import { ControlLabel } from '@/components/ui/label';
 import { NativeSelect, NativeSelectOption } from '@/components/ui/native-select';
 import { PhotoPicker, PostPhoto, uploadPhoto, type ChosenPhoto } from '@/components/post-photo';
 import { DateTile, Face, ValleyHeader } from '@/components/look';
+import { mayStart, POST_STARTERS } from '@/lib/post-starters.mjs';
 import { ShareProgress } from '@/components/share-progress';
 import { ThanksButton } from '@/components/thanks-button';
 import { ValleyCard, type ValleyInvite } from '@/components/valley-card';
@@ -61,6 +62,7 @@ function Composer({ coops, save, done }: { coops: Coop[]; save: Save; done: () =
   const [alt, setAlt] = useState('');
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState('');
+  const box = useRef<HTMLTextAreaElement>(null);
   const coop = coops.find((c) => c.id === coopId) ?? coops[0];
   const mayBePublic = coop.steward && coop.visibility === 'public';
   return (
@@ -86,8 +88,13 @@ function Composer({ coops, save, done }: { coops: Coop[]; save: Save; done: () =
     >
       <ControlLabel>
         What did you see or do on your land?
-        <Textarea value={text} maxLength={2000} required disabled={busy} onChange={(e) => setText(e.target.value)} />
+        <Textarea ref={box} value={text} maxLength={2000} required disabled={busy} onChange={(e) => setText(e.target.value)} />
       </ControlLabel>
+      {mayStart(text) && (
+        <fieldset className="post-starters" aria-label="First words">
+          {POST_STARTERS.map((s) => <button key={s} type="button" aria-pressed={text === s} disabled={busy} onClick={() => { setText(s); box.current?.focus(); }}>{s.trim()}…</button>)}
+        </fieldset>
+      )}
       <PhotoPicker photo={photo} onChange={setPhoto} alt={alt} onAlt={setAlt} disabled={busy} />
       {coops.length > 1 && (
         <ControlLabel>
@@ -382,7 +389,7 @@ export function HomeFeed() {
           <p>When you are in a co-op, its posts, walks and new neighbors show here.</p>
           <div className="home-actions">
             <Link className="button primary" href="/network/">Find a co-op near you</Link>
-            <Link className="text-link" href="/try/">Try it on your woods</Link>
+            <Link className="text-link" href="/landscape/">See your land on the map</Link>
             <Link className="text-link" href="/workspace/?all=1">Start a co-op</Link>
           </div>
         </section>

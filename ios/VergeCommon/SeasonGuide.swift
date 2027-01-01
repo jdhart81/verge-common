@@ -27,7 +27,7 @@ struct SeasonActivity: Codable, Identifiable, Hashable {
     func note() -> FieldDraft { FieldDraft(place: "", date: FieldDraft.today(), method: method, finding: "") }
     /// For a person outside the co-op. The sender sees and can change it before it goes anywhere.
     func invitation(season: Season) -> String {
-        "I’m going to \(together) this \(season.rawValue). It takes about \(minutes) minutes. Want to come along, or do the same on your land? You can also draw your woods and see how they could join a corridor, free: https://vergecommon.com/try/"
+        "I’m going to \(together) this \(season.rawValue). It takes about \(minutes) minutes. Want to come along, or do the same on your land? You can also find your land on the map and see how it could join its neighbors, free: https://vergecommon.com/landscape/"
     }
     /// A first post in a co-op where nobody has written yet.
     func opening(season: Season) -> String {

@@ -125,7 +125,7 @@ class JourneyTest {
     @Test fun c_makeAndDeleteAnAccount() {
         val name = "device_${UUID.randomUUID().toString().take(8)}"
         val secret = UUID.randomUUID().toString()
-        tab("My co-ops"); choose("Account action", "Create account")
+        tab("My co-ops"); press("I’m new here")
         type("Username", name); type("Display name", "Device test"); type("Password", secret)
         press("Agree and create account"); see("Save your recovery code")
         press("I have saved my recovery code"); press("Continue to my co-ops"); see("No co-ops to show")
@@ -287,7 +287,7 @@ class JourneyTest {
         val name = "device_${UUID.randomUUID().toString().take(8)}"
         val first = UUID.randomUUID().toString()
         val second = UUID.randomUUID().toString()
-        tab("My co-ops"); choose("Account action", "Create account"); type("Username", name); type("Display name", "Device test"); type("Password", "short")
+        tab("My co-ops"); press("I’m new here"); type("Username", name); type("Display name", "Device test"); type("Password", "short")
         press("Agree and create account"); see("Use a password of 12 to 128 characters")
         type("Password", first); press("Agree and create account"); see("Save your recovery code")
         val pattern = Regex("^([A-Za-z0-9_-]{4} ){10}[A-Za-z0-9_-]{3}$")
@@ -295,7 +295,7 @@ class JourneyTest {
         val saved = code(); press("Copy code"); see("Code copied")
         press("I have saved my recovery code"); press("Continue to my co-ops"); see("No co-ops to show"); press("Sign out"); see("Join your conservation community")
         type("Username", name); type("Password", "not-the-password-1"); press("Sign in"); reveal("Username or password is incorrect")
-        choose("Account action", "Recover account"); type("Saved recovery code", saved); type("New password", second); press("Recover account"); see("Save your recovery code")
+        press("I forgot my password"); type("Saved recovery code", saved); type("New password", second); press("Recover account"); see("Save your recovery code")
         check(code() != saved) { "Recovery must replace the code" }
         press("I have saved my recovery code"); press("Continue to my co-ops"); see("No co-ops to show")
         press("Delete account"); type("Current password", first); type("Type DELETE", "DELETE"); press("Permanently delete account"); reveal("incorrect")
@@ -480,6 +480,29 @@ class JourneyTest {
         // AN2: a town that cannot be drawn is no dead end. The map alone is there
         tap("Find my land"); wait("Where is your land?"); checkNotNull(device.findObject(By.clazz("android.widget.EditText"))) { "the town box" }.text = "honolulu"
         wait("Hawaii").click(); wait("Be the first in Honolulu"); Thread.sleep(6000); picture("207-no-drawing"); wait("the map works without the drawing")
+    }
+    /** OD1 to OD4 (docs/OPEN_DOOR.md): a stranger looks around, stands on their land, and joins with no land at all. */
+    @Test fun ze_newPerson() {
+        argument("steward"); val device = androidx.test.uiautomator.UiDevice.getInstance(InstrumentationRegistry.getInstrumentation())
+        fun find(words: String): androidx.test.uiautomator.UiObject2 {
+            var down = 0L
+            try { app.waitUntil(60_000) { fresh(); device.hasObject(By.textContains(words)) || run { if (System.currentTimeMillis() - down > 2500) { down = System.currentTimeMillis(); device.swipe(device.displayWidth / 2, device.displayHeight * 86 / 100, device.displayWidth / 2, device.displayHeight * 74 / 100, 12) }; false } } }
+            catch (_: ComposeTimeoutException) { picture("219-stopped"); error("Missing for a new person: $words") }
+            return checkNotNull(device.findObject(By.textContains(words))) { "$words went away" }
+        }
+        fun tap(words: String) { for (i in 0..4) try { find(words).click(); return } catch (_: androidx.test.uiautomator.StaleObjectException) { Thread.sleep(500) }; error("$words never held still") }
+        tab("Home"); app.waitUntil(30_000) { runCatching { reveal("Bank planting morning") }.isSuccess }; picture("210-happening")
+        app.onAllNodesWithText("Bank planting morning").onFirst().performClick(); see("Cedar Brook valley (sample)", 30_000); picture("211-from-the-feed"); app.onNodeWithContentDescription("Back").performClick(); app.waitForIdle()
+        open("/v/cedar-brook"); find("You are invited to Cedar Brook"); Thread.sleep(8000); tap("I am on my land now")
+        device.wait(Until.findObject(By.textContains("While using")), 8000)?.click()
+        find("Is your land here?"); Thread.sleep(4000); picture("212-where-i-am")
+        tap("Whole landscape"); tap("No land here? Join in anyway"); find("You do not need land to help"); picture("213-no-land"); tap("Sign in or create an account")
+        see("Join your conservation community"); press("I’m new here"); picture("214-new-here")
+        type("Username", "device_${UUID.randomUUID().toString().take(8)}"); type("Display name", "Kay"); type("Password", UUID.randomUUID().toString())
+        press("Agree and create account"); see("Save your recovery code", 30_000); press("I have saved my recovery code"); press("Continue to my co-ops")
+        // straight back to what they were about to do
+        find("You do not need land to help"); find("Your name in"); app.waitUntil(20_000) { fresh(); device.hasObject(By.clazz("android.widget.EditText")) }; checkNotNull(device.findObject(By.clazz("android.widget.EditText"))).text = "Kay"; tap("Ask to join")
+        find("Your request is with a steward"); picture("215-asked"); app.onNodeWithContentDescription("Back").performClick(); tab("Home"); see("You asked to join Cedar Brook Woods", 30_000); reveal("Happening now"); picture("216-waiting")
     }
     /** SN3: a steward hears who added a part. Run with a steward's sign-in and `grown` set, after a member has added one. */
     @Test fun zd_grown() {

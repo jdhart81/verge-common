@@ -95,7 +95,7 @@ body:has(.valley-app) { padding-bottom: 0; overflow: hidden; }
 .valley-name.grown { background: #17513b; color: #fff; }
 .valley-name.mine { background: #ffc62e; font-size: 14px; }
 .valley-name::after { content: ''; position: absolute; left: 50%; top: 100%; width: 2px; height: 9px; background: #17342b99; }
-.valley-find input { display: block; width: 100%; height: 54px; border: 2px solid #17513b; border-radius: 18px; padding: 0 18px; background: #fff; font-size: 18px; }
+.valley-find input, .try-town input { display: block; width: 100%; height: 54px; border: 2px solid #17513b; border-radius: 18px; padding: 0 18px; background: #fff; font-size: 18px; }
 .valley-towns { display: grid; gap: 6px; margin: 10px 0; }
 .valley-towns button { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; min-height: 48px; padding: 8px 16px; border: 0; border-radius: 14px; background: #eef3ea; color: #17342b; text-align: left; cursor: pointer; }
 .valley-towns span { font-size: 14px; color: #4c5d54; }

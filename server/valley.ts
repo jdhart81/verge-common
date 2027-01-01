@@ -282,6 +282,12 @@ export async function valleyAction(user: { id: string }, input: Choice): Promise
   if (!UUID.test(input.requestId ?? '')) throw new DomainError('A request ID is required.');
   if (!UUID.test(input.coopId ?? '')) throw new DomainError('Co-op not found.', 404);
   const coopId = input.coopId!, now = await load(coopId);
+  // OD2: nobody needs land to belong. The same request to join as anywhere else (OJ in lib/join-policy.mjs)
+  if (input.do === 'join') {
+    if (!now.state.members.some((m: { userId: string; status: string }) => m.userId === user.id && ['active', 'pending'].includes(m.status)))
+      await command(coopId, user, { op: 'request_membership', payload: { name: input.memberName }, requestId: await stepId(input.requestId!, 'request_membership') }, now.row.version);
+    return valleyFor(user.id, coopId);
+  }
   if (!membership(now.state, user.id)) throw new DomainError('Join this co-op first.', 403);
   const [op, payload] = ({
     start: ['start_living_valley', { place: input.place, town: input.town }],

@@ -9,11 +9,21 @@ enum ValleyMessage: Equatable {
     case ask(ValleyAsk), signIn, share(String)
     /// The co-op to bring a neighbor into, when the page knows it.
     case invite(String?)
+    /// AB3, AB4: what this app can do beyond asking. `canDo` tells the page, so an older app shows no button for these.
+    case whereNow, cheer, neighbors
+    static let canDo = "window.vergeCan=['where','cheer','neighbors'];"
+    /// The answer to `whereNow`: the person's position once, or that there is none.
+    static func place(_ at: (longitude: Double, latitude: Double)?) -> String {
+        "window.vergeWhere && window.vergeWhere(\(at.map { String(format: "[%.6f,%.6f]", locale: Locale(identifier: "en_US_POSIX"), $0.longitude, $0.latitude) } ?? "null"))"
+    }
     static let maximumBytes = 200_000
     init?(_ text: String) {
         guard text.utf8.count <= Self.maximumBytes, let value = (try? JSONSerialization.jsonObject(with: Data(text.utf8))) as? [String: Any] else { return nil }
         switch value["action"] as? String {
         case "signin": self = .signIn
+        case "where": self = .whereNow
+        case "cheer": self = .cheer
+        case "neighbors": self = .neighbors
         case "invite": self = .invite((value["coop"] as? String).flatMap { UUID(uuidString: $0) == nil ? nil : $0 })
         case "share":
             guard let words = value["text"] as? String, words.utf16.count <= 500, let address = (value["url"] as? String).flatMap(URL.init(string:)), ValleyAsk.isOurs(address) else { return nil }

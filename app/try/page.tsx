@@ -1,6 +1,7 @@
 import type { Metadata } from 'next';
 import { ExampleSketch } from '@/components/try-example';
 import { TryPlan } from '@/components/try-plan';
+import { TryRealMap } from '@/components/try-real-map';
 import { SiteFooter, SiteHeader } from '@/components/site-chrome';
 import { getChatGPTUser } from '@/app/chatgpt-auth';
 import { exampleSketch } from '@/lib/try-example.mjs';
@@ -26,6 +27,7 @@ export default async function TryPage({
     <>
       <SiteHeader signedIn={!!user} />
       <main className="wrap network" id="main">
+        <TryRealMap coop={coop} />
         <ExampleSketch sketch={exampleSketch()}>
           <TryPlan signedIn={!!user} coop={coop} />
         </ExampleSketch>

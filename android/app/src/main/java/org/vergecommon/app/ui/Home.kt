@@ -9,8 +9,10 @@ import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -62,19 +64,21 @@ private fun refused(error: VergeException) = error !is WorkspaceException || err
     val home = stores.home
     val account = stores.account
     LaunchedEffect(account.session, stores.navigator.tab) { stores.launch { home.refresh() } }
+    LaunchedEffect(account.connected, home.feed?.active?.isEmpty()) { if (!account.connected || home.feed?.active?.isEmpty() == true) stores.launch { home.lookAround() } }
     LaunchedEffect(home.loading) { if (!home.loading && home.feed != null) stores.news.looked() }
     PullToRefreshBox(home.loading && home.feed != null, { stores.launch { home.refresh() } }) {
         Page {
             home.message?.let { message -> section { Problem(message); Action("Try again", !home.loading) { stores.launch { home.refresh() } } } }
             val feed = home.feed
             if (!account.connected) {
-                item { ValleyHeader("See what your neighbors are doing", "Two woods can grow into one.", true) }
+                item { ValleyHeader("See what neighbors are doing", "Two woods can grow into one.", true) }
                 section {
-                    Body("When you are in a co-op, its posts, walks and new neighbors show here.")
+                    Body("Join in with your land, or without any. Your own co-op’s posts and walks show here too.")
                     Primary("Find my land") { stores.navigator.go(Tab.Valley) }
                     Action("Look at the co-ops") { stores.navigator.open(DiscoverScreen()) }
                     Quiet("I have an account") { stores.navigator.go(Tab.Coops) }
                 }
+                happeningNow(stores)
                 seasonSection(stores)
             } else if (feed == null) { if (home.loading) item { Working("Loading what’s new…") } }
             else {
@@ -86,6 +90,7 @@ private fun refused(error: VergeException) = error !is WorkspaceException || err
                         Action("Look at the co-ops") { stores.navigator.open(DiscoverScreen()) }
                         WebLink("Start a co-op", stores.service.page("workspace/"))
                     }
+                    happeningNow(stores)
                     seasonSection(stores)
                 } else {
                     item { ValleyHeader(greeting(account.displayName), feed.active.singleOrNull()?.name ?: count(feed.active.size, "co-op"), true) }
@@ -124,6 +129,27 @@ private fun greeting(name: String?): String {
 @Composable private fun ShareRow(name: String, onClick: () -> Unit) = Surface(onClick, Modifier.fillMaxWidth(), shape = RoundedCornerShape(16.dp), color = MaterialTheme.colorScheme.surfaceContainerLow) {
     Row(Modifier.padding(14.dp), Arrangement.spacedBy(12.dp), Alignment.CenterVertically) {
         Face(name); Text("Share something you saw", Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge); Icon(Glyph.Camera, null, tint = MaterialTheme.colorScheme.primary)
+    }
+}
+/** "Happening now" (docs/OPEN_DOOR.md): what co-ops have chosen to show everyone. A press opens the co-op's own page, where a person can join, report it or hide it. */
+private fun LazyListScope.happeningNow(stores: AppStores) {
+    val hidden = stores.hidden.hidden.map { it.id }.toSet(); val feed = stores.home.commons
+    val coming = feed?.coming.orEmpty().filter { it.coopId !in hidden }; val items = feed?.items.orEmpty().filter { it.coopId !in hidden }.take(8)
+    if (coming.isEmpty() && items.isEmpty()) return
+    fun open(id: String) = stores.navigator.open(LinkedCoopScreen(AppLink.Coop(id)))
+    item("commons") { Text("Happening now", Modifier.padding(top = 8.dp), style = MaterialTheme.typography.titleLarge) }
+    items(coming, { "commons-event-${it.id}" }) { event ->
+        Block { Row(Modifier.fillMaxWidth().clickable { open(event.coopId) }, Arrangement.spacedBy(12.dp), Alignment.CenterVertically) {
+            DateTile(event.startsAt, java.util.TimeZone.getTimeZone(event.timeZone))
+            Column(Modifier.weight(1f)) { Name(event.title); Text(event.summary, style = MaterialTheme.typography.bodyMedium, maxLines = 2); Text("${event.coopName} · ${event.region}", style = MaterialTheme.typography.bodySmall) }
+        } }
+    }
+    items(items, { "commons-${it.kind}-${it.id}" }) { item ->
+        Block { Column(Modifier.fillMaxWidth().clickable { open(item.coopId) }, Arrangement.spacedBy(8.dp)) {
+            Row(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) { CoopTile(item.coopName); Column(Modifier.weight(1f)) { Name(item.coopName); Text("${item.region} · ${if (item.kind == "coop") "started " else ""}${day(item.at)}", style = MaterialTheme.typography.bodySmall) } }
+            Text(item.text, style = MaterialTheme.typography.bodyMedium, maxLines = 5)
+            item.photo?.let { PostPhoto(item.coopId, item.id, it.alt) }
+        } }
     }
 }
 @Composable private fun Joined(item: HomeItem) = MossBlock {
@@ -268,6 +294,7 @@ private fun greeting(name: String?): String {
     }
 }
 
+private val POST_STARTERS = listOf("Hello, I’m new here. ", "Today I saw ", "On my land I ", "Could anyone help with ")
 class ComposeScreen(val coops: List<HomeCoop>) : Screen("New post") {
     override val isPrivate get() = true
     var coop by mutableStateOf(coops.first())
@@ -320,6 +347,10 @@ class ComposeScreen(val coops: List<HomeCoop>) : Screen("New post") {
             screen.message?.let { Problem(it) }
             if (screen.sending) Working("Posting…")
             Field(screen.text, { screen.text = it }, "What did you see or do on your land?", editable, lines = 4, maximum = 2000)
+            // OD6: first words for an empty box. A press only fills it.
+            if (screen.text.isBlank() || screen.text in POST_STARTERS) FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                POST_STARTERS.forEach { words -> FilterChip(screen.text == words, { screen.text = words }, { Text(words.trim() + "…") }, Modifier.heightIn(min = 48.dp), enabled = editable) }
+            }
             if (screen.coops.size > 1) Choice("Post to", screen.coops, screen.coop, { it.name }, editable) { screen.coop = it; screen.everyone = false }
             if (screen.mayBePublic) Check("Show it to everyone, on the public page", screen.everyone) { if (editable) screen.everyone = it }
             Note(if (screen.everyone && screen.mayBePublic) "Anyone can see this post. Replies stay with members." else "Only members of ${screen.coop.name} see this.")

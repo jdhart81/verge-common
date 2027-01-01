@@ -74,8 +74,8 @@ export function TryPlan({
 
   return (
     <section className="panel quick-start" data-try-plan>
-      <p className="eyebrow">No account needed</p>
-      <h1>Try it on your woods</h1>
+      <p className="eyebrow">Or sketch one piece of woods by itself</p>
+      <h2>Try it on your woods</h2>
       <p>
         {coop
           ? `Draw the edges of your woods and see where a corridor that grows old could run, together with ${coop.name}.`

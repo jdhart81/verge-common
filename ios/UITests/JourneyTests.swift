@@ -85,7 +85,7 @@ final class JourneyTests: XCTestCase {
 
     func testDiscoverAndReport() {
         tab("Discover"); see("Find my land"); picture("1-discover")
-        reveal(app.collectionViews.buttons.matching(NSPredicate(format: "label CONTAINS %@", "Cedar Brook valley (sample)")).firstMatch).tap(); see("Neighbors along the brook"); picture("2-coop")
+        reveal(app.collectionViews.buttons.matching(NSPredicate(format: "label CONTAINS %@", "Cedar Brook valley (sample), Neighbors")).firstMatch).tap(); see("Neighbors along the brook"); picture("2-coop")
         press("Report this co-op"); see("Send a concern directly")
         type("Describe what happened and where", "Synthetic concern from the device journey test.")
         press("Send report to project operator"); see("The project operator received your report"); press("Done")
@@ -188,7 +188,7 @@ final class JourneyTests: XCTestCase {
         let name = "phone_\(UUID().uuidString.prefix(8).lowercased())", first = UUID().uuidString, second = UUID().uuidString
         tab("My co-ops")
         if app.buttons["Sign out"].waitForExistence(timeout: 3) { press("Sign out"); see("Join your conservation community") }
-        choose("Account action", "Create account")
+        press("I’m new here")
         type("Username", name); type("Display name", "Phone test"); type("Password", "short", secure: true)
         press("Agree and create account"); see("Use a password of 12 to 128 characters"); picture("20-short-password")
         type("Password", first, secure: true); press("Agree and create account"); see("Save your recovery code"); picture("21-recovery-code")
@@ -202,7 +202,7 @@ final class JourneyTests: XCTestCase {
         press("Sign out"); see("Join your conservation community")
         type("Username", name); type("Password", "not-the-password-1", secure: true); app.typeText("\n"); see("Username or password is incorrect"); picture("23-wrong-password")
         for _ in 0..<3 { app.swipeDown(velocity: .fast) }
-        choose("Account action", "Recover account")
+        press("I forgot my password")
         type("Saved recovery code", code); picture("26-recover")
         XCTAssertEqual(app.textFields["Saved recovery code"].value as? String, code, "The code box dropped what was typed")
         // iOS covers a new password box with its own "Use Strong Password?" card; a person closes it to choose their own.
@@ -473,6 +473,32 @@ final class JourneyTests: XCTestCase {
         follow("/network/?coop=\(coopID)"); see("Cedar Brook valley (sample)", timeout: 30); press("Done")
         follow("/v/no-such-place"); see("public page is not available", timeout: 30); picture("181-gone"); press("Done")
     }
+    /// A button in the landscape page's own panel, which moves by itself and not with the page.
+    private func inPanel(_ label: String, file: StaticString = #filePath, line: UInt = #line) {
+        // The Landscape tab keeps its own map behind a sheet, with the same buttons: the last one is in front
+        let all = app.webViews.buttons.matching(NSPredicate(format: "label == %@", label))
+        XCTAssertTrue(all.firstMatch.waitForExistence(timeout: 30), "Missing in the panel: \(label)", file: file, line: line)
+        let button = all.element(boundBy: all.count - 1)
+        for _ in 0..<8 where button.frame.midY > app.frame.height * 0.9 || !button.isHittable { app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.84)).press(forDuration: 0.05, thenDragTo: app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.7))) }
+        button.tap()
+    }
+    /// OD1 to OD4 (docs/OPEN_DOOR.md): a stranger looks around, stands on their land, and joins with no land at all.
+    func testZNewPerson() throws {
+        if app.navigationBars.buttons["Back"].exists { app.navigationBars.buttons["Back"].tap() }
+        tab("My co-ops"); if app.buttons["Sign out"].waitForExistence(timeout: 3) { press("Sign out"); see("Join your conservation community") }
+        tab("Home"); see("Happening now", timeout: 30); reveal(text("Bank planting morning")); picture("210-happening")
+        app.buttons.matching(NSPredicate(format: "label CONTAINS 'Bank planting morning'")).firstMatch.tap(); see("Cedar Brook valley (sample)", timeout: 30); picture("211-from-the-feed"); press("Done")
+        follow("/v/cedar-brook"); see("You are invited to Cedar Brook Woods", timeout: 60)
+        Thread.sleep(forTimeInterval: 8); inPanel("I am on my land now"); allowPosition(); see("Is your land here?", timeout: 45); Thread.sleep(forTimeInterval: 4); picture("212-where-i-am")
+        inPanel("Whole landscape"); inPanel("No land here? Join in anyway"); see("You do not need land to help"); picture("213-no-land"); inPanel("Sign in or create an account")
+        see("Join your conservation community"); press("I’m new here"); picture("214-new-here")
+        type("Username", "phone_\(UUID().uuidString.prefix(8).lowercased())"); type("Display name", "Kay"); type("Password", UUID().uuidString, secure: true)
+        press("Agree and create account"); see("Save your recovery code", timeout: 30)
+        let saved = app.switches["I have saved my recovery code"]; reveal(saved); (saved.switches.firstMatch.exists ? saved.switches.firstMatch : saved).tap(); press("Continue to my co-ops")
+        // straight back to what they were about to do
+        see("You do not need land to help", timeout: 60); let name = app.webViews.textFields.firstMatch; XCTAssertTrue(name.waitForExistence(timeout: 20)); name.tap(); name.typeText("Kay\n")
+        see("Your request is with a steward", timeout: 30); picture("215-asked"); press("Close"); tab("Home"); see("You asked to join Cedar Brook Woods", timeout: 30); see("Happening now"); picture("216-waiting")
+    }
     /// NT1 to NT5: off at first; tells one new post once, never its words; opens it; and goes with the sign-in.
     func testZToldWhatIsNew() throws {
         app.terminate(); app.launchEnvironment["VERGE_NEWS_ON_LEAVE"] = "1"; app.launch()
@@ -525,7 +551,8 @@ final class JourneyTests: XCTestCase {
         try signIn(); tab("Home"); reveal(text("Your part is on the map")); press("See my part")
         tap("See my part of Lower woodlot"); tap("Take it back"); see("Your part is taken back", timeout: 30); XCTAssertNil(try part()); press("Close")
         // Signed out: look first, sign in when there is something to add
-        tab("My co-ops"); press("Sign out"); see("Join your conservation community"); tab("Discover"); reveal(text("Cedar Brook valley (sample)")); app.buttons.matching(NSPredicate(format: "label CONTAINS 'Cedar Brook valley (sample)'")).firstMatch.tap()
+        tab("My co-ops"); press("Sign out"); see("Join your conservation community"); tab("Discover"); see("Find my land"); Thread.sleep(forTimeInterval: 5) // the list has arrived, so it is not scrolled past
+        reveal(app.collectionViews.buttons.matching(NSPredicate(format: "label CONTAINS 'Cedar Brook valley (sample), Neighbors'")).firstMatch).tap()
         see("See the landscape"); press("See the landscape"); see("Live here? Tap your land", timeout: 60); XCTAssertFalse(text("Lower woodlot").exists)
         Thread.sleep(forTimeInterval: 8); app.webViews.firstMatch.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.28)).tap(); see("Is your land here?"); Thread.sleep(forTimeInterval: 4); picture("198-place"); press("Close")
     }
