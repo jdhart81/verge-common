@@ -1,3 +1,11 @@
+## An open door (deployed 1 January 2027, 01:47 UTC, commit `9a091ef`)
+
+- **Happening now** on Find a co-op: public posts, coming walks and new co-ops, before you sign in.
+- **No land here? Join in anyway.** A public co-op's landscape lets you ask to join without adding land.
+- The try page opens with your town on the real map. The sketch is below it.
+- "Show older" on Home no longer stops with an error, and the number of neighbors who added a part leaves out parts that are out of date.
+- In the next version of the phone apps: "I am on my land now", first words for a post, and a clearer way to make an account.
+
 ## Three layers of a landscape (deployed 31 December 2026, 02:20 UTC, commit `4694428`)
 
 - The landscape has three layers: **The land** as it is today, **The plan** laid over it, and **Growing**, where trees stand only where a neighbor added a part or land is already conserved.
