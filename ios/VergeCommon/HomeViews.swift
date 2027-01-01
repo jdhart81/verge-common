@@ -109,6 +109,8 @@ struct HomeView: View {
                 else if let feed = model.feed { content(feed) }
                 else if model.loading { ProgressView("Loading what’s new…") }
             }
+            // Under the list of co-ops this page is still alive: nothing of it may be read out there
+            .accessibilityHidden(place.page == .discover)
             .navigationTitle("Neighbors").navigationBarTitleDisplayMode(.inline).onPaper()
             .toolbar {
                 SupportButton()
@@ -241,8 +243,7 @@ struct HappeningNow: View {
         let hidden = Set(safety.hidden.map(\.id))
         let coming = feed?.coming.filter { !hidden.contains($0.coopId) } ?? [], items = feed?.items.filter { !hidden.contains($0.coopId) } ?? []
         Group {
-            // Under the list of co-ops this page is still alive: nothing of it may be read out there
-            if place.page == nil, !coming.isEmpty || !items.isEmpty {
+            if !coming.isEmpty || !items.isEmpty {
                 Section("Happening now") {
                     ForEach(coming) { event in
                         Button { open(event.coopId) } label: {
