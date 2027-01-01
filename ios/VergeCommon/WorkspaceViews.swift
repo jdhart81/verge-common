@@ -226,8 +226,7 @@ struct MyCoops: View {
                 }
             }.id(account.pendingRecovery != nil) // A new recovery code starts at the top of the page, not scrolled past.
                 .toolbar { SupportButton() }
-                .accessibilityHidden(place.page == .map || place.page == .journal)
-            .navigationTitle("Me").onPaper().scrollDismissesKeyboard(.interactively)
+                .navigationTitle("Me").onPaper().scrollDismissesKeyboard(.interactively)
                 .refreshable { await account.refresh() }
                 .task(id: account.sessionID) { await account.refresh() }
                 .sheet(isPresented: $deletingAccount) { DeleteAccountForm() }

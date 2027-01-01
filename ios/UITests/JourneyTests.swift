@@ -552,7 +552,6 @@ final class JourneyTests: XCTestCase {
         tap("See my part of Lower woodlot"); tap("Take it back"); see("Your part is taken back", timeout: 30); XCTAssertNil(try part()); press("Close")
         // Signed out: look first, sign in when there is something to add
         tab("My co-ops"); press("Sign out"); see("Join your conservation community"); tab("Discover"); see("Find my land"); Thread.sleep(forTimeInterval: 5) // the list has arrived, so it is not scrolled past
-        XCTAssertFalse(app.buttons["Look at the co-ops"].exists, "The page underneath is still read out")
         reveal(app.collectionViews.buttons.matching(NSPredicate(format: "label CONTAINS 'Cedar Brook valley (sample), Neighbors'")).firstMatch).tap()
         see("See the landscape"); press("See the landscape"); see("Live here? Tap your land", timeout: 60); XCTAssertFalse(text("Lower woodlot").exists)
         Thread.sleep(forTimeInterval: 8); app.webViews.firstMatch.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.28)).tap(); see("Is your land here?"); Thread.sleep(forTimeInterval: 4); picture("198-place"); press("Close")

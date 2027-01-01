@@ -109,8 +109,6 @@ struct HomeView: View {
                 else if let feed = model.feed { content(feed) }
                 else if model.loading { ProgressView("Loading what’s new…") }
             }
-            // Under the list of co-ops this page is still alive: nothing of it may be read out there
-            .accessibilityHidden(place.page == .discover)
             .navigationTitle("Neighbors").navigationBarTitleDisplayMode(.inline).onPaper()
             .toolbar {
                 SupportButton()
