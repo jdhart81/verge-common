@@ -20,6 +20,8 @@ import { aerialPhoto, PHOTO_CREDIT } from '@/lib/valley-photo.mjs';
 import { TOPICS, understand } from '@/lib/valley-words.mjs';
 import { layerWords, type Around } from '@/lib/layer-words.mjs';
 import { linkWords, pathPieces } from '@/lib/path-pieces.mjs';
+import { seaWords } from '@/lib/to-the-sea.mjs';
+import { farWords, linkToPath } from '@/lib/path-link.mjs';
 import { progress } from '@/lib/second-neighbor.mjs';
 import type { createValleyScene } from '@/lib/valley-scene.mjs';
 import type { Valley, ValleyLand } from '@/server/valley';
@@ -31,8 +33,9 @@ type Place = [number, number];
 type Draft = { ring: number[][]; picks: number[]; landId?: string; version: string };
 type Stage = Awaited<ReturnType<typeof createValleyScene>> | Awaited<ReturnType<typeof createLandscapeMap>>;
 type Outline = { ring: number[][]; holes: number; pieces: number };
-type Step = 'valley' | 'here' | 'seek' | 'find' | 'place' | 'draw' | 'pick' | 'about' | 'done' | 'know' | 'member' | 'welcome';
+type Step = 'valley' | 'here' | 'seek' | 'find' | 'place' | 'draw' | 'pick' | 'about' | 'done' | 'know' | 'member' | 'welcome' | 'sea';
 type Kind = keyof typeof KINDS;
+type Sea = { line: Place[]; rivers: string[]; miles: number; end: { kind: string; sea: string; through?: string }; last: string; towns: string[] };
 type Action = { do: string; side?: string; topic?: string };
 type SceneTap = { place: Place; x: number; y: number; close: boolean };
 
@@ -60,6 +63,7 @@ export function ValleyPage({ valley: first, signedIn, name, contact, way, aim: a
   const [tries, tryAgain] = useReducer((n: number) => n + 1, 0);
   const [around, setAround] = useState<Around | null>(null), [layer, setLayer] = useState<1 | 2 | 3>(1), [joined, setJoined] = useState<ReturnType<typeof pathPieces> | null>(null);
   const [flat, setFlat] = useState(!first.plan), [agreed, setAgreed] = useState(found), [photo, setPhoto] = useState(false), [patchy, setPatchy] = useState(false);
+  const [sea, setSea] = useState<Sea | null>(null);
   const [nearer, setNearer] = useState<{ town: Town | null } | null>(null);
   const [step, setStep] = useState<Step>('valley');
   const [land, setLand] = useState<{ ring: number[][]; pieces: Pieces; landId?: string; name?: string; plain?: boolean } | null>(null);
@@ -147,6 +151,13 @@ export function ValleyPage({ valley: first, signedIn, name, contact, way, aim: a
     void look();
     return () => { gone = true; clearTimeout(timer); setAround(null); };
   }, [slug, version]);
+  // TS2: asked for with the landscape's name alone. Where the server does not know, it is not offered
+  useEffect(() => {
+    if (!slug) return;
+    let gone = false;
+    void fetch(`/api/valley/to-sea?slug=${slug}`).then(async (r) => { if (r.ok && !gone) setSea((await r.json()) as Sea); }).catch(() => {});
+    return () => { gone = true; setSea(null); };
+  }, [slug]);
   useEffect(() => { if (around && ready) void scene.current?.setAround(around); }, [around, ready]);
   useEffect(() => { if (plan && ready) scene.current?.setOwn(parts.flatMap((l) => { const cut = valleyPieces(l.ring, plan) as Pieces | null; return cut ? [partShape(cut, l.part!.picks, plan)] : []; })); }, [parts, plan, ready]);
   const seeLayer = (n: 1 | 2 | 3) => { setLayer(n); scene.current?.setLayer(n); };
@@ -171,10 +182,13 @@ export function ValleyPage({ valley: first, signedIn, name, contact, way, aim: a
   useEffect(() => { if (step === 'pick' && land && (picks.length || land.plain) && !land.landId) keep(spot, { ring: land.ring, picks, version: land.plain ? 'plain' : plan!.version }); else if (step === 'pick' && land && plan && picks.length) keep(spot, { ring: land.ring, picks, version: plan.version, ...(land.landId ? { landId: land.landId } : {}) }); }, [step, land, plan, picks, spot]);
   const home = () => { setNearer(null); setWaiting(kept(spot)); setStep('valley'); setLand(null); setPlace(null); setLines(null); setDraft([]); setError(''); setSaid(''); setPointing(false); scene.current?.home(); };
 
-  const goTo = (at: Place) => {
-    setPlace(at); setLines(null); setDraft([]); setError(''); setNearer(null); setStep('place'); scene.current?.openPlace(at);
+  const goTo = (at: Place, drawn: ValleyPlan | null = plan) => {
+    setPlace(at); setLines(null); setDraft([]); setError(''); setNearer(null); setStep('place');
+    // AD5: the shortest way from here to the path, worked out on this device
+    const way = linkToPath(drawn, at);
+    scene.current?.openPlace(at, way?.metres ?? 0); scene.current?.show({ link: way && way.metres > 0 ? [at, way.to] : null });
     // AN4: a tap outside this landscape leads to the one it is in, by the nearest town
-    const inside = plan ? planHolds(plan, at) : valley.at ? Math.hypot((valley.at[0] - at[0]) * Math.cos((at[1] * Math.PI) / 180), valley.at[1] - at[1]) < 0.15 : false;
+    const inside = drawn ? planHolds(drawn, at) : valley.at ? Math.hypot((valley.at[0] - at[0]) * Math.cos((at[1] * Math.PI) / 180), valley.at[1] - at[1]) < 0.15 : false;
     if (!inside && flat) void nearestTown(at).then((town) => { if (town !== undefined && town?.label !== valley.founding) setNearer({ town }); });
   };
   // PP1 (lib/public-parcels.mjs): asked for only after the button beside the notice is pressed
@@ -295,11 +309,12 @@ export function ValleyPage({ valley: first, signedIn, name, contact, way, aim: a
         made.openLand(land.ring, pieces); made.show({ picks: same ? picks : [], done: step === 'done' && same, marks: own?.marks ?? [] });
         if (!same) { setLand({ ...land, pieces, plain: !cut }); setPicks([]); if (step === 'about' || step === 'pick') { setStep('pick'); setSaid(''); } }
         made.setYears(years);
-      } else if (step === 'place' && place) { made.openPlace(place); if (lines) made.show({ outlines: lines.map((o) => o.ring) }); }
+      } else if (step === 'place' && place) { const way = linkToPath(now, place); made.openPlace(place, way?.metres ?? 0); made.show({ link: way && way.metres > 0 ? [place, way.to] : null }); if (lines) made.show({ outlines: lines.map((o) => o.ring) }); }
+      else if (step === 'sea' && sea && 'openSea' in made) made.openSea(place && linkToPath(now, place) ? [place, ...sea.line] : sea.line);
       else if (step === 'draw') { if (place) made.openPlace(place); made.show({ draft }); }
       else if (aim && !flown.current) {
         flown.current = true;
-        if (aimed!.close) { goTo([aim[0], aim[1]]); return; }
+        if (aimed!.close) { goTo([aim[0], aim[1]], now); return; }
         if (flat) made.over(aim as Place); else setTimeout(() => { if (scene.current === made) made.over(aim as Place); }, 2600);
       }
       if (flat && 'setPhoto' in made) made.setPhoto(photo);
@@ -321,6 +336,7 @@ export function ValleyPage({ valley: first, signedIn, name, contact, way, aim: a
     else { setError(''); setStep('about'); }
   };
 
+  const here = useMemo(() => (step === 'place' && place ? linkToPath(plan, place) : null), [step, place, plan]);
   const words = coverWords(plan), status = plan ? '' : drawingWords(valley.drawing), town = valley.founding?.split(',')[0].replace(/ in .*(County|Region)$/, '');
   const ahead = valley.coop.id ? progress({ members: valley.members, together: valley.together, plain: !plan }) : null, guest = !!invited && !valley.coop.member;
   const meter = ahead && (
@@ -328,6 +344,9 @@ export function ValleyPage({ valley: first, signedIn, name, contact, way, aim: a
   );
   // SN1: streets and names make it easier to find a home than hills do
   const seek = () => { setStep('seek'); setError(''); setSaid(''); look(true); };
+  const seaLine = sea ? (place && linkToPath(plan, place) ? [place, ...sea.line] : sea.line) : null;
+  const toSea = () => { setStep('sea'); setSaid(''); setError(''); look(true); if (flat && seaLine && scene.current && 'openSea' in scene.current) scene.current.openSea(seaLine); };
+  const seaButton = sea && <button type="button" className="valley-quiet" onClick={toSea}>Follow the water to the sea</button>;
   const pull = valley.founding !== undefined ? 'start' : 'join';
 
   const j = land ? joinsUp(land.pieces, picks) : null;
@@ -346,6 +365,11 @@ export function ValleyPage({ valley: first, signedIn, name, contact, way, aim: a
     const url = `${location.origin}${addressOf(valley, '/landscape/')}`, text = plan ? `See the living path through ${plan.place}, and where your land fits in it.` : `Find your land in ${valley.coop.name}.`;
     if (tellApp('share', { url, text })) return;
     try { if (navigator.share) await navigator.share({ title: valley.coop.name, text, url }); else { await navigator.clipboard.writeText(`${text}\n${url}`); setSaid('The link is copied. Paste it in a message to a neighbor.'); } } catch { /* closed without sharing */ }
+  };
+  const shareSea = async () => {
+    const url = `${location.origin}${addressOf(valley, '/landscape/')}`, from = town ?? valley.coop.name, text = `${seaWords(sea!).replace('Rain that falls here', `Rain that falls in ${from}`)} Where does yours go?`;
+    if (tellApp('share', { url, text })) return;
+    try { if (navigator.share) await navigator.share({ title: 'Follow the water', text, url }); else { await navigator.clipboard.writeText(`${text}\n${url}`); setSaid('Copied. Paste it in a message to a friend.'); } } catch { /* closed without sharing */ }
   };
   const signInPath = `/signin-with-chatgpt?return_to=${encodeURIComponent(anywhere ? '/landscape/?find=map' : addressOf(valley, '/landscape/'))}`;
   const corners = drawWords(draftText(draft));
@@ -396,6 +420,7 @@ export function ValleyPage({ valley: first, signedIn, name, contact, way, aim: a
               {waiting && ready && (!plan || waiting.version === plan.version || waiting.version === 'plain') && !valley.mine.some((l) => l.landId === waiting.landId && l.part?.current) && <button type="button" className="valley-go" onClick={() => openLand(waiting.ring, waiting)}>Go on where I left off</button>}
               {parts.length > 0 && <p className="valley-hint">Or tap the map to look at another place.</p>}
               {!guest && <button type="button" className={valley.mine.length || waiting || aim || wait || !valley.plan ? 'valley-quiet' : 'valley-go'} onClick={() => setStep('find')}>{valley.mine.length ? 'Find another place' : aim || !valley.plan ? 'Another town' : 'Find my land'}</button>}
+              {seaButton}
               {plan && ready && !flat && layer === 3 && joined?.link && <p className="valley-layer"><b className="valley-next" data-next>{linkWords(joined)}</b></p>}
               {around && layer === 1 && <button type="button" className="valley-quiet valley-lives" onClick={() => setStep('here')}>What lives here</button>}
               {named && coopId && !valley.coop.member && valley.coop.public && <button type="button" className="valley-quiet" data-no-land onClick={() => { setError(''); setStep('member'); }}>No land here? Join in anyway</button>}
@@ -481,12 +506,25 @@ export function ValleyPage({ valley: first, signedIn, name, contact, way, aim: a
               <h1>{lines ? 'Tap inside your land' : 'Is your land here?'}</h1>
               {nearer?.town && <div className="valley-note" data-nearer>This is near {nearer.town.label}, which has its own landscape. <button type="button" className="valley-quiet" onClick={() => void way.town(nearer.town!, place).then((wrong) => { if (wrong) setError(wrong); })}>Go there</button></div>}
               {nearer && !nearer.town && !anywhere && <div className="valley-note" data-nearer>This is far from {town ?? valley.coop.name}. <button type="button" className="valley-quiet" onClick={() => way.map(place)}>Start here instead</button></div>}
+              {here && !lines && <p className="valley-join" data-link={Math.round(here.metres)}><i aria-hidden="true" /><span>{here.metres === 0 ? 'The path runs right through here.' : `The path is ${farWords(here.metres)} from here. The gold line is the shortest way to join it. Only you see it, and it may cross a neighbor’s land.`}</span></p>}
               {lines ? <p>The white lines are public property lines. If you do not see yours, tap closer to it.</p> : <p>{parcelSource(place) ? 'Show the property lines and tap yours, or draw it yourself.' : 'Draw your land by tapping its corners.'} Not here? Tap the map to move.</p>}
               {parcelSource(place) && !lines && <button type="button" className="valley-go" disabled={busy} onClick={() => void showLines(place)}>{busy ? 'Asking for the lines…' : 'Show property lines'}</button>}
-              <button type="button" className={parcelSource(place) ? 'valley-quiet' : 'valley-go'} onClick={() => { setNearer(null); setStep('draw'); setLines(null); setError(''); scene.current?.show({ outlines: [], draft: [] }); }}>{parcelSource(place) ? 'Draw it myself' : 'Draw my land'}</button>
+              <button type="button" className={parcelSource(place) ? 'valley-quiet' : 'valley-go'} onClick={() => { setNearer(null); setStep('draw'); setLines(null); setError(''); scene.current?.show({ link: null, outlines: [], draft: [] }); }}>{parcelSource(place) ? 'Draw it myself' : 'Draw my land'}</button>
               {parcelSource(place) && <small>{lines ? `These are tax-map lines, not a survey. Source: ${parcelSource(place)!.credit}.` : parcelsNotice(parcelSource(place)!)}</small>}
+              {seaButton}
               <a className="valley-quiet valley-link" href={googleMaps(place)} rel="noreferrer" {...(app ? {} : { target: '_blank' })}>Look at this place in Google Maps</a>
               <small className="valley-photo-note">{flat ? '' : PHOTO_CREDIT}</small>
+            </>
+          )}
+          {step === 'sea' && sea && (
+            <>
+              <h1>{sea.end.kind === 'closed' ? 'Where your water goes' : `From ${town ?? valley.coop.name} to the sea`}</h1>
+              <p>{seaWords(sea)}</p>
+              {sea.towns.length > 1 && <p>It passes near {sea.towns.map((t) => t.split(',')[0].replace(/ in .*(County|Region)$/, '')).join(', ').replace(/, ([^,]*)$/, ' and $1')}.</p>}
+              <button type="button" className="valley-go" onClick={() => void shareSea()}>Ask a friend where theirs goes</button>
+              <button type="button" className="valley-quiet" onClick={() => { home(); if (slug) look(false); }}>Back to the landscape</button>
+              {said && <output className="valley-note">{said}</output>}
+              <small>The blue line joins the points where each small watershed drains into the next, from US Geological Survey maps. It shows where water runs, not where animals travel.</small>
             </>
           )}
           {step === 'draw' && (

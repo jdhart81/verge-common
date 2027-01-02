@@ -32,7 +32,7 @@ Status: built and tested on sample regions. The whole country has not been drawn
 - The roads, trails, conserved land and "What lives here" around a landscape still come from live services, in the background (`self-hosted/landscape-around.mjs`).
 - Watersheds too large to draw stay without a drawing: large lakes, bays and parts of the Everglades. People find their land on the map there, as now.
 - The path widths are temperate forest ones. Elsewhere the page says they are only a place to begin and to ask a local ecologist.
-- Where the land is drained by canals, the public stream lines are canals, so the path follows them.
+- Canals, ditches, pipes and buried drains are not followed (LM9), so country drained by canals gets a small path or none.
 - Structural connectivity only: what could join up on the land, not a sign that wildlife uses it.
 
 ## Drawing the country

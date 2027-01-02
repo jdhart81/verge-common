@@ -310,7 +310,7 @@ export async function placesLike(typed: string): Promise<Places> {
   const { results } = words.length < 3 ? { results: [] } : await getD1()
     .prepare("SELECT id, name, region FROM workspaces WHERE visibility = 'public' AND json_extract(state_json,'$.operatorRestriction') IS NULL AND (lower(name) LIKE ?1 OR lower(region) LIKE ?1 OR lower(name) LIKE ?2) ORDER BY created_at LIMIT 4")
     .bind(`${words}%`, `% ${words}%`).all<{ id: string; name: string; region: string }>();
-  return { towns: townsLike(said, 6).map(({ name, state, label, place }) => ({ name, state, label, place })), coops: results.map((c) => ({ id: c.id, name: c.name, place: c.region })) };
+  return { towns: townsLike(said, 24).map(({ name, state, label, place }) => ({ name, state, label, place })), coops: results.map((c) => ({ id: c.id, name: c.name, place: c.region })) };
 }
 /** AN1: the towns around a place the person's device already rounded to about ten kilometres. It finds the nearest by itself. */
 export function placesNear(near: string): Places {

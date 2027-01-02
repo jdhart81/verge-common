@@ -43,6 +43,14 @@ export function readyLandscapes(root, { recheck = 60_000, now = Date.now } = {})
     return plan;
   }
   return {
+    /** The ready landscape that holds a place, or null. Nothing is copied. */
+    async holding([lon, lat]) {
+      for (const [code, w, s, e, n] of await index()) {
+        if (lon < w || lon > e || lat < s || lat > n) continue;
+        try { const plan = await open(code); if (planHolds(plan, [lon, lat])) return plan; } catch { /* RL5 */ }
+      }
+      return null;
+    },
     /** RL3 @returns {Promise<string | null>} the slug of a landscape that holds the place, now on the server. */
     async find([lon, lat]) {
       for (const [code, w, s, e, n] of await index()) {
