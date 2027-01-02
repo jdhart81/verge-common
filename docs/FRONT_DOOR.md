@@ -24,6 +24,16 @@ People do not all live in a valley, in a forest, or where there is a drawing. Th
 | AN4 | 3D and the map show the same plan, land and pieces, and a person can change between them at any step. The map has streets or aerial photos. A tap outside the landscape says which town it is near and leads there | `lib/landscape-map.mjs`, MV1 to MV5 |
 | AN5 | Forest country and open country are told apart by the EPA's ecoregion map (LM8). In open country nothing is called woods, no tree is drawn, and the page says that the widths were set for forest and a local ecologist should set them | `lib/landscape-words.mjs`, VS5 |
 
+## A street address
+
+| Rule | What it means | Kept by |
+| --- | --- | --- |
+| AD1 | Words with a number in them offer "Find this address". It is looked up only when pressed for, never while typing | `TownSearch` in `components/valley-door.tsx` |
+| AD2 | The address travels in the body of a request, so it is in no address bar and no access log. Our server asks the US Census Bureau where it is and keeps nothing. The Bureau sees our server, not the person. The page says so beside the button | `self-hosted/address-search.mjs` |
+| AD3 | The answer names the town whose landscape holds the address, and the page opens there on that spot | `townFor` |
+| AD4 | When the Bureau is quiet, towns and the map still work, and the page says so | same |
+| AD5 | On a spot, the page says how far the path is and draws the shortest way to it in gold. It is worked out on the device and shown to nobody else. It is a straight line: it knows nothing of who owns the land between | `lib/path-link.mjs` |
+
 `/valley/` and `/valley/town/` keep working for links already shared and for phone apps already out. In the code the page is still called "valley".
 
 ### Why the map is not Google's

@@ -78,3 +78,22 @@ await test('LM8 the ecoregion says whether a path is woods; anything else, or no
   const places = maker.samplePlaces(shed); assert.ok(places.length >= 1 && places.length <= 15);
   assert.equal(maker.coverAt([-72.59, 44.52]), 'woods'); assert.equal(maker.coverAt([-93.6, 42]), null, 'asked for');
 });
+
+await test('LM4 a very long watershed name is cut between words, so its plan is not refused', () => {
+  const long = 'Canal Point Canal-West Palm Beach Canal-Hillsboro Canal-North New River Canal';
+  for (const name of [long, 'X'.repeat(90), 'City of Winooski', 'Mad River', 'Poultney River-Head of Lake Champlain']) {
+    const short = maker.shortName(name);
+    assert.ok(short.length > 0 && short.length <= 45 && `the ${short} watershed`.length <= 60, short);
+  }
+  assert.equal(maker.shortName(long), 'Canal Point Canal-West Palm Beach Canal');
+  assert.equal(maker.shortName('City of Winooski'), 'Winooski');
+  assert.equal(maker.shortName('Poultney River-Head of Lake Champlain'), 'Poultney River-Head of Lake Champlain');
+});
+
+await test('LM9 the path follows streams: canals, ditches, pipes and buried drains are left out', () => {
+  const shed = maker.shedFrom(shedAnswer(), 5), at = (y, ftype) => ({ ...line(2, [-72.895, y], [-72.865, y]), properties: { streamorde: 2, ...(ftype ? { ftype } : {}) } });
+  const kept = maker.streamLines([{ features: [at(44.105, 460), at(44.11, 336), at(44.115, 428), at(44.12, 420), at(44.125, 558), at(44.128)] }], shed);
+  assert.deepEqual(kept.map((f) => f.geometry.coordinates[0][1]), [44.105, 44.125, 44.128]);
+  assert.match(new URL(maker.streamsQuery(shed.box, 0)).searchParams.get('outFields'), /ftype/);
+  assert.throws(() => maker.streamLines([{ features: [at(44.11, 336)] }], shed), /no stream there/);
+});

@@ -10,6 +10,9 @@ import { ValleyPage } from '@/components/valley-page';
 import type { Door, Places, Valley } from '@/server/valley';
 
 export type Town = Places['towns'][number];
+type Match = { label: string; place: [number, number]; town: Town | null };
+/** AD1: words with a number in them may be a street address. */
+const streetLike = (text: string) => /\d/.test(text) && /\p{L}{2}/u.test(text) && text.length >= 6;
 type Aim = { place: readonly number[]; close?: boolean } | null;
 export type Way = {
   open: Door['open'];
@@ -32,9 +35,18 @@ export async function nearestTown([lon, lat]: readonly number[]): Promise<Town |
 }
 
 /** AN1: towns and co-ops as a person types. */
-export function TownSearch({ pick, coop, busy, focus, label = 'Your town' }: { pick: (town: Town) => void; coop?: (id: string) => void; busy: boolean; focus?: boolean; label?: string }) {
+export function TownSearch({ pick, coop, address, busy, focus, label = 'Your town' }: { pick: (town: Town) => void; coop?: (id: string) => void; address?: (match: Match) => void; busy: boolean; focus?: boolean; label?: string }) {
+  const [matches, setMatches] = useState<{ of: string; list: Match[]; error: string } | null>(null), [asking, setAsking] = useState(false);
   const [typed, setTyped] = useState(''), [found, setFound] = useState<(Places & { of: string }) | null>(null), [quiet, setQuiet] = useState(false), box = useRef<HTMLInputElement>(null);
-  const text = typed.trim();
+  const text = typed.trim(), street = !!address && streetLike(text), said = matches?.of === text ? matches : null;
+  // AD1, AD2: only when pressed for, and never in an address bar
+  const askAddress = async () => {
+    if (asking || busy) return;
+    setAsking(true);
+    const r = await fetch('/api/valley/address', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ address: text }) }).catch(() => null), value = (await r?.json().catch(() => null)) as { addresses?: Match[]; error?: string } | null;
+    setAsking(false);
+    setMatches({ of: text, list: value?.addresses ?? [], error: r?.ok ? '' : value?.error ?? 'No answer came back. Check your connection and try again.' });
+  };
   useEffect(() => { if (focus) box.current?.focus(); }, [focus]);
   useEffect(() => {
     if (!text) return;
@@ -45,15 +57,19 @@ export function TownSearch({ pick, coop, busy, focus, label = 'Your town' }: { p
   const here = text && found ? found : null, fresh = here?.of === text;
   return (
     <>
-      <input ref={box} aria-label={label} placeholder="Type your town" value={typed} onChange={(e) => setTyped(e.target.value)} autoComplete="off" autoCapitalize="words" enterKeyHint="go" maxLength={60}
-        onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); if (fresh && here!.towns[0] && !busy) pick(here!.towns[0]); } }} />
-      {here && (
+      <input ref={box} aria-label={label} placeholder={address ? 'Town or street address' : 'Type your town'} value={typed} onChange={(e) => setTyped(e.target.value)} autoComplete="off" autoCapitalize="words" enterKeyHint="go" maxLength={address ? 120 : 60}
+        onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); if (street) void askAddress(); else if (fresh && here!.towns[0] && !busy) pick(here!.towns[0]); } }} />
+      {street && !said && <button type="button" className="valley-go" disabled={asking || busy} onClick={() => void askAddress()}>{asking ? 'Looking it up…' : 'Find this address'}</button>}
+      {street && !said && <small>Our server asks the US Census Bureau where it is, without saying who you are. We do not keep it.</small>}
+      {said && said.list.length > 0 && <div className="valley-towns" data-addresses>{said.list.map((m) => <button key={m.label} type="button" disabled={busy} onClick={() => address!(m)}><b>{m.label}</b></button>)}</div>}
+      {said && !said.list.length && <output className="valley-note">{said.error || 'We could not find that address. Check the town and state, type only your town, or find your land on the map.'}</output>}
+      {here && !street && (
         <div className="valley-towns">
           {coop && here.coops.map((c) => <button key={c.id} type="button" disabled={busy} onClick={() => coop(c.id)}><b>{c.name}</b><span>{c.place}</span></button>)}
           {here.towns.map((t) => <button key={t.label} type="button" disabled={busy} onClick={() => pick(t)}><b>{t.name}</b><span>{t.state}</span></button>)}
         </div>
       )}
-      {fresh && !here!.towns.length && !here!.coops.length && <p className="valley-note" data-none>We do not have a town by that name. Find your land on the map instead.</p>}
+      {fresh && !street && !here!.towns.length && !here!.coops.length && <p className="valley-note" data-none>We do not have a town by that name. Find your land on the map instead.</p>}
       {text && quiet && <p role="alert" className="valley-error">No answer came back. Check your connection and try again.</p>}
     </>
   );
@@ -76,7 +92,7 @@ export function FindWoods({ way, close }: { way: Way; close?: () => void }) {
   return (
     <div className="valley-find">
       <h1>Where is your land?</h1>
-      <TownSearch busy={busy} focus={!!close} pick={(t) => void go(() => way.town(t))} coop={(id) => void go(() => way.coop(id))} />
+      <TownSearch busy={busy} focus={!!close} pick={(t) => void go(() => way.town(t))} coop={(id) => void go(() => way.coop(id))} address={(m) => void go(async () => { if (m.town) return way.town(m.town, m.place); way.map(m.place); return ''; })} />
       <div className="valley-row">
         <button type="button" className="valley-quiet" disabled={busy} onClick={() => way.map()}>Find it on the map</button>
         {located && <button type="button" className="valley-quiet" disabled={busy} onClick={here}>Use where I am now</button>}

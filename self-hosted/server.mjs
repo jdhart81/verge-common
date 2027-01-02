@@ -15,6 +15,9 @@ import { createAround, gatherAhead, registerAround } from './landscape-around.mj
 import '../lib/us-towns.mjs';
 import { TOWNS, valleyPlaceOf } from '../lib/valley-towns.mjs';
 import { createValleyGuide, PATH as VALLEY_GUIDE_PATH } from './valley-guide.mjs';
+import { ADDRESS_PATH, createAddressSearch, handleAddress } from './address-search.mjs';
+import { readyLandscapes } from './ready-landscapes.mjs';
+import { SEA_PATH, createToTheSea } from './to-the-sea.mjs';
 import { DOCUMENT_POLICY, findPlan, planDocument, proNeededPage } from './plan-document.mjs';
 import { applyPagePolicy } from './page-policy.mjs';
 import { createUpdates } from './updates.mjs';
@@ -147,6 +150,8 @@ export function createGateway({
   guide = null,
   // The valley page's guide (valley-guide.mjs, GV1 to GV5), or null when it has no key.
   valleyGuide = null,
+  addresses = null,
+  toTheSea = null,
   // Short links to public co-op pages (valley-links.mjs), or null.
   valleyLinks = null,
 }) {
@@ -844,6 +849,13 @@ export function createGateway({
       }
       if (billing && url.pathname.startsWith('/billing/'))
         return await billing.handle({ req, url, principal, readBody, json, redirect });
+      // AD1, AD2 (address-search.mjs): it writes nothing and is limited per visitor.
+      if (url.pathname === ADDRESS_PATH)
+        return addresses ? await handleAddress({ req, search: addresses, client, readBody, json, rateLimit: auth.rateLimit }) : json(404, { error: 'Not found.' });
+      if (url.pathname === SEA_PATH && req.method === 'GET') {
+        const way = await toTheSea?.find(url.searchParams.get('slug'));
+        return way ? json(200, way) : json(404, { error: 'We do not know where this water goes yet.' });
+      }
       if (url.pathname === VALLEY_GUIDE_PATH)
         return valleyGuide ? await valleyGuide.handle({ req, principal, readBody, json }) : json(404, { error: 'Not found.' });
       // What Pro adds beyond scored plans: the design guide (GD1-GD10) and plan documents
@@ -1182,6 +1194,8 @@ export async function start() {
     billing,
     guide,
     valleyGuide,
+    toTheSea: createToTheSea({ root: plansRoot(dataDir), plans: planStore(plansRoot(dataDir), { most: 2 }), ready: readyLandscapes(plansRoot(dataDir)) }),
+    addresses: createAddressSearch({ ready: readyLandscapes(plansRoot(dataDir)) }),
     socialPreview: process.env.VERGE_SOCIAL_PREVIEW === '1',
     maintenanceHealthy: () => !maintenanceFailed,
     freeDiskBytes: async () => {

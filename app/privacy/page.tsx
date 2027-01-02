@@ -122,6 +122,12 @@ export default function PrivacyPage() {
           you search for a co-op, that address includes the words you searched
           for.
         </p>
+        <p>
+          When you look up a street address to find your land, our server sends
+          the address to the US Census Bureau’s address finder, without your
+          name, account or IP address. We do not store the address or write it
+          in the access log.
+        </p>
       </section>
       <section>
         <h2>Who can see your records</h2>
