@@ -54,6 +54,6 @@ HydroSHEDS version 2 covers North and South America. Its authors plan the rest o
 Needs Python with `numpy`, `numba`, `scipy`, `rasterio`, `pyogrio` and `shapely`, and Node.
 
 1. Put the maps in one folder: `dir/` (flow direction tiles, renamed `n40w080.tif`), `lakes/`, `eco/`, `names/`, and the river network `.gdb` beside it.
-2. `cut-landscapes.py` once for each continent (under a minute, about 5 GB of memory).
+2. `cut-landscapes.py` once for each continent (under a minute on a machine with 8 GB of memory).
 3. `read-landscapes.py <cut.npz> <maps> <in/name.ndjson.gz> --box=w,s,e,n`, then `draw-region.mjs <in/name.ndjson.gz> <out> <tiles> -`.
 4. `read-towns.py <maps>/names <out>/towns.json`, `gather.mjs <out>`, then copy the folder to `<valley-plans>/ready/`.
