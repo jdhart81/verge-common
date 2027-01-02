@@ -9,6 +9,7 @@
 //  VD5 the whole country can be asked for, so a server draws at most `daily` places a day that
 //      people asked for, and none while `room` says the disk is short. Nobody is stuck by that: the
 //      page's map works without a drawing (AN2 in docs/FRONT_DOOR.md);
+//  RL3 a place that was drawn ahead of time (self-hosted/ready-landscapes.mjs) is answered from that;
 //  VD4 a plan is put in place only after it passed the same check as any other (cleanPlan), and only
 //      under a name that starts with "living-", so it can never replace a reviewed one.
 import { mkdir, readFile, rename, writeFile } from 'node:fs/promises';
@@ -16,6 +17,7 @@ import { randomUUID } from 'node:crypto';
 import { resolve } from 'node:path';
 import { Worker } from 'node:worker_threads';
 import { cleanPlan } from '../lib/valley-plan.mjs';
+import { readyLandscapes } from './ready-landscapes.mjs';
 
 export const VALLEY_DRAWING = Symbol.for('vergecommon.valley-drawing');
 export const BUSY = 'Many landscapes are being drawn right now. Yours will get its turn.';
@@ -33,7 +35,7 @@ export function drawInWorker(place, { answers, deadline = 25 * 60_000, workerUrl
   });
 }
 
-export function createValleyDrawing({ root, draw = (place) => drawInWorker(place, { answers: resolve(root, 'answers') }), waiting = 6, rest = 3 * 60_000, now = Date.now, daily = 200, room = async () => true }) {
+export function createValleyDrawing({ root, draw = (place) => drawInWorker(place, { answers: resolve(root, 'answers') }), waiting = 6, rest = 3 * 60_000, now = Date.now, daily = 200, room = async () => true, ready = readyLandscapes(root) }) {
   const file = resolve(root, 'places.json'), queue = [];
   let places = null, current = null, saving = Promise.resolve(), closed = false, started = [];
   const keyOf = (place) => place.join(',');
@@ -63,6 +65,11 @@ export function createValleyDrawing({ root, draw = (place) => drawInWorker(place
       const key = keyOf(place), had = (await read())[key];
       if (current?.key === key || queue.some((q) => q.key === key)) return { state: 'drawing' };
       if (had?.slug) return { state: 'ready', slug: had.slug };
+      if (start) {                                                               // RL3
+        const slug = await ready.find(place);
+        if (slug) { await remember(key, { slug, at: now() }); return { state: 'ready', slug }; }
+        if (current?.key === key || queue.some((q) => q.key === key)) return { state: 'drawing' };
+      }
       if (had?.failed && !(had.again && now() - had.at >= rest)) return { state: 'failed', why: had.failed, again: !!had.again };
       if (!start) return { state: 'waiting' };
       if (queue.length >= waiting) return { state: 'failed', why: BUSY, again: true };
