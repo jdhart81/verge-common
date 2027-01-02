@@ -2,7 +2,7 @@
 // Draws every landscape of one region ahead of time (docs/READY_LANDSCAPES.md, RL1 and RL2) from
 // what read-region.py read. Same rules and same engine as a drawing somebody asks for.
 //
-//   node scripts/us-map/draw-region.mjs <in.ndjson.gz> <out folder> <tiles folder> <ecoregions.json> [jobs]
+//   node scripts/us-map/draw-region.mjs <in.ndjson.gz> <out folder> <tiles folder> <ecoregions.json, or - for scripts/world-map> [jobs]
 import { createReadStream } from 'node:fs';
 import { mkdir, readFile, rename, stat, writeFile } from 'node:fs/promises';
 import { resolve } from 'node:path';
@@ -10,7 +10,7 @@ import { createInterface } from 'node:readline';
 import { Worker, isMainThread, parentPort, workerData } from 'node:worker_threads';
 import { createGunzip, gzipSync } from 'node:zlib';
 import { pngPixels } from '../../lib/png-pixels.mjs';
-import { coverAt, heightTiles, mostly, regionFrom, roomAt, samplePlaces, shedFrom } from '../../lib/valley-maker.mjs';
+import { coverAt, heightTiles, mostly, regionFrom, roomAt, samplePlaces, shedFrom, worldShed } from '../../lib/valley-maker.mjs';
 import { cleanPlan } from '../../lib/valley-plan.mjs';
 import { drawValley } from '../../self-hosted/valley-maker.mjs';
 
@@ -31,18 +31,22 @@ async function tile(folder, url) {
 /** The middle of a watershed's box decides which local rules hold there, as the asked-for place does for a live drawing. */
 const middle = ([w, s, e, n]) => [(w + e) / 2, (s + n) / 2].map((v) => Math.round(v * 100) / 100);
 export async function drawOne(unit, { tiles, regions }) {
+  if (unit.world) { const shed = worldShed(unit); return shed && cleanPlan(drawValley({ shed, pages: unit.pages, lakes: unit.lakes, pixels: await heights(shed, tiles), country: unit.country })); } // WM3
   const ring = unit.shed.features[0].geometry.coordinates.flat(unit.shed.features[0].geometry.type === 'MultiPolygon' ? 2 : 1), xs = ring.map((p) => p[0]), ys = ring.map((p) => p[1]);
   const at = middle([Math.min(...xs), Math.min(...ys), Math.max(...xs), Math.max(...ys)]), shed = shedFrom(unit.shed, unit.level, roomAt(at));
   if (!shed) return null;
   const say = ([lon, lat]) => regionFrom({ features: [{ attributes: regions.names[regions.at[`${lon.toFixed(2)},${lat.toFixed(2)}`]] }] });
   const places = samplePlaces(shed), country = coverAt(at) ? { cover: coverAt(at) } : mostly((places.length ? places : [at]).map(say));
+  return cleanPlan(drawValley({ shed, pages: unit.pages, lakes: unit.lakes, pixels: await heights(shed, tiles), country }));
+}
+async function heights(shed, tiles) {
   const pixels = new Map(), todo = [...heightTiles(shed.box).tiles];
   await Promise.all(Array.from({ length: 8 }, async () => { for (let t; (t = todo.shift());) pixels.set(t.key, (await pngPixels(await tile(tiles, t.url), 256)).data); }));
-  return cleanPlan(drawValley({ shed, pages: unit.pages, lakes: unit.lakes, pixels, country }));
+  return pixels;
 }
 
 if (!isMainThread && workerData?.usMap) {
-  const { out, tiles, ecoregions } = workerData, regions = JSON.parse(await readFile(ecoregions, 'utf8'));
+  const { out, tiles, ecoregions } = workerData, regions = ecoregions === '-' ? null : JSON.parse(await readFile(ecoregions, 'utf8'));
   /** One landscape, or the smaller ones inside it when it holds too many streams to draw at once. */
   async function draw(unit) {
     const began = Date.now();

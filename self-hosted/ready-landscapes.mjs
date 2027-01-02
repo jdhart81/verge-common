@@ -8,6 +8,7 @@
 //      waiting line and no count against the day's drawings;
 //  RL4 a ready landscape never takes the place of a plan the server already has, so nobody's pick
 //      is put on hold. It is copied out the first time somebody looks there;
+//  WM6 landscapes outside the United States lie there too, under codes of thirteen digits;
 //  RL5 a file that is missing, broken or not what its name says is passed over, and the place is
 //      drawn the old way.
 import { lstat, mkdir, readFile, rename, stat, writeFile } from 'node:fs/promises';
@@ -17,7 +18,7 @@ import { promisify } from 'node:util';
 import { gunzip } from 'node:zlib';
 import { PLAN_BYTES, cleanPlan, planHolds } from '../lib/valley-plan.mjs';
 
-const unzip = promisify(gunzip), CODE = /^(?:\d{10}|\d{12})$/;
+const unzip = promisify(gunzip), CODE = /^\d{10}(?:\d{2,3})?$/;
 export const readyRoot = (root) => resolve(root, 'ready');
 
 export function readyLandscapes(root, { recheck = 60_000, now = Date.now } = {}) {

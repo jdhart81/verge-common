@@ -7,8 +7,8 @@ import { knownTogether } from '@/lib/living-valley.mjs';
 import { isCurrent, partsTogether, shownParts } from '@/lib/open-part.mjs';
 import { planHolds, planSlug, type ValleyPlan } from '@/lib/valley-plan.mjs';
 import '@/lib/us-towns.mjs';
-import { bestValleyCoop, townIn, townOf, townsLike, townsNear, valleyPlaceOf } from '@/lib/valley-towns.mjs';
-import { askPlace, OUTSIDE } from '@/lib/valley-maker.mjs';
+import { bestValleyCoop, calledTown, townIn, townOf, townsLike, townsNear, valleyPlaceOf } from '@/lib/valley-towns.mjs';
+import { OUTSIDE } from '@/lib/valley-maker.mjs';
 import { shareLink, shareName, shareSummary } from '@/lib/quick-start.mjs';
 import { landM2, partM2, partShape, piecesMark, valleyPieces } from '@/lib/valley-part.mjs';
 import { validateBoundary } from '@/lib/monitoring.mjs';
@@ -41,7 +41,7 @@ export type Valley = {
   added: { landId: string; name: string; areaM2: number; ofM2: number; current: boolean }[];
 };
 
-type Drawing = { look(place: number[], options?: { start?: boolean }): Promise<{ state: 'ready' | 'drawing' | 'failed' | 'waiting'; slug?: string; why?: string; again?: boolean }> };
+type Drawing = { look(place: number[], options?: { start?: boolean }): Promise<{ state: 'ready' | 'drawing' | 'failed' | 'waiting'; slug?: string; why?: string; again?: boolean; outside?: boolean }> };
 const drawing = () => (globalThis as unknown as Record<symbol, Drawing | undefined>)[Symbol.for('vergecommon.valley-drawing')];
 type Living = { place: number[]; town?: string };
 type State = { mapArea?: number[]; region?: string; design?: { kind: string; url: string }; livingValley?: Living; openParts?: Part[]; parcels?: Parcel[] };
@@ -50,7 +50,6 @@ async function planFor(state: State, { start = false } = {}): Promise<{ plan: Va
   const reviewed = await planOf(planSlug(state.design));
   const at = reviewed ? null : valleyPlaceOf(state);
   if (!at || !drawing()) return { plan: reviewed };
-  if (!canDraw(at.place)) return { plan: null, living: { state: 'failed', why: OUTSIDE } };
   const found = await drawing()!.look(at.place, { start });
   if (found?.state === 'ready') { const plan = await planOf(found.slug!); if (plan) return { plan }; }
   return { plan: null, living: found?.state === 'failed' && !found.again ? { state: 'failed', why: found.why } : { state: 'drawing', slow: found?.state === 'failed' } };
@@ -118,7 +117,6 @@ export async function valleyFor(userId: string | null, coopId: string): Promise<
 
 /** AN2 */
 const placeToOpen = (state: State) => (valleyPlaceOf(state)?.place as number[] | undefined)?.map((v) => Math.round(v * 100) / 100) ?? state.mapArea ?? null;
-function canDraw(place: number[]) { try { askPlace(place); return true; } catch { return false; } }
 
 type Choice = { do?: string; plain?: boolean; land?: string; elsewhere?: string; join?: string; beside?: boolean; place?: number[]; town?: string; show?: boolean; open?: boolean; kind?: string; markId?: string; requestId?: string; coopId?: string; landId?: string; takeBack?: boolean; name?: string; ring?: number[][]; confirmed?: boolean; locale?: string; version?: string; mark?: string; picks?: number[]; memberName?: string };
 
@@ -127,13 +125,13 @@ export async function valleyOfTown(userId: string | null, label: string): Promis
   const town = townOf(label);
   if (!town) throw new DomainError('We do not know a town by that name. Find it on the map instead.', 404);
   const at = valleyPlaceOf({ region: town.label })!.place as number[];
-  const found = drawing() && canDraw(at) ? await drawing()!.look(at, { start: true }) : null;
+  const looked = drawing() ? await drawing()!.look(at, { start: true }) : null, found = looked?.outside ? null : looked; // WM6
   const plan = found?.state === 'ready' ? await planOf(found.slug!) : null;
   const coopId = await coopOfTown(userId, town.label, plan?.slug ?? null, at);
   if (coopId) return valleyFor(userId, coopId);
   return {
     founding: town.label,
-    coop: { id: '', name: plan ? shareName(town.name, plan.cover !== 'open') : `a co-op for ${town.name}`, member: null, steward: false, open: true, public: true, archived: false },
+    coop: { id: '', name: plan ? shareName(calledTown(town), plan.cover !== 'open') : `a co-op for ${calledTown(town)}`, member: null, steward: false, open: true, public: true, archived: false },
     plan: plan && { slug: plan.slug, version: plan.version, title: plan.title, reviewed: plan.reviewed ?? null },
     drawing: plan ? null : found ? { state: found.state === 'failed' && !found.again ? 'failed' : 'drawing', why: found.why, slow: found.state === 'failed' || undefined, town: town.label, can: false } : { state: 'none', why: drawing() ? OUTSIDE : undefined, can: false },
     at, shown: { neighbors: 0, rings: [] }, town: false, members: 0, mine: [], together: null, added: [],
@@ -195,12 +193,12 @@ async function startTown(user: { id: string }, input: Choice): Promise<{ coopId:
   if (now.coop.id) return { coopId: now.coop.id };                 // somebody was first: this part joins theirs
   const plan = await planOf(now.plan?.slug ?? null), town = townOf(input.town)!;
   if (input.plain === true && Math.hypot((outlineOf(input.ring)[0][0] - town.place[0]) * Math.cos((town.place[1] * Math.PI) / 180), outlineOf(input.ring)[0][1] - town.place[1]) > 1) throw new DomainError(`That land is far from ${town.label}. Find the town it is near first.`);
-  if (input.plain === true) return openCoop(user, input, { name: town.name, region: town.label, woods: plan ? plan.cover !== 'open' : input.land !== 'open' });
+  if (input.plain === true) return openCoop(user, input, { name: calledTown(town), region: town.label, woods: plan ? plan.cover !== 'open' : input.land !== 'open' });
   if (!plan) throw new DomainError('This landscape is still being drawn.', 409);
   if (input.version !== plan.version) throw new DomainError('The plan changed. Reload the page and pick again.', 409);
   const ring = outlineOf(input.ring);
   if (input.beside === true) besideThePath(ring, plan); else chosen(ring, plan, input);
-  return openCoop(user, input, { name: town.name, region: town.label, woods: plan.cover !== 'open' });
+  return openCoop(user, input, { name: calledTown(town), region: town.label, woods: plan.cover !== 'open' });
 }
 /** FD4: the land, then the co-op's public face. */
 async function openCoop(user: { id: string }, input: Choice, { name, region, woods, area }: { name: string; region: string; woods: boolean; area?: number[] }) {

@@ -85,3 +85,12 @@ Both apps use [MapLibre Native](https://github.com/maplibre/maplibre-native) (BS
 ## Optional imagery worker
 
 The optional Python worker uses NumPy, Rasterio and dependencies pinned in `workers/imagery/requirements.txt`. They are installed separately and retain their upstream licenses and notices in their installed distributions. Rasterio includes native geospatial dependencies whose applicable notices must also be preserved when distributing a packaged runtime. This repository does not vendor those packages or their binary wheels.
+
+## Worldwide map data
+
+Landscapes outside the United States (`docs/WORLD_MAP.md`) are drawn from these. The data is not in this repository; the drawings are derived from it.
+
+- HydroSHEDS version 2, flow directions and river network: CC BY 4.0. Lehner, B., Roth, A., Huber, M., Anand, M., Thieme, M. (2022), A sharper look at the world's rivers and catchments, Eos 103, https://doi.org/10.1029/2022EO220167. https://www.hydrosheds.org
+- HydroLAKES version 1.0: CC BY 4.0. Messager, M. L., Lehner, B., Grill, G., Nedeva, I., Schmitt, O. (2016), Nature Communications 7, 13603. https://www.hydrosheds.org
+- RESOLVE Ecoregions 2017: CC BY 4.0. Dinerstein, E. and others (2017), BioScience 67(6), 534-545. https://ecoregions.appspot.com
+- GeoNames: CC BY 4.0. https://www.geonames.org

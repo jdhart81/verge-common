@@ -10,12 +10,15 @@
 //      people asked for, and none while `room` says the disk is short. Nobody is stuck by that: the
 //      page's map works without a drawing (AN2 in docs/FRONT_DOOR.md);
 //  RL3 a place that was drawn ahead of time (self-hosted/ready-landscapes.mjs) is answered from that;
+//  WM6 where nothing can be drawn on request, a ready landscape is the only answer. Without one the
+//      place says so, and nothing is kept, so a landscape that comes later is found;
 //  VD4 a plan is put in place only after it passed the same check as any other (cleanPlan), and only
 //      under a name that starts with "living-", so it can never replace a reviewed one.
 import { mkdir, readFile, rename, writeFile } from 'node:fs/promises';
 import { randomUUID } from 'node:crypto';
 import { resolve } from 'node:path';
 import { Worker } from 'node:worker_threads';
+import { OUTSIDE, canDraw } from '../lib/valley-maker.mjs';
 import { cleanPlan } from '../lib/valley-plan.mjs';
 import { readyLandscapes } from './ready-landscapes.mjs';
 
@@ -68,10 +71,11 @@ export function createValleyDrawing({ root, draw = (place) => drawInWorker(place
       if (start) {                                                               // RL3
         const slug = await ready.find(place);
         if (slug) { await remember(key, { slug, at: now() }); return { state: 'ready', slug }; }
+        if (!canDraw(place)) return { state: 'failed', why: OUTSIDE, outside: true };   // WM6
         if (current?.key === key || queue.some((q) => q.key === key)) return { state: 'drawing' };
       }
       if (had?.failed && !(had.again && now() - had.at >= rest)) return { state: 'failed', why: had.failed, again: !!had.again };
-      if (!start) return { state: 'waiting' };
+      if (!start) return canDraw(place) ? { state: 'waiting' } : { state: 'failed', why: OUTSIDE, outside: true };
       if (queue.length >= waiting) return { state: 'failed', why: BUSY, again: true };
       if (!ahead) {
         started = started.filter((t) => now() - t < 86_400_000);                   // VD5
