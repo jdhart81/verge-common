@@ -42,3 +42,5 @@ Needs `curl`, `unzip`, Node, and Python with `pyogrio`, `shapely` and `numpy`.
 1. Put `WBD_National_GDB.gdb`, the EPA's `us_eco_l3` and `vpu.txt` (the list of NHDPlus HR region files) in the work folder, and make `in/ecoregions.json`.
 2. Run `region.sh` for each four-digit region from 0101 to 1810, several at a time.
 3. Run `gather.mjs`, then copy the folder to `<valley-plans>/ready/`.
+
+See `docs/WORLD_MAP.md` for landscapes outside the United States.

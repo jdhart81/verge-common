@@ -67,7 +67,7 @@ export function drawValley({ shed, pages, lakes = [], pixels, country = { cover:
   const tiles = heightTiles(shed.box), [hx, hy] = size(400), [gx, gy] = size(1000);
   return {
     schema: 1, slug: `living-${shed.code}`, version: createHash('sha256').update(JSON.stringify([shed.box, shapes.corridor])).digest('hex').slice(0, 16), living: true, ...country,
-    title: `${shed.name} watershed`, place: `the ${shed.name} watershed`, credit: country.region ? `${CREDIT} Ecoregion from the US Environmental Protection Agency.` : CREDIT, acres: Math.round(shapes.m2 / 4046.8564224), box: shed.box, corridor: shapes.corridor, shed: shapes.shed,
+    title: shed.title ?? `${shed.name} watershed`, place: shed.place ?? `the ${shed.name} watershed`, credit: shed.credit ? `${shed.credit}${country.region ? ' Ecoregion: RESOLVE 2017.' : ''}` : country.region ? `${CREDIT} Ecoregion from the US Environmental Protection Agency.` : CREDIT, acres: Math.round(shapes.m2 / 4046.8564224), box: shed.box, corridor: shapes.corridor, shed: shapes.shed,
     heights: pngData(hx, hy, heightPicture(heightGrid(shed.box, tiles, pixels, hx, hy))),
     ground: pngData(gx, gy, groundPicture(heightGrid(shed.box, tiles, pixels, gx, gy), gx, gy, shed.box, lines), groundPalette()),
     of: { hectares: Math.round(shed.hectares), lines: lines.length },

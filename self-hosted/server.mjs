@@ -17,6 +17,7 @@ import { TOWNS, valleyPlaceOf } from '../lib/valley-towns.mjs';
 import { createValleyGuide, PATH as VALLEY_GUIDE_PATH } from './valley-guide.mjs';
 import { ADDRESS_PATH, createAddressSearch, handleAddress } from './address-search.mjs';
 import { readyLandscapes } from './ready-landscapes.mjs';
+import { readWorldTowns } from './world-towns.mjs';
 import { SEA_PATH, createToTheSea } from './to-the-sea.mjs';
 import { DOCUMENT_POLICY, findPlan, planDocument, proNeededPage } from './plan-document.mjs';
 import { applyPagePolicy } from './page-policy.mjs';
@@ -1162,6 +1163,7 @@ export async function start() {
       )
     : null;
   const free = async (bytes) => { const s = await statfs(dataDir); return Number(s.bavail) * Number(s.bsize) > bytes; };
+  await readWorldTowns(plansRoot(dataDir));   // WM7
   // VD1 (valley-drawing.mjs): living valleys are drawn in a worker of their own.
   const drawings = registerValleyDrawing(createValleyDrawing({ root: plansRoot(dataDir), room: () => free(4e9) }));
   // AV1 (valley-ahead.mjs): a co-op that names its town has its valley drawn without asking.

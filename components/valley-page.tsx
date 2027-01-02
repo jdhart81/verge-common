@@ -14,7 +14,7 @@ import { LAND_KINDS, LAND_QUESTION, QUICK_CONFIRM } from '@/lib/quick-start.mjs'
 import { createLandscapeMap, googleMaps, MAP_NOTICE } from '@/lib/landscape-map.mjs';
 import { coverWords, drawingWords } from '@/lib/landscape-words.mjs';
 import { PLACES } from '@/lib/valley-maker.mjs';
-import { acresWords, awayFrom, joinsUp, landM2, onSide, partM2, partShape, pieceAt, piecesMark, sidesWords, smallestThatJoins, startSmall, valleyPieces } from '@/lib/valley-part.mjs';
+import { awayFrom, inHectares, joinsUp, landM2, onSide, partM2, partShape, pieceAt, piecesMark, sidesWords, sizeWords, smallestThatJoins, startSmall, unitWords, valleyPieces } from '@/lib/valley-part.mjs';
 import { planHolds, type ValleyPlan } from '@/lib/valley-plan.mjs';
 import { aerialPhoto, PHOTO_CREDIT } from '@/lib/valley-photo.mjs';
 import { TOPICS, understand } from '@/lib/valley-words.mjs';
@@ -242,23 +242,24 @@ export function ValleyPage({ valley: first, signedIn, name, contact, way, aim: a
 
   useEffect(() => { tap.current = tapped; });
 
+  const abroad = inHectares(plan), unit = unitWords(abroad), inUnit = (m2: number) => sizeWords(m2, abroad);   // WM8
   const act = (a: Action) => {
     if (!land) return;
-    const p = land.pieces, all = p.pieces.map((x) => x.id), size = (ids: number[]) => acresWords(partM2(p, ids));
+    const p = land.pieces, all = p.pieces.map((x) => x.id), size = (ids: number[]) => inUnit(partM2(p, ids));
     scene.current?.show({ spot: null });
     if (a.do === 'tell') { setSaid(TOPICS[a.topic as keyof typeof TOPICS]); return; }
-    if (a.do === 'all') return choose(all, `That is every piece of the path on your land, about ${size(all)} acres.`);
+    if (a.do === 'all') return choose(all, `That is every piece of the path on your land, about ${size(all)} ${unit}.`);
     if (a.do === 'none') return choose([], 'Cleared. Nothing is picked.');
-    if (a.do === 'small') { const s = startSmall(p); return choose(s, `Then begin with one: about ${size(s)} acres where the path comes onto your land. You can add more any time.`); }
+    if (a.do === 'small') { const s = startSmall(p); return choose(s, `Then begin with one: about ${size(s)} ${unit} where the path comes onto your land. You can add more any time.`); }
     if (a.do === 'least') {
       const s = smallestThatJoins(p) as number[] | null;
-      if (s) return choose(s, `About ${size(s)} acres is the least that still carries the path across your land.`);
+      if (s) return choose(s, `About ${size(s)} ${unit} is the least that still carries the path across your land.`);
       const one = startSmall(p);
       return choose(one, 'The path only reaches one side of your land, so one piece is enough to join it.');
     }
     if (a.do === 'away') { setPointing(true); setSaid(`Tap the place on the map. I will leave out the pieces within ${near(91)} of it.`); return; }
     const there = onSide(p, a.side!) as number[], ids = a.do === 'only_side' ? there : all.filter((x) => !there.includes(x));
-    choose(ids, ids.length ? `Picked ${a.do === 'only_side' ? `the ${a.side} side` : `everything but the ${a.side} side`}: about ${size(ids)} acres.` : `The path does not run on the ${a.side} side of your land.`);
+    choose(ids, ids.length ? `Picked ${a.do === 'only_side' ? `the ${a.side} side` : `everything but the ${a.side} side`}: about ${size(ids)} ${unit}.` : `The path does not run on the ${a.side} side of your land.`);
   };
 
   const added = (value: Valley, landId?: string) => {
@@ -352,7 +353,7 @@ export function ValleyPage({ valley: first, signedIn, name, contact, way, aim: a
   const j = land ? joinsUp(land.pieces, picks) : null;
   const sum = land && picks.length > 0 && (
     <>
-      <div className="valley-sum"><b>{acresWords(partM2(land.pieces, picks))}</b><span>{step === 'done' ? 'acres you are open to adding' : `of about ${acresWords(landM2(land.pieces))} acres picked`}</span></div>
+      <div className="valley-sum"><b>{inUnit(partM2(land.pieces, picks))}</b><span>{step === 'done' ? `${unit} you are open to adding` : `of about ${inUnit(landM2(land.pieces))} ${unit} picked`}</span></div>
       <p className={`valley-join${j!.ok ? '' : ' gap'}`} data-joined={j!.ok}><i aria-hidden="true" />
         <span>{j!.ok ? (land.pieces.ways.length < 2 || j!.sides.length < 2 ? 'It joins the path.' : j!.sides.length === 2 ? `The path holds across your land, from the ${j!.sides[0]} to the ${j!.sides[1]}.` : `The path holds across your land, to the ${sidesWords(j!.sides)}.`) : `There is a gap. The path runs on to the ${sidesWords(j!.missing.length ? j!.missing : j!.all)}.`}</span></p>
     </>
@@ -409,7 +410,7 @@ export function ValleyPage({ valley: first, signedIn, name, contact, way, aim: a
                 ? !ready && <p>{valley.founding ? words.first : words.about}</p>
                 : wait ? <p>See the map, find your land, and {pull} {valley.founding ? 'the co-op for your town' : 'the co-op'}.</p>
                   : <p>{anywhere ? 'Move the map to your place, then tap your land. It works anywhere in the world.' : valley.mine.length ? 'Your land is on the map.' : `Tap your land on the map, then ${pull} the co-op.`}</p>)}
-              {plan && ready && <p className="valley-layer" data-layer={layer}>{!guest && layerWords(layer, { around, open: plan.cover === 'open', own: parts.length, neighbors: valley.shown.neighbors, acres: plan.acres, joined })}{!guest && !parts.length && (aim || !valley.plan ? ' Tap the place where yours is.' : ' Live here? Tap your land.')}</p>}
+              {plan && ready && <p className="valley-layer" data-layer={layer}>{!guest && layerWords(layer, { around, open: plan.cover === 'open', own: parts.length, neighbors: valley.shown.neighbors, acres: plan.acres, hectares: abroad, joined })}{!guest && !parts.length && (aim || !valley.plan ? ' Tap the place where yours is.' : ' Live here? Tap your land.')}</p>}
               {!plan && !wait && status && <output className="valley-note" data-status={valley.drawing?.state}>{status}</output>}
               {guest && !waiting && <button type="button" className="valley-go" onClick={seek}>Add my land</button>}
               {guest && !app && valley.coop.public && <Link className="valley-quiet valley-link" href={`/network/?coop=${coopId}`}>About this co-op</Link>}
@@ -452,7 +453,7 @@ export function ValleyPage({ valley: first, signedIn, name, contact, way, aim: a
                 )}
                 {valley.added.length > 0 && (
                   <><b>Added by neighbors ({valley.added.length})</b>
-                    <ul>{valley.added.map((x) => <li key={x.landId}>{x.name}: {x.current ? `about ${acresWords(x.areaM2)} of ${acresWords(x.ofM2)} acres` : 'on hold until they pick again'}</li>)}</ul><small>You see this because you are a steward.</small></>
+                    <ul>{valley.added.map((x) => <li key={x.landId}>{x.name}: {x.current ? `about ${inUnit(x.areaM2)} of ${inUnit(x.ofM2)} ${unit}` : 'on hold until they pick again'}</li>)}</ul><small>You see this because you are a steward.</small></>
                 )}
                 {!app && known && <Link className="valley-quiet valley-link" href="/map/">Map of my own land</Link>}
                 <button type="button" className="valley-quiet" onClick={() => void shareValley()}>Share this landscape</button>
@@ -460,7 +461,7 @@ export function ValleyPage({ valley: first, signedIn, name, contact, way, aim: a
                 {contact && !plan && !asking && <p><a className="valley-quiet valley-link" href={`mailto:${contact}?subject=${encodeURIComponent(`A landscape plan for ${valley.coop.name}`)}`}>Ask us for a plan of this landscape</a></p>}
                 {plan && <small>{valley.founding ? '' : `${valley.coop.name}. `}{plan.title}, {plan.living ? 'first drawing, not reviewed' : `reviewed ${plan.reviewed}`}. {plan.cover === 'open' ? '' : 'The trees are drawn far larger than life. '}{around ? `${around.credits.join('. ')}. ` : ''}{words.small} {plan.credit}</small>}
               </details>}
-              {valley.together && <p className="valley-note" data-together>{valley.together.neighbors} neighbors have added about {acresWords(valley.together.areaM2)} acres so far.</p>}
+              {valley.together && <p className="valley-note" data-together>{valley.together.neighbors} neighbors have added about {inUnit(valley.together.areaM2)} {unit} so far.</p>}
               {valley.shown.neighbors > 0 && <p className="valley-note" data-shown>The map shows the parts {valley.shown.neighbors} of them agreed to show.</p>}
             </>
           )}
@@ -562,7 +563,7 @@ export function ValleyPage({ valley: first, signedIn, name, contact, way, aim: a
               <div className="valley-add"><button type="button" className="valley-go" disabled={!picks.length || busy} onClick={next}>{busy ? 'Saving…' : 'Add my part'}</button></div>
               <details className="valley-more"><summary>Pick from a list</summary>
                 {land.pieces.pieces.map((p) => (
-                  <label key={p.id}><input type="checkbox" checked={picks.includes(p.id)} onChange={() => choose(picks.includes(p.id) ? picks.filter((x) => x !== p.id) : [...picks, p.id].sort((a, b) => a - b))} /><span>Piece {p.id + 1}, {p.side} side, about {acresWords(partM2(land.pieces, [p.id]))} acres</span></label>
+                  <label key={p.id}><input type="checkbox" checked={picks.includes(p.id)} onChange={() => choose(picks.includes(p.id) ? picks.filter((x) => x !== p.id) : [...picks, p.id].sort((a, b) => a - b))} /><span>Piece {p.id + 1}, {p.side} side, about {inUnit(partM2(land.pieces, [p.id]))} {unit}</span></label>
                 ))}
               </details>
               <small>{OPEN_PART_NOTE} {words.small}</small>

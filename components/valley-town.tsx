@@ -4,7 +4,7 @@ import Link from 'next/link';
 import { useState, useSyncExternalStore } from 'react';
 import { KINDS } from '@/lib/living-valley.mjs';
 import { askForPlan } from '@/lib/second-neighbor.mjs';
-import { acresWords } from '@/lib/valley-part.mjs';
+import { inHectares, sizeWords, unitWords } from '@/lib/valley-part.mjs';
 import { planFrame, planRings } from '@/lib/valley-plan.mjs';
 import type { TownPage } from '@/server/valley';
 import './valley-page.css';
@@ -14,7 +14,7 @@ const path = (packed: string[], frame: ReturnType<typeof planFrame>) => (planRin
 const never = () => () => {};
 
 export function ValleyTown({ page, contact }: { page: TownPage; contact: string | null }) {
-  const { plan, coop } = page, frame = planFrame(plan.box), living = !!plan.living;
+  const { plan, coop } = page, frame = planFrame(plan.box), living = !!plan.living, abroad = inHectares(plan), unit = unitWords(abroad), inUnit = (m2: number) => sizeWords(m2, abroad);
   const [open, setOpen] = useState(page.open), [busy, setBusy] = useState(false), [error, setError] = useState('');
   const change = async () => {
     setBusy(true); setError('');
@@ -40,7 +40,7 @@ export function ValleyTown({ page, contact }: { page: TownPage; contact: string 
       )}
       <p className="eyebrow">{coop.name}</p>
       <h1>{living ? 'A landscape plan, started by the people who own the land' : 'The plan for our landscape'}</h1>
-      <p className="lede">This is {plan.place}. The green is a path where woods could grow old and stay joined, from the ridges to the river.{page.together ? ` So far ${page.together.neighbors} landowners have said they are open to adding about ${acresWords(page.together.areaM2)} acres of it.` : ' Landowners are finding their own land in it now.'}</p>
+      <p className="lede">This is {plan.place}. The green is a path where woods could grow old and stay joined, from the ridges to the river.{page.together ? ` So far ${page.together.neighbors} landowners have said they are open to adding about ${inUnit(page.together.areaM2)} ${unit} of it.` : ' Landowners are finding their own land in it now.'}</p>
       <figure>
         <svg viewBox={`0 0 ${Math.round(frame.width)} ${Math.round(frame.height)}`} aria-labelledby="valley-map">
           <title id="valley-map">{`Map of ${plan.place} with the path in green${page.shown.rings.length ? ' and the parts landowners agreed to show in dark green inside a gold line' : ''}.`}</title>
@@ -56,10 +56,10 @@ export function ValleyTown({ page, contact }: { page: TownPage; contact: string 
       </figure>
       <h2>What it shows today</h2>
       <dl className="valley-facts">
-        {page.hectares && <div><dt>The landscape</dt><dd>{acresWords(page.hectares * 10_000)} acres</dd></div>}
-        <div><dt>The path</dt><dd>about {plan.acres.toLocaleString('en-US')} acres{page.share ? `, ${Math.round(page.share * 100)}% of the landscape` : ''}</dd></div>
+        {page.hectares && <div><dt>The landscape</dt><dd>{inUnit(page.hectares * 10_000)} {unit}</dd></div>}
+        <div><dt>The path</dt><dd>about {inUnit(plan.acres * 4046.8564224)} {unit}{page.share ? `, ${Math.round(page.share * 100)}% of the landscape` : ''}</dd></div>
         {plan.of && <div><dt>Streams it follows</dt><dd>{plan.of.lines.toLocaleString('en-US')} mapped stream lines</dd></div>}
-        <div><dt>Landowners open to adding a part</dt><dd>{page.together ? `${page.together.neighbors}, about ${acresWords(page.together.areaM2)} acres` : 'Told here from three on'}</dd></div>
+        <div><dt>Landowners open to adding a part</dt><dd>{page.together ? `${page.together.neighbors}, about ${inUnit(page.together.areaM2)} ${unit}` : 'Told here from three on'}</dd></div>
         {page.known.length > 0 && <div><dt>What they know about their land</dt><dd>{page.known.map(({ kind, count }) => `${count} ${KINDS[kind as keyof typeof KINDS][count === 1 ? 'single' : 'many']}`).join(', ')}</dd></div>}
       </dl>
       {living && (
